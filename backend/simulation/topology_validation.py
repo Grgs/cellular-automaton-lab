@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import combinations
 
 import networkx as nx
+from shapely import STRtree
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely.validation import explain_validity
@@ -224,25 +225,7 @@ def analyze_topology_overlap_areas(
     *,
     top_limit: int = 10,
 ) -> TopologyOverlapAreaDiagnostics:
-    polygons = topology_polygons(topology)
-    overlap_tolerance = _overlap_area_tolerance(topology.geometry)
-    overlap_pairs: list[OverlapAreaPair] = []
-    cell_ids = tuple(sorted(polygons))
-    for left_id, right_id in combinations(cell_ids, 2):
-        left_polygon = polygons[left_id]
-        right_polygon = polygons[right_id]
-        if not _bounds_overlap(left_polygon, right_polygon):
-            continue
-        area = left_polygon.intersection(right_polygon).area
-        if area <= overlap_tolerance:
-            continue
-        overlap_pairs.append(
-            OverlapAreaPair(
-                left_id=left_id,
-                right_id=right_id,
-                area=float(area),
-            )
-        )
+    overlap_pairs = list(_iter_overlap_pairs(topology_polygons(topology), topology.geometry))
     overlap_pairs.sort(key=lambda pair: (-pair.area, pair.left_id, pair.right_id))
     return TopologyOverlapAreaDiagnostics(
         pair_count=len(overlap_pairs),
@@ -251,15 +234,25 @@ def analyze_topology_overlap_areas(
     )
 
 
-def _bounds_overlap(left: Polygon, right: Polygon) -> bool:
-    left_min_x, left_min_y, left_max_x, left_max_y = left.bounds
-    right_min_x, right_min_y, right_max_x, right_max_y = right.bounds
-    return not (
-        left_max_x < right_min_x
-        or right_max_x < left_min_x
-        or left_max_y < right_min_y
-        or right_max_y < left_min_y
-    )
+def _iter_overlap_pairs(
+    polygons: dict[str, Polygon],
+    geometry: str | None,
+) -> Iterator[OverlapAreaPair]:
+    """Yield each pair of cells whose shared area exceeds the geometry's tolerance.
+
+    The spatial index returns only pairs with touching bounding boxes. Testing
+    every pair instead is quadratic and dominated whole-catalog validation.
+    """
+    tolerance = _overlap_area_tolerance(geometry)
+    cell_ids = sorted(polygons)
+    ordered = [polygons[cell_id] for cell_id in cell_ids]
+    left_indices, right_indices = STRtree(ordered).query(ordered)
+    for left, right in zip(left_indices.tolist(), right_indices.tolist(), strict=True):
+        if left >= right:
+            continue
+        area = float(ordered[left].intersection(ordered[right]).area)
+        if area > tolerance:
+            yield OverlapAreaPair(left_id=cell_ids[left], right_id=cell_ids[right], area=area)
 
 
 def _significant_surface_hole_count(
@@ -349,15 +342,10 @@ def validate_topology(
             edge_map.setdefault(_canonical_edge(left, right), []).append(cell.id)
 
     if check_overlaps:
-        overlap_tolerance = _overlap_area_tolerance(topology.geometry)
-        cell_ids = tuple(sorted(polygons))
-        for left_id, right_id in combinations(cell_ids, 2):
-            left_polygon = polygons[left_id]
-            right_polygon = polygons[right_id]
-            if not _bounds_overlap(left_polygon, right_polygon):
-                continue
-            if left_polygon.intersection(right_polygon).area > overlap_tolerance:
-                overlaps.add((left_id, right_id))
+        overlaps.update(
+            (pair.left_id, pair.right_id)
+            for pair in _iter_overlap_pairs(polygons, topology.geometry)
+        )
 
     edge_multiplicity_issues: tuple[EdgeMultiplicityIssue, ...] = ()
     if check_edge_multiplicity:
