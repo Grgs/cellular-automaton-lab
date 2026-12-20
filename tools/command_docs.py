@@ -319,11 +319,11 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         ("test", "e2e"),
         "test",
         "Run Playwright suites through the Python CLI, or run the broader local e2e orchestrator.",
-        "Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--orchestrated` to run the old frontend-plus-chunked-playwright workflow.",
+        "Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--jobs` to set how many browser workers run side by side (`--jobs 1` for a plain serial run).",
         (
             "python -m tools test e2e --list-suites",
             "python -m tools test e2e --suite server",
-            "python -m tools test e2e --orchestrated",
+            "python -m tools test e2e --suite server --jobs 1",
         ),
     ),
     CommandDoc(

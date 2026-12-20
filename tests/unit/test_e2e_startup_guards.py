@@ -8,12 +8,12 @@ from unittest import mock
 try:
     from tests.e2e.support_browser import BrowserAppTestCase
     from tests.e2e.support_runtime_host import StandaloneRuntimeHost
-    from tests.e2e.support_server import JsonApiClient
+    from tests.e2e.support_server import wait_until_ready
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from tests.e2e.support_browser import BrowserAppTestCase
     from tests.e2e.support_runtime_host import StandaloneRuntimeHost
-    from tests.e2e.support_server import JsonApiClient
+    from tests.e2e.support_server import wait_until_ready
 
 
 class DummyProcess:
@@ -31,10 +31,10 @@ class StartupGuardTests(unittest.TestCase):
                 time.sleep(0.05)
 
     def test_wait_until_ready_fails_fast_when_process_exits(self) -> None:
-        client = JsonApiClient("http://127.0.0.1:9")
         with mock.patch("urllib.request.urlopen", side_effect=OSError("connection refused")):
             with self.assertRaisesRegex(RuntimeError, "exit code 7"):
-                client.wait_until_ready(
+                wait_until_ready(
+                    "http://127.0.0.1:9",
                     timeout_seconds=0.05,
                     process=DummyProcess(7),
                 )

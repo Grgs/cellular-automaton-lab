@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import NoReturn
 
@@ -16,9 +17,10 @@ from tests.e2e.playwright_suite_support import (
     resolve_playwright_suite_definition,
 )
 from tests.e2e.support_runtime_host import standalone_build_status
+from tests.e2e.support_server import ensure_current_frontend_server_build
 from tools._common import ROOT_DIR, run_command
 
-DEFAULT_PLAYWRIGHT_SUBSET_COUNT = 6
+MAX_DEFAULT_PLAYWRIGHT_JOBS = 6
 PLAYWRIGHT_LIB_ROOT = ROOT_DIR / "output" / "playwright-linux-libs"
 PLAYWRIGHT_LIB_DEB_DIR = PLAYWRIGHT_LIB_ROOT / "debs"
 PLAYWRIGHT_LIB_EXTRACT_ROOT = PLAYWRIGHT_LIB_ROOT / "root"
@@ -228,13 +230,15 @@ def _ensure_linux_playwright_runtime(env: dict[str, str]) -> dict[str, str]:
     return next_env
 
 
+def default_playwright_jobs() -> int:
+    """Half the cores: each worker drives a browser and its own runtime host."""
+    return max(1, min(MAX_DEFAULT_PLAYWRIGHT_JOBS, (os.cpu_count() or 2) // 2))
+
+
 def build_e2e_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m tools test e2e",
-        description=(
-            "Run Playwright suites through the Python CLI or the broader local "
-            "frontend-plus-playwright orchestrator."
-        ),
+        description="Run Playwright suites through the Python CLI.",
     )
     parser.add_argument("--suite", default="all", help="Playwright suite name to run.")
     parser.add_argument(
@@ -259,25 +263,10 @@ def build_e2e_parser() -> argparse.ArgumentParser:
         help="Additional KEY=VALUE environment overrides for the selected Playwright suite.",
     )
     parser.add_argument(
-        "--orchestrated",
-        action="store_true",
-        help="Run the broader frontend-plus-chunked-playwright workflow.",
-    )
-    parser.add_argument(
-        "--frontend-only",
-        action="store_true",
-        help="With --orchestrated, run only frontend tests and the suite integrity guard.",
-    )
-    parser.add_argument(
-        "--playwright-only",
-        action="store_true",
-        help="With --orchestrated, run only chunked Playwright subsets.",
-    )
-    parser.add_argument(
-        "--subset-count",
+        "--jobs",
         type=int,
-        default=DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-        help="With --orchestrated, split the server browser suite into this many chunks.",
+        default=default_playwright_jobs(),
+        help="Number of browser workers to run side by side (default here: %(default)s).",
     )
     return parser
 
@@ -292,9 +281,51 @@ def _parse_env_overrides(assignments: list[str]) -> dict[str, str]:
     return overrides
 
 
-def _run_unittest_modules(modules: list[str], env: dict[str, str]) -> int:
-    result = run_command([sys.executable, "-m", "unittest", "-q", *modules], env=env)
-    return result.returncode
+def _run_worker(
+    module: str,
+    worker_index: int,
+    worker_count: int,
+    env: dict[str, str],
+) -> tuple[subprocess.CompletedProcess[str], float]:
+    start = time.perf_counter()
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "tests.e2e.playwright_worker",
+            module,
+            str(worker_index),
+            str(worker_count),
+        ],
+        cwd=ROOT_DIR,
+        env=env,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return result, time.perf_counter() - start
+
+
+def _run_suite_module(module: str, *, jobs: int, env: dict[str, str]) -> int:
+    if jobs == 1:
+        return run_command([sys.executable, "-m", "unittest", "-q", module], env=env).returncode
+    # Build once up front: workers starting together would otherwise each rebuild.
+    ensure_current_frontend_server_build(str(ROOT_DIR), str(ROOT_DIR / "static"))
+    exit_code = 0
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = {
+            pool.submit(_run_worker, module, index, jobs, env): index for index in range(jobs)
+        }
+        for future in as_completed(futures):
+            result, elapsed = future.result()
+            print(f"--- browser worker {futures[future] + 1}/{jobs} ({elapsed:.0f}s)", flush=True)
+            print(result.stdout.strip(), flush=True)
+            if result.returncode != 0:
+                exit_code = 1
+    return exit_code
 
 
 def _ensure_current_standalone_build(
@@ -319,6 +350,7 @@ def _run_playwright_suite(
     skip_standalone_build: bool,
     force_standalone_build: bool,
     env_overrides: dict[str, str],
+    jobs: int,
 ) -> int:
     selected_suite = resolve_playwright_suite_definition(suite_name)
     runtime_env = {
@@ -333,48 +365,7 @@ def _run_playwright_suite(
             skip=skip_standalone_build,
             env=runtime_env,
         )
-    return _run_unittest_modules([selected_suite.module], runtime_env)
-
-
-def _run_orchestrated_frontend_unit_tests() -> None:
-    _run_checked(["npm", "run", "test:frontend"])
-    _run_checked(
-        [sys.executable, "-m", "unittest", "-q", "tests.e2e.test_playwright_suite_integrity"]
-    )
-
-
-def _run_checked(command: list[str], *, env: dict[str, str] | None = None) -> None:
-    start = time.perf_counter()
-    merged_env = None if env is None else {**os.environ, **env}
-    result = subprocess.run(command, cwd=ROOT_DIR, env=merged_env, check=False)
-    elapsed = time.perf_counter() - start
-    print(f"{elapsed:7.2f}s  {' '.join(command)}")
-    if result.returncode != 0:
-        raise SystemExit(result.returncode)
-
-
-def _run_orchestrated_playwright_subsets(subset_count: int) -> None:
-    _run_checked(["npm", "run", "build:frontend"])
-    for subset_index in range(subset_count):
-        _run_checked(
-            [sys.executable, "-m", "tools", "test", "e2e", "--suite", "subset"],
-            env={
-                "PLAYWRIGHT_SUBSET_INDEX": str(subset_index),
-                "PLAYWRIGHT_SUBSET_COUNT": str(subset_count),
-            },
-        )
-
-
-def _run_orchestrated(args: argparse.Namespace) -> int:
-    if args.frontend_only and args.playwright_only:
-        raise SystemExit("--frontend-only and --playwright-only cannot be used together.")
-    if args.subset_count <= 0:
-        raise SystemExit("--subset-count must be positive.")
-    if not args.playwright_only:
-        _run_orchestrated_frontend_unit_tests()
-    if not args.frontend_only:
-        _run_orchestrated_playwright_subsets(args.subset_count)
-    return 0
+    return _run_suite_module(selected_suite.module, jobs=jobs, env=runtime_env)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -383,8 +374,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.list_suites:
         print(json.dumps(suite_manifest_payload(), indent=2))
         return 0
-    if args.orchestrated:
-        return _run_orchestrated(args)
+    if args.jobs < 1:
+        raise SystemExit("--jobs must be at least 1.")
     if args.skip_standalone_build and args.force_standalone_build:
         raise SystemExit(
             "--skip-standalone-build and --force-standalone-build cannot be used together."
@@ -394,4 +385,5 @@ def main(argv: list[str] | None = None) -> int:
         skip_standalone_build=bool(args.skip_standalone_build),
         force_standalone_build=bool(args.force_standalone_build),
         env_overrides=_parse_env_overrides(list(args.env)),
+        jobs=int(args.jobs),
     )

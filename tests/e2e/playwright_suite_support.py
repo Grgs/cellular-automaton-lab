@@ -20,9 +20,6 @@ except ModuleNotFoundError:
     )
 
 
-DEFAULT_PLAYWRIGHT_SERVER_SUBSET_COUNT = 4
-DEFAULT_PLAYWRIGHT_SUBSET_COUNT = DEFAULT_PLAYWRIGHT_SERVER_SUBSET_COUNT
-
 PLAYWRIGHT_FEATURE_NAMES = (
     "rules_and_picker",
     "overlays_and_editor",
@@ -46,11 +43,6 @@ PLAYWRIGHT_LOCAL_CASES = (
 )
 
 PLAYWRIGHT_SERVER_CASES = (CellularAutomatonUITests,)
-
-PLAYWRIGHT_STANDALONE_CASES = (
-    StandaloneCellularAutomatonUITests,
-    StandaloneRuntimeFailureTests,
-)
 
 
 @dataclass(frozen=True)
@@ -144,10 +136,6 @@ def iter_server_playwright_test_names() -> list[str]:
     return _iter_case_test_names(PLAYWRIGHT_SERVER_CASES)
 
 
-def iter_standalone_runtime_test_names() -> list[str]:
-    return _iter_case_test_names(PLAYWRIGHT_STANDALONE_CASES)
-
-
 def _playwright_feature_map() -> OrderedDict[str, list[str]]:
     grouped: OrderedDict[str, list[str]] = OrderedDict(
         (feature_name, []) for feature_name in PLAYWRIGHT_FEATURE_NAMES
@@ -224,15 +212,6 @@ def _playwright_suite_definitions() -> OrderedDict[str, PlaywrightSuiteDefinitio
                     requires_standalone_build=True,
                 ),
             ),
-            (
-                "subset",
-                PlaywrightSuiteDefinition(
-                    name="subset",
-                    label="Server browser shard",
-                    module="tests.e2e.playwright_chunk_subset",
-                    requires_standalone_build=False,
-                ),
-            ),
         )
     )
     for feature_name in PLAYWRIGHT_FEATURE_NAMES:
@@ -301,31 +280,3 @@ def iter_playwright_feature_test_names(feature_name: str) -> list[str]:
 
 def build_playwright_feature_suite(feature_name: str) -> unittest.TestSuite:
     return build_named_playwright_suite(iter_playwright_feature_test_names(feature_name))
-
-
-def iter_server_playwright_subset_test_names(
-    subset_index: int,
-    subset_count: int = DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-) -> list[str]:
-    if subset_count <= 0:
-        raise ValueError("subset_count must be positive")
-    if subset_index < 0 or subset_index >= subset_count:
-        raise ValueError("subset_index must be within the configured subset count")
-    names = iter_server_playwright_test_names()
-    return names[subset_index::subset_count]
-
-
-def iter_playwright_subset_test_names(
-    subset_index: int,
-    subset_count: int = DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-) -> list[str]:
-    return iter_server_playwright_subset_test_names(subset_index, subset_count)
-
-
-def build_server_playwright_subset(
-    subset_index: int,
-    subset_count: int = DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-) -> unittest.TestSuite:
-    return build_named_playwright_suite(
-        iter_server_playwright_subset_test_names(subset_index, subset_count)
-    )
