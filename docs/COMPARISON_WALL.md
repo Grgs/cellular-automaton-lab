@@ -28,7 +28,7 @@ Press Escape to peel back from an open sheet or analysis overlay, then from spea
 Press a cell on any board, at any generation, to turn it on or off, or drag across several. Drawing changes only that board. It gets an outline and goes **on its own**: it runs on from what you drew, still on the shared clock, so you can compare it with the same tiling's neighbors on the wall.
 
 - **Rejoin** drops the drawing and returns the board to the shared run.
-- **Apply to all** takes the board's current cells, in every state, as the new shared seed and restarts every board from them. A board with fewer cells than the pattern needs shows only the part that fits.
+- **Apply to all** takes the board's current cells, in every state, as the new shared seed and restarts every board from them. A board with fewer cells than the pattern needs shows only the part that fits, and the status line names it.
 
 In speaker view the hero also has tools: pen, eraser, brush sizes 1–3, the rule's states, undo, redo, and clear.
 

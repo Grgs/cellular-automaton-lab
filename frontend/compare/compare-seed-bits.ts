@@ -17,6 +17,13 @@ export function countLiveBits(bits: string): number {
     return (bits.match(/[1-9]/g) ?? []).length;
 }
 
+/** How much of a seed lands on a board with `cellCount` cells. */
+export function seedFit(bits: string, cellCount: number): "all" | "part" | "none" {
+    const live = countLiveBits(bits);
+    const landed = countLiveBits(bits.slice(0, cellCount));
+    return landed === live ? "all" : landed > 0 ? "part" : "none";
+}
+
 /** Pull a board's cells back to the shortest seed that reproduces them. */
 export function reconstructSeedBits(
     order: readonly string[],
