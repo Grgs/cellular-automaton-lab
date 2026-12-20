@@ -44,6 +44,24 @@ describe("comparison wall painting", () => {
         handle.dispose();
     });
 
+    it("names the boards an applied pattern does not fit on", async () => {
+        const { handle, filmstripRequest, sourceFilmstrip } = await mountWithLoadedFilmstrip();
+        const [square, hex] = sourceFilmstrip.tilings;
+        // The painted cell comes second in the seed, and the other board has one cell.
+        square!.seed_order = ["c:2:1", "c:1:1"];
+        filmstripRequest.mockResolvedValue({
+            ...sourceFilmstrip,
+            tilings: [square!, { ...hex!, cell_count: 1 }],
+        });
+        paintCell("c:1:1");
+        paintCell("c:1:1");
+
+        applyToAll();
+        await vi.waitFor(() => expect(status()).toMatch(/^Too small to show this pattern: Hex/));
+        expect(status()).not.toContain("Square");
+        handle.dispose();
+    });
+
     it("restarts every board from a painting, and undoes that", async () => {
         const { handle, filmstripRequest, seedField } = await mountWithLoadedFilmstrip();
         paintCell("c:1:1");

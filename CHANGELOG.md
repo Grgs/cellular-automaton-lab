@@ -7,6 +7,8 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 - **You can now draw on any board of the wall, at any moment.** Press or drag across its cells and that board goes on its own, still in step with the others. **Rejoin** returns it to the shared run; **Apply to all** restarts every board from it, keeping every state. The enlarged board adds a pen, eraser, brush sizes, the rule's states, undo, redo, and clear. Drawing runs in the browser, so it needs no Python and has no limit on how many boards are painted. It replaces **Edit seed** and **Edit live**.
 - While a board is on its own, the wall runs on instead of looping.
+- **Apply to all** names the boards too small to show the pattern, which otherwise just look empty.
+- Fixed two overlaps on phones: the wall's run label covered **Add tiling**, and the undo message covered **Play**.
 - A board is enlarged by clicking its caption instead of its cells, and on phones the enlarged board now fills the width of the screen.
 - Adding, replacing, or removing a board keeps the generation the wall was on.
 - Seed strings may use digits above 1 for a rule's other states.

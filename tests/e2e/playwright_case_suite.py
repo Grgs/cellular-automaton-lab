@@ -1093,7 +1093,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertGreaterEqual(float(snackbar_rect["left"]), 0)
         case.assertLessEqual(float(snackbar_rect["right"]), 390)
         case.assertGreaterEqual(float(snackbar_rect["top"]), 0)
-        case.assertLessEqual(float(snackbar_rect["bottom"]), 800)
+        case.assertLessEqual(
+            float(snackbar_rect["bottom"]),
+            case.page.get_by_role("button", name="Play / pause").evaluate(
+                "button => button.getBoundingClientRect().top"
+            ),
+        )
         case.assertLessEqual(
             int(case.page.evaluate("() => document.documentElement.scrollWidth")),
             390,
@@ -2657,6 +2662,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(mobile_add).to_have_attribute(
             "title",
             "This screen or device supports up to 4 tilings at once (maximum 6).",
+        )
+        stage_caption = case.page.locator(".compare-stage-caption")
+        expect(stage_caption).to_be_visible()
+        case.assertLessEqual(
+            stage_caption.evaluate("label => label.getBoundingClientRect().right"),
+            mobile_add.evaluate("button => button.getBoundingClientRect().left"),
         )
         case.assertLessEqual(
             case.page.evaluate("() => document.documentElement.scrollWidth"),

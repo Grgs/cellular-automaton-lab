@@ -413,7 +413,8 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: 2;
-    max-width: calc(100% - 24px);
+    /* Centered, so keep the Add tiling button's width clear on both sides. */
+    max-width: calc(100% - 256px);
     padding: 3px 12px;
     border-radius: 999px;
     border: 1px solid var(--compare-line);
@@ -1039,10 +1040,11 @@
 .compare-status:empty {
     display: none;
 }
+/* Sits on top of the dock, whatever its height, so it never covers Play. */
 .compare-history-snackbar {
-    position: fixed;
+    position: absolute;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+    bottom: calc(100% + 8px);
     z-index: 60;
     display: flex;
     align-items: center;
@@ -1993,7 +1995,18 @@
     .compare-dock .compare-filmstrip-transport {
         flex: 1 1 100%;
     }
-    /* The page scrolls here, so nothing else holds the enlarged board open. */
+    /* The page scrolls here, so a floating message would hide the last captions. */
+    .compare-history-snackbar {
+        position: static;
+        order: -1;
+        flex: 1 1 100%;
+        max-width: none;
+        min-width: 0;
+        padding: 4px 4px 4px 12px;
+        box-shadow: none;
+        transform: none;
+    }
+    /* Nor does anything else hold the enlarged board open. */
     .compare-stage-main.is-speaker,
     .compare-stage-main.is-speaker .compare-filmstrip-area,
     .compare-filmstrip--speaker,
@@ -2070,6 +2083,12 @@
     }
     .compare-stage-main {
         min-height: 0;
+    }
+    /* Too narrow to center: use all the room left of the Add tiling button. */
+    .compare-stage-caption {
+        left: 0;
+        max-width: calc(100% - 128px);
+        transform: none;
     }
     .compare-filmstrip:not(.compare-filmstrip--speaker) .compare-filmstrip-boards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2214,13 +2233,6 @@
     .compare-status {
         flex-basis: 100%;
         text-align: left;
-    }
-    .compare-history-snackbar {
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
-        gap: 10px;
-        min-width: 0;
-        width: calc(100vw - 20px);
-        padding-left: 12px;
     }
     .compare-grid {
         min-width: 680px;

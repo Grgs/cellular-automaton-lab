@@ -19,6 +19,7 @@ import type {
     PatternPayload,
     RuleDefinition,
     SeedComparisonResult,
+    SeedFilmstripResult,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
 import { buildShareUrl } from "../share-link.js";
@@ -87,6 +88,7 @@ import {
     MAX_SEED_LENGTH,
     normalizeSeedBits,
     reconstructSeedBits,
+    seedFit,
 } from "./compare-seed-bits.js";
 import { isInteractiveShortcutTarget } from "./compare-shortcut-targets.js";
 import { createCompareTilingPicker } from "./compare-tiling-picker.js";
@@ -977,6 +979,22 @@ export function createComparePanelContent(
             : `Filmstrip ready — ${boards}. Press play.`;
     }
 
+    /** Names the boards too small for an applied pattern; null when it fits them all. */
+    function appliedPatternStatus(seed: string, filmstrip: SeedFilmstripResult): string | null {
+        const boardsWhere = (fit: "part" | "none"): string =>
+            filmstrip.tilings
+                .filter((tiling) => seedFit(seed, tiling.cell_count) === fit)
+                .map((tiling) => boardLabel(tiling.geometry))
+                .join(", ");
+        const empty = boardsWhere("none");
+        const partial = boardsWhere("part");
+        const sentences = [
+            empty && `Too small to show this pattern: ${empty}.`,
+            partial && `Room for only part of this pattern: ${partial}.`,
+        ];
+        return sentences.filter(Boolean).join(" ") || null;
+    }
+
     const seedPadBlock = el("div", { class: "compare-seedpad-block" }, [
         el("div", {
             class: "compare-seedpad-title",
@@ -1111,6 +1129,7 @@ export function createComparePanelContent(
         analysisButton,
         inspectorButton,
         statusLine,
+        history.element,
     ]);
     const workspaceLayout = createCompareWorkspaceLayout({
         setup: configSheet,
@@ -1146,7 +1165,6 @@ export function createComparePanelContent(
     const root = el("div", { class: "compare-content" }, [
         workspaceLayout.element,
         analysisOverlay.element,
-        history.element,
     ]);
 
     renderTilingChecklist();
@@ -1776,9 +1794,10 @@ export function createComparePanelContent(
             filmstripView?.setSelectedBoard(selectedBoardGeometry());
             clearFailedWallUpdate();
             updateStageCaption(runConfig);
-            statusLine.textContent = filmstripReadyStatus(
-                workspaceStore.getState().playback.playing,
-            );
+            statusLine.textContent =
+                (runOptions.historyIntent?.operation === "apply"
+                    ? appliedPatternStatus(runConfig.seed, filmstrip)
+                    : null) ?? filmstripReadyStatus(workspaceStore.getState().playback.playing);
             if (runOptions.historyIntent && runOptions.historyIntent.epoch === history.epoch()) {
                 const after = captureWallSnapshot();
                 if (after) {
