@@ -60,6 +60,9 @@ export default defineConfig(({ mode }) => {
         test: {
             environment: "jsdom",
             include: ["frontend/**/*.test.ts"],
+            // Most of the suite's time went on building a jsdom for every file.
+            // A VM context per file keeps the isolation without that cost.
+            pool: "vmThreads",
             // Without this, Vitest stubs CSS imports to empty strings and the
             // `?inline`-imported compare-panel stylesheet would inject an empty
             // <style> tag in jsdom tests.
