@@ -9,7 +9,7 @@ polyomino series alongside the L-tromino ``chair`` and the ``l-tetromino``.
 
 Geometry is exact on the integer lattice. The canonical tile occupies the unit
 cells {(0,0), (1,0), (0,1), (1,1), (0,2)} with outline ``_BASE_POLYGON``. The
-rep-4 dissection (``_CANONICAL_CHILDREN``) was found by exhaustive exact cover
+rep-4 dissection (``_CHILDREN``) was found by exhaustive exact cover
 of the doubled tile and re-derived in the geometric (polygon) convention so the
 affine recursion reproduces it exactly; the unit tests assert area conservation,
 congruence to the prototile, and a gap/overlap-free cover.
@@ -29,15 +29,13 @@ from backend.simulation.aperiodic_family_manifest import (
     P_PENTOMINO_KIND,
     P_PENTOMINO_TILE_FAMILY,
 )
-from backend.simulation.aperiodic_support import (
-    AperiodicPatch,
-    PatchRecord,
-    Vec,
-    encode_float,
-    patch_from_records,
-    polygon_centroid,
-    rounded_point,
+from backend.simulation.aperiodic_rep4_polyomino import (
+    Matrix,
+    Rep4Child,
+    Rep4PolyominoSubstitution,
+    RootSeed,
 )
+from backend.simulation.aperiodic_support import AperiodicPatch, Vec
 
 # Outline of the canonical P-pentomino (cells {(0,0),(1,0),(0,1),(1,1),(0,2)}).
 _BASE_POLYGON: tuple[Vec, ...] = (
@@ -49,26 +47,22 @@ _BASE_POLYGON: tuple[Vec, ...] = (
     Vec(0.0, 3.0),
 )
 
-# A 2x2 integer matrix (a, b, c, d): (x, y) -> (a*x + b*y, c*x + d*y).
-Matrix = tuple[int, int, int, int]
-
-# All eight dihedral (D4) orientations the substitution closes over, keyed by a
-# stable orientation token. 0-3 are rotations, 4-7 are reflections.
-_ORIENTATIONS: dict[int, Matrix] = {
-    0: (1, 0, 0, 1),  # identity
-    1: (0, -1, 1, 0),  # 90 degree rotation
-    2: (-1, 0, 0, -1),  # 180 degree rotation
-    3: (0, 1, -1, 0),  # 270 degree rotation
-    4: (-1, 0, 0, 1),  # reflection across the y axis
-    5: (1, 0, 0, -1),  # reflection across the x axis
-    6: (0, 1, 1, 0),  # reflection across y = x
-    7: (0, -1, -1, 0),  # reflection across y = -x
-}
-_ORIENTATION_TOKEN: dict[Matrix, int] = {matrix: token for token, matrix in _ORIENTATIONS.items()}
+# All eight dihedral (D4) orientations the substitution closes over, in
+# orientation-token order. 0-3 are rotations, 4-7 are reflections.
+_ORIENTATIONS: tuple[Matrix, ...] = (
+    (1, 0, 0, 1),  # identity
+    (0, -1, 1, 0),  # 90 degree rotation
+    (-1, 0, 0, -1),  # 180 degree rotation
+    (0, 1, -1, 0),  # 270 degree rotation
+    (-1, 0, 0, 1),  # reflection across the y axis
+    (1, 0, 0, -1),  # reflection across the x axis
+    (0, 1, 1, 0),  # reflection across y = x
+    (0, -1, -1, 0),  # reflection across y = -x
+)
 
 # Two canonical P-pentomino supertiles arranged as a 5x2 horizontal rectangle.
 # Each root is substituted independently by the same rep-4 rule.
-_DEFAULT_ROOT_SEEDS: tuple[tuple[str, Matrix, float, float], ...] = (
+_ROOTS: tuple[RootSeed, ...] = (
     ("root0", _ORIENTATIONS[1], 5.0, 0.0),
     ("root1", _ORIENTATIONS[3], 0.0, 2.0),
 )
@@ -76,106 +70,24 @@ _DEFAULT_ROOT_SEEDS: tuple[tuple[str, Matrix, float, float], ...] = (
 # Canonical rep-4 children as (matrix, translation) in the doubled-tile frame.
 # Each child is matrix @ base_polygon + translation; halving the arrangement
 # tiles the unit parent. Derived in the geometric (polygon) convention and
-# verified exhaustively (see tools scratchpad / tests).
-_CANONICAL_CHILDREN: tuple[tuple[Matrix, tuple[int, int]], ...] = (
+# verified exhaustively by the unit tests.
+_CHILDREN: tuple[Rep4Child, ...] = (
     ((1, 0, 0, -1), (0, 3)),
     ((1, 0, 0, -1), (0, 6)),
     ((0, -1, 1, 0), (4, 0)),
     ((0, -1, -1, 0), (4, 4)),
 )
 
-
-def _matrix_multiply(left: Matrix, right: Matrix) -> Matrix:
-    a, b, c, d = left
-    e, f, g, h = right
-    return (a * e + b * g, a * f + b * h, c * e + d * g, c * f + d * h)
-
-
-def _matrix_apply(matrix: Matrix, x: float, y: float) -> tuple[float, float]:
-    a, b, c, d = matrix
-    return (a * x + b * y, c * x + d * y)
-
-
-def _tile_polygon(
-    matrix: Matrix, scale: float, offset_x: float, offset_y: float
-) -> tuple[Vec, ...]:
-    polygon: list[Vec] = []
-    for vertex in _BASE_POLYGON:
-        rotated_x, rotated_y = _matrix_apply(matrix, vertex.x, vertex.y)
-        polygon.append(Vec(offset_x + scale * rotated_x, offset_y + scale * rotated_y))
-    return tuple(polygon)
-
-
-def _tile_id(path: str, token: int, scale: float, offset_x: float, offset_y: float) -> str:
-    return (
-        f"p-pentomino:{path}:o{token}:s{encode_float(scale)}:"
-        f"{encode_float(offset_x)}:{encode_float(offset_y)}"
-    )
-
-
-def _tile_record(
-    path: str, matrix: Matrix, scale: float, offset_x: float, offset_y: float
-) -> PatchRecord:
-    token = _ORIENTATION_TOKEN[matrix]
-    polygon = _tile_polygon(matrix, scale, offset_x, offset_y)
-    return {
-        "id": _tile_id(path, token, scale, offset_x, offset_y),
-        "kind": P_PENTOMINO_KIND,
-        "tile_family": P_PENTOMINO_TILE_FAMILY,
-        "center": rounded_point(polygon_centroid(polygon)),
-        "vertices": tuple(rounded_point(vertex) for vertex in polygon),
-        "orientation_token": str(token),
-    }
-
-
-def _collect_records(
-    remaining_depth: int,
-    matrix: Matrix,
-    scale: float,
-    offset_x: float,
-    offset_y: float,
-    path: str,
-    records: list[PatchRecord],
-) -> None:
-    if remaining_depth <= 0:
-        records.append(_tile_record(path, matrix, scale, offset_x, offset_y))
-        return
-
-    child_scale = scale / 2.0
-    for index, (child_matrix, (grid_x, grid_y)) in enumerate(_CANONICAL_CHILDREN):
-        composed = _matrix_multiply(matrix, child_matrix)
-        shift_x, shift_y = _matrix_apply(matrix, grid_x, grid_y)
-        _collect_records(
-            remaining_depth - 1,
-            composed,
-            child_scale,
-            offset_x + child_scale * shift_x,
-            offset_y + child_scale * shift_y,
-            f"{path}.child{index}",
-            records,
-        )
-
-
-def collect_p_pentomino_records(patch_depth: int) -> list[PatchRecord]:
-    resolved_depth = max(0, int(patch_depth))
-    records: list[PatchRecord] = []
-    for path, matrix, offset_x, offset_y in _DEFAULT_ROOT_SEEDS:
-        _collect_records(resolved_depth, matrix, 1.0, offset_x, offset_y, path, records)
-    return records
-
-
-def _collect_canonical_p_pentomino_records(patch_depth: int) -> list[PatchRecord]:
-    resolved_depth = max(0, int(patch_depth))
-    records: list[PatchRecord] = []
-    _collect_records(resolved_depth, _ORIENTATIONS[0], 1.0, 0.0, 0.0, "root", records)
-    return records
+P_PENTOMINO_SUBSTITUTION = Rep4PolyominoSubstitution(
+    id_prefix="p-pentomino",
+    kind=P_PENTOMINO_KIND,
+    tile_family=P_PENTOMINO_TILE_FAMILY,
+    base_polygon=_BASE_POLYGON,
+    orientations=_ORIENTATIONS,
+    children=_CHILDREN,
+    roots=_ROOTS,
+)
 
 
 def build_p_pentomino_patch(patch_depth: int) -> AperiodicPatch:
-    resolved_depth = max(0, int(patch_depth))
-    records = collect_p_pentomino_records(resolved_depth)
-    return patch_from_records(
-        resolved_depth,
-        records,
-        neighbor_mode="segment_overlap",
-    )
+    return P_PENTOMINO_SUBSTITUTION.build_patch(patch_depth)

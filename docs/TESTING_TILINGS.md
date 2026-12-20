@@ -37,8 +37,8 @@ Use this when changing verifier behavior, specs, or signatures. The verifier sui
 ### 4. Full backend regression sweep
 
 ```powershell
-python -m pytest -q -rs tests/unit
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/unit -n auto
+python -m pytest -q -rs tests/api -n auto
 python -m mypy --config-file pyproject.toml
 ```
 
@@ -138,7 +138,7 @@ Use these when the open question is visual rather than topological:
 - `python -m tools browser check` is the preferred path when you need the same browser review or a targeted Playwright test with owned host startup, cleanup, logs, and a run manifest.
 - `python -m tools browser sweep` is the preferred path when you need to compare a small matrix of hosts, themes, or depths without hand-running each case.
 - `python -m tools browser diff` is the preferred path when you need one HTML/PNG sheet from a sweep, either by running a new sweep or summarizing an existing `sweep-manifest.json`.
-- `python -m tools browser workbench-samples` is the preferred path when the first question is “which candidate representative sample should we compare?” rather than “how does the shipped sample render?”
+- `python -m tools browser workbench-samples` is the preferred path when the first question is “is this patch structurally sound?” rather than “how does it render?”
 - npm Playwright entrypoints remain the preferred full-suite path when you want broad browser regression coverage rather than one focused diagnosis.
 
 If the visual question is specifically dead/live distinguishability for a
@@ -150,21 +150,14 @@ Family sample workbench examples:
 
 ```powershell
 python -m tools browser workbench-samples --family shield --patch-depth 3
-python -m tools browser workbench-samples --family shield --patch-depth 3 --values 193.39344,204.13752,214.8816
 python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
 python -m tools browser workbench-samples --family pinwheel --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3 --values 0.941,0.951,0.961
-python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone --theme dark
 ```
 
 Workbench notes:
 
-- The default strategy is still `representative-window` for `shield` only for compatibility artifact comparisons, but exact symbolic shield output no longer changes with those legacy threshold values.
-- The workbench always writes per-candidate `candidate-topology.json` and `candidate-summary.json`.
-- Optional browser review works by injecting the candidate topology payload into the review runtime; it does not rely on the shipped family/depth patch selection path.
-- The geometry cleanup workbench is the fixed-sample counterpart: it keeps the shipped representative sample and varies topology cleanup scale only.
-- Cleanup candidate summaries now include overlap severity, bounds drift versus the shipped baseline cleanup scale, and optional browser-visible gutter-risk metrics.
+- The workbench always writes `sample-topology.json` and `sample-summary.json`.
+- Optional browser review works by injecting the sample's topology payload into the review runtime; it does not rely on the shipped family/depth patch selection path.
 
 Before relying on standalone provenance or comparing new visual-review outputs
 against older artifacts, rebuild the frontend outputs on the current HEAD:
@@ -194,7 +187,6 @@ Output locations:
 - render-review sweeps: `output/render-review-sweeps/<timestamp-profile>/`
 - render-review diff sheets: next to the sweep manifest, or `output/render-review-diffs/<timestamp-profile>/` when the diff command runs the sweep
 - family sample workbench runs: `output/family-sample-workbench/<timestamp-family-depth>/`
-- geometry cleanup workbench runs: `output/geometry-cleanup-workbench/<timestamp-family-depth>/`
 
 Render-review summaries and managed manifests now also expose:
 

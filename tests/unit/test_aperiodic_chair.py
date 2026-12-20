@@ -15,35 +15,7 @@ from backend.simulation.aperiodic_chair import (
     build_chair_patch,
     collect_chair_records,
 )
-
-Point = tuple[float, float]
-
-
-def _point_in_polygon(point: Point, polygon: list[Point]) -> bool:
-    x, y = point
-    inside = False
-    count = len(polygon)
-    previous = count - 1
-    for index in range(count):
-        xi, yi = polygon[index]
-        xj, yj = polygon[previous]
-        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi) + xi):
-            inside = not inside
-        previous = index
-    return inside
-
-
-def _covered_unit_cells(polygon: list[Point]) -> set[tuple[int, int]]:
-    min_x = int(min(x for x, _ in polygon))
-    max_x = int(max(x for x, _ in polygon))
-    min_y = int(min(y for _, y in polygon))
-    max_y = int(max(y for _, y in polygon))
-    covered: set[tuple[int, int]] = set()
-    for x in range(min_x, max_x):
-        for y in range(min_y, max_y):
-            if _point_in_polygon((x + 0.5, y + 0.5), polygon):
-                covered.add((x, y))
-    return covered
+from tests.unit.polygon_geometry import covered_unit_cells
 
 
 class ChairRecordTests(unittest.TestCase):
@@ -63,7 +35,7 @@ class ChairRecordTests(unittest.TestCase):
         self.assertEqual({record["orientation_token"] for record in records}, {"0", "2"})
         covered_once: set[tuple[int, int]] = set()
         for record in records:
-            cells = _covered_unit_cells([(x, y) for x, y in record["vertices"]])
+            cells = covered_unit_cells([(x, y) for x, y in record["vertices"]])
             self.assertTrue(covered_once.isdisjoint(cells))
             covered_once.update(cells)
         self.assertEqual(covered_once, {(x, y) for x in range(3) for y in range(2)})
@@ -71,7 +43,7 @@ class ChairRecordTests(unittest.TestCase):
     def test_unit_chair_orientations_have_three_unit_cells(self) -> None:
         for orientation, vertices in _UNIT_CHAIR_POLYGONS.items():
             with self.subTest(orientation=orientation):
-                cells = _covered_unit_cells([(vertex.x, vertex.y) for vertex in vertices])
+                cells = covered_unit_cells([(vertex.x, vertex.y) for vertex in vertices])
                 self.assertEqual(len(cells), 3)
 
 

@@ -288,21 +288,11 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
     CommandDoc(
         ("browser", "workbench-samples"),
         "browser",
-        "Explore candidate representative samples for patch-depth families.",
-        "Compares structural candidates and can optionally inject them into a browser-backed render review.",
+        "Summarize, and optionally render, one patch-depth sample.",
+        "Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.",
         (
             "python -m tools browser workbench-samples --family shield --patch-depth 3",
             "python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone",
-        ),
-    ),
-    CommandDoc(
-        ("browser", "workbench-cleanup"),
-        "browser",
-        "Explore cleanup-factor candidates for image-derived patch-depth families.",
-        "Compares overlap severity, bounds drift, and optional browser-visible gutter risk.",
-        (
-            "python -m tools browser workbench-cleanup --family shield --patch-depth 3",
-            "python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone",
         ),
     ),
     CommandDoc(
@@ -318,12 +308,12 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
     CommandDoc(
         ("test", "e2e"),
         "test",
-        "Run Playwright suites through the Python CLI, or run the broader local e2e orchestrator.",
-        "Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--orchestrated` to run the old frontend-plus-chunked-playwright workflow.",
+        "Run Playwright suites through the Python CLI, several browsers at a time.",
+        "Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--jobs` to set how many browser workers run side by side (`--jobs 1` for a plain serial run).",
         (
             "python -m tools test e2e --list-suites",
             "python -m tools test e2e --suite server",
-            "python -m tools test e2e --orchestrated",
+            "python -m tools test e2e --suite server --jobs 1",
         ),
     ),
     CommandDoc(

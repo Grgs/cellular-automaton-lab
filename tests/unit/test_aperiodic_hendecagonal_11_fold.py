@@ -18,6 +18,7 @@ from backend.simulation.aperiodic_family_manifest import (
     HENDECAGONAL_11_FOLD_RHOMB_5_KIND,
 )
 from backend.simulation.aperiodic_hendecagonal_11_fold import build_hendecagonal_11_fold_patch
+from tests.unit.polygon_geometry import edge_lengths, min_interior_angle
 
 # Deterministic multigrid-crop cell counts at half-extent 0.6 * 1.5^d.
 _EXPECTED_CELL_COUNTS = {0: 57, 1: 127, 2: 268}
@@ -31,31 +32,6 @@ _KIND_MIN_ANGLE = {
     HENDECAGONAL_11_FOLD_RHOMB_4_KIND: 4 * _STEP,
     HENDECAGONAL_11_FOLD_RHOMB_5_KIND: 5 * _STEP,
 }
-
-
-def _edge_lengths(vertices: tuple[tuple[float, float], ...]) -> list[float]:
-    count = len(vertices)
-    return [
-        math.hypot(
-            vertices[(i + 1) % count][0] - vertices[i][0],
-            vertices[(i + 1) % count][1] - vertices[i][1],
-        )
-        for i in range(count)
-    ]
-
-
-def _min_interior_angle(vertices: tuple[tuple[float, float], ...]) -> float:
-    count = len(vertices)
-    smallest = 360.0
-    for i in range(count):
-        previous = vertices[(i - 1) % count]
-        current = vertices[i]
-        following = vertices[(i + 1) % count]
-        ax, ay = previous[0] - current[0], previous[1] - current[1]
-        bx, by = following[0] - current[0], following[1] - current[1]
-        cosine = (ax * bx + ay * by) / (math.hypot(ax, ay) * math.hypot(bx, by))
-        smallest = min(smallest, math.degrees(math.acos(max(-1.0, min(1.0, cosine)))))
-    return smallest
 
 
 class HendecagonalElevenFoldTests(unittest.TestCase):
@@ -73,7 +49,7 @@ class HendecagonalElevenFoldTests(unittest.TestCase):
         patch = build_hendecagonal_11_fold_patch(2)
         for cell in patch.cells:
             self.assertEqual(len(cell.vertices), 4, cell.id)
-            lengths = _edge_lengths(cell.vertices)
+            lengths = edge_lengths(cell.vertices)
             self.assertTrue(
                 all(abs(length - lengths[0]) < 1e-4 for length in lengths),
                 f"{cell.id}: edges not equal: {lengths}",
@@ -84,7 +60,7 @@ class HendecagonalElevenFoldTests(unittest.TestCase):
         for cell in patch.cells:
             self.assertIn(cell.kind, _KIND_MIN_ANGLE)
             self.assertAlmostEqual(
-                _min_interior_angle(cell.vertices),
+                min_interior_angle(cell.vertices),
                 _KIND_MIN_ANGLE[cell.kind],
                 delta=0.5,
                 msg=cell.id,

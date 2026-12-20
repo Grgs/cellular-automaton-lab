@@ -32,8 +32,8 @@ class TestPlannerTests(unittest.TestCase):
         self.assertTrue(
             {
                 "python -m mypy --config-file pyproject.toml",
-                "python -m pytest -q -rs tests/unit",
-                "python -m pytest -q -rs tests/api",
+                "python -m pytest -q -rs tests/unit -n auto",
+                "python -m pytest -q -rs tests/api -n auto",
                 "python -m tools test e2e --suite server",
             }.issubset(commands)
         )
@@ -77,7 +77,7 @@ class TestPlannerTests(unittest.TestCase):
     def test_command_registry_plans_api_and_generated_contract_checks(self) -> None:
         commands = _commands(["backend/application_commands/contracts.py"])
 
-        self.assertIn("python -m pytest -q -rs tests/api", commands)
+        self.assertIn("python -m pytest -q -rs tests/api -n auto", commands)
         self.assertIn("python -m tools repo generated-check", commands)
 
     def test_test_only_paths_run_changed_python_tests(self) -> None:

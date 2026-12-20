@@ -5,21 +5,18 @@ from backend.simulation.aperiodic_family_manifest import PENROSE_GEOMETRY
 from backend.simulation.topology_catalog import default_patch_depth_for_tiling_family
 from tests.e2e.playwright_suite_support import (
     COMPARE_WORKBENCH_TEST_METHODS,
-    DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
     PLAYWRIGHT_FEATURE_NAMES,
     build_compare_workbench_playwright_suite,
     build_playwright_suite,
     build_server_playwright_suite,
     iter_compare_workbench_test_names,
     iter_playwright_feature_test_names,
-    iter_playwright_subset_test_names,
     iter_playwright_test_names,
     iter_public_playwright_suite_names,
-    iter_server_playwright_subset_test_names,
     iter_server_playwright_test_names,
-    iter_standalone_runtime_test_names,
     playwright_suite_manifest_payload,
 )
+from tests.e2e.playwright_worker import select_worker_tests
 from tests.e2e.support_browser import parse_grid_summary_text
 
 
@@ -46,7 +43,6 @@ class PlaywrightSuiteIntegrityTests(unittest.TestCase):
                 "server",
                 "standalone",
                 "compare_workbench",
-                "subset",
                 *PLAYWRIGHT_FEATURE_NAMES,
             ],
         )
@@ -59,7 +55,6 @@ class PlaywrightSuiteIntegrityTests(unittest.TestCase):
         self.assertTrue(manifest["compare_workbench"]["requires_standalone_build"])
         self.assertTrue(manifest["standalone_runtime"]["requires_standalone_build"])
         self.assertFalse(manifest["server"]["requires_standalone_build"])
-        self.assertFalse(manifest["subset"]["requires_standalone_build"])
         self.assertFalse(manifest["rules_and_picker"]["requires_standalone_build"])
         self.assertFalse(manifest["topology_and_persistence"]["requires_standalone_build"])
 
@@ -88,33 +83,16 @@ class PlaywrightSuiteIntegrityTests(unittest.TestCase):
         expected = iter_server_playwright_test_names()
         self.assertEqual(sorted(_iter_suite_test_names(build_server_playwright_suite())), expected)
 
-    def test_chunked_playwright_subsets_cover_every_server_browser_test_once(self) -> None:
-        expected = iter_server_playwright_test_names()
-        chunked_names: list[str] = []
-        for subset_index in range(DEFAULT_PLAYWRIGHT_SUBSET_COUNT):
-            subset_names = iter_server_playwright_subset_test_names(
-                subset_index,
-                DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-            )
-            self.assertTrue(subset_names)
-            chunked_names.extend(subset_names)
-
-        self.assertEqual(sorted(chunked_names), expected)
-        self.assertEqual(Counter(chunked_names), Counter(expected))
-
-    def test_server_shards_plus_standalone_suite_cover_every_master_browser_test_once(self) -> None:
+    def test_parallel_workers_cover_every_browser_test_once(self) -> None:
         expected = iter_playwright_test_names()
-        combined = list(iter_standalone_runtime_test_names())
-        for subset_index in range(DEFAULT_PLAYWRIGHT_SUBSET_COUNT):
-            combined.extend(
-                iter_playwright_subset_test_names(
-                    subset_index,
-                    DEFAULT_PLAYWRIGHT_SUBSET_COUNT,
-                )
-            )
-
-        self.assertEqual(sorted(combined), expected)
-        self.assertEqual(Counter(combined), Counter(expected))
+        for worker_count in (1, 2, 6):
+            dealt: list[str] = []
+            for worker_index in range(worker_count):
+                tests = select_worker_tests(build_playwright_suite(), worker_index, worker_count)
+                self.assertTrue(tests)
+                dealt.extend(_iter_suite_test_names(unittest.TestSuite(tests)))
+            with self.subTest(worker_count=worker_count):
+                self.assertEqual(Counter(dealt), Counter(expected))
 
     def test_feature_playwright_suites_cover_every_master_browser_test_once(self) -> None:
         expected = iter_playwright_test_names()

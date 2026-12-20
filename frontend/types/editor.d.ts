@@ -71,10 +71,6 @@ export interface EditorHistoryCommands {
     redo(): Promise<SimulationSnapshot | null>;
 }
 
-export interface EditorSessionPointerContext {
-    pointerId: number | null;
-}
-
 export interface EditorSessionController {
     supportsEditorTools(): boolean;
     currentTool(): EditorTool;

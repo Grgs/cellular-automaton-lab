@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from backend.contract_validation import parse_bounded_int
 from backend.public_errors import PublicApiError
 from backend.simulation.rule_context_frames import topology_frame_for
 from backend.simulation.rule_context_geometry import cell_geometry
@@ -36,18 +37,6 @@ _MAX_DIMENSION = 64
 _MAX_PATCH_DEPTH = 12
 
 
-def _bounded_int(value: Any, *, default: int, low: int, high: int, name: str) -> int:
-    if value is None or value == "":
-        return default
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError) as error:
-        raise PublicApiError(f"'{name}' must be an integer.") from error
-    if parsed < low or parsed > high:
-        raise PublicApiError(f"'{name}' must be between {low} and {high}.")
-    return parsed
-
-
 def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Validate ``payload`` and return ``{topology_revision, cells:[...]}``."""
     geometry = payload.get("geometry")
@@ -58,15 +47,15 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
     if grid_size_value not in (None, ""):
         # Match the size a comparison sweep would use for this geometry, so a
         # live seed preview lands cells exactly where the run will.
-        grid_size = _bounded_int(
+        grid_size = parse_bounded_int(
             grid_size_value, default=16, low=_MIN_DIMENSION, high=_MAX_DIMENSION, name="grid_size"
         )
         width, height, patch_depth = board_size_for(geometry, grid_size)
     else:
-        width = _bounded_int(
+        width = parse_bounded_int(
             payload.get("width"), default=16, low=_MIN_DIMENSION, high=_MAX_DIMENSION, name="width"
         )
-        height = _bounded_int(
+        height = parse_bounded_int(
             payload.get("height"),
             default=16,
             low=_MIN_DIMENSION,
@@ -77,7 +66,7 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
         patch_depth = (
             None
             if patch_depth_value in (None, "")
-            else _bounded_int(
+            else parse_bounded_int(
                 patch_depth_value, default=0, low=0, high=_MAX_PATCH_DEPTH, name="patch_depth"
             )
         )

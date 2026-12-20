@@ -12,8 +12,8 @@ Common baseline commands:
 npm run typecheck:frontend
 npm run test:frontend
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/unit -n auto
+python -m pytest -q -rs tests/api -n auto
 ```
 
 Before release-oriented changes, also run the release-confidence commands in [README.md](../README.md) and [MAINTENANCE.md](MAINTENANCE.md).
@@ -174,7 +174,7 @@ Suggested commands:
 ```powershell
 python -m mypy --config-file pyproject.toml
 python -m pytest -q tests/api/test_command_parity.py tests/unit/test_requests.py
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/api -n auto
 npm run test:e2e:playwright:server
 ```
 

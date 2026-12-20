@@ -8,6 +8,7 @@ from enum import Enum
 from functools import cached_property
 
 from backend.simulation.aperiodic_family_manifest import THICK_RHOMB_KIND, THIN_RHOMB_KIND
+from backend.simulation.aperiodic_support import canonical_edge, compatibility_extent
 
 PHI = (1 + math.sqrt(5)) / 2
 PENROSE_P3_OFFSETS = (0.2, 0.2, 0.2, 0.2, 0.2)
@@ -491,18 +492,6 @@ def _penrose_cell_id(
     return f"{prefix}:{_sector_index(center)}:{strip_key}:{_encode_lattice_coords(lattice_coords)}"
 
 
-def _canonical_edge(
-    point_a: tuple[float, float], point_b: tuple[float, float]
-) -> tuple[tuple[float, float], tuple[float, float]]:
-    return (point_a, point_b) if point_a <= point_b else (point_b, point_a)
-
-
-def _compatibility_extent(values: list[float]) -> int:
-    if not values:
-        return 1
-    return max(1, int(math.ceil(max(values) - min(values))))
-
-
 def _connect_owner_groups(
     owners_by_group: Iterable[Iterable[str]],
     neighbors_by_id: dict[str, set[str]],
@@ -561,7 +550,7 @@ def build_penrose_patch(
         center_y_values.append(center[1])
 
         for index in range(len(vertices)):
-            edge_key = _canonical_edge(vertices[index], vertices[(index + 1) % len(vertices)])
+            edge_key = canonical_edge(vertices[index], vertices[(index + 1) % len(vertices)])
             edge_map.setdefault(edge_key, []).append(cell_id)
         for vertex in vertices:
             vertex_map.setdefault(vertex, []).append(cell_id)
@@ -592,7 +581,7 @@ def build_penrose_patch(
     all_y = [vertex[1] for cell in cells for vertex in cell.vertices]
     return PenrosePatch(
         patch_depth=int(patch_depth),
-        width=_compatibility_extent(all_x),
-        height=_compatibility_extent(all_y),
+        width=compatibility_extent(all_x),
+        height=compatibility_extent(all_y),
         cells=cells,
     )

@@ -9,7 +9,6 @@ from tools.render_review import (
     browser_check,
     diff_review,
     family_sample_workbench,
-    geometry_cleanup_workbench,
     review,
     sweep,
 )
@@ -51,13 +50,6 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         doc=command_doc("browser", "workbench-samples"),
         target_main=family_sample_workbench.main,
         parser_factory=family_sample_workbench.build_parser,
-    )
-    add_passthrough_command(
-        subparsers,
-        name="workbench-cleanup",
-        doc=command_doc("browser", "workbench-cleanup"),
-        target_main=geometry_cleanup_workbench.main,
-        parser_factory=geometry_cleanup_workbench.build_parser,
     )
     add_passthrough_command(
         subparsers,

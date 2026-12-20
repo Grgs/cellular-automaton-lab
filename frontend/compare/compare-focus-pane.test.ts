@@ -137,10 +137,11 @@ function fakeBackend(initial: SimulationSnapshot = snapshot()) {
     return { backend, postControl, setCells, dispose };
 }
 
+/** Every click on this fake board lands on cell "b". */
 function fakeGridView(): GridView {
     return {
         render: vi.fn(),
-        getCellFromPointerEvent: () => null,
+        getCellFromPointerEvent: () => ({ id: "b", kind: "square", neighbors: [] }),
         setPreviewCells: vi.fn(),
         clearPreview: vi.fn(),
         setHoveredCell: vi.fn(),
@@ -163,7 +164,6 @@ const pattern: PatternPayload = {
 function mount(
     fake: ReturnType<typeof fakeBackend>,
     onDiscard = vi.fn(),
-    initialPaint?: { cellId: string; state: number },
     onRunWallFromHere?: (cellsById: Record<string, number>) => void,
 ) {
     const handle = mountFocusPane({
@@ -177,7 +177,6 @@ function mount(
             { ...startCell, state: paintState },
         ],
         onDiscard,
-        ...(initialPaint ? { initialPaint } : {}),
         ...(onRunWallFromHere ? { onRunWallFromHere } : {}),
     });
     document.body.append(handle.element);
@@ -225,27 +224,6 @@ describe("mountFocusPane", () => {
         expect(document.querySelectorAll(".compare-focus-pane-swatch")).toHaveLength(2);
     });
 
-    it("applies an initial paint right after seeding (an auto-fork's triggering stroke)", async () => {
-        const fake = fakeBackend();
-        mount(fake, vi.fn(), { cellId: "b", state: 1 });
-
-        // The seed's own cell write ("a") happens first, then the carried-
-        // over paint ("b") lands as a second, separate edit.
-        await vi.waitFor(() => expect(fake.setCells).toHaveBeenCalledWith([{ id: "a", state: 1 }]));
-        await vi.waitFor(() => expect(fake.setCells).toHaveBeenCalledWith([{ id: "b", state: 1 }]));
-        expect(fake.setCells).toHaveBeenCalledTimes(2);
-    });
-
-    it("applies an initial paint via applyCellEdit on the handle too", async () => {
-        const fake = fakeBackend();
-        const handle = mount(fake);
-        await vi.waitFor(() => expect(fake.setCells).toHaveBeenCalled());
-
-        await handle.applyCellEdit("b", 1);
-
-        expect(fake.setCells).toHaveBeenLastCalledWith([{ id: "b", state: 1 }]);
-    });
-
     it("offers the way back to the shared clock only when the host provides one", async () => {
         const fake = fakeBackend();
         mount(fake);
@@ -259,7 +237,7 @@ describe("mountFocusPane", () => {
         // must not appear in the sparse map handed back.
         const fake = fakeBackend(snapshot({ cell_states: [1, 0] }));
         const onRunWallFromHere = vi.fn();
-        mount(fake, vi.fn(), undefined, onRunWallFromHere);
+        mount(fake, vi.fn(), onRunWallFromHere);
         await vi.waitFor(() => expect(fake.setCells).toHaveBeenCalled());
 
         chipButton("▶ Run wall from here").click();
@@ -284,9 +262,12 @@ describe("mountFocusPane", () => {
 
     it("enables undo after a paint and redo after an undo, driving inverse writes", async () => {
         const fake = fakeBackend();
-        // The initial paint carried into the fork lands as a committed edit,
-        // so it seeds the undo history.
-        mount(fake, vi.fn(), { cellId: "b", state: 1 });
+        mount(fake);
+        await vi.waitFor(() => expect(fake.setCells).toHaveBeenCalled());
+        document.querySelector<HTMLElement>(".compare-focus-pane-canvas")?.click();
+        await vi.waitFor(() =>
+            expect(fake.setCells).toHaveBeenLastCalledWith([{ id: "b", state: 1 }]),
+        );
         const undo = document.querySelector<HTMLButtonElement>(".compare-focus-pane-undo");
         const redo = document.querySelector<HTMLButtonElement>(".compare-focus-pane-redo");
 

@@ -28,7 +28,6 @@ class PlaywrightRunnerToolTests(unittest.TestCase):
                 "server",
                 "standalone",
                 "compare_workbench",
-                "subset",
                 "rules_and_picker",
                 "overlays_and_editor",
                 "topology_and_persistence",
@@ -52,7 +51,6 @@ class PlaywrightRunnerToolTests(unittest.TestCase):
         self.assertTrue(payload["compare_workbench"]["requires_standalone_build"])
         self.assertTrue(payload["standalone_runtime"]["requires_standalone_build"])
         self.assertFalse(payload["server"]["requires_standalone_build"])
-        self.assertFalse(payload["subset"]["requires_standalone_build"])
 
 
 if __name__ == "__main__":

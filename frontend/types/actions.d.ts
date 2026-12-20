@@ -241,14 +241,6 @@ export interface PresetSeedBuildRequest {
     presetId: string | null;
 }
 
-export interface PatternCellResolver {
-    (parsedPattern: ParsedPattern): CellStateUpdate[];
-}
-
-export interface ResolvedPresetMetadata extends ResolvedPresetSelection {
-    presetOptions: PresetMetadata[];
-}
-
 export interface SimulationActionRuleSyncOptions {
     running: boolean;
     body?: ConfigSyncBody;

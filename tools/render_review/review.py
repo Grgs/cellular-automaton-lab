@@ -1211,7 +1211,8 @@ def render_canvas_review(
                         "pageerror", lambda error: console_messages.append(f"[pageerror] {error}")
                     )
                     _apply_theme_init_script(page, request.theme)
-                    page.goto(f"{active_host.base_url}/", wait_until="load")
+                    # The bare URL opens the comparison wall, where the Lab controls are hidden.
+                    page.goto(f"{active_host.base_url}/#/lab", wait_until="load")
                     wait_for_page_bootstrapped(page)
                     select_tiling_family(
                         page,

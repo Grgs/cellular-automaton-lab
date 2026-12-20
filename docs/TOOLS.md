@@ -276,24 +276,13 @@ python -m tools browser diff --sweep-manifest output/render-review-sweeps/<run>/
 
 ### `python -m tools browser workbench-samples`
 
-Explore candidate representative samples for patch-depth families.
+Summarize, and optionally render, one patch-depth sample.
 
-Compares structural candidates and can optionally inject them into a browser-backed render review.
+Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.
 
 ```powershell
 python -m tools browser workbench-samples --family shield --patch-depth 3
 python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
-```
-
-### `python -m tools browser workbench-cleanup`
-
-Explore cleanup-factor candidates for image-derived patch-depth families.
-
-Compares overlap severity, bounds drift, and optional browser-visible gutter risk.
-
-```powershell
-python -m tools browser workbench-cleanup --family shield --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone
 ```
 
 ### `python -m tools browser smoke-standalone`
@@ -313,14 +302,14 @@ Run Playwright suites, backend coverage, and standalone build introspection.
 
 ### `python -m tools test e2e`
 
-Run Playwright suites through the Python CLI, or run the broader local e2e orchestrator.
+Run Playwright suites through the Python CLI, several browsers at a time.
 
-Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--orchestrated` to run the old frontend-plus-chunked-playwright workflow.
+Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--jobs` to set how many browser workers run side by side (`--jobs 1` for a plain serial run).
 
 ```powershell
 python -m tools test e2e --list-suites
 python -m tools test e2e --suite server
-python -m tools test e2e --orchestrated
+python -m tools test e2e --suite server --jobs 1
 ```
 
 ### `python -m tools test coverage`

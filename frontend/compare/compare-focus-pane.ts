@@ -32,11 +32,6 @@ export interface FocusPaneMountOptions {
     buildEditorToolCells: PaneEditorCellsBuilder;
     resolveCellSize?: (options: PaneCellSizeOptions) => number;
     /**
-     * A cell edit to apply right after the fork is seeded — carries over the
-     * paint stroke that triggered an auto-fork at a generation past 0.
-     */
-    initialPaint?: { cellId: string; state: number };
-    /**
      * Offer a way back to the shared clock: called with the fork's current
      * live cells (sparse, nonzero states only) so the host can make them the
      * wall's new shared seed and re-run every board from generation 0. The
@@ -52,8 +47,6 @@ export interface FocusPaneHandle {
     element: HTMLElement;
     /** Tear down the pane and dispose its backend session. */
     dispose(): void;
-    /** Apply one cell edit to the already-forked live pane (see `initialPaint`). */
-    applyCellEdit(cellId: string, state: number): Promise<void>;
 }
 
 export function mountFocusPane(options: FocusPaneMountOptions): FocusPaneHandle {
@@ -242,21 +235,10 @@ export function mountFocusPane(options: FocusPaneMountOptions): FocusPaneHandle 
         options.onDiscard();
     });
 
-    // Reconstruct the board from the forked frame; the pane renders once
-    // seeded. An initial paint (an auto-fork's triggering stroke) applies
-    // right after, so it lands on the freshly-seeded session rather than
-    // racing the seed itself.
-    const { initialPaint } = options;
+    // Reconstruct the board from the forked frame; the pane renders once seeded.
     void pane
         .seedFromPattern(pattern, bootstrapData.app_defaults.simulation.speed)
-        .then(() =>
-            initialPaint ? pane.applyCellEdit(initialPaint.cellId, initialPaint.state) : undefined,
-        )
         .catch(reportActiveError);
 
-    return {
-        element: root,
-        dispose,
-        applyCellEdit: (cellId, state) => pane.applyCellEdit(cellId, state),
-    };
+    return { element: root, dispose };
 }

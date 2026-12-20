@@ -120,8 +120,8 @@ and `backend/rules/hexlife.py` are the closest reference.
 
 | | Command |
 |---|---|
-| Backend unit tests | `python -m pytest tests/unit` |
-| Backend API tests | `python -m pytest tests/api` |
+| Backend unit tests | `python -m pytest tests/unit -n auto` |
+| Backend API tests | `python -m pytest tests/api -n auto` |
 | Frontend unit tests | `npm run test:frontend` |
 | Frontend lint suite | `npm run lint:frontend` |
 | Local documentation links and anchors | `npm run check:doc-links` |

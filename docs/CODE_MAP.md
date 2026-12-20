@@ -272,6 +272,10 @@ Wall content and state:
   `mountComparePanel(...)`: the page surface, open/close lifecycle, and layered Escape handling.
 - [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts)
   `createComparePanelContent(...)`: builds and connects setup, boards, forks, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
+- Parts of the wall panel with their own modules in `frontend/compare/`:
+  - Setup: [compare-tiling-picker.ts](../frontend/compare/compare-tiling-picker.ts), [compare-tiling-selection.ts](../frontend/compare/compare-tiling-selection.ts), [compare-run-config-form.ts](../frontend/compare/compare-run-config-form.ts), [compare-seed-bits.ts](../frontend/compare/compare-seed-bits.ts), [compare-setup-strip.ts](../frontend/compare/compare-setup-strip.ts), and [compare-config-tabs.ts](../frontend/compare/compare-config-tabs.ts).
+  - Boards: [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-wall-forks.ts](../frontend/compare/compare-wall-forks.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
+  - Overlay and help text: [compare-analysis-overlay.ts](../frontend/compare/compare-analysis-overlay.ts) and [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
 - [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
   Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
 - [frontend/compare/latest-config-scheduler.ts](../frontend/compare/latest-config-scheduler.ts) and [frontend/compare/compare-operation-coordinator.ts](../frontend/compare/compare-operation-coordinator.ts)
@@ -438,6 +442,10 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
   Pinwheel 2:1, and both Socolar presentations. Exact-record helpers are used
   where float edge coincidence is not authoritative; other families emit the
   standard polygon patch format.
+- [backend/simulation/aperiodic_rhomb_multigrid.py](../backend/simulation/aperiodic_rhomb_multigrid.py)
+  Shared builder behind the N-fold multigrid rhomb tilings.
+- [backend/simulation/aperiodic_rep4_polyomino.py](../backend/simulation/aperiodic_rep4_polyomino.py)
+  Shared rep-4 substitution behind L-Tetromino and P-Pentomino.
 
 ### Rules
 
@@ -496,7 +504,7 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
 - [tools/standalone_shell.py](../tools/standalone_shell.py)
   Shared standalone-shell renderer behind `python -m tools build standalone-shell`.
 - [tools/playwright_runner.py](../tools/playwright_runner.py)
-  Public Playwright runner behind `python -m tools test e2e`. Lists suites, prepares standalone builds, repairs Linux browser libraries when possible, and dispatches Python `unittest` modules.
+  Public Playwright runner behind `python -m tools test e2e`. Lists suites, prepares standalone builds, repairs Linux browser libraries when possible, and spreads Python `unittest` classes over parallel [browser workers](../tests/e2e/playwright_worker.py).
 - [tools/commands/browser.py](../tools/commands/browser.py)
   Public browser-diagnosis command wiring for review, managed checks, sweeps, diffs, workbenches, and standalone smoke tests.
 - [tools/render_review/review.py](../tools/render_review/review.py)

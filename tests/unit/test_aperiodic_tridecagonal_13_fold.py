@@ -19,6 +19,7 @@ from backend.simulation.aperiodic_family_manifest import (
     TRIDECAGONAL_13_FOLD_RHOMB_6_KIND,
 )
 from backend.simulation.aperiodic_tridecagonal_13_fold import build_tridecagonal_13_fold_patch
+from tests.unit.polygon_geometry import edge_lengths, min_interior_angle
 
 # Deterministic multigrid-crop cell counts at half-extent 0.55 * 1.5^d.
 _EXPECTED_CELL_COUNTS = {0: 72, 1: 150, 2: 317}
@@ -33,31 +34,6 @@ _KIND_MIN_ANGLE = {
     TRIDECAGONAL_13_FOLD_RHOMB_5_KIND: 5 * _STEP,
     TRIDECAGONAL_13_FOLD_RHOMB_6_KIND: 6 * _STEP,
 }
-
-
-def _edge_lengths(vertices: tuple[tuple[float, float], ...]) -> list[float]:
-    count = len(vertices)
-    return [
-        math.hypot(
-            vertices[(i + 1) % count][0] - vertices[i][0],
-            vertices[(i + 1) % count][1] - vertices[i][1],
-        )
-        for i in range(count)
-    ]
-
-
-def _min_interior_angle(vertices: tuple[tuple[float, float], ...]) -> float:
-    count = len(vertices)
-    smallest = 360.0
-    for i in range(count):
-        previous = vertices[(i - 1) % count]
-        current = vertices[i]
-        following = vertices[(i + 1) % count]
-        ax, ay = previous[0] - current[0], previous[1] - current[1]
-        bx, by = following[0] - current[0], following[1] - current[1]
-        cosine = (ax * bx + ay * by) / (math.hypot(ax, ay) * math.hypot(bx, by))
-        smallest = min(smallest, math.degrees(math.acos(max(-1.0, min(1.0, cosine)))))
-    return smallest
 
 
 class TridecagonalThirteenFoldTests(unittest.TestCase):
@@ -75,7 +51,7 @@ class TridecagonalThirteenFoldTests(unittest.TestCase):
         patch = build_tridecagonal_13_fold_patch(2)
         for cell in patch.cells:
             self.assertEqual(len(cell.vertices), 4, cell.id)
-            lengths = _edge_lengths(cell.vertices)
+            lengths = edge_lengths(cell.vertices)
             self.assertTrue(
                 all(abs(length - lengths[0]) < 1e-4 for length in lengths),
                 f"{cell.id}: edges not equal: {lengths}",
@@ -86,7 +62,7 @@ class TridecagonalThirteenFoldTests(unittest.TestCase):
         for cell in patch.cells:
             self.assertIn(cell.kind, _KIND_MIN_ANGLE)
             self.assertAlmostEqual(
-                _min_interior_angle(cell.vertices),
+                min_interior_angle(cell.vertices),
                 _KIND_MIN_ANGLE[cell.kind],
                 delta=0.5,
                 msg=cell.id,

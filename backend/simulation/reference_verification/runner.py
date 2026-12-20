@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import cache
 from importlib import import_module
 
 from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
@@ -198,5 +199,6 @@ def verify_reference_family(geometry: str) -> ReferenceVerificationResult:
     return _verify_spec(spec)
 
 
+@cache
 def verify_all_reference_families() -> tuple[ReferenceVerificationResult, ...]:
     return tuple(_verify_spec(spec) for _, spec in sorted(REFERENCE_FAMILY_SPECS.items()))
