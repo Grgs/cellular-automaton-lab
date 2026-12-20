@@ -61,7 +61,9 @@ export interface WallBoard extends WallTilingHeader {
     shapes: Record<string, number[]>;
 }
 
-type Stepper = (cells: Uint8Array, board: WallBoard) => Uint8Array;
+/** What a rule reads from a board. */
+export type StepBoard = Pick<WallBoard, "cells" | "kinds" | "neighbors">;
+export type Stepper = (cells: Uint8Array, board: StepBoard) => Uint8Array;
 /** Neighbor counts that bring a dead cell to life, and that keep a live one. */
 type Thresholds = readonly [births: readonly number[], survives: readonly number[]];
 
@@ -166,6 +168,11 @@ const STEPPERS: Readonly<Record<string, Stepper>> = {
     wireworld,
 };
 
+/** The browser's implementation of a rule; undefined when only Python has one. */
+export function stepperFor(ruleName: string): Stepper | undefined {
+    return own(STEPPERS, ruleName);
+}
+
 export function isWallIndex(value: unknown): value is WallIndex {
     const index = value as Partial<WallIndex> | null;
     return (
@@ -267,12 +274,12 @@ interface Generation {
 function* generationsOf(
     board: WallBoard,
     step: Stepper,
-    litCells: readonly number[],
+    litCells: readonly SeededCell[],
     steps: number,
 ): Generator<Generation> {
     let cells = new Uint8Array(board.cells.length);
-    for (const index of litCells) {
-        cells[index] = 1;
+    for (const [index, state] of litCells) {
+        cells[index] = state;
     }
     const seen = new Map<string, number>();
     let period: number | null = null;
@@ -293,23 +300,36 @@ function* generationsOf(
     }
 }
 
+/** A cell index and the non-zero state its seed gives it. */
+type SeededCell = readonly [cell: number, state: number];
+
 interface SeededCells {
     order: readonly number[];
-    lit: readonly number[];
+    lit: readonly SeededCell[];
     note: string | null;
 }
 
 function seedBits(seed: string): string {
-    return seed.replace(/[^01]/g, "");
+    return seed.replace(/[^0-9]/g, "");
 }
 
 /** Where a request's seed lands; null if the traversal or named seed is unknown. */
-function seedOn(board: WallBoard, request: FilmstripRequest | CompareRequest): SeededCells | null {
+function seedOn(
+    index: WallIndex,
+    board: WallBoard,
+    request: FilmstripRequest | CompareRequest,
+): SeededCells | null {
     const bits = seedBits(request.seed);
     const order = own(board.orders, request.traversal || "bfs");
-    const lit = request.pattern
-        ? own(board.shapes, request.pattern)
-        : order?.filter((_, position) => bits[position] === "1");
+    const states = index.rules.find(({ name }) => name === request.rule)?.states ?? [];
+    const lit: SeededCell[] | undefined = request.pattern
+        ? own(board.shapes, request.pattern)?.map((cell) => [cell, 1])
+        : order?.flatMap((cell, position): SeededCell[] => {
+              const digit = Number(bits[position] ?? 0);
+              // A digit the rule has no state for is simply a live cell.
+              const state = states.some(({ value }) => value === digit) ? digit : 1;
+              return digit === 0 ? [] : [[cell, state]];
+          });
     if (!order || !lit) {
         return null;
     }
@@ -355,6 +375,7 @@ function runBoard(
 
 /** Run a request accepted by `filmstripGeometries`; null if its seed is unknown. */
 export function runFilmstrip(
+    index: WallIndex,
     boards: readonly WallBoard[],
     request: FilmstripRequest,
 ): SeedFilmstripResult | null {
@@ -366,7 +387,7 @@ export function runFilmstrip(
     }
     const tilings: TopologyFilmstrip[] = [];
     for (const board of boards) {
-        const seeded = seedOn(board, request);
+        const seeded = seedOn(index, board, request);
         if (!seeded) {
             return null;
         }
@@ -399,7 +420,7 @@ export function analyzeBoard(
     request: CompareRequest,
 ): TopologyComparisonResultPayload | null {
     const step = own(STEPPERS, request.rule ?? "");
-    const seeded = seedOn(board, request);
+    const seeded = seedOn(index, board, request);
     const seedSize = request.pattern
         ? own(index.pattern_sizes, request.pattern)
         : seedBits(request.seed).length;
@@ -457,7 +478,7 @@ export function analyzeBoard(
             ? {
                   topology_spec: board.topology_spec,
                   initial_cells_by_id: Object.fromEntries(
-                      seeded.lit.map((cell) => [cellId(board, cell), 1]),
+                      seeded.lit.map(([cell, state]) => [cellId(board, cell), state]),
                   ),
                   final_cells_by_id: previous === null ? {} : sparseStates(board, previous),
               }
@@ -533,6 +554,7 @@ export function previewFromBoard(
             const [center = { x: 0, y: 0 }, ...vertices] = pairs;
             return { id, kind: board.kinds[kind] ?? "", center, vertices };
         }),
+        neighbors: board.neighbors.map((row) => [...row].sort((a, b) => a - b)),
         ...(request.traversal === undefined
             ? {}
             : { order: order.map((index) => cellId(board, index)) }),

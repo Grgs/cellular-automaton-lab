@@ -235,15 +235,6 @@ describe("standalone worker client", () => {
 
         const environment = await environmentPromise;
         expect(persistence.save).toHaveBeenCalledWith(persistedSnapshot);
-        expect(environment.runtimeEnvironment).toMatchObject({
-            liveForks: {
-                kind: "supported",
-                baseSessionId: "standalone",
-                maxConcurrent: 2,
-            },
-            persistence: { scope: "browser-device", guarantee: "best-effort-local" },
-        });
-
         const statePromise = environment.backend.getState();
         const requestMessage = lastRequestMessage(worker());
         const { topology: _topology, ...compactSnapshot } = {
@@ -303,9 +294,6 @@ describe("standalone worker client", () => {
             expect.objectContaining({
                 backend: expect.objectContaining({ getState: expect.any(Function) }),
                 bootstrapData,
-                runtimeEnvironment: expect.objectContaining({
-                    persistence: { scope: "none", guarantee: "ephemeral" },
-                }),
             }),
         );
         expect(persistence.save).not.toHaveBeenCalled();
@@ -346,46 +334,6 @@ describe("standalone worker client", () => {
         await expect(environmentPromise).rejects.toThrow("disposed");
         expect(worker().terminated).toBe(true);
         expect(worker().terminationCount).toBe(1);
-    });
-
-    it("immediately terminates a live fork disposed during startup", async () => {
-        const { module, worker, workers } = await loadWorkerClientModule();
-        const environmentPromise = module.createStandaloneEnvironment(bootstrapData, {
-            persistState: false,
-        });
-        await flushAsyncStartup();
-        const mainInitMessage = lastInitMessage(worker(0));
-        worker(0).dispatchMessage({
-            type: "ready",
-            requestId: mainInitMessage.requestId,
-            snapshot,
-            persistedSnapshot: null,
-        });
-        const environment = await environmentPromise;
-        if (environment.runtimeEnvironment.liveForks.kind !== "supported") {
-            throw new Error("expected live forks to be supported");
-        }
-
-        const fork = environment.runtimeEnvironment.liveForks.backendFactory("profile-fork");
-        const statePromise = fork.getState();
-        await flushAsyncStartup();
-        expect(workers).toHaveLength(2);
-        const forkWorker = worker(1);
-        const forkInitMessage = lastInitMessage(forkWorker);
-
-        fork.dispose();
-        fork.dispose();
-        forkWorker.dispatchMessage({
-            type: "ready",
-            requestId: forkInitMessage.requestId,
-            snapshot,
-            persistedSnapshot: null,
-        });
-
-        await expect(statePromise).rejects.toThrow("disposed");
-        expect(forkWorker.terminated).toBe(true);
-        expect(forkWorker.terminationCount).toBe(1);
-        expect(worker(0).terminated).toBe(false);
     });
 
     it("rejects failed command responses", async () => {

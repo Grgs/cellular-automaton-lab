@@ -108,31 +108,6 @@ export interface SimulationStatePersistence {
     save(snapshot: PersistedSimulationSnapshotV5): Promise<void>;
 }
 
-export type LiveForkCapability =
-    | {
-          kind: "supported";
-          baseSessionId: string;
-          backendFactory: (sessionId: string) => SimulationBackend;
-          /** Maximum concurrent live forks; omitted means unlimited. */
-          maxConcurrent?: number;
-      }
-    | {
-          kind: "fallback";
-          behavior: "open-in-lab";
-          explanation: string;
-      };
-
-export type PersistenceCapability =
-    | { scope: "server-session"; guarantee: "debounced-durable" }
-    | { scope: "browser-device"; guarantee: "best-effort-local" }
-    | { scope: "none"; guarantee: "ephemeral" };
-
-/** Host services and guarantees consumed by features without host-name checks. */
-export interface AppRuntimeEnvironment {
-    liveForks: LiveForkCapability;
-    persistence: PersistenceCapability;
-}
-
 export interface PostControlFunction {
     (path: EmptyControlCommandPath): Promise<SimulationSnapshot>;
     (path: "/api/control/reset", body: ResetControlBody): Promise<SimulationSnapshot>;
@@ -158,5 +133,4 @@ export interface SetCellsRequestFunction {
 export interface InitAppOptions {
     backend?: SimulationBackend;
     bootstrapData?: AppBootstrapData | null;
-    runtimeEnvironment?: AppRuntimeEnvironment;
 }

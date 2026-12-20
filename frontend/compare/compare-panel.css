@@ -1464,12 +1464,7 @@
     border-radius: 10px;
     background: var(--compare-surface, var(--help-bg, rgba(0, 0, 0, 0.03)));
     border: 1px solid var(--compare-line, transparent);
-    cursor: pointer;
     overflow: hidden;
-}
-.compare-filmstrip-board:focus-visible {
-    outline: 2px solid var(--focus, #7aa7ff);
-    outline-offset: 2px;
 }
 .compare-filmstrip-board.is-selected {
     border-color: color-mix(in srgb, var(--accent) 78%, var(--compare-line));
@@ -1491,8 +1486,8 @@
     max-width: 100%;
     max-height: 100%;
 }
-/* Board chrome is a caption row outside the simulation area, so labels stay
-   visible without covering the cells. */
+/* The caption is a row outside the simulation area, so it stays visible without
+   covering the cells. It is the button that enlarges the board. */
 .compare-filmstrip-board-chrome {
     flex: 0 0 auto;
     width: 100%;
@@ -1500,39 +1495,197 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 18px;
-    padding: 0 2px;
-    border-radius: 0;
+    min-height: 28px;
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
     background: transparent;
+    box-shadow: none;
     color: var(--compare-muted, #9fb2bf);
-    opacity: 1;
-    pointer-events: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.compare-filmstrip-board-chrome:hover {
+    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
+    color: var(--compare-text);
+}
+.compare-filmstrip-board-chrome:focus-visible,
+.compare-painted-action:focus-visible,
+.compare-paint-tool:focus-visible {
+    outline: 2px solid var(--focus, #7aa7ff);
+    outline-offset: 1px;
 }
 .compare-filmstrip-expand {
     margin-left: auto;
     font-size: 13px;
     opacity: 0.85;
 }
-/* Edit mode: the pointer paints cells, so the cursor says so, hovered cells
-   light up, and the chrome becomes interactive so its ⤢ glyph can stay the one
-   zoom affordance. */
-.compare-filmstrip.is-editing .compare-filmstrip-board {
+/* Cells are drawn on directly, so the pointer and the hovered cell say so. A
+   finger still scrolls the gallery up and down; on an enlarged board it draws. */
+.compare-filmstrip-slot .compare-thumb {
     cursor: crosshair;
+    touch-action: pan-y;
+    user-select: none;
 }
-.compare-filmstrip.is-editing .compare-thumb polygon:hover {
-    stroke: var(--focus, #7aa7ff);
-    stroke-width: 0.08;
+.compare-filmstrip-board.is-hero .compare-thumb {
+    touch-action: none;
 }
-.compare-filmstrip.is-editing .compare-filmstrip-board-chrome {
-    pointer-events: auto;
-    cursor: default;
+@media (hover: hover) {
+    .compare-filmstrip-board:not(.is-strip) .compare-thumb polygon:hover {
+        stroke: var(--focus, #7aa7ff);
+        stroke-width: 0.08;
+    }
 }
-.compare-filmstrip.is-editing .compare-filmstrip-expand {
+.compare-filmstrip-board.is-strip .compare-thumb {
     cursor: pointer;
-    opacity: 1;
 }
-/* The hero's toolbelt overlays the top of the focused board: back to the wall,
-   Open in Lab, and the optional live edit affordance. */
+/* A painted board is on its own: outlined, and labeled with the ways back. They
+   sit on the caption row: over the cells, they would appear under the finger that
+   is drawing and take its next tap. */
+.compare-filmstrip-board.is-painted {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+.compare-painted-chip {
+    position: absolute;
+    right: 36px;
+    bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.compare-painted-chip[hidden],
+.compare-filmstrip-board.is-strip .compare-painted-chip {
+    display: none;
+}
+.compare-painted-label,
+.compare-painted-action {
+    min-height: 28px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font: 600 12px var(--sans, sans-serif);
+    white-space: nowrap;
+}
+.compare-painted-label {
+    display: inline-flex;
+    align-items: center;
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+}
+.compare-painted-action,
+.compare-paint-tool {
+    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
+    background: var(--panel-strong, #fff);
+    color: var(--ink, #1f2430);
+    cursor: pointer;
+}
+.compare-painted-action {
+    box-shadow: none;
+}
+.compare-painted-action:hover,
+.compare-paint-tool:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+/* The painting tools sit under the enlarged board, above its caption. */
+.compare-paint-tools,
+.compare-paint-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+.compare-paint-tools {
+    flex: 0 0 auto;
+    order: 1;
+    justify-content: center;
+    gap: 6px 14px;
+    width: 100%;
+}
+.compare-paint-group[hidden] {
+    display: none;
+}
+.compare-paint-label {
+    color: var(--compare-muted);
+    font-size: 12px;
+}
+.compare-paint-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font: 600 12px var(--sans, sans-serif);
+}
+.compare-paint-tool[aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+.compare-paint-tool:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+.compare-paint-swatch {
+    width: 13px;
+    height: 13px;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.2));
+    border-radius: 3px;
+}
+.compare-filmstrip-board.is-hero .compare-painted-chip {
+    position: static;
+    order: 2;
+}
+.compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome {
+    order: 2;
+}
+/* A desktop board has width to spare but no height, so there the tools go beside it. */
+@media (min-width: 961px) {
+    .compare-filmstrip-board.is-hero {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .compare-filmstrip-board.is-hero .compare-hero-toolbelt,
+    .compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome {
+        grid-column: 1 / -1;
+    }
+    .compare-filmstrip-board.is-hero .compare-filmstrip-slot {
+        grid-area: 2 / 2;
+        height: 100%;
+    }
+    .compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome,
+    .compare-filmstrip-board.is-hero .compare-painted-chip {
+        grid-row: 3;
+    }
+    .compare-filmstrip-board.is-hero .compare-painted-chip {
+        grid-column: 2;
+        z-index: 1;
+        order: 3;
+        justify-self: end;
+    }
+    .compare-filmstrip-board.is-hero .compare-paint-tools {
+        grid-area: 2 / 1;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 12px;
+        width: 148px;
+    }
+}
+/* A short window has no room for a tall column of tools either. */
+@media (min-width: 961px) and (max-height: 780px) {
+    .compare-filmstrip-board.is-hero .compare-paint-tools {
+        flex-flow: row wrap;
+        align-content: center;
+        gap: 6px 10px;
+        width: 300px;
+    }
+}
+/* The hero's toolbelt overlays the top of the focused board: back to the wall
+   and Open in Lab. */
 .compare-hero-toolbelt {
     position: absolute;
     top: 8px;
@@ -1787,160 +1940,6 @@
     font-family: var(--mono, monospace);
     opacity: 0.85;
 }
-/* Live focus pane: a forked, editable board that replaces the hero SVG. Sized
-   entirely from its slot (height: 100%, not content), so the canvas it
-   contains can never grow the box that in turn bounds the canvas's own fit --
-   that circularity was a real bug: a ResizeObserver-driven re-fit (see
-   compare-focus-pane.ts) feeding a content-sized container back into itself
-   made the pane's size (and hit-testing) jitter indefinitely. */
-.compare-focus-pane {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-}
-.compare-focus-pane-chip {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    padding: 8px 10px;
-    border: 1px solid var(--border-warning, #d8a657);
-    border-radius: 9px;
-    background: var(--bg-warning, rgba(216, 166, 87, 0.16));
-}
-.compare-focus-pane-info {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink, #1f2430);
-}
-.compare-focus-pane-badge {
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--panel-strong, #fff);
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
-    color: var(--muted, #6d756f);
-}
-.compare-focus-pane-palette {
-    display: inline-flex;
-    gap: 4px;
-    flex-wrap: wrap;
-}
-.compare-focus-pane-swatch {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 7px;
-    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
-    background: var(--panel-strong, #fff);
-    color: var(--ink, #1f2430);
-    cursor: pointer;
-}
-.compare-focus-pane-swatch.is-selected {
-    border-color: var(--accent, #bf5a36);
-}
-.compare-focus-pane-swatch-color {
-    width: 11px;
-    height: 11px;
-    border-radius: 3px;
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.2));
-}
-.compare-focus-pane-actions {
-    display: inline-flex;
-    gap: 6px;
-    margin-left: auto;
-}
-.compare-focus-pane-action {
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 7px;
-    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
-    background: var(--panel-strong, #fff);
-    color: var(--ink, #1f2430);
-    cursor: pointer;
-}
-.compare-focus-pane-action:hover:not(:disabled) {
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
-}
-.compare-focus-pane-action:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-/* The ↶/↷ history buttons carry only a glyph, so they read as square icons. */
-.compare-focus-pane-undo,
-.compare-focus-pane-redo {
-    padding: 4px 8px;
-    font-size: 13px;
-    line-height: 1;
-}
-.compare-focus-pane-discard {
-    border-color: var(--border-danger, #d08a8a);
-    color: var(--text-danger, #a3352d);
-}
-.compare-focus-pane-viewport {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* Fills whatever height remains under the chip -- not content-sized, see
-       the .compare-focus-pane comment above. */
-    flex: 1 1 auto;
-    min-height: 220px;
-    padding: 6px;
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
-    border-radius: 10px;
-    background: var(--field-bg, #fff);
-}
-.compare-focus-pane-canvas {
-    touch-action: none;
-}
-/* Forked boards render their own live canvas in place of the vector thumbnail.
-   Once the board isn't the hero (the gallery, or the speaker-view strip) that
-   collapses to a compact tile -- just a "live · gen N" badge over the canvas,
-   so it still reads like any other tile at a glance. The full chip (palette,
-   step/run, discard) only appears once the board is focused as the hero. */
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane {
-    position: absolute;
-    inset: 0;
-    gap: 0;
-}
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-chip {
-    position: absolute;
-    top: 4px;
-    left: 4px;
-    z-index: 2;
-    padding: 0;
-    border: none;
-    background: none;
-    flex-wrap: nowrap;
-}
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-info,
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-palette,
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-actions {
-    display: none;
-}
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-badge {
-    background: var(--chrome-bg);
-    color: var(--compare-text);
-    border: none;
-}
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-viewport {
-    position: absolute;
-    inset: 0;
-    min-height: 0;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-}
-.compare-filmstrip-board:not(.is-hero) .compare-focus-pane-canvas {
-    max-width: 100%;
-    max-height: 100%;
-}
 @media (max-width: 960px) {
     .compare-content {
         overflow-x: hidden;
@@ -1993,6 +1992,21 @@
     }
     .compare-dock .compare-filmstrip-transport {
         flex: 1 1 100%;
+    }
+    /* The page scrolls here, so nothing else holds the enlarged board open. */
+    .compare-stage-main.is-speaker,
+    .compare-stage-main.is-speaker .compare-filmstrip-area,
+    .compare-filmstrip--speaker,
+    .compare-filmstrip--speaker .compare-filmstrip-boards,
+    .compare-filmstrip--speaker .compare-filmstrip-board.is-hero {
+        min-height: max-content;
+    }
+    .compare-filmstrip--speaker .compare-filmstrip-boards {
+        grid-template-rows: auto auto;
+    }
+    .compare-filmstrip-board.is-hero .compare-filmstrip-slot {
+        flex: 0 0 auto;
+        height: min(88vw, 58vh);
     }
 }
 @media (max-width: 640px) {
@@ -2068,7 +2082,8 @@
     }
     .compare-filmstrip-board-chrome {
         gap: 5px;
-        min-height: 30px;
+        min-height: 52px;
+        align-content: space-between;
         align-items: flex-start;
         flex-wrap: wrap;
         font-size: 11px;
@@ -2085,14 +2100,33 @@
     }
     .compare-filmstrip--speaker .compare-filmstrip-boards {
         grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-        grid-template-rows: minmax(280px, auto) auto;
     }
     .compare-filmstrip--speaker .compare-filmstrip-board.is-hero {
         gap: 6px;
     }
+    /* The board comes first on a phone, then its tools, then the other actions. */
+    .compare-filmstrip--speaker .compare-filmstrip-board.is-hero .compare-hero-toolbelt {
+        order: 3;
+    }
+    /* A small board has room for the buttons in place of the live count. The
+       outline already says it is on its own. */
+    .compare-filmstrip-board:not(.is-hero) .compare-painted-label {
+        display: none;
+    }
+    .compare-filmstrip-board:not(.is-hero) .compare-painted-chip {
+        right: auto;
+        bottom: 5px;
+        left: 6px;
+        gap: 4px;
+    }
+    .compare-filmstrip-board.is-painted:not(.is-hero, .is-strip) .compare-filmstrip-count {
+        visibility: hidden;
+    }
+    .compare-filmstrip-board:not(.is-hero) .compare-painted-action {
+        padding: 3px 7px;
+    }
     .compare-filmstrip--speaker .compare-hero-toolbelt {
         position: static;
-        order: -1;
         inset: auto;
         display: flex;
         flex-wrap: wrap;
@@ -2450,9 +2484,11 @@
 @media (max-width: 959px) {
     .compare-workspace,
     .wall-screen.compare-workspace {
+        /* Grow with the boards, so the dock stays pinned below all of them. */
+        flex: 0 0 auto;
         height: auto;
         min-height: 100%;
-        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-rows: minmax(max-content, 1fr) auto;
     }
     .compare-workspace-grid {
         display: block;

@@ -34,7 +34,6 @@ import {
 } from "./compare-route.js";
 import { clearShareFragment } from "../share-link.js";
 import { isCompareDemoSeen, markCompareDemoSeen } from "./compare-storage.js";
-import type { FocusPaneServices } from "../pane/pane-core.js";
 import type { CompareMenuCommand } from "./compare-menu-command.js";
 
 const ROUTER_STYLE_ID = "workspace-router-styles";
@@ -79,8 +78,6 @@ export interface MountWorkspaceRouterOptions {
     labTrigger?: HTMLButtonElement | null;
     /** Boot the editor controller; awaited before the Lab is interactive. */
     ensureLabReady?: () => Promise<void>;
-    /** Server-only seams for the wall's live focus pane. */
-    focusPaneServices?: FocusPaneServices;
     /** The Lab rule active when the wall is opened; used for the default wall setup. */
     getInitialRuleName?: () => string | null | undefined;
 }
@@ -285,9 +282,6 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
                     bootstrapData: options.bootstrapData,
                     host: wallHost,
                     ...(options.onOpenPattern ? { onOpenPattern: options.onOpenPattern } : {}),
-                    ...(options.focusPaneServices
-                        ? { focusPaneServices: options.focusPaneServices }
-                        : {}),
                     ...(options.getInitialRuleName
                         ? { getInitialRuleName: options.getInitialRuleName }
                         : {}),

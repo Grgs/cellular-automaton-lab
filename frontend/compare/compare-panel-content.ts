@@ -23,7 +23,7 @@ import type {
 import type { SimulationBackend } from "../types/controller.js";
 import { buildShareUrl } from "../share-link.js";
 import { element as el, type ElementAttrs } from "./compare-dom.js";
-import { buildFilmstripFramePattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
+import { buildFilmstripCellsPattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
 import { buildCompareRunUrl, type CompareRunConfig } from "./compare-run-link.js";
 import {
     comparisonTilingOptions,
@@ -45,12 +45,13 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
-import type { FocusPaneServices } from "../pane/pane-core.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
 // while letting Vite's CSS minifier strip the comments and whitespace.
 import COMPARE_PANEL_STYLES from "./compare-panel.css?inline";
+import { MAX_ENDLESS_FRAMES } from "./filmstrip-player.js";
 import { ruleSupportsTilingFamily } from "../rule-compatibility.js";
+import { stepperFor } from "../standalone/wall-engine.js";
 import {
     MIN_WALL_TILINGS,
     WALL_HARD_TILING_LIMIT,
@@ -80,14 +81,12 @@ import {
     selectHasValue,
 } from "./compare-run-config-form.js";
 import { createCompareSetupStrip, WAIT_FOR_WALL_UPDATE } from "./compare-setup-strip.js";
-import { createCompareWallForks } from "./compare-wall-forks.js";
 import { createCompareExplainer, createComparisonHelp } from "./compare-explainer.js";
 import {
     countLiveBits,
+    MAX_SEED_LENGTH,
     normalizeSeedBits,
-    projectSeedOntoFrameZero,
     reconstructSeedBits,
-    toggleSeedBit,
 } from "./compare-seed-bits.js";
 import { isInteractiveShortcutTarget } from "./compare-shortcut-targets.js";
 import { createCompareTilingPicker } from "./compare-tiling-picker.js";
@@ -171,8 +170,6 @@ export interface ComparePanelContentOptions {
     onOpenPattern?: (pattern: PatternPayload) => void | Promise<void>;
     /** The content asks its host to dismiss it (e.g. after loading in place). */
     onRequestClose?: () => void;
-    /** Host capability for a live focus pane or an explicit Lab fallback. */
-    focusPaneServices?: FocusPaneServices;
     /** The Lab rule active when the wall is opened; used for the default wall setup. */
     getInitialRuleName?: () => string | null | undefined;
 }
@@ -374,15 +371,6 @@ export function createComparePanelContent(
         },
         ["✕"],
     );
-    // Edit mode: board clicks paint the shared seed (at gen 0) instead of
-    // zooming; the ⤢ glyph stays the one zoom affordance while it is on.
-    const editModeButton = dockButton("✎", "Edit seed", {
-        title: "Edit the seed by painting boards",
-        "aria-label": "Toggle edit mode",
-        class: "compare-edit-toggle",
-        "aria-pressed": "false",
-        disabled: true,
-    });
     const statusLine = el("div", {
         class: "compare-status",
         role: "status",
@@ -514,23 +502,6 @@ export function createComparePanelContent(
             // updateSummary is needed for the button/status refresh.
         },
     });
-    const forks = createCompareWallForks({
-        services: options.focusPaneServices,
-        bootstrapData: options.bootstrapData,
-        getFilmstrip: () => workspaceStore.getState().results.filmstrip,
-        getView: () => filmstripView,
-        openInLab: (pattern) => void openResultPattern(pattern),
-        onRunWallFromHere: adoptForkStateAsSeed,
-        onForksChange: (forkedBoards) =>
-            workspaceStore.update((state) => ({ ...state, forkedBoards })),
-        showStatus: (message) => {
-            statusLine.textContent = message;
-        },
-    });
-    // Features ask for the capability they need; they do not infer it from a
-    // server/standalone host name or a nullable service.
-    const focusLiveEnabled = options.focusPaneServices?.liveForks.kind === "supported";
-
     // The focused board is mirrored into the hash (`&focus=<geometry>`) so speaker
     // view is shareable and the browser back button returns to the gallery.
     function mirrorFocusToHash(geometry: string | null): void {
@@ -573,34 +544,8 @@ export function createComparePanelContent(
         filmstripView.focus(requested);
     }
 
-    // ------ Edit mode: paint the shared seed by clicking board cells (gen 0) ------
-    //
-    // A frame-0 cell pulls back to a bit through the board's `seed_order`
-    // (bit i of the seed lands on seed_order[i]), so a paint toggles that bit,
-    // re-projects generation 0 onto every board immediately (exact, not an
-    // approximation), and debounces the authoritative re-run that recomputes
-    // the evolution frames. Mid-timeline edits have no seed representation, so
-    // a paint there first rewinds the wall to generation 0.
-    let editMode = false;
-
     function normalizedSeedBits(): string {
         return normalizeSeedBits(seedInput.value);
-    }
-
-    /** Re-project the seed onto every board's generation 0 and re-render them. */
-    function showSeedOnFrameZero(bits: string): void {
-        const { filmstrip } = workspaceStore.getState().results;
-        if (!filmstrip || !filmstripView) {
-            return;
-        }
-        const projected = projectSeedOntoFrameZero(filmstrip, bits);
-        workspaceStore.update((state) => ({
-            ...state,
-            results: { ...state.results, filmstrip: projected.filmstrip },
-        }));
-        for (const tiling of projected.changed) {
-            filmstripView.updateBoardData(tiling);
-        }
     }
 
     function scheduledFilmstripRun(
@@ -615,88 +560,76 @@ export function createComparePanelContent(
         };
     }
 
-    // A single 400ms latest-config-wins queue covers painting and every setup
-    // mutation. HTTP work is aborted; Pyodide may finish but cannot install a
+    // A single 400ms latest-config-wins queue covers every setup mutation. HTTP work is aborted; Pyodide may finish but cannot install a
     // stale result because the scheduler's signal is checked before rendering.
     function scheduleWallRerun(): void {
         workspaceScheduler.schedule(scheduledFilmstripRun(undefined, { quietUpdate: true }));
     }
 
-    function setEditMode(next: boolean): void {
-        if (editMode === next) {
-            return;
-        }
-        editMode = next;
-        editModeButton.setAttribute("aria-pressed", next ? "true" : "false");
-        editModeButton.classList.toggle("is-active", next);
-        const rewoundToSeed =
-            next && filmstripView !== null && filmstripView.currentFrameIndex() !== 0;
-        if (rewoundToSeed) {
-            filmstripTransport.reset();
-        }
-        filmstripView?.setEditMode(next);
-        if (next) {
-            statusLine.textContent = rewoundToSeed
-                ? "Edit mode — returned to generation 0 so paints update the shared seed."
-                : "Edit mode — click cells to edit the shared seed.";
-        } else {
-            statusLine.textContent = "";
+    function boardLabel(geometry: string): string {
+        return tilingLabels.get(geometry) ?? geometry;
+    }
+
+    function handlePaintingChange(geometry: string): void {
+        const paintings = filmstripView?.paintings();
+        const onWall = workspaceStore
+            .getState()
+            .results.filmstrip?.tilings.some((tiling) => tiling.geometry === geometry);
+        history.notePainting();
+        workspaceStore.update((state) => ({
+            ...state,
+            paintedBoards: [...(paintings?.keys() ?? [])],
+            paintRevision: state.paintRevision + 1,
+        }));
+        if (onWall) {
+            statusLine.textContent = paintings?.has(geometry)
+                ? `${boardLabel(geometry)} is on its own. Rejoin it, or apply it to all.`
+                : `${boardLabel(geometry)} is back on the shared run.`;
         }
     }
 
-    function handlePaintCell(geometry: string, cellId: string): void {
-        const filmstrip = workspaceStore.getState().results.filmstrip;
-        if (!filmstrip || !filmstripView) {
+    /** Restart every board from one board's current cells, states included. */
+    function applyBoardToAll(geometry: string): void {
+        const { results, playback } = workspaceStore.getState();
+        const tiling = results.filmstrip?.tilings.find((entry) => entry.geometry === geometry);
+        const before = captureWallSnapshot();
+        if (!filmstripView || !tiling?.seed_order?.length || !before) {
+            statusLine.textContent = "This board cannot set the shared seed.";
             return;
         }
-        const tiling = filmstrip.tilings.find((entry) => entry.geometry === geometry);
-        if (!tiling) {
-            statusLine.textContent = "This board cannot edit the seed.";
+        const cells = filmstripView.cellsAt(geometry, filmstripView.currentFrameIndex());
+        const seed = reconstructSeedBits(tiling.seed_order, cells);
+        if (seed.length > MAX_SEED_LENGTH) {
+            statusLine.textContent =
+                "This pattern reaches too far out to share with the other boards.";
             return;
         }
-        const frameIndex = filmstripView.currentFrameIndex();
-        if (frameIndex !== 0) {
-            filmstripTransport.reset();
-        }
-        const order = tiling.seed_order;
-        if (!order || order.length === 0) {
-            statusLine.textContent = "This board cannot edit the seed.";
-            return;
-        }
-        const bitIndex = order.indexOf(cellId);
-        if (bitIndex < 0) {
-            return;
-        }
-        history.clear();
-
-        // A named-shape seed has no bit-string; convert it on first paint by
-        // pulling this board's generation 0 back through its traversal. The
-        // conversion is geometry-specific, so the other boards re-project from
-        // the bits (a visible one-time reflow -- see the Gate 0 findings).
-        let converted = false;
-        if (isShapeMode()) {
-            seedInput.value = reconstructSeedBits(order, tiling.frames[0] ?? {});
+        const leftShapeMode = isShapeMode();
+        if (leftShapeMode) {
             shapeSelect.value = "";
             syncShapeMode();
-            // Programmatic select writes fire no "change" event, so refetch the
-            // placement previews here: the cached shape-mode responses carry
-            // shape_cells but no traversal order, and redrawing bits against
-            // them renders every thumbnail empty.
-            refreshPreview();
-            converted = true;
         }
-
-        const toggled = toggleSeedBit(normalizedSeedBits(), bitIndex);
-        seedInput.value = toggled;
+        seedInput.value = seed;
         seedPad.syncFromSeed();
-        redrawPreview();
+        if (leftShapeMode) {
+            // Setting a select from code fires no "change" event, and the cached
+            // previews of a named shape carry no order to place a seed string by.
+            refreshPreview();
+        } else {
+            redrawPreview();
+        }
         updateSummary();
-
-        showSeedOnFrameZero(toggled);
-        statusLine.textContent = converted
-            ? "Shape converted to an editable seed — every board now runs from it."
-            : "Seed updated — re-running the wall…";
-        scheduleWallRerun();
+        void runFilmstrip(
+            { autoplay: playback.playing },
+            {
+                historyIntent: {
+                    operation: "apply",
+                    label: `Apply ${boardLabel(geometry)} to all`,
+                    before,
+                    epoch: history.epoch(),
+                },
+            },
+        );
     }
 
     // Inspector removal drops the selected tiling instantly. If setup work is
@@ -730,7 +663,6 @@ export function createComparePanelContent(
                 ? beforeRemoval.operation.kind
                 : null;
         selection.remove(geometry);
-        forks.discard(geometry);
         const nextConfig = currentRunConfig();
         // Drop the board from every canonical workspace representation in one
         // immutable transition. Every survivor's current frames are already on
@@ -872,47 +804,7 @@ export function createComparePanelContent(
         });
     }
 
-    editModeButton.addEventListener("click", () => setEditMode(!editMode));
-
-    /**
-     * Rejoin the shared clock: pull a fork's current live cells back to a
-     * bit-string through the board's traversal (same pull-back as a gen-0
-     * paint), make that the shared seed, and re-run the wall — every board
-     * restarts from this state as its generation 0, and the re-run disposes
-     * the fork it came from. Multi-state cells collapse to alive (the shared
-     * seed is binary); generation numbering restarts by design.
-     */
-    function adoptForkStateAsSeed(geometry: string, cellsById: Record<string, number>): void {
-        const filmstrip = workspaceStore.getState().results.filmstrip;
-        if (!filmstrip) {
-            return;
-        }
-        const order = filmstrip.tilings.find((entry) => entry.geometry === geometry)?.seed_order;
-        if (!order || order.length === 0) {
-            statusLine.textContent = "This board cannot rebuild the shared seed.";
-            return;
-        }
-        history.clear();
-        if (isShapeMode()) {
-            shapeSelect.value = "";
-            syncShapeMode();
-            // Same as the gen-0 paint conversion: a programmatic source switch
-            // must refetch previews or they render the bits against stale
-            // shape-mode responses that have no traversal order.
-            refreshPreview();
-        }
-        seedInput.value = reconstructSeedBits(order, cellsById);
-        seedPad.syncFromSeed();
-        redrawPreview();
-        updateSummary();
-        statusLine.textContent = "Re-running every board from the forked state…";
-        void runFilmstrip();
-    }
-
     function handleFocusChanged(geometry: string | null): void {
-        // Forks are per-board and outlive a focus change: leaving a forked
-        // board keeps it running as a live tile in the gallery instead of
-        // tearing it down.
         mirrorFocusToHash(geometry);
         if (geometry !== null) {
             workspaceStore.update((state) => ({ ...state, selectedBoard: geometry }));
@@ -925,10 +817,6 @@ export function createComparePanelContent(
                 workspaceLayout.openInspector();
             }
         }
-        // Seed editing is edit mode's job in either layout (paint gen 0 for
-        // the shared seed, any later gen to fork the board live), so speaker
-        // view only changes the stage layout -- the seed pad stays in the
-        // config sheet for bit-level control.
         stageMain.classList.toggle("is-speaker", geometry !== null);
         // Focus/selection changes publish to the store, which refreshes the
         // summary through its subscription.
@@ -967,7 +855,15 @@ export function createComparePanelContent(
             focusedBoard: state.focusedBoard,
             frameIndex: state.playback.frameIndex,
             playing: state.playback.playing,
+            paintings: filmstripView?.paintings() ?? new Map(),
         });
+    }
+
+    /** Whether two run keys differ at most in their tilings. */
+    function isSameRun(leftKey: string | null, rightKey: string): boolean {
+        const shared = (key: string): string =>
+            JSON.stringify({ ...(JSON.parse(key) as CompareRunConfig), geometries: [] });
+        return leftKey !== null && shared(leftKey) === shared(rightKey);
     }
 
     function showRunConfig(config: CompareRunConfig): void {
@@ -997,7 +893,6 @@ export function createComparePanelContent(
         operationCoordinator.invalidate();
         filmstripView?.closeTilingPicker();
         filmstripTransport.pause();
-        forks.discardAll();
         clearFailedWallUpdate();
         setRunning(true);
         statusLine.textContent = "Restoring wall history…";
@@ -1020,6 +915,8 @@ export function createComparePanelContent(
                 frameIndex: snapshot.frameIndex,
                 playing: snapshot.playing,
             },
+            paintedBoards: [...snapshot.paintings.keys()],
+            paintRevision: state.paintRevision + 1,
             operation: {
                 kind: null,
                 status: "idle",
@@ -1036,6 +933,7 @@ export function createComparePanelContent(
         await loadFilmstrip(snapshot.filmstrip, {
             initialFrame: snapshot.frameIndex,
             autoplay: snapshot.playing,
+            paintings: snapshot.paintings,
         });
         if (disposed || !isCurrent()) {
             return false;
@@ -1049,14 +947,6 @@ export function createComparePanelContent(
         return true;
     }
 
-    async function forkFocusedBoardLive(): Promise<void> {
-        const geometry = selectedBoardGeometry();
-        if (!filmstripView || !geometry) {
-            return;
-        }
-        await forks.fork(geometry, filmstripView.currentFrameIndex());
-    }
-
     function openFocusedBoardInLab(): void {
         const geometry = selectedBoardGeometry();
         const filmstrip = workspaceStore.getState().results.filmstrip;
@@ -1067,10 +957,10 @@ export function createComparePanelContent(
         if (!tiling) {
             return;
         }
-        const pattern = buildFilmstripFramePattern(
+        const pattern = buildFilmstripCellsPattern(
             filmstrip,
             tiling,
-            filmstripView.currentFrameIndex(),
+            filmstripView.cellsAt(geometry, filmstripView.currentFrameIndex()),
         );
         if (!pattern) {
             statusLine.textContent = "This generation cannot be opened in the Lab.";
@@ -1114,11 +1004,9 @@ export function createComparePanelContent(
     ]);
 
     const toolbelt = createCompareHeroToolbelt({
-        canEditLive: focusLiveEnabled,
         copyRunButton,
         onBack: () => filmstripView?.focus(null),
         onOpenInLab: openFocusedBoardInLab,
-        onEditLive: () => void forkFocusedBoardLive(),
         onReplace: openReplacePickerForSelectedBoard,
         onRemove: removeSelectedBoard,
     });
@@ -1132,10 +1020,7 @@ export function createComparePanelContent(
         compactToolbeltHome,
         filmstripArea,
     ]);
-    const explainer = createCompareExplainer({
-        tilings: allTilings,
-        canEditLive: focusLiveEnabled,
-    });
+    const explainer = createCompareExplainer({ tilings: allTilings });
     const stageFrame = el("div", { class: "compare-stage-frame" }, [
         el("div", { class: "compare-stage-body" }, [stageMain]),
     ]);
@@ -1221,7 +1106,6 @@ export function createComparePanelContent(
     ]);
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
-        editModeButton,
         tilingsButton,
         configButton,
         analysisButton,
@@ -1273,21 +1157,29 @@ export function createComparePanelContent(
     // frame tick refreshes the explainer without touching the summary, and no
     // mutation site has to remember to call updateExplainer.
     const selectExplainerState = (state: ReturnType<typeof workspaceStore.getState>) =>
-        [inspectedBoard(state), state.results.filmstrip, state.playback.frameIndex] as const;
+        [
+            inspectedBoard(state),
+            state.results.filmstrip,
+            state.playback.frameIndex,
+            state.paintRevision,
+        ] as const;
     const updateExplainer = ([inspectedGeometry, filmstrip, frameIndex]: ReturnType<
         typeof selectExplainerState
-    >): void => explainer.update({ inspectedGeometry, filmstrip, frameIndex });
+    >): void =>
+        explainer.update({
+            inspectedGeometry,
+            filmstrip,
+            frameIndex,
+            cells:
+                (inspectedGeometry && filmstripView?.cellsAt(inspectedGeometry, frameIndex)) || {},
+        });
     storeRenderSubscriptions.push(
         subscribeSelector(workspaceStore, selectExplainerState, updateExplainer),
     );
     updateExplainer(selectExplainerState(workspaceStore.getState()));
 
     // The summary's store-derived inputs: the operation lifecycle, the wall
-    // result and its key, focus/selection, and fork membership. Folding
-    // forkedBoards to a joined string keeps every selector element a primitive
-    // or stable reference (the frozen array is a fresh object each update), so
-    // the slice only changes on a genuine change. It deliberately omits
-    // playback, so the clock ticking never re-runs the summary. The summary
+    // result and its key, and focus/selection. It deliberately omits playback, so the clock ticking never re-runs the summary. The summary
     // also depends on local UI state (the selection Set, config fields), which
     // still triggers updateSummary imperatively from those event handlers.
     storeRenderSubscriptions.push(
@@ -1303,7 +1195,6 @@ export function createComparePanelContent(
                     state.results.filmstripKey,
                     state.focusedBoard,
                     state.selectedBoard,
-                    state.forkedBoards.join(","),
                 ] as const,
             () => updateSummary(),
         ),
@@ -1354,9 +1245,6 @@ export function createComparePanelContent(
         // The dock's idle play button shares the same gate as the setup strip's.
         filmstripTransport.setIdleRunEnabled(setup.canRun);
         copyRunButton.disabled = running || selection.size === 0 || problem !== null;
-        // Painting needs boards on the stage; the toggle waits for a run.
-        editModeButton.disabled = running || !filmstrip;
-        editModeButton.title = running ? WAIT_FOR_WALL_UPDATE : "Edit the seed by painting boards";
         inspectorButton.disabled = filmstrip === null;
         updateAnalysisButton();
 
@@ -1373,7 +1261,6 @@ export function createComparePanelContent(
                                   ?.label ?? inspected,
                       },
             focused: focusedBoard !== null,
-            forked: inspected !== null && forks.has(inspected),
             running,
             updateFailed: operation.wallUpdateFailed,
             boardCount: filmstrip?.tilings.length ?? 0,
@@ -1518,8 +1405,12 @@ export function createComparePanelContent(
             // A wall compares multiple topology families by definition. Keep
             // tiling-specific rules in the Lab, where their compatible tiling
             // can be selected explicitly, and expose only universal rules here.
+            // A painted board is stepped in the browser, so the rule must be too.
             rules = response.rules.filter(
-                (rule) => rule.supports_all_topologies && rule.compatible_tiling_families === null,
+                (rule) =>
+                    rule.supports_all_topologies &&
+                    rule.compatible_tiling_families === null &&
+                    stepperFor(rule.name) !== undefined,
             );
         } catch {
             rules = [];
@@ -1630,11 +1521,11 @@ export function createComparePanelContent(
             results: { ...state.results, filmstrip: null, filmstripKey: null },
         }));
         mirrorFocusToHash(null);
-        // The loaded config replaces the current wall wholesale: tear down any
-        // live forks with it and unbind the shared clock, or the transport
-        // keeps playing the old, now-hidden boards instead of offering to run
-        // the loaded comparison.
-        forks.discardAll();
+        // The loaded config replaces the current wall wholesale: drop its
+        // paintings and unbind the shared clock, or the transport keeps playing
+        // the old, now-hidden boards instead of offering to run the loaded
+        // comparison.
+        filmstripView?.clearPaintings();
         filmstripView?.detachPlayer();
         setWallLoading(null);
         updateSummary();
@@ -1754,19 +1645,23 @@ export function createComparePanelContent(
             getLiveColor: () => liveColorForRule(selectedRuleName()),
             loop: true,
             onFocusChange: handleFocusChanged,
-            onFrameChange: () => {
+            getPaintStates: () => selectedRule()?.states ?? [],
+            onPaintingChange: handlePaintingChange,
+            onApplyToAll: applyBoardToAll,
+            onFrameChange: (frameIndex) => {
                 // Publishing the frame index re-renders the explainer through
                 // its subscription; the summary stays put as the clock ticks.
                 workspaceStore.update((state) => ({
                     ...state,
                     playback: {
                         ...state.playback,
-                        frameIndex: filmstripView?.currentFrameIndex() ?? 0,
+                        frameIndex,
                     },
                 }));
-                forks.noteClockMove();
+                if (frameIndex === MAX_ENDLESS_FRAMES - 1) {
+                    statusLine.textContent = `Stopped at generation ${frameIndex}, the furthest a painted wall runs.`;
+                }
             },
-            onPaintCell: handlePaintCell,
             tilingOptions: wallTilingPickerOptions(allTilings),
             onReplaceBoard: replaceBoardOnWall,
             onAddBoard: addBoardToWall,
@@ -1789,7 +1684,6 @@ export function createComparePanelContent(
         view.setManagementBlocked(
             operation.wallUpdateFailed ? FAILED_UPDATE_MANAGEMENT_REASON : null,
         );
-        view.setEditMode(editMode);
         return view;
     }
 
@@ -1801,8 +1695,6 @@ export function createComparePanelContent(
             return;
         }
         const { config: runConfig, playback, runOptions } = scheduled;
-        // The authoritative result owns each board slot, so any live forks are torn down first.
-        forks.discardAll();
         if (runConfig.geometries.length < MIN_WALL_TILINGS) {
             statusLine.textContent = "Select at least two tilings to run a comparison.";
             showStageHero(true);
@@ -1839,8 +1731,23 @@ export function createComparePanelContent(
             if (signal.aborted || !operationCoordinator.owns(ticket)) {
                 return;
             }
+            // The same run on other tilings: the boards that stay keep their
+            // paintings, and the clock carries on from where it is.
+            const { results, playback: clock } = workspaceStore.getState();
+            const paintings = new Map(
+                isSameRun(results.filmstripKey, requestKey)
+                    ? [...(filmstripView?.paintings() ?? [])].filter(([geometry]) =>
+                          runConfig.geometries.includes(geometry),
+                      )
+                    : [],
+            );
+            const resume: FilmstripLoadOptions = isSameRun(results.filmstripKey, requestKey)
+                ? { initialFrame: clock.frameIndex, autoplay: clock.playing }
+                : {};
             workspaceStore.update((state) => ({
                 ...state,
+                paintedBoards: [...paintings.keys()],
+                paintRevision: state.paintRevision + 1,
                 orderedBoards: filmstrip.tilings.map((tiling) => tiling.geometry),
                 // Keep a still-present selection so the inspector holds the
                 // board the user last looked at across a rerun, but do not
@@ -1856,7 +1763,9 @@ export function createComparePanelContent(
                 playback: { frameIndex: 0, playing: false },
             }));
             await loadFilmstrip(filmstrip, {
+                ...resume,
                 ...(playback ?? {}),
+                paintings,
                 ...(hadFilmstrip ? { preserveBoards: true } : {}),
             });
             if (signal.aborted || !operationCoordinator.owns(ticket)) {
@@ -2059,7 +1968,6 @@ export function createComparePanelContent(
         },
         deactivate(): void {
             filmstripTransport.pause();
-            forks.discardAll();
             analysisOverlay.close({ restoreFocus: false });
             closeResultMenu();
         },
@@ -2091,7 +1999,15 @@ export function createComparePanelContent(
             }
             return false;
         },
-        handleHistoryKey: history.handleKey,
+        handleHistoryKey(event: KeyboardEvent): boolean {
+            // Paintings made since the last wall change come first.
+            const direction = history.shortcutDirection(event);
+            const handled =
+                direction === "undo"
+                    ? filmstripView?.undoPainting()
+                    : direction === "redo" && filmstripView?.redoPainting();
+            return handled || history.handleKey(event);
+        },
         handlePlaybackKey(event: KeyboardEvent): boolean {
             // Only claim playback keys once a live filmstrip exists, so typing in
             // the config fields (and plain Space) behaves normally until then.
@@ -2126,7 +2042,6 @@ export function createComparePanelContent(
             workspaceLayout.dispose();
             window.removeEventListener("hashchange", onHashChangeFocus);
             window.removeEventListener("resize", onWallCapacityChange);
-            forks.discardAll();
             seedPad.dispose();
             seedPreview.dispose();
             disposeResultView();

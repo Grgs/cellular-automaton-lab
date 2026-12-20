@@ -119,6 +119,7 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                 if (ready.length === loaded.length) {
                     const gridSize = request.grid_size ?? 0;
                     const result = runFilmstrip(
+                        index,
                         ready.map((tiling) => buildBoard(tiling, dimensionFor(tiling, gridSize))),
                         request,
                     );

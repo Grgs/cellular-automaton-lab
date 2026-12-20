@@ -126,11 +126,9 @@ status codes and session lookup; the standalone host still owns worker
 envelopes, initialization, timers, and browser persistence. Sharing command
 meaning does not require pretending the hosts have the same lifecycle.
 
-The frontend environment makes the remaining host differences explicit. It
-advertises discriminated capabilities for live forks and persistence rather
-than asking features to infer behavior from a host name or nullable collection
-of services. A supported capability carries the service needed to use it; an
-unsupported capability carries an explicit fallback and explanation.
+Features do not need to know which host they run on: both supply the same
+`SimulationBackend`, and painting a wall board needs no host at all, because the
+browser steps painted boards itself.
 
 Authored sources follow the same rule. `frontend/` is the only authored
 frontend tree. Server and standalone wrappers consume the same shell body.
@@ -297,7 +295,7 @@ the rationale.
 | 9 | Geometric validity, literature faithfulness, and visible quality are separate claims. | Each claim requires appropriate, independent evidence. |
 | 10 | Tests are layered by the kind of confidence they provide. | Unit, contract, topology, and browser tests complement rather than replace one another. |
 | 11 | Shared operations are semantic application commands. | Flask and worker transports reuse decoding, dispatch, result, and public-error behavior while retaining host-specific envelopes and lifecycle. |
-| 12 | Host capabilities are explicit runtime data. | Features consume discriminated capabilities and their required services instead of inferring behavior from host names or nullable dependencies. |
+| 12 | Painted wall boards are stepped in the browser on both hosts. | Any number of boards can be painted, with no session or runtime each; the wall offers only rules the browser engine has. |
 | 13 | Cross-language payload boundaries are mechanically guarded. | Python and TypeScript maps, worker decoders, malformed-payload tests, and host-parity tests must evolve together. |
 
 ## Alternatives Rejected By The Current Design

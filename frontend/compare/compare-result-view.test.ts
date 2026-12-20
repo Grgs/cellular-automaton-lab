@@ -59,6 +59,7 @@ function comparison(row: TopologyComparisonResultPayload = result()): SeedCompar
 
 const preview: TopologyPreview = {
     topology_revision: "preview",
+    neighbors: [],
     topology_spec: {
         tiling_family: "square",
         adjacency_mode: "edge",

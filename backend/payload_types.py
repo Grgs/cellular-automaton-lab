@@ -309,6 +309,7 @@ class TopologyPreviewPayload(TypedDict, total=False):
     topology_revision: Required[str]
     topology_spec: Required[TopologySpecPayload]
     cells: Required[list[TopologyPreviewCellPayload]]
+    neighbors: Required[list[list[int]]]
     order: list[str]
     shape_cells: SparseCellsByIdPayload
 

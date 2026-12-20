@@ -1,8 +1,7 @@
 import { fetchBootstrapData, installBootstrapData } from "./bootstrap-data.js";
 import { resolveShellRoute } from "./compare/compare-route.js";
 import { createWallBackend } from "./standalone/wall-backend.js";
-import { createDeferredStandaloneEnvironment } from "./standalone/worker-client.js";
-import type { LiveForkCapability } from "./types/controller.js";
+import { createDeferredStandaloneBackend } from "./standalone/worker-client.js";
 
 let disposeStandaloneApp = (): void => {};
 const standaloneStartupStartedAt = performance.now();
@@ -111,9 +110,9 @@ export async function startStandaloneApp(): Promise<void> {
             new URL(/* @vite-ignore */ "../standalone-bootstrap.json", import.meta.url).toString(),
         ),
     );
-    // The wall runs from exported boards. Python starts when the Lab, a fork,
-    // or a setup outside that export first needs it.
-    const environment = createDeferredStandaloneEnvironment(bootstrapData, (error) => {
+    // The wall runs from exported boards. Python starts when the Lab or a
+    // setup outside that export first needs it.
+    const python = createDeferredStandaloneBackend(bootstrapData, (error) => {
         // The wall reports its own failed requests and keeps its boards; the
         // Lab cannot work without the runtime.
         if (resolveShellRoute(window.location.hash) === "lab") {
@@ -124,20 +123,13 @@ export async function startStandaloneApp(): Promise<void> {
         showStartupOverlay(STARTUP_STAGE_STARTING_PYTHON);
     }
     const { disposeApp, initApp } = await import("./app-runtime.js");
-    // Intentionally terse: this profiler-only seam lives in the tightly
-    // budgeted standalone entry chunk; the repo-owned browser tool is its only consumer.
-    window.__sf = environment.runtimeEnvironment.liveForks as Extract<
-        LiveForkCapability,
-        { kind: "supported" }
-    >;
     disposeStandaloneApp = disposeApp;
     await initApp({
         backend: createWallBackend(
-            environment.backend,
+            python,
             new URL(/* @vite-ignore */ "../wall-data/", import.meta.url).toString(),
         ),
         bootstrapData,
-        runtimeEnvironment: environment.runtimeEnvironment,
     });
     window.__standaloneStartupMs = performance.now() - standaloneStartupStartedAt;
     hideStartupOverlay();

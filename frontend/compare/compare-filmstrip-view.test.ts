@@ -32,6 +32,12 @@ function squarePreview(): TopologyPreview {
     const ids = ["a", "b", "c", "d"];
     return {
         topology_revision: "t",
+        neighbors: [
+            [1, 2],
+            [0, 3],
+            [0, 3],
+            [1, 2],
+        ],
         topology_spec: topologySpec(),
         cells: ids.map((id, index) => ({
             id,
@@ -153,6 +159,8 @@ function mountView(
         onAddBoard?: (geometry: string) => void;
         onFocusChange?: (geometry: string | null) => void;
         onReplaceBoard?: (previousGeometry: string, nextGeometry: string) => void;
+        onPaintingChange?: (geometry: string) => void;
+        onApplyToAll?: (geometry: string) => void;
         previewTopology?: SimulationBackend["previewTopology"];
         tilingOptions?: readonly TopologyOption[];
     } = {},
@@ -172,6 +180,8 @@ function mountView(
         ...(options.onAddBoard ? { onAddBoard: options.onAddBoard } : {}),
         ...(options.onFocusChange ? { onFocusChange: options.onFocusChange } : {}),
         ...(options.onReplaceBoard ? { onReplaceBoard: options.onReplaceBoard } : {}),
+        ...(options.onPaintingChange ? { onPaintingChange: options.onPaintingChange } : {}),
+        ...(options.onApplyToAll ? { onApplyToAll: options.onApplyToAll } : {}),
         ...(options.tilingOptions ? { tilingOptions: options.tilingOptions } : {}),
     });
     document.body.append(transport.element, view.element);
@@ -197,6 +207,12 @@ function pickerOption(value: string, label: string): TopologyOption {
         sizingMode: "grid",
         searchAliases: [],
     };
+}
+
+function captionFor(view: FilmstripViewController, geometry: string): HTMLButtonElement {
+    return boardFor(view, geometry).querySelector<HTMLButtonElement>(
+        ".compare-filmstrip-board-chrome",
+    )!;
 }
 
 function boardFor(view: FilmstripViewController, geometry: string): HTMLElement {
@@ -257,14 +273,11 @@ describe("createFilmstripView", () => {
         expect(view.element.querySelector(".compare-filmstrip-board")?.getAttribute("role")).toBe(
             "listitem",
         );
-        expect(view.element.querySelector<HTMLElement>(".compare-filmstrip-board")?.tabIndex).toBe(
-            0,
-        );
         expect(
             view.element
-                .querySelector<HTMLElement>(".compare-filmstrip-board")
+                .querySelector<HTMLElement>(".compare-filmstrip-board-chrome")
                 ?.getAttribute("aria-label"),
-        ).toBe("square: focus this board");
+        ).toBe("square: enlarge this board");
         expect(
             transport.element
                 .querySelector<HTMLButtonElement>('.compare-filmstrip-btn[title="Play / pause"]')
@@ -291,9 +304,9 @@ describe("createFilmstripView", () => {
         expect(labels).toEqual(["Penrose P3 Rhombs", "hex"]);
         expect(
             view.element
-                .querySelector<HTMLElement>(".compare-filmstrip-board")
+                .querySelector<HTMLElement>(".compare-filmstrip-board-chrome")
                 ?.getAttribute("aria-label"),
-        ).toBe("Penrose P3 Rhombs: focus this board");
+        ).toBe("Penrose P3 Rhombs: enlarge this board");
     });
 
     it("keeps board tiles free of mutation controls and marks the selected board", async () => {
@@ -368,9 +381,9 @@ describe("createFilmstripView", () => {
             ),
         );
 
-        view.element.querySelector<HTMLElement>(".compare-filmstrip-board")?.focus();
+        captionFor(view, "square").focus();
         expect(view.removeBoard("square")).toBe(true);
-        expect(document.activeElement).toBe(view.element.querySelector(".compare-filmstrip-board"));
+        expect(document.activeElement).toBe(captionFor(view, "hex"));
 
         view.focus("hex");
         const toolbelt = document.createElement("div");
@@ -380,9 +393,9 @@ describe("createFilmstripView", () => {
         removeFromHero.focus();
         expect(view.removeBoard("hex")).toBe(true);
 
-        const successor = view.element.querySelector<HTMLElement>(".compare-filmstrip-board");
+        const successor = captionFor(view, "tri");
         expect(document.activeElement).toBe(successor);
-        expect(successor?.getAttribute("aria-label")).toContain("tri");
+        expect(successor.getAttribute("aria-label")).toContain("tri");
     });
 
     it("closes an open Add picker during removal and reopens it on the first activation", async () => {
@@ -730,7 +743,7 @@ describe("createFilmstripView", () => {
         expect(liveCount(view)).toBe(2);
     });
 
-    it("shows informational board chrome without per-tile actions", async () => {
+    it("shows the caption as a board's only control until it is painted", async () => {
         const { view } = mountView();
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }, { c: 1 }])], 2));
 
@@ -741,7 +754,7 @@ describe("createFilmstripView", () => {
         expect(board.querySelector(".compare-filmstrip-count")?.textContent).toBe("2 live");
         // Selection-scoped actions live in the persistent toolbelt, not tiles.
         expect(view.element.querySelector(".compare-filmstrip-open")).toBeNull();
-        expect(board.querySelector("button")).toBeNull();
+        expect([...board.querySelectorAll("button:not([hidden] *)")]).toEqual([chrome]);
     });
 
     it("re-times the running clock when the speed changes", async () => {
@@ -830,7 +843,7 @@ describe("createFilmstripView", () => {
         );
     });
 
-    it("enlarges a clicked board into speaker view and returns to the gallery", async () => {
+    it("enlarges a board from its caption into speaker view and returns to the gallery", async () => {
         const focusEvents: Array<string | null> = [];
         const { view } = mountView({ onFocusChange: (geometry) => focusEvents.push(geometry) });
         await view.load(twoBoardFilmstrip());
@@ -842,7 +855,7 @@ describe("createFilmstripView", () => {
                 ?.hidden,
         ).toBe(false);
 
-        boardFor(view, "square").click();
+        captionFor(view, "square").click();
 
         expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(true);
         expect(boardFor(view, "square").classList.contains("is-hero")).toBe(true);
@@ -854,33 +867,19 @@ describe("createFilmstripView", () => {
         expect(
             boardFor(view, "hex").querySelector<HTMLElement>(".compare-filmstrip-expand")?.hidden,
         ).toBe(false);
-        expect(boardFor(view, "square").getAttribute("aria-label")).toBe(
+        expect(captionFor(view, "square").getAttribute("aria-label")).toBe(
             "square: back to the wall",
         );
         expect(focusEvents).toEqual(["square"]);
 
         // Clicking the hero exits speaker view.
-        boardFor(view, "square").click();
+        captionFor(view, "square").click();
         expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(false);
         expect(
             boardFor(view, "square").querySelector<HTMLElement>(".compare-filmstrip-expand")
                 ?.hidden,
         ).toBe(false);
         expect(focusEvents).toEqual(["square", null]);
-    });
-
-    it("focuses a board from the keyboard", async () => {
-        const focusEvents: Array<string | null> = [];
-        const { view } = mountView({ onFocusChange: (geometry) => focusEvents.push(geometry) });
-        await view.load(twoBoardFilmstrip());
-
-        boardFor(view, "hex").dispatchEvent(
-            new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-        );
-
-        expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(true);
-        expect(boardFor(view, "hex").classList.contains("is-hero")).toBe(true);
-        expect(focusEvents).toEqual(["hex"]);
     });
 
     it("keeps one toolbelt mounted while moving between Inspector and speaker view", async () => {
@@ -917,13 +916,13 @@ describe("createFilmstripView", () => {
         expect(toolbelt.isConnected).toBe(true);
     });
 
-    it("swaps focus when a strip board is clicked in speaker view", async () => {
+    it("swaps focus when a strip board's caption is clicked in speaker view", async () => {
         const { view } = mountView();
         await view.load(twoBoardFilmstrip());
         view.focus("square");
         expect(boardFor(view, "square").classList.contains("is-hero")).toBe(true);
 
-        boardFor(view, "hex").click();
+        captionFor(view, "hex").click();
         expect(boardFor(view, "hex").classList.contains("is-hero")).toBe(true);
         expect(boardFor(view, "square").classList.contains("is-strip")).toBe(true);
     });
@@ -938,40 +937,154 @@ describe("createFilmstripView", () => {
         expect(focusEvents).toEqual([]);
     });
 
-    it("keeps focus when a live fork overlay is clicked (paints must not unfocus)", async () => {
-        const focusEvents: Array<string | null> = [];
-        const { view } = mountView({ onFocusChange: (geometry) => focusEvents.push(geometry) });
+    /** Press the first cell, pass over the others, and let go on the last. */
+    function drag(view: FilmstripViewController, geometry: string, cells: string[]): void {
+        const slot = boardFor(view, geometry).querySelector(".compare-filmstrip-slot")!;
+        const cell = (id: string): Element => slot.querySelector(`[data-cell-id="${id}"]`)!;
+        const pointer = (type: string): MouseEvent =>
+            new MouseEvent(type, { bubbles: true, button: 0 });
+        slot.setPointerCapture = () => {};
+        cell(cells[0]!).dispatchEvent(pointer("pointerdown"));
+        for (const id of cells.slice(1)) {
+            document.elementFromPoint = () => cell(id);
+            slot.dispatchEvent(pointer("pointermove"));
+        }
+        slot.dispatchEvent(pointer("pointerup"));
+    }
+
+    function liveCells(view: FilmstripViewController, geometry: string): string[] {
+        return Object.keys(view.cellsAt(geometry, view.currentFrameIndex()));
+    }
+
+    function paintTool(view: FilmstripViewController, label: string): HTMLButtonElement {
+        return view.element.querySelector<HTMLButtonElement>(
+            `.compare-paint-tool[aria-label="${label}"]`,
+        )!;
+    }
+
+    it("paints one board from the gallery and leaves the others alone", async () => {
+        const onPaintingChange = vi.fn();
+        const { view } = mountView({ onPaintingChange });
+        await view.load(twoBoardFilmstrip());
+
+        drag(view, "square", ["b", "c"]);
+
+        expect(liveCells(view, "square")).toEqual(["a", "b", "c"]);
+        expect(liveCells(view, "hex")).toEqual(["a"]);
+        expect(onPaintingChange).toHaveBeenCalledExactlyOnceWith("square");
+        expect(boardFor(view, "square").classList.contains("is-painted")).toBe(true);
+        expect(boardFor(view, "hex").classList.contains("is-painted")).toBe(false);
+        expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(false);
+
+        // Pressing a live cell in the gallery turns it off.
+        drag(view, "square", ["a"]);
+        expect(liveCells(view, "square")).toEqual(["b", "c"]);
+    });
+
+    it("runs on past the last known generation until the board rejoins", async () => {
+        const { view, clock } = mountView({ loop: true });
+        await view.load(twoBoardFilmstrip());
+        drag(view, "square", ["b"]);
+        transportButton("Play / pause").click();
+        clock.tick();
+        clock.tick();
+        clock.tick();
+
+        expect(view.currentFrameIndex()).toBe(3);
+        expect(counterText()).toBe("gen 3");
+
+        boardFor(view, "square")
+            .querySelector<HTMLButtonElement>('[aria-label^="Rejoin"]')!
+            .click();
+        expect(view.paintings().size).toBe(0);
+        expect(view.currentFrameIndex()).toBe(1);
+        expect(counterText()).toBe("gen 1 / 1");
+        expect(liveCells(view, "square")).toEqual(["b"]);
+    });
+
+    it("holds the clock while drawing, and lets go when the board leaves", async () => {
+        const { view, clock } = mountView({ loop: true });
+        await view.load(twoBoardFilmstrip());
+        transportButton("Play / pause").click();
+        const slot = boardFor(view, "square").querySelector(".compare-filmstrip-slot")!;
+        slot.setPointerCapture = () => {};
+        slot.querySelector('[data-cell-id="d"]')!.dispatchEvent(
+            new MouseEvent("pointerdown", { bubbles: true, button: 0 }),
+        );
+        clock.tick();
+        expect(view.currentFrameIndex()).toBe(0);
+
+        view.removeBoard("square");
+        clock.tick();
+        expect(view.currentFrameIndex()).toBe(1);
+    });
+
+    it("drops a stroke the browser cancels", async () => {
+        const onPaintingChange = vi.fn();
+        const { view } = mountView({ onPaintingChange });
+        await view.load(twoBoardFilmstrip());
+        const slot = boardFor(view, "square").querySelector(".compare-filmstrip-slot")!;
+        slot.setPointerCapture = () => {};
+        const cell = slot.querySelector('[data-cell-id="d"]')!;
+
+        cell.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+        expect(liveCells(view, "square")).toEqual(["a", "d"]);
+        cell.dispatchEvent(new MouseEvent("pointercancel", { bubbles: true }));
+
+        expect(liveCells(view, "square")).toEqual(["a"]);
+        expect(onPaintingChange).not.toHaveBeenCalled();
+    });
+
+    it("offers the tools on the enlarged board and uses them there", async () => {
+        const { view } = mountView();
+        await view.load(twoBoardFilmstrip());
+        expect(view.element.querySelector(".compare-paint-tools")).toBeNull();
+
+        view.focus("square");
+        expect(boardFor(view, "square").querySelector(".compare-paint-tools")).not.toBeNull();
+
+        // The pen draws, so pressing a live cell leaves it live.
+        paintTool(view, "Brush size 2").click();
+        drag(view, "square", ["a"]);
+        expect(liveCells(view, "square")).toEqual(["a", "b", "c"]);
+
+        paintTool(view, "Erase cells").click();
+        paintTool(view, "Brush size 1").click();
+        drag(view, "square", ["a"]);
+        expect(liveCells(view, "square")).toEqual(["b", "c"]);
+
+        paintTool(view, "Undo the last painting change").click();
+        expect(liveCells(view, "square")).toEqual(["a", "b", "c"]);
+        paintTool(view, "Redo the last painting change").click();
+        paintTool(view, "Clear this board").click();
+        expect(liveCells(view, "square")).toEqual([]);
+    });
+
+    it("chooses a strip board instead of painting it", async () => {
+        const { view } = mountView();
         await view.load(twoBoardFilmstrip());
         view.focus("square");
-        expect(focusEvents).toEqual(["square"]);
 
-        const pane = document.createElement("div");
-        pane.className = "compare-focus-pane";
-        const canvas = document.createElement("canvas");
-        pane.append(canvas);
-        expect(view.setBoardOverlay("square", pane)).toBe(true);
+        drag(view, "hex", ["b"]);
+        boardFor(view, "hex").querySelector<HTMLElement>(".compare-filmstrip-slot")!.click();
 
-        // Painting the forked board bubbles a click from inside the slot;
-        // the board must stay the focused hero.
-        canvas.click();
-        expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(true);
-        expect(boardFor(view, "square").classList.contains("is-hero")).toBe(true);
-        expect(focusEvents).toEqual(["square"]);
+        expect(view.paintings().size).toBe(0);
+        expect(boardFor(view, "hex").classList.contains("is-hero")).toBe(true);
+    });
 
-        // Clicking the hero cell outside the pane still returns to the wall.
-        boardFor(view, "square").click();
-        expect(focusEvents).toEqual(["square", null]);
+    it("hands a painted board over to the rest of the wall", async () => {
+        const onApplyToAll = vi.fn();
+        const { view } = mountView({ onApplyToAll });
+        await view.load(twoBoardFilmstrip());
+        const apply = boardFor(view, "hex").querySelector<HTMLButtonElement>(
+            '[aria-label^="Apply to all"]',
+        )!;
+        expect(apply.closest<HTMLElement>(".compare-painted-chip")!.hidden).toBe(true);
 
-        // In the gallery the fork keeps rendering as a compact tile; clicking
-        // it (the click lands inside the pane) must focus the board again
-        // rather than being swallowed.
-        canvas.click();
-        expect(boardFor(view, "square").classList.contains("is-hero")).toBe(true);
-        expect(focusEvents).toEqual(["square", null, "square"]);
+        drag(view, "hex", ["b"]);
+        expect(apply.closest<HTMLElement>(".compare-painted-chip")!.hidden).toBe(false);
+        apply.click();
 
-        // Once the overlay is cleared, hero slot clicks toggle focus again.
-        expect(view.setBoardOverlay("square", null)).toBe(true);
-        boardFor(view, "square").querySelector<HTMLElement>(".compare-filmstrip-slot")!.click();
-        expect(focusEvents).toEqual(["square", null, "square", null]);
+        expect(onApplyToAll).toHaveBeenCalledExactlyOnceWith("hex");
     });
 });

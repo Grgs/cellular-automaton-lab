@@ -1,7 +1,8 @@
 import type { SeedFilmstripResult } from "../types/domain.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
+import type { WallPaintings } from "./compare-wall-painting.js";
 
-export type CompareWallHistoryOperation = "add" | "remove" | "replace";
+export type CompareWallHistoryOperation = "add" | "remove" | "replace" | "apply";
 
 export interface CompareWallSnapshot {
     readonly configuration: CompareRunConfig;
@@ -12,6 +13,7 @@ export interface CompareWallSnapshot {
     readonly focusedBoard: string | null;
     readonly frameIndex: number;
     readonly playing: boolean;
+    readonly paintings: WallPaintings;
 }
 
 export interface CompareWallHistoryEntry {
@@ -32,6 +34,8 @@ export interface CompareWallHistoryController {
     record(entry: CompareWallHistoryEntry): void;
     undo(): CompareWallHistoryEntry | null;
     redo(): CompareWallHistoryEntry | null;
+    /** Forget what could be redone, after a newer change of another kind. */
+    dropRedo(): void;
     clear(): void;
     getState(): CompareWallHistoryState;
     subscribe(listener: (state: CompareWallHistoryState) => void): () => void;
@@ -61,11 +65,13 @@ function immutableCopy<T>(value: T): T {
 }
 
 export function createCompareWallSnapshot(snapshot: CompareWallSnapshot): CompareWallSnapshot {
-    return immutableCopy(snapshot);
+    // Paintings are immutable already, and cannot be cloned or frozen.
+    const { paintings, ...rest } = snapshot;
+    return Object.freeze({ ...immutableCopy(rest), paintings });
 }
 
 function immutableEntry(entry: CompareWallHistoryEntry): CompareWallHistoryEntry {
-    return deepFreeze({
+    return Object.freeze({
         operation: entry.operation,
         label: entry.label,
         before: createCompareWallSnapshot(entry.before),
@@ -120,6 +126,12 @@ export function createCompareWallHistory(
             undoEntries = [...undoEntries, entry].slice(-limit);
             emit();
             return entry;
+        },
+        dropRedo(): void {
+            if (redoEntries.length > 0) {
+                redoEntries = [];
+                emit();
+            }
         },
         clear(): void {
             if (undoEntries.length === 0 && redoEntries.length === 0) {

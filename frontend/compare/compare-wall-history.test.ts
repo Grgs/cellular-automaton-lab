@@ -64,6 +64,7 @@ function entry(index: number): CompareWallHistoryEntry {
             focusedBoard: null,
             frameIndex: index,
             playing: false,
+            paintings: new Map(),
         }),
         after: createCompareWallSnapshot({
             configuration: config(afterGeometries),
@@ -74,6 +75,7 @@ function entry(index: number): CompareWallHistoryEntry {
             focusedBoard: null,
             frameIndex: index + 1,
             playing: true,
+            paintings: new Map(),
         }),
     };
 }
@@ -92,6 +94,7 @@ describe("compare wall history", () => {
             focusedBoard: null,
             frameIndex: 3,
             playing: true,
+            paintings: new Map(),
         });
 
         sourceGeometries[0] = "mutated";

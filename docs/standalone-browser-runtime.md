@@ -58,11 +58,8 @@ broader subsystem map, read [ARCHITECTURE.md](ARCHITECTURE.md).
 - The worker maps API-shaped paths to the same semantic command registry,
   request decoding, domain dispatcher, and public-error contract as Flask.
 
-Both bootstraps provide a discriminated runtime environment. Features inspect
-the `liveForks` and `persistence` capabilities they consume instead of testing
-a `server` or `standalone` host name. A supported live-fork capability includes
-its backend factory; an unavailable capability carries the explicit
-`open-in-lab` fallback.
+Both bootstraps hand the app the same `SimulationBackend` interface, so features
+do not test for a host.
 
 ### The wall without Python
 
@@ -82,8 +79,9 @@ tilings on the wall:
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) then
 steps the rules, for playback and for the analysis. It covers every rule that
 needs only adjacency and cell shapes; a tiling-specific rule runs only on the
-tilings it names. Anything else goes to Python: the Whirlpool rule, live forks,
-and the Lab. A missing or outdated export also falls back to Python.
+tilings it names. It also steps boards painted on the wall, on both hosts. The
+Lab goes to Python, and so does a wall whose export is missing or outdated. The
+wall does not offer the Whirlpool rule, which the engine lacks.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
 runs the TypeScript modules in Node. It requires every tiling's boards, every
@@ -171,9 +169,8 @@ when the UI is only polling state snapshots.
 
 - `SimulationBackend.dispose()` is a no-op for HTTP and terminates the worker
   for standalone.
-- Lazy standalone live forks own an `AbortController`. Disposing a fork while
-  Pyodide is still starting aborts initialization and terminates its worker
-  immediately instead of waiting for the runtime to become ready.
+- Disposing the standalone backend while Pyodide is still starting aborts
+  initialization and terminates its worker immediately.
 - `AppController.dispose()` releases UI-owned resources.
 - Both entrypoints install `pagehide` cleanup.
 - The worker chains operations so two Python commands cannot mutate its runtime
@@ -205,8 +202,7 @@ python -m tools perf standalone-runtime --format json --output output/standalone
 ```
 
 The command starts a fresh Chromium process for each of three runs, applies a
-4× CPU slowdown, measures cold start, and retains two independent Pyodide live
-forks in sequence. Each report records the browser version, user agent,
+4× CPU slowdown, and measures cold start and memory. Each report records the browser version, user agent,
 reported hardware concurrency/device memory, host platform, build provenance,
 and every raw sample. Use `--cpu-throttle-rate 1` for unthrottled host
 measurements, or change `--repeats` while investigating variance.
@@ -214,9 +210,7 @@ measurements, or change `--repeats` while investigating variance.
 The expected device class is a lower-end desktop or laptop CPU represented by
 4× Chromium throttling at a 1280×720 viewport. Memory is not emulated. The
 reported memory is aggregate resident set size across the fresh Chromium
-process tree, so it includes browser/renderer overhead and shared pages. Treat
-the incremental fork values as conservative resource measurements, not precise
-Pyodide heap attribution.
+process tree, so it includes browser/renderer overhead and shared pages.
 
 The first three-run reference observation on August 2, 2026 used headless
 Chromium 145 under WSL2. Chromium reported 12 hardware threads and 8 GiB device
@@ -225,12 +219,7 @@ memory; the 4× slowdown is the relevant CPU expectation:
 | Measurement                      |  Median | Maximum |
 | -------------------------------- | ------: | ------: |
 | Cold start                       |  3.56 s |  3.69 s |
-| First live-fork startup          |  2.19 s |  2.47 s |
-| Second live-fork startup         |  2.26 s |  2.46 s |
 | Main runtime incremental RSS     | 244 MiB |       — |
-| First live-fork incremental RSS  | 103 MiB | 105 MiB |
-| Second live-fork incremental RSS | 137 MiB | 159 MiB |
-| Peak Chromium RSS with two forks | 798 MiB | 821 MiB |
 
 `tools/standalone_runtime_budget.json` turns that observation into the supported
 lower-end proxy policy. The 3.69-second observed maximum plus a 4.31-second

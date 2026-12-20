@@ -7,6 +7,7 @@ through a traversal, step the shared rule, and summarise the trajectory.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -209,6 +210,7 @@ def _build_seeded_board(
     traversal: str,
     grid_size: int,
     live_state: int,
+    states: Collection[int],
     pattern: str | None,
 ) -> _SeededBoard:
     """Build a topology board and paint the seed onto it.
@@ -232,7 +234,7 @@ def _build_seeded_board(
         if len(bits) > frame.cell_count:
             note = "seed-truncated"
         seed_size = len(bits)
-        cells_by_id = paint_bits(order, bits, live=live_state)
+        cells_by_id = paint_bits(order, bits, live=live_state, states=states)
     for cell_id, state in cells_by_id.items():
         board.set_state_for(cell_id, state)
     return _SeededBoard(
@@ -266,6 +268,7 @@ def _run_single(
         traversal=traversal,
         grid_size=grid_size,
         live_state=live_state,
+        states=rule.state_values(),
         pattern=pattern,
     )
     board = seeded.board
@@ -483,6 +486,7 @@ def _run_single_filmstrip(
         traversal=traversal,
         grid_size=grid_size,
         live_state=live_state,
+        states=rule.state_values(),
         pattern=pattern,
     )
     board = seeded.board

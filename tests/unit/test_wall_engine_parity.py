@@ -48,7 +48,11 @@ writeFileSync(outputPath, JSON.stringify({
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
         const sizeOf = (tiling) => engine.dimensionFor(tiling, request.grid_size);
         return tilings
-            ? engine.runFilmstrip(tilings.map((tiling) => boardAt(tiling, sizeOf(tiling))), request)
+            ? engine.runFilmstrip(
+                index,
+                tilings.map((tiling) => boardAt(tiling, sizeOf(tiling))),
+                request,
+            )
             : null;
     }),
     previews: previews.map((request) => {
@@ -74,6 +78,8 @@ writeFileSync(outputPath, JSON.stringify({
 
 # Long enough to overrun the smaller boards, so truncation is covered too.
 DENSE_BITS = "".join("1" if (index * index + index // 3) % 7 < 3 else "0" for index in range(600))
+# Digits above 1 are a multi-state rule's other states, and live cells elsewhere.
+STATE_DIGITS = "".join(str((index * 7 + index // 5) % 5) for index in range(90))
 
 
 def _filmstrip(rule: str, **overrides: object) -> dict[str, Any]:
@@ -160,6 +166,10 @@ class WallEngineParityTests(unittest.TestCase):
         result: dict[str, list[Any]] = json.loads(output_path.read_text(encoding="utf-8"))
         return result
 
+    def _assert_same(self, expected: object, actual: object) -> None:
+        # assertEqual would spend many minutes formatting the difference between whole boards.
+        self.assertTrue(expected == actual, "the browser and Python results differ")
+
     def _assert_filmstrips_match(self, requests: list[dict[str, Any]]) -> None:
         results = self._run_engine(filmstrips=requests)["filmstrips"]
         lively = 0
@@ -178,7 +188,7 @@ class WallEngineParityTests(unittest.TestCase):
                             *frames, f"{expected_tiling['geometry']} generation {generation}"
                         )
                     lively += bool(expected_tiling["frames"][-1])
-                self.assertEqual(expected, actual)
+                self._assert_same(expected, actual)
         # Boards that all die out would make agreement meaningless.
         self.assertGreater(lively, len(requests))
 
@@ -193,6 +203,7 @@ class WallEngineParityTests(unittest.TestCase):
                     {"seed": DENSE_BITS},
                     {"seed": DENSE_BITS, "traversal": "row-major"},
                     {"seed": "01100 11000 01000"},
+                    {"seed": STATE_DIGITS},
                 )
             ]
         )
@@ -220,6 +231,7 @@ class WallEngineParityTests(unittest.TestCase):
                 {"pattern": "blinker"},
                 {"seed": DENSE_BITS, "traversal": "row-major"},
                 {"seed": "01100 11000 01000", "include_states": False},
+                {"seed": STATE_DIGITS},
             )
         ]
         requests += [
@@ -235,7 +247,7 @@ class WallEngineParityTests(unittest.TestCase):
             expected = json.loads(json.dumps(run_compare_request(request)))
             endings.update(result["classification"] for result in expected["results"])
             with self.subTest(rule=request["rule"], seed=request.get("pattern")):
-                self.assertEqual(expected, actual)
+                self._assert_same(expected, actual)
         self.assertLessEqual({"extinct", "still-life", "oscillator-p2", "unsettled"}, endings)
 
     def test_every_tiling_matches_python_across_sizes(self) -> None:
@@ -269,7 +281,7 @@ class WallEngineParityTests(unittest.TestCase):
         results = self._run_engine(previews=requests)["previews"]
         for request, actual in zip(requests, results, strict=True):
             with self.subTest(request=request):
-                self.assertEqual(json.loads(json.dumps(build_topology_preview(request))), actual)
+                self._assert_same(json.loads(json.dumps(build_topology_preview(request))), actual)
 
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")

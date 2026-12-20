@@ -301,6 +301,8 @@ export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
     cells: TopologyPreviewCell[];
+    /** Per cell, the sorted indexes of its neighbors in `cells`. */
+    neighbors: number[][];
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */
     order?: string[];
     /** Live cell ids for a named shape's placement; present only when a pattern was requested. */

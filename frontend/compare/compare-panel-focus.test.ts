@@ -87,7 +87,7 @@ describe("comparison wall focus", () => {
 
         // Choosing a board fills the inspector; leaving speaker view keeps that
         // selection so the inspector still describes the last board looked at.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         await vi.waitFor(() => expect(explainerText()).toContain("Boardsquare"));
         document.querySelector<HTMLButtonElement>(".compare-hero-back")?.click();
         expect(explainerText()).toContain("Boardsquare");
@@ -127,7 +127,7 @@ describe("comparison wall focus", () => {
         const sheet = () => document.querySelector<HTMLElement>(".compare-config-sheet");
 
         // Enter speaker view, then open the config sheet over it.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(filmstrip()?.classList.contains("compare-filmstrip--speaker")).toBe(true);
         document
             .querySelector<HTMLButtonElement>('.compare-dock-icon[aria-label="Configure the run"]')
@@ -161,7 +161,7 @@ describe("comparison wall focus", () => {
         });
 
         // Focus a board so the explainer shows the per-generation view.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         const generationCopy = (): string | undefined => {
             const items = [...document.querySelectorAll(".compare-explainer-item")];
             const row = items.find(
@@ -214,7 +214,7 @@ describe("comparison wall focus", () => {
         });
         const filmstrip = () => document.querySelector<HTMLElement>(".compare-filmstrip");
 
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(filmstrip()?.classList.contains("compare-filmstrip--speaker")).toBe(true);
         // The hero toolbelt's back button exits speaker view.
         const back = document.querySelector<HTMLButtonElement>(".compare-hero-back");
@@ -288,7 +288,7 @@ describe("comparison wall focus", () => {
         expect(initialToolbeltActions).toContain("Remove selected");
 
         // Focus the first board -> speaker view, mirrored into the hash.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(filmstrip()?.classList.contains("compare-filmstrip--speaker")).toBe(true);
         expect(
             document.querySelector(".compare-filmstrip-board.is-hero .compare-hero-toolbelt"),
@@ -366,7 +366,7 @@ describe("comparison wall focus", () => {
         });
 
         // Focus square: speaker view, back button armed.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
         const backButton = document.querySelector<HTMLButtonElement>(".compare-hero-back");
         expect(backButton?.disabled).toBe(false);
@@ -458,7 +458,7 @@ describe("comparison wall focus", () => {
         // mode's job in either layout (paint gen 0 for the shared seed), so
         // the old reparenting rail is gone and the seed pad stays in the
         // config sheet for bit-level control.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(
             document.querySelector(".compare-stage-main")?.classList.contains("is-speaker"),
         ).toBe(true);
@@ -485,7 +485,7 @@ describe("comparison wall focus", () => {
             expect(document.querySelector(".compare-filmstrip-board")).not.toBeNull();
         });
 
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
 
         const explainer = document.querySelector<HTMLElement>(".compare-explainer");
         expect(explainer?.textContent).toContain("Focused board");

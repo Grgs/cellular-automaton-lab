@@ -132,7 +132,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    delete window.__sf;
     window.location.hash = "";
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -148,18 +147,6 @@ describe("standalone startup", () => {
 
         const bootstrapDeferred = deferred<typeof bootstrapData>();
         window.location.hash = "#/lab";
-        const runtimeEnvironment = {
-            liveForks: {
-                kind: "supported",
-                baseSessionId: "standalone",
-                backendFactory: vi.fn(),
-                maxConcurrent: 2,
-            },
-            persistence: {
-                scope: "browser-device",
-                guarantee: "best-effort-local",
-            },
-        };
         const backend = {};
         const initDeferred = deferred<void>();
         const initApp = vi.fn(() => initDeferred.promise);
@@ -169,7 +156,7 @@ describe("standalone startup", () => {
             installBootstrapData: vi.fn((payload) => payload),
         }));
         vi.doMock("./standalone/worker-client.js", () => ({
-            createDeferredStandaloneEnvironment: vi.fn(() => ({ backend, runtimeEnvironment })),
+            createDeferredStandaloneBackend: vi.fn(() => backend),
         }));
         vi.doMock("./app-runtime.js", () => ({
             disposeApp: vi.fn(),
@@ -198,9 +185,7 @@ describe("standalone startup", () => {
             "Loading Pyodide, bundled Python sources, and the first board.",
         );
 
-        expect(initApp).toHaveBeenCalledWith(
-            expect.objectContaining({ bootstrapData, runtimeEnvironment }),
-        );
+        expect(initApp).toHaveBeenCalledWith(expect.objectContaining({ bootstrapData }));
 
         initDeferred.resolve();
         await flushAsyncStartup();
@@ -221,10 +206,7 @@ describe("standalone startup", () => {
             installBootstrapData: vi.fn((payload) => payload),
         }));
         vi.doMock("./standalone/worker-client.js", () => ({
-            createDeferredStandaloneEnvironment: vi.fn(() => ({
-                backend: {},
-                runtimeEnvironment: {},
-            })),
+            createDeferredStandaloneBackend: vi.fn(() => ({})),
         }));
         vi.doMock("./app-runtime.js", () => ({
             disposeApp: vi.fn(),
@@ -252,10 +234,10 @@ describe("standalone startup", () => {
             installBootstrapData: vi.fn((payload) => payload),
         }));
         vi.doMock("./standalone/worker-client.js", () => ({
-            createDeferredStandaloneEnvironment: vi.fn(
+            createDeferredStandaloneBackend: vi.fn(
                 (_data: unknown, onStartError: typeof failStart) => {
                     failStart = onStartError;
-                    return { backend: {}, runtimeEnvironment: {} };
+                    return {};
                 },
             ),
         }));
@@ -280,10 +262,7 @@ describe("standalone startup", () => {
             installBootstrapData: vi.fn((payload) => payload),
         }));
         vi.doMock("./standalone/worker-client.js", () => ({
-            createDeferredStandaloneEnvironment: vi.fn(() => ({
-                backend: {},
-                runtimeEnvironment: {},
-            })),
+            createDeferredStandaloneBackend: vi.fn(() => ({})),
         }));
         vi.doMock("./app-runtime.js", () => ({
             disposeApp: vi.fn(),
@@ -309,42 +288,5 @@ describe("standalone startup", () => {
         expect(errorElement?.classList.contains("startup-error-visible")).toBe(true);
         expect(errorElement?.textContent).toContain("Standalone runtime failed to initialize");
         expect(errorElement?.textContent).toContain("worker initialization failed");
-    });
-
-    it("exposes live forks for runtime profiling", async () => {
-        installStandaloneShell();
-        const backendFactory = vi.fn();
-        const liveForks = {
-            kind: "supported" as const,
-            baseSessionId: "standalone",
-            backendFactory,
-            maxConcurrent: 2,
-        };
-
-        vi.doMock("./bootstrap-data.js", () => ({
-            fetchBootstrapData: vi.fn(async () => bootstrapData),
-            installBootstrapData: vi.fn((payload) => payload),
-        }));
-        vi.doMock("./standalone/worker-client.js", () => ({
-            createDeferredStandaloneEnvironment: vi.fn(() => ({
-                backend: {},
-                runtimeEnvironment: {
-                    liveForks,
-                    persistence: {
-                        scope: "browser-device",
-                        guarantee: "best-effort-local",
-                    },
-                },
-            })),
-        }));
-        vi.doMock("./app-runtime.js", () => ({
-            disposeApp: vi.fn(),
-            initApp: vi.fn(async () => {}),
-        }));
-
-        await import("./standalone.js");
-        await flushAsyncStartup();
-
-        expect(window.__sf).toBe(liveForks);
     });
 });

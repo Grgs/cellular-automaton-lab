@@ -48,7 +48,10 @@ export interface CompareWorkspaceState {
         /** The last wall rebuild failed and stale boards are still showing. */
         readonly wallUpdateFailed: boolean;
     };
-    readonly forkedBoards: readonly string[];
+    /** Boards that run on their own painting instead of the shared seed. */
+    readonly paintedBoards: readonly string[];
+    /** Grows with every painting change, so views of the current cells can follow. */
+    readonly paintRevision: number;
 }
 
 /** The board the inspector should describe: an active focus wins. */
@@ -135,7 +138,7 @@ function freezeState(state: CompareWorkspaceState): CompareWorkspaceState {
             tilingSets: Object.freeze(state.saved.tilingSets.map(copySavedTilingSet)),
         }),
         operation: Object.freeze({ ...state.operation }),
-        forkedBoards: Object.freeze([...state.forkedBoards]),
+        paintedBoards: Object.freeze([...state.paintedBoards]),
     });
 }
 
@@ -157,7 +160,8 @@ export function createCompareWorkspaceStore(
             executing: false,
             wallUpdateFailed: false,
         },
-        forkedBoards: [],
+        paintedBoards: [],
+        paintRevision: 0,
     });
     const listeners = new Set<(state: CompareWorkspaceState) => void>();
 

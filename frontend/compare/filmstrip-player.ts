@@ -15,6 +15,8 @@ export interface FilmstripPlayerState {
     playing: boolean;
     frameCount: number;
     atEnd: boolean;
+    /** Generations keep coming past the last frame instead of looping or stopping. */
+    endless: boolean;
 }
 
 export interface FilmstripPlayerOptions {
@@ -26,6 +28,9 @@ export interface FilmstripPlayerOptions {
      */
     loopStart?: number;
 }
+
+/** Where endless playback pauses; every generation up to here can be scrubbed back to. */
+export const MAX_ENDLESS_FRAMES = 2001;
 
 export type FilmstripPlayerListener = (state: FilmstripPlayerState) => void;
 
@@ -46,12 +51,17 @@ export class FilmstripPlayer {
     private indexValue = 0;
     private playingValue = false;
     private frameCountValue: number;
+    /** The frames that loop; endless playback grows `frameCountValue` past it. */
+    private readonly loopFrameCount: number;
+    private endlessValue = false;
+    private heldValue = false;
     private readonly loop: boolean;
     private readonly loopStart: number;
     private readonly listeners = new Set<FilmstripPlayerListener>();
 
     constructor(frameCount: number, options: FilmstripPlayerOptions = {}) {
         this.frameCountValue = Math.max(0, Math.trunc(frameCount));
+        this.loopFrameCount = this.frameCountValue;
         this.loop = options.loop ?? false;
         this.loopStart = Math.max(0, Math.trunc(options.loopStart ?? 0));
     }
@@ -69,7 +79,12 @@ export class FilmstripPlayer {
     }
 
     get atEnd(): boolean {
-        return this.frameCountValue === 0 || this.indexValue >= this.frameCountValue - 1;
+        return this.frameLimit === 0 || this.indexValue >= this.frameLimit - 1;
+    }
+
+    /** How many frames can be reached, shown yet or not. */
+    private get frameLimit(): number {
+        return this.endlessValue ? MAX_ENDLESS_FRAMES : this.frameCountValue;
     }
 
     get state(): FilmstripPlayerState {
@@ -78,6 +93,7 @@ export class FilmstripPlayer {
             playing: this.playingValue,
             frameCount: this.frameCountValue,
             atEnd: this.atEnd,
+            endless: this.endlessValue,
         };
     }
 
@@ -89,11 +105,11 @@ export class FilmstripPlayer {
     }
 
     play(): void {
-        if (this.frameCountValue <= 1) {
+        if (this.frameLimit <= 1) {
             return;
         }
         // Replaying from the end restarts from the first frame.
-        if (this.atEnd && !this.loop) {
+        if (this.atEnd && !this.loop && !this.endlessValue) {
             this.indexValue = 0;
         }
         this.setPlaying(true);
@@ -113,12 +129,12 @@ export class FilmstripPlayer {
 
     /** Move by `delta` frames (clamped), pausing playback for manual control. */
     step(delta = 1): void {
-        const next = clampIndex(this.indexValue + delta, this.frameCountValue);
+        const next = clampIndex(this.indexValue + delta, this.frameLimit);
         this.update(next, false);
     }
 
     seek(index: number): void {
-        this.update(clampIndex(index, this.frameCountValue), false);
+        this.update(clampIndex(index, this.frameLimit), false);
     }
 
     reset(): void {
@@ -127,14 +143,14 @@ export class FilmstripPlayer {
 
     /** Called by the clock once per tick; advances one frame while playing. */
     advance(): void {
-        if (!this.playingValue || this.frameCountValue <= 1) {
+        if (!this.playingValue || this.heldValue || this.frameLimit <= 1) {
             return;
         }
-        if (this.indexValue < this.frameCountValue - 1) {
+        if (this.indexValue < this.frameLimit - 1) {
             this.update(this.indexValue + 1, true);
             return;
         }
-        if (this.loop) {
+        if (this.loop && !this.endlessValue) {
             // Wrap to the loop start (clamped) so a sub-window replays cleanly.
             this.update(clampIndex(this.loopStart, this.frameCountValue), true);
             return;
@@ -143,11 +159,21 @@ export class FilmstripPlayer {
         this.setPlaying(false);
     }
 
-    /** Load a new filmstrip length, re-clamping the index and stopping playback. */
-    setFrameCount(frameCount: number): void {
-        this.frameCountValue = Math.max(0, Math.trunc(frameCount));
-        this.indexValue = clampIndex(this.indexValue, this.frameCountValue);
-        this.playingValue = false;
+    /** Ignore the clock for a moment, e.g. while a stroke is being drawn. */
+    hold(held: boolean): void {
+        this.heldValue = held;
+    }
+
+    /** Run on past the last frame, or go back to looping; playback carries on. */
+    setEndless(endless: boolean): void {
+        if (this.endlessValue === endless) {
+            return;
+        }
+        this.endlessValue = endless;
+        if (!endless) {
+            this.frameCountValue = this.loopFrameCount;
+            this.indexValue = clampIndex(this.indexValue, this.frameCountValue);
+        }
         this.notify();
     }
 
@@ -162,6 +188,9 @@ export class FilmstripPlayer {
     private update(index: number, keepPlaying: boolean): void {
         const changed = index !== this.indexValue || (!keepPlaying && this.playingValue);
         this.indexValue = index;
+        if (this.endlessValue) {
+            this.frameCountValue = Math.max(this.frameCountValue, index + 1);
+        }
         if (!keepPlaying) {
             this.playingValue = false;
         }
