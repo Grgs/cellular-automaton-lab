@@ -179,9 +179,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         case.page.evaluate("(key) => window.localStorage.removeItem(key)", storage_key)
         case.page.emulate_media(color_scheme="light")
-        self._expect("#shell-workspace-status").to_have_text("Lab editor")
+        self._expect("#shell-workspace-status").to_have_text("Old editor")
         expect(case.page.locator(".shell-route-switcher")).to_be_visible()
-        self._expect("#open-lab-btn").to_have_attribute("aria-current", "page")
+        self._expect("#open-lab-btn").not_to_have_attribute("aria-current", "page")
 
         menu = case.page.locator("#shell-menu-panel")
         menu_toggle = case.page.get_by_role("button", name="Open app menu")
@@ -191,15 +191,11 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(menu_toggle).to_have_attribute("aria-expanded", "true")
         expect(menu).to_be_visible()
         expect(case.page.locator(".shell-menu-navigation")).not_to_be_visible()
-        expect(case.page.locator("#shell-menu-lab-actions")).to_be_visible()
+        # The old editor has its own controls, so the menu offers none for it.
+        expect(case.page.locator("#shell-menu-lab-actions")).not_to_be_visible()
         expect(case.page.locator("#shell-menu-compare-actions")).not_to_be_visible()
         expect(case.page.get_by_role("button", name="Preferences", exact=True)).to_be_visible()
 
-        case.page.click("#shell-menu-lab-rule")
-        expect(case.page.locator("#control-drawer")).to_have_attribute("data-open", "true")
-        expect(menu).not_to_be_visible()
-
-        menu_toggle.click()
         menu_toggle.press("Escape")
         expect(menu).not_to_be_visible()
         case.assertEqual(
@@ -320,8 +316,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             390,
         )
         case.page.locator("#shell-menu-lab").press("Enter")
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
-        self._expect("#grid").to_be_visible()
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
+        menu_toggle.click()
+        expect(case.page.locator("#shell-menu-lab-actions")).to_be_visible()
+        expect(case.page.locator("#shell-menu-compare-actions")).not_to_be_visible()
+        case.page.click("#shell-menu-lab-rule")
+        expect(case.page.get_by_label("Comparison rule")).to_be_focused()
         # The Lab's own Escape shortcut must not keep an untouched dialog open.
         menu_toggle.click()
         case.page.click("#shell-preferences-btn")
@@ -407,8 +408,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.click(".compare-config-sheet-close")
 
         case.page.click("#open-lab-btn")
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
-        self._expect("#grid").to_be_visible()
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         expect(rule).to_have_count(1)
@@ -584,8 +585,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertNotEqual(light_splitter_color, dark_splitter_color)
         case.page.click("#shell-preferences-close")
         case.page.click("#open-lab-btn")
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
-        self._expect("#grid").to_be_visible()
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         expect(setup_splitter).to_have_attribute("aria-valuenow", "420")
@@ -827,7 +828,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ).to_have_text(expected_after_remove[1])
 
         # The nearest survivor remains selected, so one more activation from the
-        # Inspector reaches the floor without a separate per-board action.
+        # Inspector removes it without a separate per-board action.
         self._open_from_more("Inspect selected board")
         remove_selected.click()
         self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
@@ -836,8 +837,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             [expected_after_remove[0], expected_after_remove[2]],
         )
         expect(remove_selected).to_be_visible()
-        expect(remove_selected).to_be_disabled()
-        expect(remove_selected).to_have_attribute("title", "Keep at least two tilings on the wall")
 
         # One persistent node moves under the enlarged board and back to Inspector,
         # retaining its visible action labels and current target.
@@ -862,8 +861,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # Compare -> Lab -> Compare keeps the ordered wall and selected toolbelt.
         self._select_compare_board(0)
-        case.page.locator(".compare-hero-open-lab").click()
-        self._expect("#grid").to_be_visible(timeout=60_000)
+        case.page.click("#wall-view-btn")
+        case.page.click("#open-lab-btn")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         case.assertEqual(
@@ -893,8 +893,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         self._select_compare_board(1)
         expect(toolbelt).to_be_visible()
-        expect(remove_selected).to_be_disabled()
-        expect(remove_selected).to_have_attribute("title", "Keep at least two tilings on the wall")
+        expect(remove_selected).to_be_enabled()
         case.page.locator(".compare-hero-back").click()
         case.assertTrue(
             case.page.evaluate(
@@ -1057,10 +1056,11 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(labels.all_text_contents(), expected_added)
 
         self._select_compare_board(0)
-        case.page.locator(".compare-hero-open-lab").click()
-        self._expect("#grid").to_be_visible(timeout=60_000)
         case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
+        case.page.click("#open-lab-btn")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
+        case.page.click("#wall-view-btn")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
         case.assertEqual(labels.all_text_contents(), expected_added)
         expect(history_action).to_have_text("Undo")
 
@@ -1916,8 +1916,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         lab_route.focus()
         lab_route.press("Space")
 
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
-        self._expect("#grid").to_be_visible()
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         self._expect(play_pause_selector).to_contain_text("Play")
 
     def test_wall_real_keyboard_routing_and_layered_escape(self) -> None:
@@ -1986,8 +1986,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         lab_route = case.page.locator("#open-lab-btn")
         lab_route.focus()
         lab_route.press("Space")
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
-        self._expect("#grid").to_be_visible()
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         case.page.locator("#wall-view-btn").press("Enter")
         self._expect(".wall-page").to_be_visible()
         expect(play_pause).to_contain_text("Play")
@@ -2089,8 +2089,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         case.page.mouse.move(0, 0)
 
-        def open_phase_in_lab(phase: str) -> dict[str, object]:
-            # The overlay closes when the wall is left; reopen it (cached results
+        def open_phase_in_lab(phase: str) -> list[str]:
+            # The overlay closes when a state opens; reopen it (cached results
             # come straight back) before acting on a row.
             if not case.page.locator(".compare-analysis-overlay").is_visible():
                 self._open_from_more("Analyze the tilings")
@@ -2102,24 +2102,33 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
                 ".compare-action-menu", has=case.page.get_by_text("Open", exact=True)
             ).locator("summary").click()
             row.get_by_role("button", name=phase, exact=True).click()
-            self._expect("#grid").to_be_visible()
-            self._expect(".wall-page").to_be_hidden()
-            payload = self._export_pattern_payload()
-            case.assertEqual(payload["rule"], "conway")
-            case.assertTrue(isinstance(payload["cells_by_id"], dict))
-            return payload
+            # The state is drawn on that board of the wall, enlarged at gen 0.
+            self._expect(".compare-analysis-overlay").to_be_hidden()
+            self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
+            self._expect(".compare-status").to_contain_text("Opened a pattern")
+            case.page.wait_for_function(
+                "(geometry) => window.location.hash === `#/lab&focus=${geometry}`",
+                arg=analysis_geometry,
+            )
+            self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
+            case.assertEqual(
+                case.page.locator(".compare-filmstrip-label").all_text_contents(), labels
+            )
+            hero = case.page.locator(".compare-filmstrip-board").all()
+            index = next(
+                i for i, board in enumerate(hero) if "is-hero" in str(board.get_attribute("class"))
+            )
+            return sorted(self._board_cells(index))
 
         begin = open_phase_in_lab("Begin")
         case.page.locator("#wall-view-btn").press("Enter")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-grid tbody tr").to_have_count(2)
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
 
         end = open_phase_in_lab("End")
-        case.assertEqual(end["topology_spec"], begin["topology_spec"])
+        case.assertNotEqual(end, begin)
         case.page.locator("#wall-view-btn").press("Enter")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-grid tbody tr").to_have_count(2)
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
         self._expect('.compare-filmstrip-btn[aria-label="Play / pause"]').to_contain_text("Play")
 
@@ -2155,7 +2164,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board.is-hero.is-painted").to_have_count(1)
         case.page.click(".compare-hero-back")
         case.page.click("#open-lab-btn")
-        case.page.wait_for_function("() => window.location.hash === '#/lab'")
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
         case.page.locator("#wall-view-btn").press("Enter")
         self._expect(".wall-page").to_be_visible()
         case.assertEqual(self._board_cells(0), painted)
@@ -2210,6 +2219,95 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         tool("Clear this board").click()
         case.assertEqual(self._board_cells(0), [])
+        self._expect_clean_console()
+
+    def test_lab_draws_shapes_zooms_and_shares_the_enlarged_board(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        case.page.click("#open-lab-btn")
+        case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        hero = case.page.locator(".compare-filmstrip-board.is-hero")
+        tools = case.page.locator(".compare-hero-tools")
+        svg = hero.locator("svg")
+        shared = sorted(self._board_cells(0))
+        box = hero.locator(".compare-filmstrip-slot").bounding_box()
+        assert box is not None
+        middle_x, middle_y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+        # A box drag is one change, drawn whole when the pointer lets go.
+        case.page.keyboard.press("r")
+        expect(tools.get_by_role("button", name="Draw a rectangle")).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        case.page.mouse.move(middle_x - 60, middle_y - 40)
+        case.page.mouse.down()
+        case.page.mouse.move(middle_x + 60, middle_y + 40, steps=6)
+        case.page.mouse.up()
+        boxed = sorted(self._board_cells(0))
+        case.assertGreater(len(boxed), len(shared) + 8)
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(1)
+
+        # Zooming and moving change only the view.
+        whole = svg.get_attribute("viewBox")
+        case.page.mouse.move(middle_x, middle_y)
+        case.page.mouse.wheel(0, -500)
+        zoomed = svg.get_attribute("viewBox")
+        case.assertNotEqual(zoomed, whole)
+        case.page.keyboard.press("m")
+        case.page.mouse.down()
+        case.page.mouse.move(middle_x - 50, middle_y, steps=4)
+        case.page.mouse.up()
+        case.assertNotEqual(svg.get_attribute("viewBox"), zoomed)
+        case.assertEqual(sorted(self._board_cells(0)), boxed)
+
+        def view_width() -> float:
+            return float(str(svg.get_attribute("viewBox")).split()[2])
+
+        case.page.keyboard.press("0")
+        case.assertGreaterEqual(view_width(), float(str(whole).split()[2]))
+
+        # Inspect names a cell and its neighbors without drawing.
+        case.page.keyboard.press("i")
+        case.page.mouse.click(middle_x, middle_y)
+        expect(tools.locator(".compare-cell-readout")).to_contain_text("neighbors live")
+        case.assertEqual(sorted(self._board_cells(0)), boxed)
+
+        # The board's link opens it enlarged, at gen 0. The wall it lands on has
+        # that board at that size and rule, so it is drawn there and the others stay.
+        case.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        tools.locator(".compare-board-actions summary").click()
+        tools.get_by_role("button", name="Copy link").click()
+        self._expect(".compare-status").to_contain_text("Copied a link")
+        link = str(case.page.evaluate("navigator.clipboard.readText()"))
+        case.assertTrue("#share=v1." in link, link)
+        case.goto_page(link, wait_until="load")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("Opened a pattern")
+        self._expect(".compare-filmstrip-board").to_have_count(4)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
+        case.assertEqual(sorted(self._board_cells(0)), boxed)
+        self._expect_clean_console()
+
+    def test_lab_runs_a_tilings_own_rule_and_undoes_back_to_the_wall(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        labels = case.page.locator(".compare-filmstrip-label")
+        kagome = next(
+            index
+            for index, label in enumerate(labels.all_text_contents())
+            if label.startswith("Kagome")
+        )
+        self._select_compare_board(kagome)
+        rule = case.page.get_by_label("Comparison rule")
+        expect(rule.locator('option[value="kagome-life"]')).to_have_count(1)
+        rule.select_option("kagome-life")
+        self._expect(".compare-filmstrip-board").to_have_count(1, timeout=60_000)
+        expect(labels.first).to_contain_text("Kagome")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
+
+        case.page.keyboard.press("Control+z")
+        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
+        expect(rule).not_to_have_value("kagome-life")
         self._expect_clean_console()
 
     def test_wall_painting_applies_to_every_board_and_can_be_undone(self) -> None:
@@ -2294,7 +2392,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # Opening the inspector without a chosen board shows the general
         # explainer, and the board-specific actions stay disabled.
         self._expect(".compare-explainer-body").to_contain_text("Same seed")
-        self._expect(".compare-hero-open-lab").to_be_disabled()
+        self._expect(".compare-hero-enlarge").to_be_disabled()
         self._expect(".compare-inspector-replace").to_be_disabled()
         self._expect(".compare-inspector-remove").to_be_disabled()
 
@@ -2312,7 +2410,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(inspector).to_be_visible()
         expect(inspector_toggle).to_have_attribute("aria-expanded", "true")
         self._expect(".compare-explainer-body").to_contain_text("Generation0")
-        self._expect(".compare-hero-open-lab").to_be_enabled()
+        self._expect(".compare-hero-enlarge").to_be_enabled()
         self._expect(".compare-inspector-replace").to_be_enabled()
         self._expect(".compare-inspector-remove").to_be_enabled()
         self._expect('.compare-dock-icon[aria-label="Copy run link"]').to_be_visible()
@@ -2392,22 +2490,24 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             "Kagome / Trihexagonal (3.6.3.6)"
         )
 
-        # Compact once more to the two-board minimum. Survivor order is stable,
-        # and the single Remove action remains visible, disabled, and explained.
-        survivor_labels = case.page.locator(".compare-filmstrip-label").all_text_contents()[1:]
+        # Compact down to the one-board minimum. Survivor order is stable, and
+        # the single Remove action remains visible, disabled, and explained.
+        for remaining in (2, 1):
+            survivor_labels = case.page.locator(".compare-filmstrip-label").all_text_contents()[1:]
+            self._select_compare_board(0)
+            second_remove = case.page.locator(".compare-inspector-remove")
+            expect(second_remove).to_be_enabled(timeout=60_000)
+            second_remove.press("Enter")
+            self._expect(".compare-filmstrip-board").to_have_count(remaining, timeout=60_000)
+            case.assertEqual(
+                case.page.locator(".compare-filmstrip-label").all_text_contents(), survivor_labels
+            )
         self._select_compare_board(0)
-        second_remove = case.page.locator(".compare-inspector-remove")
-        expect(second_remove).to_be_enabled(timeout=60_000)
-        second_remove.press("Enter")
-        self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
-        case.assertEqual(
-            case.page.locator(".compare-filmstrip-label").all_text_contents(), survivor_labels
-        )
         self._open_from_more("Inspect selected board")
         minimum_remove = case.page.locator(".compare-inspector-remove")
         expect(minimum_remove).to_be_visible()
         expect(minimum_remove).to_be_disabled()
-        expect(minimum_remove).to_have_attribute("title", "Keep at least two tilings on the wall")
+        expect(minimum_remove).to_have_attribute("title", "Keep at least one tiling on the wall")
         case.page.click(".compare-inspector-close")
 
         # Add through the wall-local visual picker up to the capable desktop
@@ -2417,6 +2517,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             "Ammann-Beenker",
             "Penrose P3 Rhombs",
             "Kagome / Trihexagonal (3.6.3.6)",
+            "Chair",
             "Snub Trihexagonal (3.3.3.3.6)",
         ]
         for index, add_label in enumerate(additions):
@@ -2431,7 +2532,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             self._expect(".compare-board-tiling-picker[aria-label='Add tiling']").to_be_visible()
             self._expect(".compare-board-tiling-picker-search").to_be_focused()
             case.page.fill(".compare-board-tiling-picker-search", add_label)
-            filtered_choices = case.page.locator(".compare-board-tiling-choice:not(:disabled)")
+            # A search may also find the tiling's other adjacencies; take the plain one.
+            filtered_choices = case.page.locator(
+                ".compare-board-tiling-choice:not(:disabled)", has_text=add_label
+            ).filter(has_not_text="adjacency")
             case.assertEqual(filtered_choices.count(), 1)
             filtered_choices.first.click()
             self._expect(".compare-filmstrip-board").to_have_count(
@@ -2546,9 +2650,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_rapid_board_removal_holds_the_two_board_minimum(self) -> None:
+    def test_wall_rapid_board_removal_holds_the_one_board_minimum(self) -> None:
         # Removal is local and instant, but the selected action must still stop
-        # synchronously at the two-board floor during a repeated activation.
+        # synchronously at the one-board floor during a repeated activation.
         case = self._case()
         case.page.add_init_script(
             "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
@@ -2564,28 +2668,28 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(case.page.locator(".compare-inspector-remove")).to_be_enabled(timeout=60_000)
 
         # Reuse the one persistent button. Its target advances to the nearest
-        # survivor, then it disables before the third activation.
+        # survivor, then it disables before the fourth activation.
         case.page.evaluate(
             """() => {
                 const remove = document.querySelector('.compare-inspector-remove');
                 if (!(remove instanceof HTMLButtonElement)) {
                     throw new Error('missing selected Remove action');
                 }
-                remove.click();
-                remove.click();
-                remove.click();
+                for (let press = 0; press < 4; press += 1) {
+                    remove.click();
+                }
             }"""
         )
 
-        # The wall settles at the floor -- two boards, never the collapsed hero
-        # -- and Remove stays visible, disabled, and explained.
-        self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
+        # The wall settles at the floor -- one board, never none -- and Remove
+        # stays visible, disabled, and explained.
+        self._expect(".compare-filmstrip-board").to_have_count(1, timeout=60_000)
         self._expect(".compare-stage-hero").not_to_be_visible()
         self._open_from_more("Inspect selected board")
         remove = case.page.locator(".compare-inspector-remove")
         expect(remove).to_be_visible()
         expect(remove).to_be_disabled()
-        expect(remove).to_have_attribute("title", "Keep at least two tilings on the wall")
+        expect(remove).to_have_attribute("title", "Keep at least one tiling on the wall")
 
         unexpected_console = [
             message
@@ -2992,7 +3096,7 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect("#rule-select").to_have_value("highlife")
 
         self.host.restart()
-        self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")
+        self.goto_page(f"{self.host.base_url}/#/editor", wait_until="load")
 
         self._expect("#rule-select").to_have_value("highlife")
         self.assertEqual(self.api.get_state()["rule"]["name"], "highlife")
@@ -3025,21 +3129,29 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Play")
 
-    def test_lab_deep_link_shows_editor_without_the_wall(self) -> None:
-        self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")
+    def test_editor_deep_link_shows_the_old_editor_without_the_wall(self) -> None:
+        self.goto_page(f"{self.host.base_url}/#/editor", wait_until="load")
 
         self._expect("#grid").to_be_visible()
         self.page.wait_for_function("""() => document.querySelector(".wall-page") === null""")
 
+    def test_lab_deep_link_enlarges_a_board_of_the_wall(self) -> None:
+        self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")
+
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
+        self.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        self._expect("#grid").to_be_hidden()
+        self._expect(".compare-paint-tools").to_be_visible()
+
     def test_wall_button_navigates_from_lab_to_wall(self) -> None:
-        # setUp landed in the Lab; the top-bar Wall button is the way back.
+        # setUp landed in the old editor; the top-bar Wall button is the way back.
         self._mark_compare_demo_seen()
         self.page.click("#wall-view-btn")
 
         self._expect(".wall-page").to_be_visible()
-        # Leaving via the Lab route tab writes the /lab route back.
+        # The Lab route tab enlarges a board of the wall.
         self.page.click("#open-lab-btn")
-        self.page.wait_for_function("() => window.location.hash === '#/lab'")
+        self.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
 
     def test_wall_failed_update_keeps_previous_result_and_retries_latest_setup(self) -> None:
         self._mark_compare_demo_seen()
@@ -3269,8 +3381,7 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
 
     def test_compare_run_link_restores_workspace_in_standalone(self) -> None:
         # C1 parity: a #/compare&run= deep link opens the full-page workspace in
-        # the Pyodide build and restores the saved setup. An invalid one-board
-        # comparison is rejected inline without starting backend work.
+        # the Pyodide build and restores the saved setup, here a single board.
         fragment = _encode_compare_run_fragment(
             {
                 "seed": "101",
@@ -3285,8 +3396,8 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
 
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-seedbits input.compare-field").to_have_value("101")
-        self._expect(".compare-status").to_contain_text("Select at least two tilings")
-        self._expect(".compare-grid").to_have_count(0)
+        self._expect(".compare-filmstrip-board").to_have_count(1, timeout=60_000)
+        self._expect(".compare-filmstrip-label").to_have_text("Square")
 
     def test_saved_compare_run_persists_across_reload_in_standalone(self) -> None:
         # C3 parity: saving a run writes to localStorage in the Pyodide build and
@@ -3339,14 +3450,14 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
 
     def test_worker_init_failure_shows_startup_error_banner(self) -> None:
         self.context.route("**/pyodide.mjs", lambda route: route.abort())
-        self.page.goto(f"{self.host.base_url}/#/lab", wait_until="load")
+        self.page.goto(f"{self.host.base_url}/#/editor", wait_until="load")
 
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_contain_text(
             "Standalone runtime failed to initialize"
         )
 
-    def test_landing_wall_plays_without_python_until_the_lab_opens(self) -> None:
+    def test_wall_and_lab_run_without_python_until_the_old_editor_opens(self) -> None:
         python_requests: list[str] = []
 
         def block_python(route: Any) -> None:
@@ -3385,7 +3496,11 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         self.assertEqual(python_requests, [])
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 
+        # The Lab is the wall with a board enlarged, so it needs no Python either.
         self.page.evaluate("() => { window.location.hash = '#/lab'; }")
+        cast(Any, expect(self.page.locator(".compare-filmstrip-board.is-hero"))).to_have_count(1)
+        self.assertEqual(python_requests, [])
+        self.page.evaluate("() => { window.location.hash = '#/editor'; }")
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
         self.assertNotEqual(python_requests, [])
 

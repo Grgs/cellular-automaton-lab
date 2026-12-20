@@ -6,9 +6,9 @@
  * and closes in further where the patch would not fill it.
  */
 
-import { pointInPolygon } from "../canvas/geometry-mixed.js";
-import type { PointPayload, TopologyPreview } from "../types/domain.js";
-import { computeBounds, polygonArea } from "./compare-thumbnail.js";
+import type { TopologyPreview } from "../types/domain.js";
+import { createCellFinder } from "./board-cells.js";
+import { computeBounds } from "./compare-thumbnail.js";
 
 /** Past this few cells, a patch too thin to fill a window shows bare corners instead. */
 const FEWEST_CELLS = 150;
@@ -25,55 +25,27 @@ export interface WindowFrame {
 }
 
 export interface BoardWindow {
+    /** The board's full extent. */
+    readonly whole: WindowFrame;
     /** The part of the board, for a tile of this shape, that holds about `visibleCells` cells. */
     frame(width: number, height: number, visibleCells: number): WindowFrame;
 }
 
-/** Whether a point lies on the tiling, looked up through square buckets of cells. */
-function tilingTest(
-    polygons: readonly PointPayload[][],
-    cellWidth: number,
-): (x: number, y: number) => boolean {
-    const size = cellWidth * 2;
-    const buckets = new Map<string, PointPayload[][]>();
-    for (const polygon of polygons) {
-        const xs = polygon.map(({ x }) => Math.floor(x / size));
-        const ys = polygon.map(({ y }) => Math.floor(y / size));
-        for (let column = Math.min(...xs); column <= Math.max(...xs); column += 1) {
-            for (let row = Math.min(...ys); row <= Math.max(...ys); row += 1) {
-                const key = `${column}:${row}`;
-                const bucket = buckets.get(key);
-                if (bucket) {
-                    bucket.push(polygon);
-                } else {
-                    buckets.set(key, [polygon]);
-                }
-            }
-        }
-    }
-    const covers = (x: number, y: number): boolean =>
-        (buckets.get(`${Math.floor(x / size)}:${Math.floor(y / size)}`) ?? []).some((polygon) =>
-            pointInPolygon(x, y, polygon),
-        );
+export function createBoardWindow({ cells, center }: TopologyPreview): BoardWindow {
+    const bounds = computeBounds(cells);
+    const fullWidth = Math.max(bounds.maxX - bounds.minX, 1e-6);
+    const fullHeight = Math.max(bounds.maxY - bounds.minY, 1e-6);
+    const finder = createCellFinder(cells);
+    const { cellWidth } = finder;
+    const cellArea = cellWidth ** 2;
     const gap = cellWidth * GAP;
-    return (x, y) =>
+    const covers = (x: number, y: number): boolean => finder.at(x, y) >= 0;
+    const isOnTiling = (x: number, y: number): boolean =>
         covers(x, y) ||
         covers(x + gap, y + gap) ||
         covers(x - gap, y - gap) ||
         covers(x + gap, y - gap) ||
         covers(x - gap, y + gap);
-}
-
-export function createBoardWindow({ cells, center }: TopologyPreview): BoardWindow {
-    const polygons = cells.map(({ vertices }) => vertices).filter(({ length }) => length >= 3);
-    const bounds = computeBounds(cells);
-    const fullWidth = Math.max(bounds.maxX - bounds.minX, 1e-6);
-    const fullHeight = Math.max(bounds.maxY - bounds.minY, 1e-6);
-    const cellArea =
-        polygons.reduce((total, polygon) => total + polygonArea(polygon), 0) /
-            Math.max(1, polygons.length) || fullWidth * fullHeight;
-    const cellWidth = Math.sqrt(cellArea);
-    const isOnTiling = tilingTest(polygons, cellWidth);
     const filledHeights = new Map<string, number>();
 
     /** A patch has no holes, so a window whose whole edge is on it is full of cells. */
@@ -119,6 +91,7 @@ export function createBoardWindow({ cells, center }: TopologyPreview): BoardWind
     }
 
     return {
+        whole: { x: bounds.minX, y: bounds.minY, width: fullWidth, height: fullHeight },
         frame(width, height, visibleCells): WindowFrame {
             const aspect = width / height;
             const wanted = Math.sqrt((visibleCells * cellArea) / aspect);

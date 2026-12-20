@@ -83,23 +83,23 @@ describe("comparison wall focus", () => {
         document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
         await vi.waitFor(() => expect(explainerText()).toContain("Same seed"));
-        expect(explainerText()).not.toContain("Boardsquare");
+        expect(explainerText()).not.toContain("BoardSquare");
 
         // Choosing a board fills the inspector; leaving speaker view keeps that
         // selection so the inspector still describes the last board looked at.
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
-        await vi.waitFor(() => expect(explainerText()).toContain("Boardsquare"));
+        await vi.waitFor(() => expect(explainerText()).toContain("BoardSquare"));
         document.querySelector<HTMLButtonElement>(".compare-hero-back")?.click();
-        expect(explainerText()).toContain("Boardsquare");
+        expect(explainerText()).toContain("BoardSquare");
 
         // The selection survives a compatible rerun...
         await rerun("101", 2);
-        await vi.waitFor(() => expect(explainerText()).toContain("Boardsquare"));
+        await vi.waitFor(() => expect(explainerText()).toContain("BoardSquare"));
 
         // ...and clears back to the general explainer once that board leaves.
         await rerun("111", 3);
         await vi.waitFor(() => expect(explainerText()).toContain("Same seed"));
-        expect(explainerText()).not.toContain("Boardsquare");
+        expect(explainerText()).not.toContain("BoardSquare");
         handle.dispose();
     });
 
@@ -299,10 +299,7 @@ describe("comparison wall focus", () => {
             document
                 .querySelector<HTMLButtonElement>(".compare-inspector-replace")
                 ?.getAttribute("aria-label"),
-        ).toContain("square");
-        expect(document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.title).toBe(
-            "Keep at least two tilings on the wall",
-        );
+        ).toContain("Square");
         expect(window.location.hash).toContain("focus=square");
 
         // Escape returns to the gallery (and clears the focus slot) without closing.
@@ -369,7 +366,7 @@ describe("comparison wall focus", () => {
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
         const backButton = document.querySelector<HTMLButtonElement>(".compare-hero-back");
-        expect(backButton?.disabled).toBe(false);
+        expect(backButton?.hidden).toBe(false);
 
         // The next authoritative wall no longer contains the focused board.
         wallGeometries = ["hex", "kagome"];
@@ -390,11 +387,9 @@ describe("comparison wall focus", () => {
             expect(document.querySelector(".compare-filmstrip--speaker")).toBeNull(),
         );
 
-        // Gallery restored: no focus slot in the URL, back button disarmed.
+        // Gallery restored: no focus slot in the URL, the back button gone.
         expect(window.location.hash).not.toContain("focus=");
-        expect(document.querySelector<HTMLButtonElement>(".compare-hero-back")?.disabled).toBe(
-            true,
-        );
+        expect(document.querySelector<HTMLElement>(".compare-hero-back")?.hidden).toBe(true);
         handle.dispose();
     });
 

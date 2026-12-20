@@ -9,19 +9,19 @@ Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or vi
 The bar under the boards holds the whole run: playback, speed, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
-- **Rule** lists topology-universal rules suitable for a multi-family comparison. The Whirlpool rule is available only in the Lab, because the browser engine that runs drawings does not have it yet.
+- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it; it stays in the old editor.
 - **Tilings** opens the searchable visual picker, and **Add tiling** adds one board in place. Unsupported or duplicate choices are disabled.
 - **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
 
 Every selected board starts from the same seed, rule, traversal, and grid-size policy. The backend rejects incompatible combinations even when a request bypasses the UI.
 
-## Gallery and speaker view
+## Gallery and the Lab
 
 **Gallery** shows every selected board at once. Each board is a window onto its tiling, centered where the seed lands, so a patch usually continues past the edges and the live count includes cells you cannot see. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. A run has no fixed length: it goes on until every board has died out, settled into a repeating pattern, or left its window, rests there for a moment, and starts over on all of them together. Once no board shows a live cell, it starts over without the rest. The scrubber covers the generations played so far. Add, replace, or remove tilings without losing the ordering of the survivors.
 
-Click a board's name to enter **speaker view**. That board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: return to the wall, open that exact generation in the Lab, **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z.
+Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 
-Press Escape to peel back from an open sheet or analysis overlay, then from speaker view to the gallery.
+Press Escape to peel back from an open sheet or analysis overlay, then from the enlarged board to the gallery.
 
 ## Draw on a board
 
@@ -30,11 +30,26 @@ Press a cell on any board, at any generation, to turn it on or off, or drag acro
 - **Rejoin** drops the drawing and returns the board to the shared run.
 - **Apply to all** takes the board's current cells, in every state, as the new shared seed and restarts every board from them. A board with fewer cells than the pattern needs shows only the part that fits, and the status line names it.
 
-Speaker view also has tools: pen, eraser, brush sizes 1–3, the rule's states, undo, redo, and clear.
+The enlarged board has the full set of tools:
+
+| Tool | Key | What it does |
+| --- | --- | --- |
+| Pen | B | Draw cells, with brush size 1–3 (keys 1–3) |
+| Line, Box | L, R | Drag a straight line or a rectangle, drawn when you let go |
+| Fill | F | Fill the connected area of the state you press |
+| Eraser | E | Clear cells |
+| Move | M | Drag the view; the middle mouse button does this with any tool |
+| Inspect | I | Name a cell, its state, and how many neighbors are live; right-click does this with any tool |
+
+The wheel, a trackpad pinch, or −/+ zoom the view, **All** (0) shows the whole board, and **Center** (C) puts its middle in view. **Undo**, **Redo**, **Clear**, and **Random** act on the board, and **Patterns** lists the rule's ready-made patterns that fit this tiling.
 
 A drawing is an edit to that board's history. Scrubbing back past the generation you drew on shows the earlier cells, and scrubbing forward shows the drawing again. While any board is on its own, the wall runs on instead of starting over, up to generation 2000.
 
-Ctrl/Cmd+Z undoes drawing first, then changes to the wall, including **Apply to all**. Drawings stay when you add, replace, or remove other boards, change layout, or visit the Lab. Changing the seed, rule, or another setting starts a new run without them. They are not saved in run links.
+Ctrl/Cmd+Z undoes drawing first, then changes to the wall, including **Apply to all**. Drawings stay when you add, replace, or remove other boards, change layout, change the rule, or enlarge another board. Changing the seed or another setting starts a new run without them. They are not saved in run links; share the board itself for that.
+
+## Open a pattern
+
+A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an enlarged board, at generation 0. If the wall already has that tiling at that size and rule, the pattern is drawn on it and the other boards stay. Otherwise the board appears alone, at the pattern's own width and height, and Ctrl/Cmd+Z brings back the wall it replaced. A board too large for the wall (more than 10000 cells) is cropped around the pattern, and the status line says so. A pattern whose rule or tiling the wall cannot run is refused with the reason, and the wall stays as it was. From **Analysis**, **Open** shows the beginning or ending state the same way.
 
 ## Analyze a comparison
 
@@ -56,9 +71,9 @@ Saved runs and saved tiling sets use browser `localStorage`, so they work in bot
 ## Routes and limits
 
 - A bare URL opens the comparison wall.
-- `#/lab` opens the single-board editor.
-- A bare `#share=` board link also opens the Lab.
+- `#/lab&focus=<geometry>` opens the wall with that board enlarged. `#/lab` alone enlarges the selected or first board, and so does a `focus=` that names no board on the wall.
+- `#share=v1.…` opens a shared board, enlarged, as described above. A link that cannot be read leaves the usual wall and says why.
 - The legacy `#/compare` route still opens the wall.
-- `&focus=<geometry>` deep-links to a selected board in speaker view.
+- `#/editor` opens the earlier single-board editor, until it is removed.
 
-A wall holds two to six tilings, or at most four on narrow screens and low-core devices. A run stops at generation 2000, and the work per board is capped to keep interaction responsive. The wall compares one shared rule, and one shared seed until you draw on a board. Use the Lab for a board with its own rule or size.
+A wall holds one to six tilings, or at most four on narrow screens and low-core devices. A run stops at generation 2000, and the work per board is capped to keep interaction responsive: at most 10000 cells, and sides of 3 to 250 units for a board of its own size. The wall runs one shared rule, and one shared seed until you draw on a board.

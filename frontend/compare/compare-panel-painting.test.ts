@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
     mountWithLoadedFilmstrip,
     paintCell,
+    twoBoardFilmstrip,
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
 
@@ -45,10 +46,13 @@ describe("comparison wall painting", () => {
     });
 
     it("names the boards an applied pattern does not fit on", async () => {
-        const { handle, filmstripRequest, sourceFilmstrip } = await mountWithLoadedFilmstrip();
-        const [square, hex] = sourceFilmstrip.tilings;
+        const filmstrip = twoBoardFilmstrip();
+        const [square, hex] = filmstrip.tilings;
         // The painted cell comes second in the seed, and the other board has one cell.
         square!.seed_order = ["c:2:1", "c:1:1"];
+        const { handle, filmstripRequest, sourceFilmstrip } = await mountWithLoadedFilmstrip({
+            filmstrip,
+        });
         filmstripRequest.mockResolvedValue({
             ...sourceFilmstrip,
             tilings: [square!, { ...hex!, cell_count: 1 }],

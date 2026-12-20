@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from backend.contract_validation import parse_bounded_int, parse_optional_bool
+from backend.defaults import MAX_GRID_SIZE, MIN_GRID_SIZE
 from backend.public_errors import PublicApiError
 from backend.simulation.seeding.comparison import (
     DEFAULT_FILMSTRIP_FRAMES,
@@ -19,19 +20,23 @@ from backend.simulation.seeding.comparison import (
     DEFAULT_GRID_SIZE,
     DEFAULT_RULE,
     DEFAULT_STEPS,
+    MAX_BOARD_CELLS,
     MAX_FILMSTRIP_FRAMES,
     MAX_FILMSTRIP_TILINGS,
+    BoardSize,
     compare_seed,
     run_seed_filmstrip,
 )
 from backend.simulation.seeding.shapes import NAMED_PATTERNS
 from backend.simulation.seeding.traversal import DEFAULT_TRAVERSAL, TRAVERSALS
-from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES
+from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, geometry_uses_patch_depth
 
 # Guard rails so a single request cannot ask for an unboundedly large sweep.
 _MAX_STEPS = 500
 _MAX_GRID_SIZE = 64
-_MAX_SEED_LENGTH = 4096
+# One digit per cell of the largest board.
+_MAX_SEED_LENGTH = MAX_BOARD_CELLS
+_MAX_PATCH_DEPTH = 12
 _MAX_EXPLICIT_GEOMETRIES = len(SUPPORTED_GEOMETRIES)
 
 
@@ -45,6 +50,38 @@ class CompareRequest:
     geometries: tuple[str, ...] | None
     include_states: bool
     pattern: str | None
+    board_sizes: dict[str, BoardSize]
+
+
+def _parse_board_sizes(value: object) -> dict[str, BoardSize]:
+    """Read the tilings whose board has its own size, as an opened pattern's does."""
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping):
+        raise PublicApiError("'board_sizes' must map geometry keys to sizes.")
+    sizes: dict[str, BoardSize] = {}
+    for geometry, size in value.items():
+        if geometry not in SUPPORTED_GEOMETRIES or not isinstance(size, Mapping):
+            raise PublicApiError("'board_sizes' must map supported geometry keys to sizes.")
+        width, height = (
+            parse_bounded_int(
+                size.get(side),
+                default=MIN_GRID_SIZE,
+                low=MIN_GRID_SIZE,
+                high=MAX_GRID_SIZE,
+                name=side,
+            )
+            for side in ("width", "height")
+        )
+        patch_depth = (
+            parse_bounded_int(
+                size.get("patch_depth"), default=0, low=0, high=_MAX_PATCH_DEPTH, name="patch_depth"
+            )
+            if geometry_uses_patch_depth(geometry)
+            else None
+        )
+        sizes[geometry] = (width, height, patch_depth)
+    return sizes
 
 
 def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
@@ -116,6 +153,7 @@ def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
         geometries=geometries,
         include_states=parse_optional_bool(payload, "include_states") or False,
         pattern=pattern,
+        board_sizes=_parse_board_sizes(payload.get("board_sizes")),
     )
 
 
@@ -131,6 +169,7 @@ def run_compare_request(payload: Mapping[str, Any]) -> dict[str, Any]:
         grid_size=request.grid_size,
         include_states=request.include_states,
         pattern=request.pattern,
+        board_sizes=request.board_sizes,
     )
     return comparison.to_dict()
 
@@ -144,6 +183,7 @@ class FilmstripRequest:
     grid_size: int
     geometries: tuple[str, ...]
     pattern: str | None
+    board_sizes: dict[str, BoardSize]
 
 
 def parse_filmstrip_request(payload: Mapping[str, Any]) -> FilmstripRequest:
@@ -190,6 +230,7 @@ def parse_filmstrip_request(payload: Mapping[str, Any]) -> FilmstripRequest:
         grid_size=grid_size,
         geometries=base.geometries,
         pattern=base.pattern,
+        board_sizes=base.board_sizes,
     )
 
 
@@ -204,5 +245,6 @@ def run_filmstrip_request(payload: Mapping[str, Any]) -> dict[str, Any]:
         frame_count=request.frame_count,
         grid_size=request.grid_size,
         pattern=request.pattern,
+        board_sizes=request.board_sizes,
     )
     return filmstrip.to_dict()

@@ -48,11 +48,11 @@ describe("comparison wall membership and undo", () => {
             [...document.querySelectorAll(".compare-filmstrip-label")].map(
                 (label) => label.textContent,
             ),
-        ).toEqual(["hex", "tri"]);
+        ).toEqual(["Hex", "tri"]);
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
-        ).toBe("hex");
+        ).toBe("Hex");
         expect(window.location.hash).not.toContain("focus=");
         expect(document.querySelector(".compare-status")?.textContent).toContain(
             "Filmstrip ready — 2 tilings",
@@ -110,35 +110,35 @@ describe("comparison wall membership and undo", () => {
             );
         const historyAction = () =>
             document.querySelector<HTMLButtonElement>(".compare-history-action");
-        expect(labels()).toEqual(["hex", "kagome"]);
+        expect(labels()).toEqual(["Hex", "Kagome"]);
         expect(historyAction()?.textContent).toBe("Undo");
         expect(document.querySelector(".compare-history-snackbar")?.textContent).toContain(
-            "Remove square",
+            "Remove Square",
         );
 
         handle.close();
         handle.open();
         expect(historyAction()?.textContent).toBe("Undo");
         historyAction()?.click();
-        await vi.waitFor(() => expect(labels()).toEqual(["square", "hex", "kagome"]));
+        await vi.waitFor(() => expect(labels()).toEqual(["Square", "Hex", "Kagome"]));
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Redo"));
         expect(requestFilmstrip).toHaveBeenCalledTimes(1);
         expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1");
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
-        ).toBe("square");
+        ).toBe("Square");
         expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
         expect(window.location.hash).toContain("focus=square");
 
         historyAction()?.click();
-        await vi.waitFor(() => expect(labels()).toEqual(["hex", "kagome"]));
+        await vi.waitFor(() => expect(labels()).toEqual(["Hex", "Kagome"]));
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Undo"));
         expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1");
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
-        ).toBe("hex");
+        ).toBe("Hex");
         expect(document.querySelector(".compare-filmstrip--speaker")).toBeNull();
         expect(window.location.hash).not.toContain("focus=");
         expect(historyAction()?.textContent).toBe("Undo");
@@ -257,7 +257,7 @@ describe("comparison wall membership and undo", () => {
             [...document.querySelectorAll(".compare-filmstrip-label")].map(
                 (label) => label.textContent,
             ),
-        ).toEqual(["square", "hex", "kagome"]);
+        ).toEqual(["Square", "Hex", "Kagome"]);
         await vi.waitFor(() =>
             expect(
                 document.querySelector<HTMLButtonElement>(".compare-history-action")?.textContent,
@@ -327,7 +327,7 @@ describe("comparison wall membership and undo", () => {
             [...document.querySelectorAll<HTMLButtonElement>(".compare-filmstrip-label")].map(
                 (label) => label.textContent,
             ),
-        ).toEqual(["hex", "kagome"]);
+        ).toEqual(["Hex", "Kagome"]);
         expect(document.querySelector<HTMLElement>(".compare-history-snackbar")?.hidden).toBe(true);
         document.querySelector<HTMLElement>(".wall-page")?.dispatchEvent(
             new KeyboardEvent("keydown", {
@@ -351,8 +351,6 @@ describe("comparison wall membership and undo", () => {
             bootstrapData: bootstrapData(),
         });
         handle.open();
-        // Pin the selection to exactly the three displayed boards so the
-        // two-board floor is genuinely one removal away.
         await handle.applyRunConfig({
             seed: "111",
             rule: "conway",
@@ -372,12 +370,16 @@ describe("comparison wall membership and undo", () => {
             ".compare-inspector-remove",
         );
         expect(removeSelected?.disabled).toBe(false);
-        removeSelected?.click();
+        // Each removal leaves the wall and selects nothing, so choose the next board.
+        for (const remaining of [2, 1]) {
+            removeSelected?.click();
+            expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(remaining);
+            document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
+        }
 
-        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
         expect(removeSelected?.isConnected).toBe(true);
         expect(removeSelected?.disabled).toBe(true);
-        expect(removeSelected?.title).toBe("Keep at least two tilings on the wall");
+        expect(removeSelected?.title).toBe("Keep at least one tiling on the wall");
         expect(removeSelected?.getAttribute("aria-label")).toContain("selected");
         await new Promise((resolve) => window.setTimeout(resolve, 900));
         expect(requestFilmstrip).toHaveBeenCalledTimes(1);
@@ -418,7 +420,7 @@ describe("comparison wall membership and undo", () => {
             ".compare-inspector-replace",
         );
         expect(replaceSelected?.textContent).toBe("Replace");
-        expect(replaceSelected?.getAttribute("aria-label")).toContain("hex");
+        expect(replaceSelected?.getAttribute("aria-label")).toContain("Hex");
         replaceSelected?.click();
         expect(
             document.querySelector<HTMLInputElement>(".compare-board-tiling-picker-search"),
@@ -440,7 +442,7 @@ describe("comparison wall membership and undo", () => {
                 [...document.querySelectorAll(".compare-filmstrip-label")].map(
                     (label) => label.textContent,
                 ),
-            ).toEqual(["square", "penrose", "kagome"]),
+            ).toEqual(["Square", "Penrose", "Kagome"]),
         );
         expect(window.location.hash).toContain("focus=penrose");
         await vi.waitFor(() =>
@@ -448,7 +450,7 @@ describe("comparison wall membership and undo", () => {
                 document.querySelector(
                     ".compare-filmstrip-board.is-selected .compare-filmstrip-label",
                 )?.textContent,
-            ).toBe("penrose"),
+            ).toBe("Penrose"),
         );
         const historyAction = () =>
             document.querySelector<HTMLButtonElement>(".compare-history-action");
@@ -461,14 +463,14 @@ describe("comparison wall membership and undo", () => {
                 [...document.querySelectorAll(".compare-filmstrip-label")].map(
                     (label) => label.textContent,
                 ),
-            ).toEqual(["square", "hex", "kagome"]),
+            ).toEqual(["Square", "Hex", "Kagome"]),
         );
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Redo"));
         expect(window.location.hash).toContain("focus=hex");
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
-        ).toBe("hex");
+        ).toBe("Hex");
 
         historyAction()?.click();
         await vi.waitFor(() =>
@@ -476,7 +478,7 @@ describe("comparison wall membership and undo", () => {
                 [...document.querySelectorAll(".compare-filmstrip-label")].map(
                     (label) => label.textContent,
                 ),
-            ).toEqual(["square", "penrose", "kagome"]),
+            ).toEqual(["Square", "Penrose", "Kagome"]),
         );
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Undo"));
         expect(window.location.hash).toContain("focus=penrose");

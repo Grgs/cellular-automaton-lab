@@ -8,8 +8,7 @@
  * `compare-panel.ts` wraps this in a dialog, and a future workspace route can
  * mount the same element full-page. The host owns showing/hiding, focus, and
  * the close affordance; it drives this content through `activate()` (call when
- * shown), `handleEscape()` (let an open menu swallow Escape first), and
- * `onRequestClose` (the content asks to be dismissed, e.g. after open-in-place).
+ * shown), and `handleEscape()` (let an open menu swallow Escape first).
  */
 
 import type {
@@ -22,10 +21,17 @@ import type {
     SeedFilmstripResult,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
-import { buildShareUrl } from "../share-link.js";
+import { clearShareFragment } from "../share-link.js";
 import { element as el, type ElementAttrs } from "./compare-dom.js";
 import { createCompareMoreMenu, flashStatus } from "./compare-dock-controls.js";
 import { buildFilmstripCellsPattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
+import { createCompareBoardActions, boardShareUrl } from "./compare-board-actions.js";
+import {
+    fitOpenedPattern,
+    hasBoardSize,
+    openedPattern,
+    type OpenedPattern,
+} from "./compare-opened-pattern.js";
 import { buildCompareRunUrl, type CompareRunConfig } from "./compare-run-link.js";
 import {
     comparisonTilingOptions,
@@ -33,7 +39,13 @@ import {
     defaultComparisonSelection,
     wallTilingPickerOptions,
 } from "./compare-tiling-options.js";
-import { hashWithFocus, hashWithoutFocus, readFocusFromHash } from "./compare-route.js";
+import {
+    hashForBoard,
+    hashForGallery,
+    readFocusFromHash,
+    resolveShellRoute,
+    withoutFocus,
+} from "./compare-route.js";
 import {
     FEATURED_COMPARE_DEMO_SPEED,
     FEATURED_COMPARE_DEMO_STILL_FRAME,
@@ -46,6 +58,8 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
+import type { SparseCells } from "./board-timeline.js";
+import type { WallPaintings } from "./compare-wall-painting.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
 // while letting Vite's CSS minifier strip the comments and whitespace.
@@ -89,7 +103,10 @@ import {
     reconstructSeedBits,
     seedFit,
 } from "./compare-seed-bits.js";
-import { isInteractiveShortcutTarget } from "./compare-shortcut-targets.js";
+import {
+    isEditableShortcutTarget,
+    isInteractiveShortcutTarget,
+} from "./compare-shortcut-targets.js";
 import { createCompareTilingPicker } from "./compare-tiling-picker.js";
 import { createCompareTilingSelection } from "./compare-tiling-selection.js";
 import { createCompareFilmstripPresentation } from "./compare-filmstrip-presentation.js";
@@ -107,6 +124,8 @@ interface RunFilmstripOptions {
     quietUpdate?: boolean;
     /** Record this membership change only after its authoritative result installs. */
     historyIntent?: CompareWallHistoryIntent;
+    /** Say this once the wall is up, instead of that it is ready. */
+    readyMessage?: string;
 }
 
 interface CompareWallHistoryIntent {
@@ -167,12 +186,18 @@ function dockButton(glyph: string, label: string, attributes: ElementAttrs): HTM
 export interface ComparePanelContentOptions {
     backend: SimulationBackend;
     bootstrapData: AppBootstrapData;
-    /** When provided, begin/end open into the current board instead of a new tab. */
-    onOpenPattern?: (pattern: PatternPayload) => void | Promise<void>;
-    /** The content asks its host to dismiss it (e.g. after loading in place). */
-    onRequestClose?: () => void;
-    /** The Lab rule active when the wall is opened; used for the default wall setup. */
-    getInitialRuleName?: () => string | null | undefined;
+    /** The address changed between the whole wall and an enlarged board. */
+    onRouteChange?: () => void;
+}
+
+export interface ApplyRunOptions {
+    /** Leave the address alone, as when it is what named the run. */
+    keepAddress?: boolean;
+}
+
+export interface OpenPatternOptions {
+    /** The pattern is the one in the address, so it stays there. */
+    fromAddress?: boolean;
 }
 
 export interface ComparePanelContentHandle {
@@ -183,7 +208,11 @@ export interface ComparePanelContentHandle {
     /** Call when the content is hidden so background work can be suspended. */
     deactivate(): void;
     /** Populate the workspace from a decoded run link without running it. */
-    applyRunConfig(config: CompareRunConfig): Promise<void>;
+    applyRunConfig(config: CompareRunConfig, options?: ApplyRunOptions): Promise<void>;
+    /** Show a pattern on an enlarged board; resolves to the reason when the wall cannot. */
+    openPattern(pattern: OpenedPattern, options?: OpenPatternOptions): Promise<string | null>;
+    /** Enlarge the board the address names, or show the whole wall. */
+    followAddress(): void;
     /** Apply a config, build the live filmstrip, and start looping playback. */
     runFeaturedDemo(config: CompareRunConfig): Promise<void>;
     /** Apply a default wall config and build the filmstrip without autoplaying. */
@@ -245,18 +274,16 @@ export function createComparePanelContent(
         getSeed: () => seedInput.value,
         getTraversal: () => traversalSelect.value,
         getGridSize: form.gridSize,
+        getBoardSize: form.boardSize,
         getPattern: () => shapeSelect.value,
         getPreviewHref: ({ cellsById, preview }) =>
-            buildShareUrl(
-                {
-                    format: PATTERN_FORMAT,
-                    version: PATTERN_VERSION,
-                    topology_spec: preview.topology_spec,
-                    rule: selectedRuleName(),
-                    cells_by_id: cellsById,
-                },
-                location.href,
-            ),
+            boardShareUrl({
+                format: PATTERN_FORMAT,
+                version: PATTERN_VERSION,
+                topology_spec: preview.topology_spec,
+                rule: selectedRuleName(),
+                cells_by_id: cellsById,
+            }),
         getTilings: () =>
             allTilings
                 .filter((tiling) => selection.has(tiling.geometry))
@@ -405,15 +432,17 @@ export function createComparePanelContent(
         },
     });
     const tilingLabels = new Map(allTilings.map((tiling) => [tiling.geometry, tiling.label]));
-    const [resultsArea, renderResults, openResultPattern, closeResultMenu, disposeResultView] =
+    const [resultsArea, renderResults, closeResultMenu, disposeResultView] =
         createCompareResultView(
             options.backend,
             tilingLabels,
             liveColorForRule,
             highlightGeometry,
             statusLine,
-            options.onOpenPattern,
-            options.onRequestClose,
+            async (pattern) => {
+                analysisOverlay.close({ restoreFocus: false });
+                await openPattern(openedPattern(pattern));
+            },
         );
     let filmstripView: FilmstripViewController | null = null;
     const workspaceStore = createCompareWorkspaceStore(currentRunConfig());
@@ -502,24 +531,24 @@ export function createComparePanelContent(
             // updateSummary is needed for the button/status refresh.
         },
     });
-    // The focused board is mirrored into the hash (`&focus=<geometry>`) so speaker
-    // view is shareable and the browser back button returns to the gallery.
+    // The enlarged board is mirrored into the hash (`#/lab&focus=<geometry>`) so it
+    // is shareable and the browser back button returns to the gallery.
     function mirrorFocusToHash(geometry: string | null): void {
         workspaceStore.update((state) => ({ ...state, focusedBoard: geometry }));
         const current = window.location.hash;
-        const next =
-            geometry === null ? hashWithoutFocus(current) : hashWithFocus(current, geometry);
+        if (resolveShellRoute(current) === "editor") {
+            // The old editor owns the address; the wall closing behind it must not take it back.
+            return;
+        }
+        const next = geometry === null ? hashForGallery(current) : hashForBoard(current, geometry);
         if (next === current) {
             return;
         }
         if (next === "") {
-            window.history.replaceState(
-                null,
-                "",
-                `${window.location.pathname}${window.location.search}`,
-            );
+            replaceFocusInHash(null);
         } else {
             window.location.hash = next;
+            options.onRouteChange?.();
         }
     }
 
@@ -528,11 +557,19 @@ export function createComparePanelContent(
         if (!filmstripView || !filmstrip) {
             return;
         }
-        const requested = readFocusFromHash(window.location.hash);
-        if (
-            requested !== null &&
-            !filmstrip.tilings.some((tiling) => tiling.geometry === requested)
-        ) {
+        const { hash } = window.location;
+        let requested = readFocusFromHash(hash);
+        const isOnWall = filmstrip.tilings.some((tiling) => tiling.geometry === requested);
+        // A Lab address that names no board here still opens one.
+        if (!isOnWall && resolveShellRoute(withoutFocus(hash)) === "lab") {
+            if (hash.includes("share=")) {
+                // The shared board enlarges itself once it is open.
+                return;
+            }
+            requested = selectedBoardGeometry() ?? filmstrip.tilings[0]?.geometry ?? null;
+            // In place: going back must not land on an address that enlarges a board again.
+            replaceFocusInHash(requested);
+        } else if (requested !== null && !isOnWall) {
             // A stale or mistyped deep link. The view treats it as "no focus",
             // but when the wall is already unfocused it never notifies, so the
             // dead slot would sit in the URL claiming a focus that isn't there.
@@ -639,14 +676,14 @@ export function createComparePanelContent(
         if (!selection.has(geometry)) {
             return;
         }
-        // The two-board floor is enforced against the pending selection, not the
+        // The floor of one board is enforced against the pending selection, not the
         // displayed strip. Removal is local and instant now, so a rapid burst of
         // clicks simply stops at the floor -- there is no debounced rebuild to
         // outrun (the earlier race that collapsed the wall to the empty hero).
         const displayedBoardCount =
             workspaceStore.getState().results.filmstrip?.tilings.length ?? selection.size;
         if (selection.size <= MIN_WALL_TILINGS || displayedBoardCount <= MIN_WALL_TILINGS) {
-            statusLine.textContent = "Keep at least two tilings on the wall.";
+            statusLine.textContent = "Keep at least one tiling on the wall.";
             return;
         }
         const beforeRemoval = workspaceStore.getState();
@@ -746,14 +783,7 @@ export function createComparePanelContent(
             // Update the route without firing hashchange against that stale
             // wall; the authoritative result will apply this focus once the
             // replacement board is installed.
-            window.history.replaceState(
-                null,
-                "",
-                `${window.location.pathname}${window.location.search}${hashWithFocus(
-                    window.location.hash,
-                    nextGeometry,
-                )}`,
-            );
+            replaceFocusInHash(nextGeometry);
         }
         statusLine.textContent = `Replaced a board with ${next.label} — updating the wall…`;
         renderTilingChecklist();
@@ -807,6 +837,7 @@ export function createComparePanelContent(
         if (geometry !== null) {
             workspaceStore.update((state) => ({ ...state, selectedBoard: geometry }));
         }
+        offerRules();
         stageMain.classList.toggle("is-speaker", geometry !== null);
         // Focus/selection changes publish to the store, which refreshes the
         // summary through its subscription.
@@ -849,11 +880,27 @@ export function createComparePanelContent(
         });
     }
 
-    /** Whether two run keys differ at most in their tilings. */
-    function isSameRun(leftKey: string | null, rightKey: string): boolean {
-        const shared = (key: string): string =>
-            JSON.stringify({ ...(JSON.parse(key) as CompareRunConfig), geometries: [] });
-        return leftKey !== null && shared(leftKey) === shared(rightKey);
+    /** Whether two run keys differ at most in their tilings, and in the rule if that is ignored. */
+    function isSameRun(
+        leftKey: string | null,
+        rightKey: string,
+        { ignoreRule = false } = {},
+    ): boolean {
+        if (leftKey === null) {
+            return false;
+        }
+        const [left, right] = [leftKey, rightKey].map((key) => JSON.parse(key) as CompareRunConfig);
+        const shared = (config?: CompareRunConfig): string =>
+            JSON.stringify({
+                ...config,
+                geometries: [],
+                // The sizes of the boards that both runs have.
+                board_sizes: left?.geometries
+                    .filter((geometry) => right?.geometries.includes(geometry))
+                    .map((geometry) => config?.board_sizes?.[geometry] ?? null),
+                ...(ignoreRule ? { rule: "" } : {}),
+            });
+        return shared(left) === shared(right);
     }
 
     function showRunConfig(config: CompareRunConfig): void {
@@ -862,17 +909,12 @@ export function createComparePanelContent(
         syncShapeMode();
     }
 
-    function replaceFocusInHash(geometry: string | null): void {
-        const next =
-            geometry === null
-                ? hashWithoutFocus(window.location.hash)
-                : hashWithFocus(window.location.hash, geometry);
-        const suffix = next === "" ? "" : next;
-        window.history.replaceState(
-            null,
-            "",
-            `${window.location.pathname}${window.location.search}${suffix}`,
-        );
+    function replaceFocusInHash(geometry: string | null, { keepShare = true } = {}): void {
+        const { hash: current, pathname, search } = window.location;
+        const hash = keepShare ? current : clearShareFragment(current);
+        const next = geometry === null ? hashForGallery(hash) : hashForBoard(hash, geometry);
+        window.history.replaceState(null, "", `${pathname}${search}${next}`);
+        options.onRouteChange?.();
     }
 
     async function restoreWallSnapshot(
@@ -887,6 +929,7 @@ export function createComparePanelContent(
         setRunning(true);
         statusLine.textContent = "Restoring wall history…";
 
+        offerRules(snapshot.configuration.rule);
         showRunConfig(snapshot.configuration);
         selection.replaceAll(new Set(snapshot.configuration.geometries));
         workspaceStore.update((state) => ({
@@ -936,33 +979,142 @@ export function createComparePanelContent(
         return true;
     }
 
-    function openFocusedBoardInLab(): void {
+    /** The inspected or enlarged board as a pattern, at the generation on screen. */
+    function boardPattern(): PatternPayload | null {
         const geometry = selectedBoardGeometry();
         const filmstrip = workspaceStore.getState().results.filmstrip;
-        if (!filmstripView || !filmstrip || !geometry) {
-            return;
-        }
-        const tiling = filmstrip.tilings.find((candidate) => candidate.geometry === geometry);
+        const tiling = filmstrip?.tilings.find((candidate) => candidate.geometry === geometry);
+        return filmstripView && filmstrip && tiling
+            ? buildFilmstripCellsPattern(
+                  filmstrip,
+                  tiling,
+                  filmstripView.cellsAt(tiling.geometry, filmstripView.currentFrameIndex()),
+              )
+            : null;
+    }
+
+    let openRevision = 0;
+
+    /**
+     * Enlarge a board showing this pattern. A wall that already has such a board
+     * keeps its others; any other wall gives way to this board alone, undoably.
+     * Resolves to the reason when it cannot, or null, also when something newer took over.
+     */
+    async function openPattern(
+        pattern: OpenedPattern,
+        { fromAddress = false }: OpenPatternOptions = {},
+    ): Promise<string | null> {
+        const revision = ++openRevision;
+        const { tiling_family, adjacency_mode } = pattern.topologySpec;
+        const fail = (message: string): string => {
+            statusLine.textContent = `Error: ${message}`;
+            return message;
+        };
+        await ensureRules();
+        const rule = ruleByName(pattern.rule);
+        const family = allTilings.filter((tiling) => tiling.tilingFamily === tiling_family);
+        const tiling =
+            family.find(({ adjacencyMode }) => adjacencyMode === adjacency_mode) ?? family[0];
         if (!tiling) {
-            return;
+            return fail(`There is no "${tiling_family}" tiling to show this pattern on.`);
         }
-        const pattern = buildFilmstripCellsPattern(
-            filmstrip,
-            tiling,
-            filmstripView.cellsAt(geometry, filmstripView.currentFrameIndex()),
-        );
-        if (!pattern) {
-            statusLine.textContent = "This generation cannot be opened in the Lab.";
-            return;
+        if (!rule) {
+            return fail(`The wall cannot run this pattern's rule, "${pattern.rule}".`);
         }
-        void openResultPattern(pattern);
+        const ruleLabel = rule.display_name ?? rule.name;
+        if (!tilingCompatibleWithRule(rule, tiling)) {
+            return fail(`${ruleLabel} does not run on ${tiling.label}.`);
+        }
+        statusLine.textContent = "Opening the pattern…";
+        let fitted;
+        try {
+            fitted = await fitOpenedPattern(
+                options.backend,
+                tiling.geometry,
+                pattern,
+                (rule.states ?? []).map(({ value }) => value),
+            );
+        } catch (error) {
+            return fail(error instanceof Error ? error.message : String(error));
+        }
+        if (disposed || revision !== openRevision) {
+            return null;
+        }
+
+        const { geometry, label } = tiling;
+        const { size, cells, seed } = fitted;
+        const readyMessage = [
+            `Opened a pattern on ${label}.`,
+            ...(fitted.isCropped ? ["Its board is too large to show whole."] : []),
+            ...(fitted.missing > 0
+                ? [`${fitted.missing} of its cells are not on this tiling.`]
+                : []),
+        ].join(" ");
+        const { filmstrip } = workspaceStore.getState().results;
+        const shown = filmstrip?.tilings.find((entry) => entry.geometry === geometry);
+        if (
+            filmstripView &&
+            shown &&
+            isFilmstripCurrent() &&
+            filmstrip?.rule_name === rule.name &&
+            hasBoardSize(shown.topology_spec, size)
+        ) {
+            filmstripTransport.pause();
+            filmstripView.seek(0);
+            filmstripView.drawBoard(geometry, 0, cells);
+            replaceFocusInHash(geometry, { keepShare: fromAddress });
+            filmstripView.focus(geometry);
+            filmstripView.revealCells(geometry, cells);
+            statusLine.textContent = readyMessage;
+            return null;
+        }
+
+        const before = captureWallSnapshot();
+        offerRules(rule.name);
+        showRunConfig({
+            seed,
+            rule: rule.name,
+            traversal: "bfs",
+            grid_size: form.gridSize(),
+            geometries: [geometry],
+            board_sizes: { [geometry]: size },
+        });
+        selection.replaceAll([geometry]);
+        renderTilingChecklist();
+        refreshPreview();
+        // An import is not the shared board the address may still name.
+        replaceFocusInHash(geometry, { keepShare: fromAddress });
+        const key = runConfigKey(currentRunConfig());
+        await runFilmstrip(undefined, {
+            readyMessage,
+            ...(before
+                ? {
+                      historyIntent: {
+                          operation: "open",
+                          label: `Open a pattern on ${label}`,
+                          before,
+                          epoch: history.epoch(),
+                      },
+                  }
+                : {}),
+        });
+        if (disposed || revision !== openRevision) {
+            return null;
+        }
+        const { results, focusedBoard, operation } = workspaceStore.getState();
+        if (results.filmstripKey !== key) {
+            replaceFocusInHash(focusedBoard);
+            return operation.error ?? "The board could not be built.";
+        }
+        filmstripView?.revealCells(geometry, cells);
+        return null;
     }
 
     function filmstripReadyStatus(playing: boolean): string {
         const count = workspaceStore.getState().results.filmstrip?.tilings.length ?? 0;
         const boards = `${count} tiling${count === 1 ? "" : "s"}`;
         return playing
-            ? `Playing ${boards} in lockstep.`
+            ? `Playing ${boards}${count === 1 ? "" : " in lockstep"}.`
             : `Filmstrip ready — ${boards}. Press play.`;
     }
 
@@ -1013,9 +1165,17 @@ export function createComparePanelContent(
         seedPreviewBlock,
     ]);
 
+    const boardActions = createCompareBoardActions({
+        getPattern: boardPattern,
+        onOpen: (pattern) => openPattern(openedPattern(pattern)),
+        report: (message) => {
+            statusLine.textContent = message;
+        },
+    });
     const toolbelt = createCompareHeroToolbelt({
+        patternMenu: boardActions.element,
         onBack: () => filmstripView?.focus(null),
-        onOpenInLab: openFocusedBoardInLab,
+        onEnlarge: () => filmstripView?.focus(selectedBoardGeometry()),
         onReplace: openReplacePickerForSelectedBoard,
         onRemove: removeSelectedBoard,
     });
@@ -1294,7 +1454,7 @@ export function createComparePanelContent(
     }
 
     function selectedRuleName(): string {
-        return ruleSelect.value || rules[0]?.name || "conway";
+        return ruleSelect.value || rules.find(runsEverywhere)?.name || "conway";
     }
 
     function selectedRule(): RuleDefinition | null {
@@ -1328,32 +1488,46 @@ export function createComparePanelContent(
         return allTilings.filter((option) => tilingCompatibleWithSelectedRule(option));
     }
 
-    function preferredInitialRuleName(): string | null {
-        const candidate = options.getInitialRuleName?.();
-        return typeof candidate === "string" && candidate.length > 0 ? candidate : null;
+    /** Rules that work on every tiling; the others are offered only where they run. */
+    function runsEverywhere(rule: RuleDefinition): boolean {
+        return rule.supports_all_topologies && rule.compatible_tiling_families === null;
     }
 
-    function ruleSupportsEveryGeometry(ruleName: string, geometries: readonly string[]): boolean {
-        const rule = ruleByName(ruleName);
-        if (!rule) {
-            return false;
-        }
-        return geometries.every((geometry) => {
-            const option = allTilings.find((tiling) => tiling.geometry === geometry);
-            return option ? tilingCompatibleWithRule(rule, option) : false;
-        });
-    }
+    let offeredRules = "";
 
-    function defaultFilmstripConfig(config: CompareRunConfig): CompareRunConfig {
-        const preferredRuleName = preferredInitialRuleName();
-        if (
-            preferredRuleName &&
-            selectHasValue(ruleSelect, preferredRuleName) &&
-            ruleSupportsEveryGeometry(preferredRuleName, config.geometries)
-        ) {
-            return { ...config, rule: preferredRuleName };
+    /**
+     * Fill the rule list: the rules for every tiling, then those made for the
+     * enlarged board's tiling. `named` is a rule about to be chosen from code.
+     */
+    function offerRules(named = ""): void {
+        const chosen = ruleSelect.value;
+        const { focusedBoard } = workspaceStore.getState();
+        const enlarged = allTilings.find(({ geometry }) => geometry === focusedBoard);
+        const special = rules.filter(
+            (rule) =>
+                !runsEverywhere(rule) &&
+                (rule.name === chosen ||
+                    rule.name === named ||
+                    (enlarged !== undefined && tilingCompatibleWithRule(rule, enlarged))),
+        );
+        const offered = [...rules.filter(runsEverywhere), ...special]
+            .map(({ name }) => name)
+            .join();
+        if (offered === offeredRules) {
+            return;
         }
-        return config;
+        offeredRules = offered;
+        const option = (rule: RuleDefinition): HTMLOptionElement =>
+            el("option", { value: rule.name, textContent: rule.display_name ?? rule.name });
+        ruleSelect.replaceChildren(
+            ...rules.filter(runsEverywhere).map(option),
+            ...(special.length > 0
+                ? [el("optgroup", { label: "Only some tilings" }, special.map(option))]
+                : []),
+        );
+        if (selectHasValue(ruleSelect, chosen)) {
+            ruleSelect.value = chosen;
+        }
     }
 
     function pruneSelectionForSelectedRule({ selectAllIfEmpty = false } = {}): void {
@@ -1390,42 +1564,54 @@ export function createComparePanelContent(
         }
         try {
             const response = await options.backend.getRules();
-            // A wall compares multiple topology families by definition. Keep
-            // tiling-specific rules in the Lab, where their compatible tiling
-            // can be selected explicitly, and expose only universal rules here.
-            // A painted board is stepped in the browser, so the rule must be too.
-            rules = response.rules.filter(
-                (rule) =>
-                    rule.supports_all_topologies &&
-                    rule.compatible_tiling_families === null &&
-                    stepperFor(rule.name) !== undefined,
-            );
+            // The wall steps its boards in the browser, so the rule must run there.
+            rules = response.rules.filter((rule) => stepperFor(rule.name) !== undefined);
         } catch {
             rules = [];
         }
         rulesLoaded = true;
-        ruleSelect.replaceChildren(
-            ...rules.map((rule) =>
-                el("option", { value: rule.name, textContent: rule.display_name ?? rule.name }),
-            ),
-        );
-        const preferredRuleName = preferredInitialRuleName();
-        const conway = rules.find((rule) => rule.name === "conway");
-        if (preferredRuleName && selectHasValue(ruleSelect, preferredRuleName)) {
-            ruleSelect.value = preferredRuleName;
-        } else if (conway) {
+        offerRules();
+        if (selectHasValue(ruleSelect, "conway")) {
             ruleSelect.value = "conway";
         }
-        ruleSelect.addEventListener("change", () => {
-            history.clear();
-            pruneSelectionForSelectedRule({ selectAllIfEmpty: true });
-            renderTilingChecklist();
-            refreshPreview();
-            updateSummary();
-            scheduleWallRerun();
-        });
+        ruleSelect.addEventListener("change", changeRule);
         pruneSelectionForSelectedRule({ selectAllIfEmpty: true });
         renderTilingChecklist();
+    }
+
+    /** A new rule runs the same boards again, without those it does not run on. */
+    function changeRule(): void {
+        const before = isSameRun(
+            workspaceStore.getState().results.filmstripKey,
+            runConfigKey(currentRunConfig()),
+            { ignoreRule: true },
+        )
+            ? captureWallSnapshot()
+            : null;
+        const size = selection.size;
+        pruneSelectionForSelectedRule({ selectAllIfEmpty: true });
+        const ruleLabel = selectedRule()?.display_name ?? selectedRuleName();
+        const leaving = size - selection.size;
+        if (!before || leaving <= 0) {
+            history.clear();
+        }
+        renderTilingChecklist();
+        refreshPreview();
+        updateSummary();
+        offerRules();
+        if (before && leaving > 0) {
+            void runFilmstrip(undefined, {
+                readyMessage: `${ruleLabel} does not run on ${leaving} of the tilings, so ${leaving === 1 ? "it" : "they"} left the wall.`,
+                historyIntent: {
+                    operation: "rule",
+                    label: `Change the rule to ${ruleLabel}`,
+                    before,
+                    epoch: history.epoch(),
+                },
+            });
+        } else {
+            scheduleWallRerun();
+        }
     }
 
     function setRunning(next: boolean): void {
@@ -1479,8 +1665,12 @@ export function createComparePanelContent(
         seedInput.disabled = shapeMode;
     }
 
-    async function applyRunConfig(config: CompareRunConfig): Promise<void> {
+    async function applyRunConfig(
+        config: CompareRunConfig,
+        { keepAddress = false }: ApplyRunOptions = {},
+    ): Promise<void> {
         history.clear();
+        openRevision += 1;
         // A loaded run replaces the entire wall. Older backend work may still
         // settle, but it no longer owns any visible or busy state.
         operationCoordinator.invalidate();
@@ -1490,11 +1680,18 @@ export function createComparePanelContent(
             return;
         }
 
+        const knownTilings = allTilings.filter(({ geometry }) =>
+            config.geometries.includes(geometry),
+        );
+        const requestedRule = ruleByName(config.rule);
+        if (knownTilings.some((tiling) => tilingCompatibleWithRule(requestedRule, tiling))) {
+            offerRules(config.rule);
+        }
         const requestedRuleAvailable =
             rules.length === 0 || selectHasValue(ruleSelect, config.rule);
         showRunConfig(config);
 
-        const knownGeometries = new Set(allTilings.map((tiling) => tiling.geometry));
+        const knownGeometries = new Set(knownTilings.map(({ geometry }) => geometry));
         const omitted = selection.replaceAll(
             new Set(config.geometries.filter((geometry) => knownGeometries.has(geometry))),
         );
@@ -1507,7 +1704,11 @@ export function createComparePanelContent(
             ...state,
             results: { ...state.results, filmstrip: null, filmstripKey: null },
         }));
-        mirrorFocusToHash(null);
+        if (keepAddress) {
+            workspaceStore.update((state) => ({ ...state, focusedBoard: null }));
+        } else {
+            mirrorFocusToHash(null);
+        }
         // The loaded config replaces the current wall wholesale: drop its
         // paintings and unbind the shared clock, or the transport keeps playing
         // the old, now-hidden boards instead of offering to run the loaded
@@ -1531,8 +1732,7 @@ export function createComparePanelContent(
     }
 
     async function runFeaturedDemo(config: CompareRunConfig): Promise<void> {
-        await ensureRules();
-        await applyRunConfig(defaultFilmstripConfig(config));
+        await applyRunConfig(config, { keepAddress: true });
         // Reduced motion: rest on a lively generation instead of animating.
         const playback: FilmstripLoadOptions = prefersReducedMotion()
             ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
@@ -1544,8 +1744,7 @@ export function createComparePanelContent(
     }
 
     async function runDefaultFilmstrip(config: CompareRunConfig): Promise<void> {
-        await ensureRules();
-        await applyRunConfig(defaultFilmstripConfig(config));
+        await applyRunConfig(config, { keepAddress: true });
         await runFilmstrip();
     }
 
@@ -1629,7 +1828,7 @@ export function createComparePanelContent(
             getLiveColor: () => liveColorForRule(selectedRuleName()),
             addControlHome: addTilingHome,
             onFocusChange: handleFocusChanged,
-            getPaintStates: () => selectedRule()?.states ?? [],
+            getRule: selectedRule,
             onPaintingChange: handlePaintingChange,
             onApplyToAll: applyBoardToAll,
             onFrameChange: (frameIndex) => {
@@ -1670,6 +1869,27 @@ export function createComparePanelContent(
         return view;
     }
 
+    /** What was drawn on the boards whose paintings a new rule cannot carry on. */
+    function drawingsForRule(
+        { geometries, rule }: CompareRunConfig,
+        carried: WallPaintings,
+        frameIndex: number,
+    ): Map<string, SparseCells> {
+        const states = new Set(ruleByName(rule)?.states?.map(({ value }) => value));
+        return new Map(
+            [...(filmstripView?.paintings().keys() ?? [])]
+                .filter((geometry) => geometries.includes(geometry) && !carried.has(geometry))
+                .map((geometry) => [
+                    geometry,
+                    Object.fromEntries(
+                        Object.entries(filmstripView?.cellsAt(geometry, frameIndex) ?? {}).map(
+                            ([id, state]) => [id, states.has(state) ? state : 1],
+                        ),
+                    ),
+                ]),
+        );
+    }
+
     async function performFilmstrip(
         scheduled: ScheduledFilmstripRun,
         signal: AbortSignal,
@@ -1679,7 +1899,7 @@ export function createComparePanelContent(
         }
         const { config: runConfig, playback, runOptions } = scheduled;
         if (runConfig.geometries.length < MIN_WALL_TILINGS) {
-            statusLine.textContent = "Select at least two tilings to run a comparison.";
+            statusLine.textContent = "Select at least one tiling to run.";
             showStageHero(true);
             setWallLoading(null);
             return;
@@ -1707,13 +1927,22 @@ export function createComparePanelContent(
             grid_size: runConfig.grid_size,
             geometries: runConfig.geometries,
             ...(runConfig.pattern === undefined ? {} : { pattern: runConfig.pattern }),
+            ...(runConfig.board_sizes === undefined ? {} : { board_sizes: runConfig.board_sizes }),
         };
 
         try {
-            const filmstrip = await options.backend.requestFilmstrip(request, { signal });
+            const result = await options.backend.requestFilmstrip(request, { signal });
             if (signal.aborted || !operationCoordinator.owns(ticket)) {
                 return;
             }
+            // Variants of one tiling share a name in the result.
+            const filmstrip: SeedFilmstripResult = {
+                ...result,
+                tilings: result.tilings.map((tiling) => ({
+                    ...tiling,
+                    label: tilingLabels.get(tiling.geometry) ?? tiling.label ?? tiling.geometry,
+                })),
+            };
             // The same run on other tilings: the boards that stay keep their
             // paintings, and the clock carries on from where it is.
             const { results, playback: clock } = workspaceStore.getState();
@@ -1724,6 +1953,9 @@ export function createComparePanelContent(
                       )
                     : [],
             );
+            const drawings = isSameRun(results.filmstripKey, requestKey, { ignoreRule: true })
+                ? drawingsForRule(runConfig, paintings, clock.frameIndex)
+                : new Map<string, SparseCells>();
             const resume: FilmstripLoadOptions = isSameRun(results.filmstripKey, requestKey)
                 ? { initialFrame: clock.frameIndex, autoplay: clock.playing }
                 : {};
@@ -1749,6 +1981,7 @@ export function createComparePanelContent(
                 ...resume,
                 ...(playback ?? {}),
                 paintings,
+                drawings,
                 ...(hadFilmstrip ? { preserveBoards: true } : {}),
             });
             if (signal.aborted || !operationCoordinator.owns(ticket)) {
@@ -1759,9 +1992,11 @@ export function createComparePanelContent(
             filmstripView?.setSelectedBoard(selectedBoardGeometry());
             clearFailedWallUpdate();
             statusLine.textContent =
+                runOptions.readyMessage ??
                 (runOptions.historyIntent?.operation === "apply"
                     ? appliedPatternStatus(runConfig.seed, filmstrip)
-                    : null) ?? filmstripReadyStatus(workspaceStore.getState().playback.playing);
+                    : null) ??
+                filmstripReadyStatus(workspaceStore.getState().playback.playing);
             if (runOptions.historyIntent && runOptions.historyIntent.epoch === history.epoch()) {
                 const after = captureWallSnapshot();
                 if (after) {
@@ -1871,6 +2106,9 @@ export function createComparePanelContent(
                 return;
             case "copy-run-link":
                 copyRunLink();
+                return;
+            case "board":
+                void boardActions.run(command.action);
         }
     }
 
@@ -1923,6 +2161,8 @@ export function createComparePanelContent(
             closeResultMenu();
         },
         applyRunConfig,
+        openPattern,
+        followAddress: applyFocusFromHash,
         runFeaturedDemo,
         runDefaultFilmstrip,
         reportRunLinkError(message: string): void {
@@ -1933,7 +2173,7 @@ export function createComparePanelContent(
             if (filmstripView?.closeTilingPicker()) {
                 return true;
             }
-            if (moreMenu.close() || closeResultMenu()) {
+            if (moreMenu.close() || boardActions.closeMenu() || closeResultMenu()) {
                 return true;
             }
             // Peel the analysis overlay before the config sheet / speaker view.
@@ -1967,8 +2207,15 @@ export function createComparePanelContent(
             if (
                 !workspaceStore.getState().results.filmstrip ||
                 event.defaultPrevented ||
-                isInteractiveShortcutTarget(event.target)
+                isEditableShortcutTarget(event.target)
             ) {
+                return false;
+            }
+            // A button just pressed keeps the focus, but has no use for letters.
+            if (!analysisOverlay.isOpen() && filmstripView?.handleToolKey(event)) {
+                return true;
+            }
+            if (isInteractiveShortcutTarget(event.target)) {
                 return false;
             }
             if (event.key === " " || event.key === "Spacebar") {
@@ -1992,6 +2239,7 @@ export function createComparePanelContent(
             workspaceScheduler.dispose();
             workspaceLayout.dispose();
             moreMenu.dispose();
+            boardActions.dispose();
             stopFlashingStatus();
             window.removeEventListener("hashchange", onHashChangeFocus);
             window.removeEventListener("resize", onWallCapacityChange);

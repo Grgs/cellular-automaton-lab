@@ -89,27 +89,25 @@ const mountedDisposers: Array<() => void> = [];
 async function mountResultView(
     overrides: {
         previewTopology?: () => Promise<TopologyPreview>;
-        openPattern?: (pattern: PatternPayload) => void | Promise<void>;
+        openPattern?: (pattern: PatternPayload) => Promise<void>;
     } = {},
 ) {
     const { createCompareResultView } = await import("./compare-result-view.js");
-    const openPattern = vi.fn(overrides.openPattern ?? (() => {}));
+    const openPattern = vi.fn(overrides.openPattern ?? (async () => {}));
     const previewTopology = vi.fn(overrides.previewTopology ?? (async () => preview));
-    const requestClose = vi.fn();
     const status = document.createElement("div");
-    const [element, render, open, closeMenu, dispose] = createCompareResultView(
+    const [element, render, closeMenu, dispose] = createCompareResultView(
         { previewTopology },
         new Map([["square", "Square"]]),
         () => () => "#123456",
         vi.fn(),
         status,
         openPattern,
-        requestClose,
     );
-    const view = { element, render, open, closeMenu, dispose };
+    const view = { element, render, closeMenu, dispose };
     mountedDisposers.push(dispose);
     document.body.append(element);
-    return { view, openPattern, previewTopology, requestClose };
+    return { view, openPattern, previewTopology };
 }
 
 function menu(label: string): HTMLDetailsElement {
@@ -130,7 +128,7 @@ afterEach(() => {
 
 describe("createCompareResultView", () => {
     it("renders catalog labels and routes begin/end actions through the host", async () => {
-        const { view, openPattern, requestClose } = await mountResultView();
+        const { view, openPattern } = await mountResultView();
         view.render(comparison());
 
         expect(view.element.querySelector(".compare-grid__name")?.textContent).toBe("Square");
@@ -144,7 +142,7 @@ describe("createCompareResultView", () => {
         const beginButton = [...openMenu.querySelectorAll<HTMLButtonElement>("button")].find(
             (button) => button.textContent === "Begin",
         );
-        expect(beginButton?.title).toBe("Load the seed on this tiling into the board");
+        expect(beginButton?.title).toBe("Show the seed on this tiling, enlarged");
         beginButton?.click();
         expect(openPattern).toHaveBeenCalledTimes(1);
         expect(openPattern.mock.calls[0]?.[0]?.cells_by_id).toEqual({
@@ -152,7 +150,6 @@ describe("createCompareResultView", () => {
             "c:2:1": 1,
             "c:1:2": 1,
         });
-        await vi.waitFor(() => expect(requestClose).toHaveBeenCalledTimes(1));
     });
 
     it("caches topology previews while toggling detail rows", async () => {

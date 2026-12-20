@@ -7,6 +7,7 @@
  */
 
 import type { TopologyFilmstrip, TopologyPreview } from "../types/domain.js";
+import { createBoardShapes, type BoardShapes } from "./board-cells.js";
 import {
     BoardTimeline,
     createBoardGrid,
@@ -20,8 +21,11 @@ const MAX_UNDO = 100;
 /** The painted boards by geometry. Immutable, so wall history can hold one. */
 export type WallPaintings = ReadonlyMap<string, BoardTimeline>;
 
+/** What a press on the enlarged board does. Moving and inspecting draw nothing. */
+export type PaintToolKind = "pen" | "line" | "rectangle" | "fill" | "eraser" | "move" | "inspect";
+
 export interface PaintTool {
-    erase: boolean;
+    kind: PaintToolKind;
     brushSize: number;
     /** The state the pen draws. */
     state: number;
@@ -42,10 +46,13 @@ interface PaintAction {
 interface Stroke {
     geometry: string;
     generation: number;
+    kind: PaintToolKind;
+    /** Where the stroke started, and the board before it: a line is redrawn as it stretches. */
+    start: number;
+    before: Uint8Array;
     cells: Uint8Array;
     state: number;
     brushSize: number;
-    changed: boolean;
 }
 
 export interface WallPaintingOptions {
@@ -60,6 +67,8 @@ export interface WallPainting {
     /** Start over for a new run under `ruleName`, optionally with paintings to show. */
     reset(ruleName: string, paintings?: WallPaintings): void;
     paintings(): WallPaintings;
+    /** Run a board from its own cells, as when a new rule takes over a drawing. */
+    start(geometry: string, cells: Readonly<SparseCells>): void;
     /** A board's non-zero cells at any generation, with a stroke in progress included. */
     cellsAt(tiling: TopologyFilmstrip, generation: number): Readonly<SparseCells>;
     /** Whether a board only repeats itself from this generation on. */
@@ -76,8 +85,8 @@ export interface WallPainting {
     /** Drop the stroke in progress, leaving the board as it was. */
     cancelStroke(): void;
     isStroking(): boolean;
-    /** Erase every cell of a board at a generation. */
-    clear(geometry: string, generation: number): void;
+    /** Replace a board's cells at a generation; false when nothing would change. */
+    draw(geometry: string, generation: number, cells: Readonly<SparseCells>): boolean;
     /** Drop a board's painting so it shows the shared run again. */
     rejoin(geometry: string): void;
     /** Forget a board that left the wall. Earlier strokes can no longer be undone. */
@@ -89,10 +98,11 @@ export interface WallPainting {
 }
 
 export function createWallPainting(options: WallPaintingOptions): WallPainting {
-    const tool: PaintTool = { erase: false, brushSize: 1, state: 1 };
+    const tool: PaintTool = { kind: "pen", brushSize: 1, state: 1 };
     let ruleName = "";
     let painted = new Map<string, BoardTimeline>();
     let grids = new WeakMap<TopologyPreview, BoardGrid | null>();
+    const shapes = new WeakMap<TopologyPreview, BoardShapes>();
     let sharedTimelines = new WeakMap<TopologyFilmstrip, BoardTimeline>();
     let undoActions: PaintAction[] = [];
     let redoActions: PaintAction[] = [];
@@ -138,22 +148,43 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         show(geometry, after);
     }
 
-    function drawAt(cellId: string, grid: BoardGrid, current: Stroke): void {
-        const index = grid.indexOf(cellId);
-        if (index === undefined) {
-            return;
+    function shapesFor(preview: TopologyPreview): BoardShapes {
+        const known = shapes.get(preview) ?? createBoardShapes(preview);
+        shapes.set(preview, known);
+        return known;
+    }
+
+    /** The cells the tool covers now that the pointer is on `index`. */
+    function covered(index: number, current: Stroke, preview: TopologyPreview): number[] {
+        switch (current.kind) {
+            case "line":
+                return shapesFor(preview).line(current.start, index);
+            case "rectangle":
+                return shapesFor(preview).rectangle(current.start, index);
+            case "fill":
+                return shapesFor(preview).region(current.before, current.start);
+            default:
+                return [index];
         }
-        const reached = new Set([index]);
+    }
+
+    function drawTo(
+        index: number,
+        grid: BoardGrid,
+        current: Stroke,
+        preview: TopologyPreview,
+    ): void {
+        if (current.kind === "line" || current.kind === "rectangle") {
+            current.cells = current.before.slice();
+        }
+        const reached = new Set(covered(index, current, preview));
         for (let ring = 1; ring < current.brushSize; ring += 1) {
             for (const cell of [...reached]) {
                 grid.neighbors[cell]?.forEach((neighbor) => reached.add(neighbor));
             }
         }
         for (const cell of reached) {
-            if (current.cells[cell] !== current.state) {
-                current.cells[cell] = current.state;
-                current.changed = true;
-            }
+            current.cells[cell] = current.state;
         }
     }
 
@@ -173,6 +204,13 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             stroke = null;
         },
         paintings: () => painted,
+        start(geometry, cells): void {
+            const board = options.getBoard(geometry);
+            const grid = board && gridFor(board.preview);
+            if (grid) {
+                show(geometry, BoardTimeline.shared(grid, [cells]));
+            }
+        },
         cellsAt(tiling, generation): Readonly<SparseCells> {
             const { geometry, frames } = tiling;
             const known = frames[generation];
@@ -203,28 +241,35 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
                 return false;
             }
             // The gallery shows no tools, so there a press always flips the cell.
+            const kind = toggle ? "pen" : tool.kind;
+            const drawn = toggle && current[index] !== 0 ? 0 : toggle ? 1 : tool.state;
             stroke = {
                 geometry,
                 generation,
+                kind,
+                start: index,
+                before: current,
                 cells: current.slice(),
-                state: toggle ? (current[index] === 0 ? 1 : 0) : tool.erase ? 0 : tool.state,
-                brushSize: toggle ? 1 : tool.brushSize,
-                changed: false,
+                state: kind === "eraser" ? 0 : drawn,
+                // A filled area ends where its cells do.
+                brushSize: toggle || kind === "fill" ? 1 : tool.brushSize,
             };
-            drawAt(cellId, grid, stroke);
+            drawTo(index, grid, stroke, board.preview);
             return true;
         },
         extendStroke(cellId): void {
             const board = stroke && options.getBoard(stroke.geometry);
             const grid = board && gridFor(board.preview);
-            if (stroke && grid) {
-                drawAt(cellId, grid, stroke);
+            const index = grid?.indexOf(cellId);
+            if (stroke && grid && index !== undefined && stroke.kind !== "fill") {
+                drawTo(index, grid, stroke, board.preview);
             }
         },
         endStroke(): void {
             const finished = stroke;
             stroke = null;
-            const board = finished?.changed ? options.getBoard(finished.geometry) : null;
+            const changed = finished?.cells.some((state, cell) => state !== finished.before[cell]);
+            const board = finished && changed ? options.getBoard(finished.geometry) : null;
             const timeline = board && timelineFor(board);
             if (finished && timeline) {
                 act(finished.geometry, timeline.paintedAt(finished.generation, finished.cells));
@@ -232,13 +277,16 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         },
         cancelStroke,
         isStroking: () => stroke !== null,
-        clear(geometry, generation): void {
+        draw(geometry, generation, sparse): boolean {
             const board = options.getBoard(geometry);
             const timeline = board && timelineFor(board);
-            const cells = timeline?.cellsAt(generation);
-            if (timeline && cells?.some((state) => state !== 0)) {
-                act(geometry, timeline.paintedAt(generation, new Uint8Array(cells.length)));
+            const cells = board && gridFor(board.preview)?.fromSparse(sparse);
+            const shown = timeline?.cellsAt(generation);
+            if (!timeline || !cells || cells.every((state, cell) => state === shown?.[cell])) {
+                return false;
             }
+            act(geometry, timeline.paintedAt(generation, cells));
+            return true;
         },
         rejoin(geometry): void {
             if (painted.has(geometry)) {

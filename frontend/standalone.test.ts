@@ -146,7 +146,7 @@ describe("standalone startup", () => {
         installStandaloneShell();
 
         const bootstrapDeferred = deferred<typeof bootstrapData>();
-        window.location.hash = "#/lab";
+        window.location.hash = "#/editor";
         const backend = {};
         const initDeferred = deferred<void>();
         const initApp = vi.fn(() => initDeferred.promise);
@@ -223,7 +223,7 @@ describe("standalone startup", () => {
     });
 
     it.each([
-        ["#/lab", true],
+        ["#/editor", true],
         ["", false],
     ])("reports a failed Python start at %j: %s", async (hash, reported) => {
         installStandaloneShell();

@@ -7,6 +7,7 @@
  */
 
 import type {
+    BoardSize,
     CompareRequest,
     FilmstripRequest,
     RuleDefinition,
@@ -28,7 +29,10 @@ const DEFAULT_STEPS = 50;
 const MAX_STEPS = 500;
 // An analysis is degenerate when most tilings die out before this generation.
 const EARLY_EXTINCTION_STEPS = 10;
-const MAX_SEED_LENGTH = 4096;
+const MAX_SEED_LENGTH = 10000;
+// The sizes and cell count a board of its own size may have; mirrors Python's limits.
+const OWN_SIZES = [3, 250] as const;
+const MAX_BOARD_CELLS = 10000;
 
 export interface WallIndex {
     version: number;
@@ -59,6 +63,12 @@ export interface WallBoard extends WallTilingHeader {
     neighbors: number[][];
     orders: Record<string, number[]>;
     shapes: Record<string, number[]>;
+}
+
+/** A board's size in repeating units. */
+export interface WallSize {
+    width: number;
+    height: number;
 }
 
 /** What a rule reads from a board. */
@@ -200,9 +210,43 @@ function acceptsGridSize(index: WallIndex, gridSize: number | undefined): boolea
 }
 
 /** The board a comparison uses for this tiling at this grid size. */
-export function dimensionFor(tiling: WallTilingHeader, gridSize: number): number {
+function sizeForGrid(tiling: WallTilingHeader, gridSize: number): WallSize {
     const [smallest, largest] = tiling.dimensions;
-    return Math.min(Math.max(gridSize, smallest), largest);
+    const dimension = Math.min(Math.max(gridSize, smallest), largest);
+    return { width: dimension, height: dimension };
+}
+
+/** Whether this tiling's export can give a board of its own size. */
+function fitsOwnSize(tiling: WallTilingHeader, { width, height, patch_depth }: BoardSize): boolean {
+    const [smallest, largest] = OWN_SIZES;
+    if (
+        ![width, height].every(
+            (side) => Number.isInteger(side) && side >= smallest && side <= largest,
+        )
+    ) {
+        return false;
+    }
+    if (tiling.topology_spec.sizing_mode === "patch_depth") {
+        return patch_depth === tiling.topology_spec.patch_depth;
+    }
+    const faces = "faces" in tiling && Array.isArray(tiling.faces) ? tiling.faces.length : 1;
+    const perUnit = "checkerboard" in tiling && tiling.checkerboard === true ? 1 : faces;
+    return (
+        width * height * perUnit <= MAX_BOARD_CELLS &&
+        Math.min(width, height) >= tiling.dimensions[0]
+    );
+}
+
+/** The size of a tiling's board in a run; null when only Python can build it. */
+export function boardSizeFor(
+    tiling: WallTilingHeader,
+    request: FilmstripRequest | CompareRequest,
+): WallSize | null {
+    const size = own(request.board_sizes ?? {}, tiling.geometry);
+    if (!size) {
+        return sizeForGrid(tiling, request.grid_size ?? 0);
+    }
+    return fitsOwnSize(tiling, size) ? { width: size.width, height: size.height } : null;
 }
 
 function isCountWithin(value: number, largest: number): boolean {
@@ -516,21 +560,30 @@ export function previewIsExported(index: WallIndex, request: TopologyPreviewRequ
 }
 
 /** The board a preview asks for; null when only Python can build it. */
-export function previewDimension(
+export function previewSize(
     tiling: WallTilingHeader,
     request: TopologyPreviewRequest,
-): number | null {
+): WallSize | null {
     const { grid_size, width, height, patch_depth } = request;
     if (grid_size !== undefined) {
-        return dimensionFor(tiling, grid_size);
+        return sizeForGrid(tiling, grid_size);
     }
-    const exported =
-        width !== undefined &&
-        Number.isInteger(width) &&
-        width === height &&
-        patch_depth === tiling.topology_spec.patch_depth &&
-        dimensionFor(tiling, width) === width;
-    return exported ? width : null;
+    if (width === undefined || height === undefined) {
+        return null;
+    }
+    // The smallest grid sizes are below what a board of its own size may have.
+    const onGrid = width === height && sizeForGrid(tiling, width).width === width;
+    const { sizing_mode, patch_depth: exportedDepth } = tiling.topology_spec;
+    // Only patch tilings need their depth named; a grid ignores it.
+    const exported = onGrid
+        ? patch_depth === exportedDepth ||
+          (patch_depth === undefined && sizing_mode !== "patch_depth")
+        : fitsOwnSize(tiling, {
+              width,
+              height,
+              ...(patch_depth === undefined ? {} : { patch_depth }),
+          });
+    return exported ? { width, height } : null;
 }
 
 /** Build a preview payload; null when its seed is unknown. */

@@ -30,8 +30,8 @@
         {
             "name": "js-standalone",
             "patterns": ["assets/standalone-*.js", "assets/standalone-worker-*.js"],
-            "raw": 40500,
-            "gzip": 13300
+            "raw": 41500,
+            "gzip": 13500
         },
         {
             "name": "tiling-preview",
@@ -40,7 +40,7 @@
             "gzip": 27000
         },
         { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 11600000, "gzip": 2350000 },
-        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 147900, "gzip": 41500 },
+        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 153900, "gzip": 45500 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 46300, "gzip": 9100 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }

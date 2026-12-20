@@ -7,7 +7,7 @@ through a traversal, step the shared rule, and summarise the trajectory.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -59,6 +59,9 @@ MAX_FILMSTRIP_TILINGS = 6
 # by an estimated per-board cell budget. This also keeps comparison previews
 # below topology_preview's 10,000-cell response ceiling.
 MAX_COMPARISON_CELLS_PER_TILING = 4000
+
+# A board given its own size may be as large as a preview, which is what the wall draws.
+MAX_BOARD_CELLS = 10000
 
 # A comparison is flagged degenerate when more than this fraction of viable
 # tilings go extinct in fewer than EARLY_EXTINCTION_STEPS generations.
@@ -169,7 +172,11 @@ class SeedComparison:
         }
 
 
-def board_size_for(geometry: str, grid_size: int) -> tuple[int, int, int | None]:
+# Width, height and patch depth.
+type BoardSize = tuple[int, int, int | None]
+
+
+def board_size_for(geometry: str, grid_size: int) -> BoardSize:
     """Resolve (width, height, patch_depth) for a topology's default sizing.
 
     Shared so the topology-preview endpoint can build a tiling at the exact size
@@ -204,7 +211,7 @@ def _build_seeded_board(
     *,
     bits: str,
     traversal: str,
-    grid_size: int,
+    size: BoardSize,
     live_state: int,
     states: Collection[int],
     pattern: str | None,
@@ -214,8 +221,10 @@ def _build_seeded_board(
     Shared by the metrics sweep (``_run_single``) and the live filmstrip
     (``run_seed_filmstrip``) so both seed every topology identically.
     """
-    width, height, patch_depth = board_size_for(geometry, grid_size)
+    width, height, patch_depth = size
     board = empty_board(geometry, width, height, patch_depth)
+    if board.topology.cell_count > MAX_BOARD_CELLS:
+        raise ValueError(f"a board can have at most {MAX_BOARD_CELLS} cells")
     frame = seeding_frame_for(board.topology)
 
     note: str | None = None
@@ -252,7 +261,7 @@ def _run_single(
     bits: str,
     traversal: str,
     steps: int,
-    grid_size: int,
+    size: BoardSize,
     live_state: int,
     include_states: bool,
     pattern: str | None,
@@ -262,7 +271,7 @@ def _run_single(
         geometry,
         bits=bits,
         traversal=traversal,
-        grid_size=grid_size,
+        size=size,
         live_state=live_state,
         states=rule.state_values(),
         pattern=pattern,
@@ -332,6 +341,7 @@ def compare_seed(
     live_state: int = 1,
     include_states: bool = False,
     pattern: str | None = None,
+    board_sizes: Mapping[str, BoardSize] | None = None,
 ) -> SeedComparison:
     """Sweep one seed under one rule across ``geometries`` (all tilings by default).
 
@@ -339,6 +349,7 @@ def compare_seed(
     string mapped onto each tiling by the ``traversal`` (preserving live-cell
     count). When ``pattern`` names a shape, that recognisable shape is placed
     geometrically on each tiling instead (Policy A), preserving its 2-D form. A
+    tiling in ``board_sizes`` gets that size instead of the one ``grid_size`` gives. A
     topology that fails to build is recorded with ``note="error"`` rather than
     aborting the sweep.
     """
@@ -350,6 +361,7 @@ def compare_seed(
         raise PublicApiError(
             f"Unknown pattern {pattern!r}. Available: {', '.join(sorted(NAMED_PATTERNS))}."
         )
+    sizes = board_sizes or {}
     bits = normalize_bits(seed)
     rule = RuleRegistry().get(rule_name)
     target_geometries = geometries if geometries is not None else SUPPORTED_GEOMETRIES
@@ -373,7 +385,7 @@ def compare_seed(
                 bits=bits,
                 traversal=traversal,
                 steps=steps,
-                grid_size=grid_size,
+                size=sizes.get(geometry) or board_size_for(geometry, grid_size),
                 live_state=live_state,
                 include_states=include_states,
                 pattern=pattern,
@@ -471,7 +483,7 @@ def _run_single_filmstrip(
     bits: str,
     traversal: str,
     frame_count: int,
-    grid_size: int,
+    size: BoardSize,
     live_state: int,
     pattern: str | None,
 ) -> TopologyFilmstrip:
@@ -480,7 +492,7 @@ def _run_single_filmstrip(
         geometry,
         bits=bits,
         traversal=traversal,
-        grid_size=grid_size,
+        size=size,
         live_state=live_state,
         states=rule.state_values(),
         pattern=pattern,
@@ -543,6 +555,7 @@ def run_seed_filmstrip(
     grid_size: int = DEFAULT_FILMSTRIP_GRID_SIZE,
     live_state: int = 1,
     pattern: str | None = None,
+    board_sizes: Mapping[str, BoardSize] | None = None,
 ) -> SeedFilmstrip:
     """Run one seed under one rule across a few tilings, capturing every frame.
 
@@ -569,6 +582,7 @@ def run_seed_filmstrip(
         raise PublicApiError(f"Unknown geometry key(s): {', '.join(unknown)}.")
     resolved_frame_count = max(1, min(int(frame_count), MAX_FILMSTRIP_FRAMES))
 
+    sizes = board_sizes or {}
     bits = normalize_bits(seed)
     rule = RuleRegistry().get(rule_name)
     filmstrip = SeedFilmstrip(
@@ -586,7 +600,7 @@ def run_seed_filmstrip(
                 bits=bits,
                 traversal=traversal,
                 frame_count=resolved_frame_count,
-                grid_size=grid_size,
+                size=sizes.get(geometry) or board_size_for(geometry, grid_size),
                 live_state=live_state,
                 pattern=pattern,
             )

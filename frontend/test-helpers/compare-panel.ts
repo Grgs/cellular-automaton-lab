@@ -422,7 +422,7 @@ export function clickMenuItem(menuLabel: string, itemLabel: string): void {
 }
 
 export async function mountWithLoadedFilmstrip(overrides?: {
-    onOpenPattern?: (pattern: unknown) => void;
+    filmstrip?: SeedFilmstripResult;
 }): Promise<{
     handle: ComparePanelHandle;
     filmstripRequest: ReturnType<typeof vi.fn>;
@@ -431,13 +431,12 @@ export async function mountWithLoadedFilmstrip(overrides?: {
 }> {
     const { mountComparePanel } = await import("../compare/compare-panel.js");
     const { backend } = fakeBackend();
-    const sourceFilmstrip = twoBoardFilmstrip();
+    const sourceFilmstrip = overrides?.filmstrip ?? twoBoardFilmstrip();
     const filmstripRequest = vi.fn(async () => sourceFilmstrip);
     const handle = mountComparePanel({
         openOnMount: true,
         backend: { ...backend, requestFilmstrip: filmstripRequest },
         bootstrapData: bootstrapData(),
-        ...(overrides?.onOpenPattern ? { onOpenPattern: overrides.onOpenPattern } : {}),
     });
     const seedField = [
         ...document.querySelectorAll<HTMLInputElement>('input.compare-field[type="text"]'),

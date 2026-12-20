@@ -1,3 +1,4 @@
+import { regularCellId } from "./regular-cell-id.js";
 import { resolveTopologyVariantKey } from "./topology-catalog.js";
 import type {
     CartesianSeedCell,
@@ -42,12 +43,10 @@ export function topologyHeight(topology: TopologyPayload | null | undefined): nu
     return Number(topology?.topology_spec?.height) || 0;
 }
 
+export { regularCellId };
+
 export function isRegularGeometry(geometry: string): boolean {
     return geometry === "square" || geometry === "hex" || geometry === "triangle";
-}
-
-export function regularCellId(x: number, y: number): string {
-    return `c:${x}:${y}`;
 }
 
 export function parseRegularCellId(

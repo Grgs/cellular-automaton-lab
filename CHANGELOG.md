@@ -5,6 +5,13 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **The Lab is now the wall with one board enlarged.** Click a board's name, or **Lab** in the header, and that board gets the full editor: pen, line, box, fill, eraser, brush sizes, the rule's states, undo, redo, clear, random, and ready-made patterns, with keys for each. Zoom with the wheel or −/+, move the view with **Move** or the middle mouse button, and **Inspect** a cell to see its state and live neighbors. The other boards keep running beside it. `#/lab` now opens this view.
+- While a board is enlarged, the rule menu also offers that tiling's own rules, such as Kagome Life. Choosing one leaves that board alone on the wall, and Ctrl/Cmd+Z brings the others back. A drawing now survives a change of rule.
+- Board links (`#share=`), pattern files, and pasted patterns open on an enlarged board at their own width and height. A board larger than 10000 cells is cropped around the pattern. A link the wall cannot run says why and leaves the wall as it was. **Open** in Analysis shows a beginning or ending state the same way. The enlarged board's **Pattern** menu copies its link, copies or pastes a pattern, and imports or exports a file.
+- A wall may now hold a single board.
+- Boards may be as large as 10000 cells, and seeds as long. Runs and analyses accept a width and height per board (`board_sizes`).
+- The earlier single-board editor is still at `#/editor` for now, and keeps the Whirlpool rule. Its autosaved board and server sessions will go with it. Removed **Show Controls** and **Preset Seed** from the menu.
+
 - **The wall is now all boards.** Each tiling fills its board to the edges, at about the same cell size on every tiling, with the seed in the middle. Empty cells are lightly tinted by shape, so a tiling's structure shows before anything moves.
 - One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup, Analysis, and the Inspector are under **More**.
 - A run no longer has a fixed length. It goes on until every board has died out, settled, or left its window, then starts over on all of them together, without a pause when the boards are empty. **Wall generations** is gone from Setup; older run links still open.

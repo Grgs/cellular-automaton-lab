@@ -593,44 +593,6 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("keeps default filmstrip tilings when the active Lab rule is too narrow", async () => {
-        const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend } = fakeBackend();
-        const filmstripRequests: FilmstripRequest[] = [];
-        const requestFilmstrip: SimulationBackend["requestFilmstrip"] = async (request) => {
-            filmstripRequests.push(request);
-            return twoBoardFilmstrip();
-        };
-        const handle = mountComparePanel({
-            openOnMount: true,
-            backend: { ...backend, requestFilmstrip },
-            bootstrapData: bootstrapData(),
-            getInitialRuleName: () => "kagome-life",
-        });
-
-        await handle.runDefaultFilmstrip({
-            seed: "",
-            rule: "conway",
-            traversal: "bfs",
-            grid_size: 8,
-            geometries: ["square", "hex"],
-            pattern: "r-pentomino",
-        });
-
-        expect(filmstripRequests).toHaveLength(1);
-        expect(filmstripRequests[0]?.rule).toBe("conway");
-        expect(filmstripRequests[0]?.geometries).toEqual(["square", "hex"]);
-        expect(checkedTilingLabels()).toEqual(["Square", "Hex"]);
-        expect(summaryText()).toBe("2 / 6 selected · Regular 2");
-        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
-        // An untouched wall preselects no board, so the inspector shows the
-        // general explainer rather than a phantom "focused board".
-        expect(document.querySelector(".compare-explainer-body")?.textContent).toContain(
-            "Same seed",
-        );
-        handle.dispose();
-    });
-
     it("keeps grid-size and analysis-step limits truthful", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend, compareSeed } = fakeBackend();
@@ -661,7 +623,7 @@ describe("comparison wall setup", () => {
 
         expect(analysisSteps.max).toBe("500");
         expect(gridSize.max).toBe("64");
-        expect(bitSeed.maxLength).toBe(4096);
+        expect(bitSeed.maxLength).toBe(10000);
 
         analysisSteps.value = "501";
         analysisSteps.dispatchEvent(new Event("input", { bubbles: true }));

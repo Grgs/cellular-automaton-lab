@@ -10,13 +10,15 @@
  * wall; Space and the arrow keys drive the docked filmstrip transport.
  */
 
-import type { AppBootstrapData, PatternPayload } from "../types/domain.js";
+import type { AppBootstrapData } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { CompareMenuCommand } from "./compare-menu-command.js";
+import type { OpenedPattern } from "./compare-opened-pattern.js";
 import {
     createComparePanelContent,
     ensureComparePanelStyles,
+    type ApplyRunOptions,
     type ComparePanelContentHandle,
 } from "./compare-panel-content.js";
 
@@ -24,23 +26,21 @@ interface MountComparePanelOptions {
     backend: SimulationBackend;
     bootstrapData: AppBootstrapData;
     host?: HTMLElement;
-    /** When provided, begin/end open into the current board instead of a new tab. */
-    onOpenPattern?: (pattern: PatternPayload) => void | Promise<void>;
     /** Show the wall immediately after mounting (e.g. right after a lazy load). */
     openOnMount?: boolean;
-    /** Fired when the wall becomes visible (used to mirror the route into the hash). */
-    onOpen?: () => void;
-    /** Fired when the wall is hidden (used to clear the route from the hash). */
-    onClose?: () => void;
-    /** The Lab rule active when the wall is opened; used for the default wall setup. */
-    getInitialRuleName?: () => string | null | undefined;
+    /** The address changed between the whole wall and an enlarged board. */
+    onRouteChange?: () => void;
 }
 
 export interface ComparePanelHandle {
     open(): void;
     close(): void;
     isOpen(): boolean;
-    applyRunConfig(config: CompareRunConfig): Promise<void>;
+    applyRunConfig(config: CompareRunConfig, options?: ApplyRunOptions): Promise<void>;
+    /** Show the pattern in the address; resolves to the reason when the wall cannot. */
+    openSharedPattern(pattern: OpenedPattern): Promise<string | null>;
+    /** Enlarge the board the address names, or show the whole wall. */
+    followAddress(): void;
     runFeaturedDemo(config: CompareRunConfig): Promise<void>;
     runDefaultFilmstrip(config: CompareRunConfig): Promise<void>;
     reportRunLinkError(message: string): void;
@@ -80,9 +80,7 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
     const content: ComparePanelContentHandle = createComparePanelContent({
         backend: options.backend,
         bootstrapData: options.bootstrapData,
-        ...(options.onOpenPattern ? { onOpenPattern: options.onOpenPattern } : {}),
-        ...(options.getInitialRuleName ? { getInitialRuleName: options.getInitialRuleName } : {}),
-        onRequestClose: () => close(),
+        ...(options.onRouteChange ? { onRouteChange: options.onRouteChange } : {}),
     });
 
     const wallPage = el(
@@ -107,7 +105,6 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         wallPage.hidden = false;
         content.activate();
         wallPage.focus();
-        options.onOpen?.();
     }
 
     function close(): void {
@@ -117,7 +114,6 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         content.deactivate();
         wallPage.hidden = true;
         lastFocus?.focus();
-        options.onClose?.();
     }
 
     function onKeydown(event: KeyboardEvent): void {
@@ -131,8 +127,7 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         if (event.key === "Escape") {
             // Escape peels back one in-page layer at a time: an open action menu,
             // then the config sheet, then speaker view (back to the gallery). It
-            // never leaves the wall -- the shell header's Lab route tab is
-            // the only exit.
+            // never leaves the wall.
             if (content.handleEscape()) {
                 return;
             }
@@ -158,7 +153,9 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         open,
         close,
         isOpen: () => !wallPage.hidden,
-        applyRunConfig: (config) => content.applyRunConfig(config),
+        applyRunConfig: (config, applyOptions) => content.applyRunConfig(config, applyOptions),
+        openSharedPattern: (pattern) => content.openPattern(pattern, { fromAddress: true }),
+        followAddress: () => content.followAddress(),
         runFeaturedDemo: (config) => content.runFeaturedDemo(config),
         runDefaultFilmstrip: (config) => content.runDefaultFilmstrip(config),
         reportRunLinkError: (message) => content.reportRunLinkError(message),

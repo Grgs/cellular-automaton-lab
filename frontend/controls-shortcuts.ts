@@ -20,7 +20,7 @@ export function bindControlShortcuts(
     documentNode.addEventListener("keydown", (event) => {
         if (
             event.defaultPrevented ||
-            documentNode.documentElement.dataset.workspaceRoute === "wall" ||
+            ["wall", "lab"].includes(documentNode.documentElement.dataset.workspaceRoute ?? "") ||
             isTextInputTargetFn(event.target)
         ) {
             return;

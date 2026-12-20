@@ -111,23 +111,11 @@ export function wireShellMenu({
         setMenuOpen(false, { restoreFocus: true });
         trigger?.click();
     };
-    const perform = (action: () => void): (() => void) => {
+    const performCompare = (command: CompareMenuCommand): (() => void) => {
         return () => {
             setMenuOpen(false);
-            action();
-        };
-    };
-    const performCompare = (command: CompareMenuCommand): (() => void) => {
-        return perform(() => {
             void executeCompareMenuCommand?.(command);
-        });
-    };
-    const showLabSection = (sectionId: string): void => {
-        const drawer = documentNode.getElementById("control-drawer");
-        if (drawer && drawer.dataset.open !== "true") {
-            shellButton("drawer-toggle-btn")?.click();
-        }
-        documentNode.querySelector<HTMLAnchorElement>(`a[href="#${sectionId}"]`)?.click();
+        };
     };
     const syncContext = (): void => {
         const route = root.dataset.workspaceRoute;
@@ -154,19 +142,19 @@ export function wireShellMenu({
     const onMenuToggle = (): void => setMenuOpen(!menuOpen);
     const onCompare = (): void => navigate(wallTrigger);
     const onLab = (): void => navigate(labTrigger);
-    const onLabControls = perform(() => shellButton("drawer-toggle-btn")?.click());
-    const onLabRule = perform(() => showLabSection("sim-section"));
-    const onLabImport = perform(() => shellButton("import-pattern-btn")?.click());
-    const onLabExport = perform(() => shellButton("export-pattern-btn")?.click());
-    const onLabCopy = perform(() => shellButton("copy-pattern-btn")?.click());
-    const onLabPaste = perform(() => shellButton("paste-pattern-btn")?.click());
-    const onLabShare = perform(() => shellButton("share-link-btn")?.click());
-    const onLabPreset = perform(() => shellButton("preset-seed-btn")?.click());
-    const onCompareWall = performCompare({ type: "open-config", tab: "tilings" });
-    const onCompareRule = performCompare({ type: "focus-rule" });
-    const onCompareSaved = performCompare({ type: "open-config", tab: "saved" });
-    const onCompareShare = performCompare({ type: "copy-run-link" });
-    const onCompareHelp = performCompare({ type: "open-config", tab: "help" });
+    const menuCommands: readonly (readonly [string, () => void])[] = [
+        ["lab-rule", performCompare({ type: "focus-rule" })],
+        ["lab-import", performCompare({ type: "board", action: "import" })],
+        ["lab-export", performCompare({ type: "board", action: "export" })],
+        ["lab-copy", performCompare({ type: "board", action: "copy" })],
+        ["lab-paste", performCompare({ type: "board", action: "paste" })],
+        ["lab-share", performCompare({ type: "board", action: "share" })],
+        ["compare-wall", performCompare({ type: "open-config", tab: "tilings" })],
+        ["compare-rule", performCompare({ type: "focus-rule" })],
+        ["compare-saved", performCompare({ type: "open-config", tab: "saved" })],
+        ["compare-share", performCompare({ type: "copy-run-link" })],
+        ["compare-help", performCompare({ type: "open-config", tab: "help" })],
+    ];
     const onPreferences = (): void => openPreferences();
     const onThemePreference = (event: Event): void => {
         const input = event.currentTarget;
@@ -209,19 +197,9 @@ export function wireShellMenu({
     menuButton?.addEventListener("click", onMenuToggle);
     compareButton?.addEventListener("click", onCompare);
     labButton?.addEventListener("click", onLab);
-    shellButton("shell-menu-lab-controls")?.addEventListener("click", onLabControls);
-    shellButton("shell-menu-lab-rule")?.addEventListener("click", onLabRule);
-    shellButton("shell-menu-lab-import")?.addEventListener("click", onLabImport);
-    shellButton("shell-menu-lab-export")?.addEventListener("click", onLabExport);
-    shellButton("shell-menu-lab-copy")?.addEventListener("click", onLabCopy);
-    shellButton("shell-menu-lab-paste")?.addEventListener("click", onLabPaste);
-    shellButton("shell-menu-lab-share")?.addEventListener("click", onLabShare);
-    shellButton("shell-menu-lab-preset")?.addEventListener("click", onLabPreset);
-    shellButton("shell-menu-compare-wall")?.addEventListener("click", onCompareWall);
-    shellButton("shell-menu-compare-rule")?.addEventListener("click", onCompareRule);
-    shellButton("shell-menu-compare-saved")?.addEventListener("click", onCompareSaved);
-    shellButton("shell-menu-compare-share")?.addEventListener("click", onCompareShare);
-    shellButton("shell-menu-compare-help")?.addEventListener("click", onCompareHelp);
+    for (const [name, run] of menuCommands) {
+        shellButton(`shell-menu-${name}`)?.addEventListener("click", run);
+    }
     preferencesButton?.addEventListener("click", onPreferences);
     preferencesThemeInputs.forEach((input) => input.addEventListener("change", onThemePreference));
     preferencesResetCompareLayoutButton?.addEventListener("click", onResetCompareLayout);
@@ -254,19 +232,9 @@ export function wireShellMenu({
         menuButton?.removeEventListener("click", onMenuToggle);
         compareButton?.removeEventListener("click", onCompare);
         labButton?.removeEventListener("click", onLab);
-        shellButton("shell-menu-lab-controls")?.removeEventListener("click", onLabControls);
-        shellButton("shell-menu-lab-rule")?.removeEventListener("click", onLabRule);
-        shellButton("shell-menu-lab-import")?.removeEventListener("click", onLabImport);
-        shellButton("shell-menu-lab-export")?.removeEventListener("click", onLabExport);
-        shellButton("shell-menu-lab-copy")?.removeEventListener("click", onLabCopy);
-        shellButton("shell-menu-lab-paste")?.removeEventListener("click", onLabPaste);
-        shellButton("shell-menu-lab-share")?.removeEventListener("click", onLabShare);
-        shellButton("shell-menu-lab-preset")?.removeEventListener("click", onLabPreset);
-        shellButton("shell-menu-compare-wall")?.removeEventListener("click", onCompareWall);
-        shellButton("shell-menu-compare-rule")?.removeEventListener("click", onCompareRule);
-        shellButton("shell-menu-compare-saved")?.removeEventListener("click", onCompareSaved);
-        shellButton("shell-menu-compare-share")?.removeEventListener("click", onCompareShare);
-        shellButton("shell-menu-compare-help")?.removeEventListener("click", onCompareHelp);
+        for (const [name, run] of menuCommands) {
+            shellButton(`shell-menu-${name}`)?.removeEventListener("click", run);
+        }
         preferencesButton?.removeEventListener("click", onPreferences);
         preferencesThemeInputs.forEach((input) =>
             input.removeEventListener("change", onThemePreference),

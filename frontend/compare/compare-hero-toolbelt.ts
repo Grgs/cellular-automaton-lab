@@ -1,4 +1,4 @@
-/** Actions for the selected board: go back, open in the Lab, replace, remove. */
+/** Actions for the selected board: enlarge it or go back, share, replace, remove. */
 
 import { MIN_WALL_TILINGS } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
@@ -22,8 +22,10 @@ export interface CompareHeroToolbelt {
 }
 
 interface CompareHeroToolbeltOptions {
+    /** The menu for sharing and opening patterns. */
+    patternMenu: HTMLElement;
     onBack(): void;
-    onOpenInLab(): void;
+    onEnlarge(): void;
     onReplace(): void;
     onRemove(): void;
 }
@@ -70,13 +72,12 @@ export function createCompareHeroToolbelt(
         options.onBack,
     );
     backButton.setAttribute("aria-label", "Back to the wall");
-    const openLabButton = toolButton(
-        "compare-hero-open-lab",
-        "Open in Lab",
-        "Open this generation in the Lab",
-        options.onOpenInLab,
+    const enlargeButton = toolButton(
+        "compare-hero-enlarge",
+        "Enlarge",
+        "Enlarge this board to edit it",
+        options.onEnlarge,
     );
-    openLabButton.setAttribute("aria-label", "Open this generation in the Lab");
     const replaceButton = toolButton(
         "compare-inspector-replace",
         "Replace",
@@ -104,7 +105,8 @@ export function createCompareHeroToolbelt(
         },
         [
             target,
-            actionGroup("Navigate", [backButton, openLabButton]),
+            actionGroup("Navigate", [backButton, enlargeButton]),
+            actionGroup("Pattern", [options.patternMenu]),
             actionGroup("Edit", [replaceButton]),
             actionGroup("Remove", [removeButton]),
         ],
@@ -119,8 +121,9 @@ export function createCompareHeroToolbelt(
         update({ board, focused, running, updateFailed, boardCount }): void {
             target.hidden = board === null;
             target.textContent = board ? `Selected: ${board.label}` : "";
-            backButton.disabled = !focused;
-            openLabButton.disabled = running || board === null;
+            backButton.hidden = !focused;
+            enlargeButton.hidden = focused;
+            enlargeButton.disabled = board === null;
             replaceButton.disabled = running || updateFailed || board === null;
             replaceButton.setAttribute(
                 "aria-label",
@@ -141,7 +144,7 @@ export function createCompareHeroToolbelt(
                 board === null
                     ? "Select a tiling to remove"
                     : boardCount <= MIN_WALL_TILINGS
-                      ? "Keep at least two tilings on the wall"
+                      ? "Keep at least one tiling on the wall"
                       : updateFailed
                         ? FAILED_UPDATE_MANAGEMENT_REASON
                         : running

@@ -48,7 +48,7 @@ export function describeCompareSetup(inputs: CompareSetupInputs): CompareSetupSt
         ? WAIT_FOR_WALL_UPDATE
         : (problem ??
           (!enoughTilings
-              ? "Select at least two tilings to run a comparison"
+              ? "Select at least one tiling to run"
               : current
                 ? "The wall already matches this setup"
                 : stale

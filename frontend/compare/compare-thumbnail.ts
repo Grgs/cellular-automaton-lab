@@ -159,6 +159,30 @@ export function buildBoardThumbnailSvg(
     return svg;
 }
 
+/** Point out one cell and its neighbors; null clears the marks. */
+export function markBoardCells(
+    svg: SVGSVGElement,
+    cellId: string | null,
+    neighborIds: readonly string[],
+): void {
+    for (const polygon of svg.querySelectorAll(".is-inspected, .is-neighbor")) {
+        polygon.classList.remove("is-inspected", "is-neighbor");
+    }
+    const polygonIndex = polygonIndexes.get(svg);
+    const mark = (id: string, name: string): void => {
+        const polygon = polygonIndex?.get(id);
+        if (polygon) {
+            polygon.classList.add(name);
+            // Drawn last, so its outline is not covered by the cells around it.
+            svg.append(polygon);
+        }
+    };
+    if (cellId !== null) {
+        neighborIds.forEach((id) => mark(id, "is-neighbor"));
+        mark(cellId, "is-inspected");
+    }
+}
+
 export function updateBoardThumbnailSvg(
     svg: SVGSVGElement,
     cellsById: Record<string, number>,

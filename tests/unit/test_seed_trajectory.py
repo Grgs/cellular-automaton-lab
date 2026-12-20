@@ -6,14 +6,14 @@ try:
     from backend.rules import RuleRegistry
     from backend.simulation.engine import SimulationEngine
     from backend.simulation.seeding import hamming, iter_trajectory, population
-    from backend.simulation.seeding.comparison import _build_seeded_board
+    from backend.simulation.seeding.comparison import _build_seeded_board, board_size_for
     from backend.simulation.topology import empty_board
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from backend.rules import RuleRegistry
     from backend.simulation.engine import SimulationEngine
     from backend.simulation.seeding import hamming, iter_trajectory, population
-    from backend.simulation.seeding.comparison import _build_seeded_board
+    from backend.simulation.seeding.comparison import _build_seeded_board, board_size_for
     from backend.simulation.topology import empty_board
 
 
@@ -83,7 +83,7 @@ class TrajectoryTests(unittest.TestCase):
                     geometry,
                     bits="011001100001000",
                     traversal="bfs",
-                    grid_size=8,
+                    size=board_size_for(geometry, 8),
                     live_state=1,
                     states=rule.state_values(),
                     pattern=None,

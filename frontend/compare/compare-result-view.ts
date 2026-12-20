@@ -5,7 +5,7 @@ import type {
     TopologyComparisonResultPayload,
     TopologyPreview,
 } from "../types/domain.js";
-import { buildShareUrl } from "../share-link.js";
+import { boardShareUrl } from "./compare-board-actions.js";
 import { buildComparisonStatePattern } from "./compare-patterns.js";
 import {
     buildClassificationGrid,
@@ -28,7 +28,6 @@ interface ActionMenuItem {
 export type CompareResultViewController = readonly [
     element: HTMLElement,
     render: (comparison: SeedComparisonResult) => void,
-    open: (pattern: PatternPayload) => Promise<void>,
     closeMenu: () => boolean,
     dispose: () => void,
 ];
@@ -39,8 +38,7 @@ export function createCompareResultView(
     getLiveColor: (ruleName: string) => (state: number) => string,
     onHighlight: (geometry: string | null) => void,
     status: HTMLElement,
-    onOpenPattern: ((pattern: PatternPayload) => void | Promise<void>) | undefined,
-    onRequestClose: (() => void) | undefined,
+    onOpenPattern: (pattern: PatternPayload) => Promise<void>,
 ): CompareResultViewController {
     const element = el("div", { class: "compare-results" });
     const previewCache = new Map<string, Promise<TopologyPreview>>();
@@ -85,24 +83,18 @@ export function createCompareResultView(
         }
         const end = buildComparisonStatePattern(comparison, result, "end");
         const wrap = el("div", { class: "compare-row-actions" });
-        const beginTitle = onOpenPattern
-            ? "Load the seed on this tiling into the board"
-            : "Open the seed on this tiling in a new tab";
         const openItems: ActionMenuItem[] = [
             {
                 label: "Begin",
-                title: beginTitle,
-                onClick: () => void openPattern(begin),
+                title: "Show the seed on this tiling, enlarged",
+                onClick: () => void onOpenPattern(begin),
             },
         ];
         if (end) {
-            const endTitle = onOpenPattern
-                ? "Load the final state on this tiling into the board"
-                : "Open the final state on this tiling in a new tab";
             openItems.push({
                 label: "End",
-                title: endTitle,
-                onClick: () => void openPattern(end),
+                title: "Show the final state on this tiling, enlarged",
+                onClick: () => void onOpenPattern(end),
             });
         }
         wrap.append(actionMenu("Open", "Open state", openItems));
@@ -151,19 +143,6 @@ export function createCompareResultView(
         return wrap;
     }
 
-    function patternShareUrl(pattern: PatternPayload): string {
-        return buildShareUrl(pattern, location.href);
-    }
-
-    async function openPattern(pattern: PatternPayload): Promise<void> {
-        if (onOpenPattern) {
-            await onOpenPattern(pattern);
-            onRequestClose?.();
-            return;
-        }
-        open(patternShareUrl(pattern), "_blank", "noopener");
-    }
-
     function fetchPreview(result: TopologyComparisonResultPayload): Promise<TopologyPreview> {
         const spec = result.topology_spec;
         const key = `${result.geometry}:${spec?.width}x${spec?.height}:${spec?.patch_depth}`;
@@ -196,7 +175,7 @@ export function createCompareResultView(
                   "a",
                   {
                       class: "compare-thumb-link",
-                      href: patternShareUrl(pattern),
+                      href: boardShareUrl(pattern),
                       target: "_blank",
                       rel: "noopener",
                       title: `Open ${label.toLowerCase()} state in a new tab`,
@@ -308,7 +287,7 @@ export function createCompareResultView(
     }
 
     function copyPatternLink(pattern: PatternPayload, copiedLabel: string): void {
-        const url = patternShareUrl(pattern);
+        const url = boardShareUrl(pattern);
         const clipboard = navigator.clipboard;
         if (!clipboard) {
             prompt("Copy this share link:", url);
@@ -347,7 +326,6 @@ export function createCompareResultView(
     return [
         element,
         render,
-        openPattern,
         closeMenu,
         (): void => {
             document.removeEventListener("pointerdown", onDocumentPointerDown);

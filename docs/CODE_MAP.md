@@ -54,7 +54,7 @@ For maintenance workflows and repo-owned guardrails, see [MAINTENANCE.md](./MAIN
 1. [frontend/server-entry.ts](../frontend/server-entry.ts)
    Canonical server host entrypoint.
 2. [frontend/app-runtime.ts](../frontend/app-runtime.ts)
-   `initApp(...)` mounts the wall⇄Lab workspace router into the shared shell and marks the app ready once the landing route settles; the editor controller boots lazily on first entry to `#/lab`.
+   `initApp(...)` mounts the workspace router into the shared shell and marks the app ready once the landing route settles; the old editor's controller boots lazily on first entry to `#/editor`.
 3. [frontend/app-controller.ts](../frontend/app-controller.ts)
    `createAppController(...)` composes state, view, actions, sync, and interactions.
 4. [frontend/app-controller-startup.ts](../frontend/app-controller-startup.ts)
@@ -258,9 +258,9 @@ The wall is the landing page. It runs one seed and rule on several tilings and p
 Routing and shell:
 
 - [frontend/compare/workspace-router.ts](../frontend/compare/workspace-router.ts)
-  `mountWorkspaceRouter(...)`: switches between the wall and Lab, lazy-loads the wall, and decides whether the first-visit demo autoplays.
+  `mountWorkspaceRouter(...)`: shows the wall (the Lab is the wall with a board enlarged) or the old editor, lazy-loads the wall, opens a `share=` board link, and decides whether the first-visit demo autoplays.
 - [frontend/compare/compare-route.ts](../frontend/compare/compare-route.ts)
-  `resolveShellRoute(...)` and the `focus=` hash slot. The single source of truth for which workspace a URL opens.
+  `resolveShellRoute(...)` and the `focus=` and `share=` hash slots. The single source of truth for which workspace a URL opens.
 - [frontend/compare/compare-run-link.ts](../frontend/compare/compare-run-link.ts)
   Encodes and validates `run=v1.…` links.
 - [frontend/shell/shell-menu.ts](../frontend/shell/shell-menu.ts)
@@ -275,7 +275,8 @@ Wall content and state:
 - Parts of the wall panel with their own modules in `frontend/compare/`:
   - Setup: [compare-tiling-picker.ts](../frontend/compare/compare-tiling-picker.ts), [compare-tiling-selection.ts](../frontend/compare/compare-tiling-selection.ts), [compare-run-config-form.ts](../frontend/compare/compare-run-config-form.ts), [compare-seed-bits.ts](../frontend/compare/compare-seed-bits.ts), [compare-setup-status.ts](../frontend/compare/compare-setup-status.ts), and [compare-config-tabs.ts](../frontend/compare/compare-config-tabs.ts).
   - Bar: [compare-dock-controls.ts](../frontend/compare/compare-dock-controls.ts) (the More menu and brief messages) and [compare-transport.ts](../frontend/compare/compare-transport.ts).
-  - Boards: [board-window.ts](../frontend/compare/board-window.ts) (the part of a patch a board shows), [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-paint-tools.ts](../frontend/compare/compare-paint-tools.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
+  - Boards: [board-window.ts](../frontend/compare/board-window.ts) (the part of a patch a board shows), [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-paint-tools.ts](../frontend/compare/compare-paint-tools.ts) (the enlarged board's toolbar and keys), [compare-board-actions.ts](../frontend/compare/compare-board-actions.ts) (share, copy, paste, import, export), [compare-cell-readout.ts](../frontend/compare/compare-cell-readout.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
+  - Opening patterns: [compare-opened-pattern.ts](../frontend/compare/compare-opened-pattern.ts) fits a link, file, or analysis state onto a board of its own size, cropping one too large; [compare-board-patterns.ts](../frontend/compare/compare-board-patterns.ts) supplies ready-made patterns and random fills.
   - Overlay and help text: [compare-analysis-overlay.ts](../frontend/compare/compare-analysis-overlay.ts) and [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
 - [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
   Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
@@ -295,7 +296,7 @@ Wall content and state:
 Boards and playback:
 
 - [frontend/compare/compare-filmstrip-view.ts](../frontend/compare/compare-filmstrip-view.ts)
-  `createFilmstripView(...)`: board tiles, gallery and speaker layouts, and the pointer strokes that paint boards.
+  `createFilmstripView(...)`: board tiles, gallery and enlarged layouts, the pointer strokes that paint boards, and zooming, moving, and inspecting the enlarged one. [board-camera.ts](../frontend/compare/board-camera.ts) keeps its view, and [board-cells.ts](../frontend/compare/board-cells.ts) finds cells under a point and the cells of a line, box, or filled area.
 - [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
   Shared frame index, and the clock with its playback controls.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)

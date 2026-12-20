@@ -115,11 +115,11 @@ export async function startStandaloneApp(): Promise<void> {
     const python = createDeferredStandaloneBackend(bootstrapData, (error) => {
         // The wall reports its own failed requests and keeps its boards; the
         // Lab cannot work without the runtime.
-        if (resolveShellRoute(window.location.hash) === "lab") {
+        if (resolveShellRoute(window.location.hash) === "editor") {
             renderStartupError(error);
         }
     });
-    if (resolveShellRoute(window.location.hash) === "lab") {
+    if (resolveShellRoute(window.location.hash) === "editor") {
         showStartupOverlay(STARTUP_STAGE_STARTING_PYTHON);
     }
     const { disposeApp, initApp } = await import("./app-runtime.js");

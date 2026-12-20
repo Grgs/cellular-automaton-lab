@@ -228,7 +228,7 @@ describe("comparison wall runs", () => {
         handle.dispose();
     });
 
-    it("explains why live side-by-side playback is unavailable with one tiling", async () => {
+    it("explains why nothing can run without a tiling", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const handle = mountComparePanel({
@@ -237,13 +237,12 @@ describe("comparison wall runs", () => {
             bootstrapData: bootstrapData(),
         });
         clickPreset("None");
-        document.querySelector<HTMLInputElement>(".compare-tiling input")?.click();
 
         const playSideBySide = [
             ...document.querySelectorAll<HTMLButtonElement>(".compare-run"),
         ].find((button) => button.textContent === "Run now");
         expect(playSideBySide?.disabled).toBe(true);
-        expect(playSideBySide?.title).toBe("Select at least two tilings to run a comparison");
+        expect(playSideBySide?.title).toBe("Select at least one tiling to run");
         // The dock's idle play button shares the same gate.
         const dockPlay = document.querySelector<HTMLButtonElement>(
             '.compare-dock .compare-filmstrip-btn[title="Run every selected tiling on a shared clock"]',
@@ -324,7 +323,7 @@ describe("comparison wall runs", () => {
         handle.dispose();
     });
 
-    it("explains when a run link requests a tiling-specific rule", async () => {
+    it("takes a tiling-specific rule from a run link where it runs, and explains where not", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const handle = mountComparePanel({
@@ -332,22 +331,25 @@ describe("comparison wall runs", () => {
             backend,
             bootstrapData: bootstrapData(),
         });
-
-        await handle.applyRunConfig({
+        const rule = () =>
+            document.querySelector<HTMLSelectElement>('select[aria-label="Comparison rule"]')
+                ?.value;
+        const config = {
             seed: "101",
             rule: "kagome-life",
             traversal: "bfs",
             grid_size: 8,
-            geometries: ["kagome"],
-        });
+            geometries: ["square"],
+        };
 
-        expect(
-            document.querySelector<HTMLSelectElement>('select[aria-label="Comparison rule"]')
-                ?.value,
-        ).toBe("conway");
+        await handle.applyRunConfig(config);
+        expect(rule()).toBe("conway");
         expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
             'Rule "kagome-life" is tiling-specific or unavailable on the wall; using Conway.',
         );
+
+        await handle.applyRunConfig({ ...config, geometries: ["kagome"] });
+        expect(rule()).toBe("kagome-life");
         handle.dispose();
     });
 
@@ -453,7 +455,7 @@ describe("comparison wall runs", () => {
             [...document.querySelectorAll<HTMLElement>(".compare-filmstrip-label")].map(
                 (label) => label.textContent,
             ),
-        ).toEqual(["hex", "square"]);
+        ).toEqual(["Hex", "Square"]);
         expect(seedField?.disabled).toBe(false);
         handle.dispose();
     });

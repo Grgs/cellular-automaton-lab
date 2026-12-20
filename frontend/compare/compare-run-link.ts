@@ -9,6 +9,7 @@
  * compare workspace route as its own hash segment.
  */
 
+import type { BoardSize } from "../types/domain.js";
 import { MAX_COMPARE_GRID_SIZE, MIN_COMPARE_GRID_SIZE } from "./compare-limits.js";
 
 export const COMPARE_ROUTE_SLOT = "/compare";
@@ -25,6 +26,8 @@ export interface CompareRunConfig {
     grid_size: number;
     geometries: readonly string[];
     pattern?: string;
+    /** Tilings whose board has its own size, as an opened pattern's does. */
+    board_sizes?: Readonly<Record<string, BoardSize>>;
 }
 
 interface HashSlot {
@@ -129,6 +132,37 @@ function validateGeometries(value: unknown): readonly string[] {
     return geometries;
 }
 
+const OWN_SIDES = [3, 250] as const;
+const LARGEST_PATCH_DEPTH = 12;
+
+function validateBoardSizes(value: unknown): Record<string, BoardSize> {
+    if (!isRecord(value)) {
+        throw new CompareRunLinkDecodeError("Run link is invalid: board_sizes must be an object.");
+    }
+    return Object.fromEntries(
+        Object.entries(value).map(([geometry, size]) => {
+            const { width, height, patch_depth } = isRecord(size) ? size : {};
+            return [
+                geometry,
+                {
+                    width: validateInteger(width, "board width", ...OWN_SIDES),
+                    height: validateInteger(height, "board height", ...OWN_SIDES),
+                    ...(patch_depth === undefined
+                        ? {}
+                        : {
+                              patch_depth: validateInteger(
+                                  patch_depth,
+                                  "patch depth",
+                                  0,
+                                  LARGEST_PATCH_DEPTH,
+                              ),
+                          }),
+                },
+            ];
+        }),
+    );
+}
+
 function validateConfig(value: unknown): CompareRunConfig {
     if (!isRecord(value)) {
         throw new CompareRunLinkDecodeError("Run link payload is not an object.");
@@ -147,6 +181,9 @@ function validateConfig(value: unknown): CompareRunConfig {
     };
     if (value.pattern !== undefined) {
         config.pattern = validateNonEmptyString(value.pattern, "pattern");
+    }
+    if (value.board_sizes !== undefined) {
+        config.board_sizes = validateBoardSizes(value.board_sizes);
     }
     return config;
 }
@@ -194,8 +231,10 @@ export function buildCompareRunUrl(config: CompareRunConfig, currentUrl: string)
     const hashIndex = currentUrl.indexOf("#");
     const baseUrl = hashIndex === -1 ? currentUrl : currentUrl.slice(0, hashIndex);
     const existingHash = hashIndex === -1 ? "" : currentUrl.slice(hashIndex + 1);
+    // A shared board is not part of the run, and would be opened over it.
+    const dropped = [COMPARE_ROUTE_SLOT, RUN_HASH_PREFIX, "share="];
     const slots = splitHashIntoSlots(existingHash)
-        .filter((slot) => slot.raw !== COMPARE_ROUTE_SLOT && slot.tagWithEquals !== RUN_HASH_PREFIX)
+        .filter((slot) => !dropped.includes(slot.tagWithEquals))
         .map((slot) => slot.raw);
     const merged = [COMPARE_ROUTE_SLOT, encodeCompareRunFragment(config), ...slots];
     return `${baseUrl}${joinSlots(merged)}`;

@@ -2,7 +2,7 @@ import type { SeedFilmstripResult } from "../types/domain.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { WallPaintings } from "./compare-wall-painting.js";
 
-export type CompareWallHistoryOperation = "add" | "remove" | "replace" | "apply";
+export type CompareWallHistoryOperation = "add" | "remove" | "replace" | "apply" | "open" | "rule";
 
 export interface CompareWallSnapshot {
     readonly configuration: CompareRunConfig;

@@ -181,6 +181,13 @@ export interface RulesResponse {
     rules: RuleDefinition[];
 }
 
+/** A board of its own size, as an opened pattern's is. */
+export interface BoardSize {
+    width: number;
+    height: number;
+    patch_depth?: number;
+}
+
 export interface CompareRequest {
     seed: string;
     rule?: string;
@@ -191,6 +198,8 @@ export interface CompareRequest {
     include_states?: boolean;
     /** When set, seed each tiling with this named shape (Policy A) instead of the bit seed. */
     pattern?: string;
+    /** Tilings whose board has its own size instead of the one `grid_size` gives. */
+    board_sizes?: Readonly<Record<string, BoardSize>>;
 }
 
 export interface TopologyComparisonResultPayload {
@@ -239,6 +248,8 @@ export interface FilmstripRequest {
     geometries: readonly string[];
     /** When set, seed each tiling with this named shape instead of the bit seed. */
     pattern?: string;
+    /** Tilings whose board has its own size instead of the one `grid_size` gives. */
+    board_sizes?: Readonly<Record<string, BoardSize>>;
 }
 
 export interface TopologyFilmstrip {

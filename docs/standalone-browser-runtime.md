@@ -82,9 +82,12 @@ tilings on the wall:
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) then
 steps the rules, for playback and for the analysis. It covers every rule that
 needs only adjacency and cell shapes; a tiling-specific rule runs only on the
-tilings it names. It also steps boards painted on the wall, on both hosts. The
-Lab goes to Python, and so does a wall whose export is missing or outdated. The
-wall does not offer the Whirlpool rule, which the engine lacks.
+tilings it names. It also steps boards painted on the wall, on both hosts, and
+the Lab, which is the wall with a board enlarged. A board may have its own width
+and height (`board_sizes`), as an opened pattern does. The old editor at
+`#/editor` goes to Python, and so does a wall whose export is missing or
+outdated, or a patch tiling at a depth other than the exported one. The wall
+does not offer the Whirlpool rule, which the engine lacks.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
 runs the TypeScript modules in Node. It requires every tiling's boards, every
@@ -161,8 +164,8 @@ when the UI is only polling state snapshots.
 - Standalone-only coverage adds:
     - static-host startup
     - a landing wall that plays while every Python download is blocked
-    - the checked-in 8-second cold-start budget for the Lab, which includes
-      Python, measured through `window.__standaloneStartupMs`
+    - the checked-in 8-second cold-start budget for the old editor, which
+      includes Python, measured through `window.__standaloneStartupMs`
     - browser storage restore on reload
     - visible startup error messaging when Pyodide initialization fails
 - The shard machinery in `tests/e2e/playwright_suite_support.py` now targets server-host tests only. Standalone tests are intentionally excluded from those shards and run through their dedicated suite entrypoint.
