@@ -72,7 +72,9 @@ tilings on the wall:
   board: cells, adjacency, seed orders, and named-seed placements.
   [backend/simulation/seeding/patches.py](../backend/simulation/seeding/patches.py)
   sets how deep the patch is and, where its middle is a thin neck, which cell the
-  seed starts from.
+  seed starts from. Each other depth the old editor offered, up to 10000 cells,
+  has a file of its own (`<tiling>.depth-<n>.json`), so a link made at that depth
+  still opens. The browser downloads one only when a link or file names it.
 - A repeating tiling has a different board at each size, so its file holds the
   repeating unit and each cell's neighbor steps.
   [frontend/standalone/wall-boards.ts](../frontend/standalone/wall-boards.ts)
@@ -86,8 +88,8 @@ tilings it names. It also steps boards painted on the wall, on both hosts, and
 the Lab, which is the wall with a board enlarged. A board may have its own width
 and height (`board_sizes`), as an opened pattern does. The old editor at
 `#/editor` goes to Python, and so does a wall whose export is missing or
-outdated, or a patch tiling at a depth other than the exported one. The wall
-does not offer the Whirlpool rule, which the engine lacks.
+outdated, or a patch tiling deeper than the export goes. The wall does not offer
+the Whirlpool rule, which the engine lacks.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
 runs the TypeScript modules in Node. It requires every tiling's boards, every
