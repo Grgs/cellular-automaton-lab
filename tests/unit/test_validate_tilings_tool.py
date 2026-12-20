@@ -1,12 +1,16 @@
+import io
 import sys
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.validate_tilings import iter_validation_targets, main, validate_manifest_tilings
+from backend.simulation.topology_validation import TopologyValidationResult
+from tools.validate_tilings import iter_validation_targets, main
 
 
 class ValidateTilingsToolTests(unittest.TestCase):
@@ -43,14 +47,32 @@ class ValidateTilingsToolTests(unittest.TestCase):
         self.assertEqual(targets["pinwheel"]["patch_depth"], 3)
         self.assertEqual(targets["penrose-p1-pentagon-boat-star"]["patch_depth"], 3)
 
-    def test_validate_manifest_tilings_returns_valid_results(self) -> None:
-        results = validate_manifest_tilings()
+    def test_main_passes_every_catalog_tiling(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(main(), 0)
 
-        self.assertTrue(results)
-        self.assertTrue(all(result.is_valid for _, result in results))
+        for geometry, _ in iter_validation_targets():
+            self.assertIn(f"PASS {geometry} (", output.getvalue())
 
-    def test_main_returns_success_when_all_target_validations_pass(self) -> None:
-        self.assertEqual(main(), 0)
+    def test_main_reports_an_invalid_tiling(self) -> None:
+        broken = TopologyValidationResult(
+            geometry="shield",
+            checked_cell_count=3,
+            overlapping_pairs=(("a", "b"),),
+        )
+        output = io.StringIO()
+        with (
+            patch(
+                "tools.validate_tilings.validate_manifest_tilings",
+                return_value=(("shield", broken),),
+            ),
+            redirect_stdout(output),
+        ):
+            self.assertEqual(main(), 1)
+
+        self.assertIn("shield: FAIL (3 cells)", output.getvalue())
+        self.assertIn("overlaps: a/b", output.getvalue())
 
 
 if __name__ == "__main__":
