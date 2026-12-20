@@ -170,6 +170,43 @@ describe("createSeedPreview", () => {
         expect(request).not.toHaveProperty("traversal");
     });
 
+    it("waits until its sheet is open before requesting geometry", async () => {
+        let report: (width: number) => void = () => {};
+        const disconnect = vi.fn();
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                disconnect = disconnect;
+                observe = vi.fn();
+                constructor(callback: (changes: { contentRect: { width: number } }[]) => void) {
+                    report = (width) => callback([{ contentRect: { width } }]);
+                }
+            },
+        );
+        const { backend, previewTopology } = backendReturning(previewWith(["a", "b"]));
+        const preview = createSeedPreview({
+            backend,
+            getSeed: () => "11",
+            getTraversal: () => "bfs",
+            getGridSize: () => 4,
+            getTilings: () => [{ geometry: "square", label: "Square" }],
+        });
+
+        preview.refresh();
+        report(0);
+        expect(previewTopology).not.toHaveBeenCalled();
+
+        report(225);
+        expect(previewTopology).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+            expect(preview.element.querySelectorAll(".compare-thumb")).toHaveLength(1);
+        });
+
+        preview.dispose();
+        expect(disconnect).toHaveBeenCalledOnce();
+        vi.unstubAllGlobals();
+    });
+
     it("caps the number of previewed tilings", async () => {
         const { backend } = backendReturning(previewWith(["a", "b"]));
         const preview = createSeedPreview({

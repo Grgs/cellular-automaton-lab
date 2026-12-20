@@ -26,6 +26,7 @@ from tools.provenance import (
 from tools.provenance import (
     iter_source_fingerprint_paths as iter_source_fingerprint_paths,
 )
+from tools.standalone_wall_data import write_wall_data
 
 OUTPUT_DIR = ROOT_DIR / "output" / "standalone"
 STANDALONE_BUILD_INPUT_DIR = ROOT_DIR / "output" / ".standalone-build-input"
@@ -154,6 +155,7 @@ def build_standalone() -> int:
         copy_pyodide_runtime()
         export_bootstrap_data(OUTPUT_DIR / "standalone-bootstrap.json")
         write_python_bundle()
+        write_wall_data(OUTPUT_DIR / "wall-data")
         write_build_manifest()
     finally:
         shutil.rmtree(STANDALONE_BUILD_INPUT_DIR, ignore_errors=True)

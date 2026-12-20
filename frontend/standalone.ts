@@ -1,5 +1,7 @@
 import { fetchBootstrapData, installBootstrapData } from "./bootstrap-data.js";
-import { createStandaloneEnvironment } from "./standalone/worker-client.js";
+import { resolveShellRoute } from "./compare/compare-route.js";
+import { createWallBackend } from "./standalone/wall-backend.js";
+import { createDeferredStandaloneEnvironment } from "./standalone/worker-client.js";
 import type { LiveForkCapability } from "./types/controller.js";
 
 let disposeStandaloneApp = (): void => {};
@@ -109,8 +111,18 @@ export async function startStandaloneApp(): Promise<void> {
             new URL(/* @vite-ignore */ "../standalone-bootstrap.json", import.meta.url).toString(),
         ),
     );
-    showStartupOverlay(STARTUP_STAGE_STARTING_PYTHON);
-    const environment = await createStandaloneEnvironment(bootstrapData);
+    // The wall runs from exported boards. Python starts when the Lab, a fork,
+    // or a setup outside that export first needs it.
+    const environment = createDeferredStandaloneEnvironment(bootstrapData, (error) => {
+        // The wall reports its own failed requests and keeps its boards; the
+        // Lab cannot work without the runtime.
+        if (resolveShellRoute(window.location.hash) === "lab") {
+            renderStartupError(error);
+        }
+    });
+    if (resolveShellRoute(window.location.hash) === "lab") {
+        showStartupOverlay(STARTUP_STAGE_STARTING_PYTHON);
+    }
     const { disposeApp, initApp } = await import("./app-runtime.js");
     // Intentionally terse: this profiler-only seam lives in the tightly
     // budgeted standalone entry chunk; the repo-owned browser tool is its only consumer.
@@ -120,8 +132,11 @@ export async function startStandaloneApp(): Promise<void> {
     >;
     disposeStandaloneApp = disposeApp;
     await initApp({
-        backend: environment.backend,
-        bootstrapData: environment.bootstrapData,
+        backend: createWallBackend(
+            environment.backend,
+            new URL(/* @vite-ignore */ "../wall-data/", import.meta.url).toString(),
+        ),
+        bootstrapData,
         runtimeEnvironment: environment.runtimeEnvironment,
     });
     window.__standaloneStartupMs = performance.now() - standaloneStartupStartedAt;
