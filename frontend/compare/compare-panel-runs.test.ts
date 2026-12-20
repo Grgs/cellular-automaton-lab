@@ -1,0 +1,751 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+    bootstrapData,
+    fakeBackend,
+    twoBoardFilmstrip,
+    fourBoardFilmstrip,
+    deferred,
+    clickPreset,
+    checkedTilingLabels,
+    useComparePanelEnvironment,
+} from "../test-helpers/compare-panel.js";
+import type { FilmstripRequest, SeedFilmstripResult } from "../types/domain.js";
+import type { SimulationBackend } from "../types/controller.js";
+
+describe("comparison wall runs", () => {
+    useComparePanelEnvironment();
+
+    it("runs the filmstrip from the setup strip primary action", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
+        const setupRun = document.querySelector<HTMLButtonElement>(".compare-setup-run");
+        await vi.waitFor(() => expect(setupRun?.textContent).toBe("Up to date"));
+        expect(setupRun?.disabled).toBe(true);
+        handle.dispose();
+    });
+
+    it("auto-runs only the latest configuration after 400 ms", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const seedField = document.querySelector<HTMLInputElement>(
+            'input.compare-field[type="text"]',
+        );
+        if (!seedField) throw new Error("missing seed field");
+
+        for (const seed of ["1", "10", "10101"]) {
+            seedField.value = seed;
+            seedField.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        expect(requestFilmstrip).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1), {
+            timeout: 1_000,
+        });
+        expect(requestFilmstrip.mock.calls[0]?.[0]?.seed).toBe("10101");
+        handle.dispose();
+    });
+
+    it("shows invalid auto-run configuration inline without issuing a request", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async () => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const wallGenerations = document.querySelector<HTMLInputElement>(
+            ".compare-form input[type=number]",
+        );
+        if (!wallGenerations) throw new Error("missing wall generations field");
+        wallGenerations.value = "0";
+        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
+
+        await new Promise((resolve) => window.setTimeout(resolve, 500));
+        expect(requestFilmstrip).not.toHaveBeenCalled();
+        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+            "Wall generations must be an integer",
+        );
+        handle.dispose();
+    });
+
+    it("only highlights the setup run action when the wall is stale", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async () => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const setupRun = document.querySelector<HTMLButtonElement>(".compare-setup-run");
+        setupRun?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => expect(setupRun?.textContent).toBe("Up to date"));
+        expect(setupRun?.classList.contains("is-current")).toBe(true);
+        expect(setupRun?.disabled).toBe(true);
+
+        const seedField = document.querySelector<HTMLInputElement>(
+            'input.compare-field[type="text"]',
+        );
+        seedField!.value = "10101";
+        seedField!.dispatchEvent(new Event("input", { bubbles: true }));
+
+        expect(setupRun?.textContent).toBe("Update now");
+        expect(setupRun?.classList.contains("is-stale")).toBe(true);
+        expect(setupRun?.disabled).toBe(false);
+        expect(document.querySelector(".compare-setup-state")?.textContent).toBe("Update queued");
+        setupRun?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() => expect(setupRun?.textContent).toBe("Up to date"));
+        handle.dispose();
+    });
+
+    it("applies a WireWorld rule change to the next filmstrip request", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async (request: FilmstripRequest) => ({
+            ...twoBoardFilmstrip(),
+            rule_name: request.rule ?? "conway",
+        }));
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const applyButton = document.querySelector<HTMLButtonElement>(".compare-setup-run");
+        applyButton?.click();
+        await vi.waitFor(() => expect(applyButton?.textContent).toBe("Up to date"));
+
+        const ruleSelect = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison rule"]',
+        );
+        if (!ruleSelect) {
+            throw new Error("missing comparison rule select");
+        }
+        ruleSelect.value = "wireworld";
+        ruleSelect.dispatchEvent(new Event("change", { bubbles: true }));
+
+        expect(applyButton?.textContent).toBe("Update now");
+        expect(document.querySelector(".compare-setup-state")?.textContent).toBe("Update queued");
+        applyButton?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        expect(requestFilmstrip.mock.calls[1]?.[0]?.rule).toBe("wireworld");
+        await vi.waitFor(() => expect(applyButton?.textContent).toBe("Up to date"));
+        handle.dispose();
+    });
+
+    it("renders a compact add control without counting it as a board tile", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async () => fourBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+
+        await vi.waitFor(() => {
+            expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4);
+        });
+        expect(document.querySelector(".compare-filmstrip-add")).not.toBeNull();
+        expect(document.querySelectorAll(".compare-filmstrip-label")).toHaveLength(4);
+        expect(document.querySelectorAll(".compare-filmstrip-count")).toHaveLength(4);
+        handle.dispose();
+    });
+
+    it("shows building and updating states while filmstrip requests are in flight", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const resolvers: Array<(filmstrip: SeedFilmstripResult) => void> = [];
+        const requestFilmstrip = vi.fn(
+            () =>
+                new Promise<SeedFilmstripResult>((resolve) => {
+                    resolvers.push(resolve);
+                }),
+        );
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const run = document.querySelector<HTMLButtonElement>(".compare-setup-run");
+        run?.click();
+        expect(run?.textContent).toBe("Running…");
+
+        await vi.waitFor(() => {
+            expect(document.querySelector<HTMLElement>(".compare-wall-loading")?.hidden).toBe(
+                false,
+            );
+        });
+        expect(document.querySelector(".compare-wall-loading")?.textContent).toContain(
+            "Building comparison...",
+        );
+
+        resolvers.shift()?.(twoBoardFilmstrip());
+        await vi.waitFor(() => {
+            expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
+            expect(document.querySelector<HTMLElement>(".compare-wall-loading")?.hidden).toBe(true);
+        });
+
+        const seedField = document.querySelector<HTMLInputElement>(
+            'input.compare-field[type="text"]',
+        );
+        seedField!.value = "1110";
+        seedField!.dispatchEvent(new Event("input", { bubbles: true }));
+        expect(run?.textContent).toBe("Update now");
+        run?.click();
+        expect(run?.textContent).toBe("Updating…");
+        await vi.waitFor(() => {
+            expect(document.querySelector(".compare-wall-loading")?.textContent).toContain(
+                "Updating comparison...",
+            );
+        });
+        expect(document.querySelector<HTMLElement>(".compare-wall-loading")?.hidden).toBe(false);
+        resolvers.shift()?.(twoBoardFilmstrip());
+        await vi.waitFor(() => {
+            expect(document.querySelector<HTMLElement>(".compare-wall-loading")?.hidden).toBe(true);
+        });
+        handle.dispose();
+    });
+
+    it("explains why live side-by-side playback is unavailable with one tiling", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend,
+            bootstrapData: bootstrapData(),
+        });
+        clickPreset("None");
+        document.querySelector<HTMLInputElement>(".compare-tiling input")?.click();
+
+        const playSideBySide = [
+            ...document.querySelectorAll<HTMLButtonElement>(".compare-run"),
+        ].find((button) => button.textContent === "Run now");
+        expect(playSideBySide?.disabled).toBe(true);
+        expect(playSideBySide?.title).toBe("Select at least two tilings to run a comparison");
+        // The dock's idle play button shares the same gate.
+        const dockPlay = document.querySelector<HTMLButtonElement>(
+            '.compare-dock .compare-filmstrip-btn[title="Run every selected tiling on a shared clock"]',
+        );
+        expect(dockPlay?.textContent).toBe("Run comparison");
+        expect(dockPlay?.disabled).toBe(true);
+        handle.dispose();
+    });
+
+    it("reports live filmstrip build failures in the status line", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const failingBackend: SimulationBackend = {
+            ...backend,
+            requestFilmstrip: async () => {
+                throw new Error("filmstrip boom");
+            },
+        };
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: failingBackend,
+            bootstrapData: bootstrapData(),
+        });
+        clickPreset("Regular");
+        const playSideBySide = [
+            ...document.querySelectorAll<HTMLButtonElement>(".compare-run"),
+        ].find((button) => button.textContent === "Run comparison");
+        playSideBySide?.click();
+
+        await vi.waitFor(() => {
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toBe(
+                "Error: filmstrip boom",
+            );
+        });
+        // A failed build falls back to the empty-state hero on the stage.
+        expect(document.querySelector<HTMLElement>(".compare-stage-hero")?.hidden).toBe(false);
+        handle.dispose();
+    });
+
+    it("applies a decoded run config without running it", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend, compareSeed } = fakeBackend();
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend,
+            bootstrapData: bootstrapData(),
+        });
+
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "wireworld",
+            traversal: "row-major",
+            frames: 12,
+            grid_size: 8,
+            geometries: ["kagome"],
+            pattern: "glider",
+        });
+
+        // Rule and seed source now live in the always-visible quick strip; the
+        // form holds the remaining knobs plus the seed bits.
+        expect(
+            document.querySelector<HTMLSelectElement>('select[aria-label="Comparison rule"]')
+                ?.value,
+        ).toBe("wireworld");
+        expect(
+            document.querySelector<HTMLSelectElement>('select[aria-label="Comparison seed"]')
+                ?.value,
+        ).toBe("glider");
+        const fields = [
+            ...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+                ".compare-form .compare-field, .compare-seedbits .compare-field",
+            ),
+        ];
+        expect(fields.map((field) => field.value)).toEqual([
+            "glider",
+            "row-major",
+            "12",
+            "50",
+            "8",
+            "101",
+        ]);
+        expect(checkedTilingLabels()).toEqual(["Kagome"]);
+        expect(compareSeed).not.toHaveBeenCalled();
+        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toBe(
+            "Loaded run link — 1 tilings ready.",
+        );
+        handle.dispose();
+    });
+
+    it("explains when a run link requests a tiling-specific rule", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend,
+            bootstrapData: bootstrapData(),
+        });
+
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "kagome-life",
+            traversal: "bfs",
+            frames: 12,
+            grid_size: 8,
+            geometries: ["kagome"],
+        });
+
+        expect(
+            document.querySelector<HTMLSelectElement>('select[aria-label="Comparison rule"]')
+                ?.value,
+        ).toBe("conway");
+        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+            'Rule "kagome-life" is tiling-specific or unavailable on the wall; using Conway.',
+        );
+        handle.dispose();
+    });
+
+    it("returns the transport to idle when a run config replaces an active wall", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async () => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+                "Filmstrip ready",
+            ),
+        );
+        const playButton = document.querySelector<HTMLButtonElement>(
+            '.compare-filmstrip-btn[aria-label="Play / pause"]',
+        );
+        expect(playButton?.textContent).toBe("▶ Play");
+
+        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
+        expect(window.location.hash).toContain("focus=square");
+
+        // Loading a run config hides the wall; the shared clock must unbind
+        // with it, or Play silently animates the hidden stale boards. Its
+        // focused-board route must also go, or the replacement wall silently
+        // reopens the old speaker when its boards attach.
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "conway",
+            traversal: "bfs",
+            frames: 12,
+            grid_size: 8,
+            geometries: ["square", "hex"],
+        });
+        expect(playButton?.getAttribute("aria-label")).toBe("Run comparison");
+        expect(playButton?.disabled).toBe(false);
+        expect(window.location.hash).not.toContain("focus=");
+
+        // The idle action runs the loaded comparison instead of resuming the old wall.
+        playButton?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() =>
+            expect(document.querySelector(".compare-filmstrip--speaker")).toBeNull(),
+        );
+        handle.dispose();
+    });
+
+    it("prevents an obsolete filmstrip success and finally handler from replacing a newer run", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const oldRequest = deferred<SeedFilmstripResult>();
+        const currentRequest = deferred<SeedFilmstripResult>();
+        const requestFilmstrip = vi
+            .fn<SimulationBackend["requestFilmstrip"]>()
+            .mockImplementationOnce(() => oldRequest.promise)
+            .mockImplementationOnce(() => currentRequest.promise);
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "conway",
+            traversal: "bfs",
+            frames: 12,
+            grid_size: 8,
+            geometries: ["hex", "square"],
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        expect(requestFilmstrip).toHaveBeenCalledTimes(1);
+
+        oldRequest.resolve({ ...twoBoardFilmstrip(), seed: "obsolete" });
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        expect(document.querySelector(".compare-filmstrip-board")).toBeNull();
+        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+            "Building comparison",
+        );
+        const seedField = document.querySelector<HTMLInputElement>(
+            'input.compare-field[type="text"]',
+        );
+        expect(seedField?.disabled).toBe(false);
+
+        const current = twoBoardFilmstrip();
+        currentRequest.resolve({
+            ...current,
+            seed: "101",
+            tilings: [current.tilings[1]!, current.tilings[0]!],
+        });
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+                "Filmstrip ready",
+            ),
+        );
+        expect(
+            [...document.querySelectorAll<HTMLElement>(".compare-filmstrip-label")].map(
+                (label) => label.textContent,
+            ),
+        ).toEqual(["hex", "square"]);
+        expect(seedField?.disabled).toBe(false);
+        handle.dispose();
+    });
+
+    it("ignores an obsolete filmstrip rejection while a replacement request remains busy", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const oldRequest = deferred<SeedFilmstripResult>();
+        const currentRequest = deferred<SeedFilmstripResult>();
+        const requestFilmstrip = vi
+            .fn<SimulationBackend["requestFilmstrip"]>()
+            .mockImplementationOnce(() => oldRequest.promise)
+            .mockImplementationOnce(() => currentRequest.promise);
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "conway",
+            traversal: "bfs",
+            frames: 12,
+            grid_size: 8,
+            geometries: ["square", "hex"],
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        expect(requestFilmstrip).toHaveBeenCalledTimes(1);
+
+        oldRequest.reject(new Error("obsolete failure"));
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        expect(document.querySelector<HTMLElement>(".compare-stale-notice")?.hidden).toBe(true);
+        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).not.toContain(
+            "obsolete failure",
+        );
+        expect(document.querySelector<HTMLButtonElement>(".compare-setup-run")?.disabled).toBe(
+            true,
+        );
+
+        currentRequest.resolve(twoBoardFilmstrip());
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+                "Filmstrip ready",
+            ),
+        );
+        handle.dispose();
+    });
+
+    it("keeps the previous wall playable, blocks management, and retries a failed update with the latest setup", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi
+            .fn<SimulationBackend["requestFilmstrip"]>()
+            .mockResolvedValueOnce(twoBoardFilmstrip())
+            .mockRejectedValueOnce(new Error("temporary outage"))
+            .mockImplementationOnce(async (request) => ({
+                ...twoBoardFilmstrip(),
+                seed: request.seed,
+            }));
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+                "Filmstrip ready",
+            ),
+        );
+        document
+            .querySelector<HTMLButtonElement>('.compare-filmstrip-btn[aria-label="Play / pause"]')
+            ?.click();
+
+        const rule = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison rule"]',
+        );
+        if (!rule) throw new Error("missing setup rule");
+        rule.value = "wireworld";
+        rule.dispatchEvent(new Event("change", { bubbles: true }));
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-stale-notice")?.hidden).toBe(
+                false,
+            ),
+        );
+
+        const notice = document.querySelector<HTMLElement>(".compare-stale-notice");
+        expect(notice?.getAttribute("role")).toBe("alert");
+        expect(notice?.textContent).toContain("still showing the previous result");
+        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
+        expect(
+            document.querySelector<HTMLButtonElement>(
+                '.compare-filmstrip-btn[aria-label="Play / pause"]',
+            )?.disabled,
+        ).toBe(false);
+        for (const control of document.querySelectorAll<HTMLButtonElement>(
+            ".compare-filmstrip-add",
+        )) {
+            expect(control.disabled).toBe(true);
+            expect(control.title).toBe("Retry the failed update before editing this wall");
+        }
+
+        const setupSeed = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison seed"]',
+        );
+        if (!setupSeed) throw new Error("missing setup seed");
+        setupSeed.value = "glider";
+        setupSeed.dispatchEvent(new Event("change", { bubbles: true }));
+        document.querySelector<HTMLButtonElement>(".compare-stale-retry")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(3));
+        expect(requestFilmstrip.mock.calls.at(2)?.[0]).toMatchObject({
+            pattern: "glider",
+            rule: "wireworld",
+        });
+        await vi.waitFor(() => expect(notice?.hidden).toBe(true));
+        expect(document.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.disabled).toBe(
+            false,
+        );
+        handle.dispose();
+    });
+
+    it("lets an unchanged hidden wall request finish but invalidates work on disposal", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const hiddenRequest = deferred<SeedFilmstripResult>();
+        const disposedRequest = deferred<SeedFilmstripResult>();
+        const requestFilmstrip = vi
+            .fn<SimulationBackend["requestFilmstrip"]>()
+            .mockImplementationOnce(() => hiddenRequest.promise)
+            .mockImplementationOnce(() => disposedRequest.promise);
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        handle.close();
+        hiddenRequest.resolve(twoBoardFilmstrip());
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
+                "Filmstrip ready",
+            ),
+        );
+        handle.open();
+        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
+
+        const rule = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison rule"]',
+        );
+        if (!rule) throw new Error("missing setup rule");
+        rule.value = "wireworld";
+        rule.dispatchEvent(new Event("change", { bubbles: true }));
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        handle.dispose();
+        disposedRequest.resolve(twoBoardFilmstrip());
+        await Promise.resolve();
+        expect(document.querySelector(".compare-content")).toBeNull();
+    });
+
+    it("captions the run and keeps the status in step with playback", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const handle = mountComparePanel({
+            backend: { ...backend, requestFilmstrip: async () => twoBoardFilmstrip() },
+            bootstrapData: bootstrapData(),
+        });
+        handle.open();
+        [...document.querySelectorAll<HTMLButtonElement>(".compare-run")]
+            .find((button) => button.textContent === "Run comparison")
+            ?.click();
+        await vi.waitFor(() => {
+            expect(document.querySelector(".compare-filmstrip-board")).not.toBeNull();
+        });
+
+        // The caption names the run (seed · rule · N tilings) so the wall is not
+        // an unlabelled animation.
+        const caption = document.querySelector<HTMLElement>(".compare-stage-caption");
+        expect(caption?.hidden).toBe(false);
+        expect(caption?.textContent).toMatch(/·.*tiling/);
+
+        // The status anchors on "Filmstrip ready" while paused and no longer
+        // restates a generation count (the transport owns that).
+        const status = () =>
+            document.querySelector<HTMLElement>(".compare-status")?.textContent ?? "";
+        expect(status()).toContain("Filmstrip ready");
+        expect(status()).not.toContain("generations");
+
+        // Starting playback flips the status off the "press play" hint.
+        document
+            .querySelector<HTMLButtonElement>('.compare-filmstrip-btn[aria-label="Play / pause"]')
+            ?.click();
+        await vi.waitFor(() => expect(status()).toContain("Playing"));
+        handle.dispose();
+    });
+
+    it("drives the docked transport with space and arrow keys once a filmstrip is live", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const filmstripBackend: SimulationBackend = {
+            ...backend,
+            requestFilmstrip: async () => ({
+                rule_name: "conway",
+                seed: "111",
+                traversal: "bfs",
+                frame_count: 2,
+                grid_size: 16,
+                tilings: [
+                    {
+                        geometry: "square",
+                        tiling_family: "square",
+                        family: "regular",
+                        cell_count: 100,
+                        topology: {} as never,
+                        topology_spec: {
+                            tiling_family: "square",
+                            adjacency_mode: "edge",
+                            sizing_mode: "grid",
+                            width: 16,
+                            height: 16,
+                            patch_depth: 0,
+                        },
+                        frames: [{ "c:1:1": 1 }, { "c:2:1": 1 }],
+                        extinction_step: null,
+                        period: null,
+                        note: null,
+                    },
+                ],
+            }),
+        };
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: filmstripBackend,
+            bootstrapData: bootstrapData(),
+        });
+        const playSideBySide = [
+            ...document.querySelectorAll<HTMLButtonElement>(".compare-run"),
+        ].find((button) => button.textContent === "Run comparison");
+        playSideBySide?.click();
+        await vi.waitFor(() => {
+            expect(document.querySelector(".compare-filmstrip-board")).not.toBeNull();
+        });
+
+        const counter = () =>
+            document.querySelector<HTMLElement>(".compare-filmstrip-counter")?.textContent;
+        expect(counter()).toBe("gen 0 / 1");
+
+        const playPauseButton = () =>
+            document.querySelector<HTMLButtonElement>(
+                '.compare-filmstrip-btn[title="Play / pause"]',
+            );
+
+        // Arrow keys step the shared clock; Space on the wall toggles play/pause.
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(counter()).toBe("gen 1 / 1");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        expect(counter()).toBe("gen 0 / 1");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(playPauseButton()?.textContent).toBe("⏸ Pause");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(playPauseButton()?.textContent).toBe("▶ Play");
+
+        // Focused controls keep their native Space behavior instead of starting
+        // the wall clock. Custom keyboard widgets that prevent the event also win.
+        const routeButton = document.createElement("button");
+        document.body.append(routeButton);
+        routeButton.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(playPauseButton()?.textContent).toBe("▶ Play");
+
+        const board = document.querySelector<HTMLElement>(".compare-filmstrip-board");
+        board?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
+        expect(playPauseButton()?.textContent).toBe("▶ Play");
+
+        handle.dispose();
+    });
+});

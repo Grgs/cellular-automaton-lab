@@ -579,8 +579,8 @@ export function createComparePanelContent(
     // (bit i of the seed lands on seed_order[i]), so a paint toggles that bit,
     // re-projects generation 0 onto every board immediately (exact, not an
     // approximation), and debounces the authoritative re-run that recomputes
-    // the evolution frames. Mid-timeline edits have no seed representation --
-    // they will fork the board live in a later phase; for now they hint.
+    // the evolution frames. Mid-timeline edits have no seed representation, so
+    // a paint there first rewinds the wall to generation 0.
     let editMode = false;
 
     function normalizedSeedBits(): string {
