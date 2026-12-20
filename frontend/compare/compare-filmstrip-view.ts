@@ -303,13 +303,17 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         );
     }
 
-    /** Nothing more to watch: the board repeats itself, or its pattern has left the window. */
-    function isDone({ tiling, shown }: BoardEntry, index: number): boolean {
+    /** Whether no live cell is inside the board's window. */
+    function isBlank({ tiling, shown }: BoardEntry, index: number): boolean {
         return (
-            painting.isSettled(tiling.geometry, index) ||
-            (shown !== undefined &&
-                !Object.keys(painting.cellsAt(tiling, index)).some((id) => shown.has(id)))
+            shown !== undefined &&
+            !Object.keys(painting.cellsAt(tiling, index)).some((id) => shown.has(id))
         );
+    }
+
+    /** Nothing more to watch: the board repeats itself, or its pattern has left the window. */
+    function isDone(entry: BoardEntry, index: number): boolean {
+        return painting.isSettled(entry.tiling.geometry, index) || isBlank(entry, index);
     }
 
     /** Pick the column count whose boards come out largest and least stretched. */
@@ -891,6 +895,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         createAddControl();
         const nextPlayer = new FilmstripPlayer({
             isSettled: (index) => boards.every((entry) => isDone(entry, index)),
+            isBlank: (index) => boards.every((entry) => isBlank(entry, index)),
             // Starting over would take a painting away after a few seconds.
             canRestart: () => painting.paintings().size === 0,
         });

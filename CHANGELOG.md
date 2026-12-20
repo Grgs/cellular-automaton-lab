@@ -7,7 +7,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 - **The wall is now all boards.** Each tiling fills its board to the edges, at about the same cell size on every tiling, with the seed in the middle. Empty cells are lightly tinted by shape, so a tiling's structure shows before anything moves.
 - One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup, Analysis, and the Inspector are under **More**.
-- A run no longer has a fixed length. It goes on until every board has died out, settled, or left its window, then starts over on all of them together. **Wall generations** is gone from Setup; older run links still open.
+- A run no longer has a fixed length. It goes on until every board has died out, settled, or left its window, then starts over on all of them together, without a pause when the boards are empty. **Wall generations** is gone from Setup; older run links still open.
 - The enlarged board has its drawing tools and actions together under the boards, and the Inspector no longer opens by itself.
 - The undo message leaves after a while instead of staying over the boards. Ctrl/Cmd+Z still works.
 - The published site follows a system set to dark from the first visit, as the local server already did.
