@@ -6,6 +6,8 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 ## Unreleased
 
 - **You can now draw on any board of the wall, at any moment.** Press or drag across its cells and that board goes on its own, still in step with the others. **Rejoin** returns it to the shared run; **Apply to all** restarts every board from it, keeping every state. The enlarged board adds a pen, eraser, brush sizes, the rule's states, undo, redo, and clear. Drawing runs in the browser, so it needs no Python and has no limit on how many boards are painted. It replaces **Edit seed** and **Edit live**.
+- Patch tilings such as Penrose, Chair, and Taylor-Socolar are much larger on the wall: Penrose P3 has 1146 cells, up from 173. Analysis uses the same boards.
+- Seeds on Hat, Turtle, Spectre, and Sphinx now land where there is tiling all around them. They used to start at a thin neck and run off the board. Runs on the patch tilings therefore differ from earlier ones.
 - While a board is on its own, the wall runs on instead of looping.
 - **Apply to all** names the boards too small to show the pattern, which otherwise just look empty.
 - Fixed two overlaps on phones: the wall's run label covered **Add tiling**, and the undo message covered **Play**.

@@ -20,24 +20,26 @@ import unittest
 from pathlib import Path
 
 try:
-    from backend.simulation.rule_context_frames import TopologyFrame, topology_frame_for
+    from backend.simulation.rule_context_frames import TopologyFrame
     from backend.simulation.seeding.comparison import (
         board_size_for,
         compare_seed,
         run_seed_filmstrip,
     )
+    from backend.simulation.seeding.patches import seeding_frame_for
     from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
     from backend.simulation.seeding.traversal import TRAVERSALS, paint_bits
     from backend.simulation.topology import empty_board
     from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from backend.simulation.rule_context_frames import TopologyFrame, topology_frame_for
+    from backend.simulation.rule_context_frames import TopologyFrame
     from backend.simulation.seeding.comparison import (
         board_size_for,
         compare_seed,
         run_seed_filmstrip,
     )
+    from backend.simulation.seeding.patches import seeding_frame_for
     from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
     from backend.simulation.seeding.traversal import TRAVERSALS, paint_bits
     from backend.simulation.topology import empty_board
@@ -63,7 +65,7 @@ REPRESENTATIVE_GEOMETRIES = (
 
 def _order_and_frame(geometry: str) -> tuple[list[str], TopologyFrame]:
     width, height, patch_depth = board_size_for(geometry, GRID_SIZE)
-    frame = topology_frame_for(empty_board(geometry, width, height, patch_depth).topology)
+    frame = seeding_frame_for(empty_board(geometry, width, height, patch_depth).topology)
     return TRAVERSALS[TRAVERSAL](frame), frame
 
 

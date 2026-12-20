@@ -17,9 +17,9 @@ from typing import Any
 
 from backend.contract_validation import parse_bounded_int
 from backend.public_errors import PublicApiError
-from backend.simulation.rule_context_frames import topology_frame_for
 from backend.simulation.rule_context_geometry import cell_geometry
 from backend.simulation.seeding.comparison import board_size_for
+from backend.simulation.seeding.patches import seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS
 from backend.simulation.topology import build_topology
@@ -77,7 +77,7 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
             f"Topology has {topology.cell_count} cells; preview limit is {_MAX_PREVIEW_CELLS}."
         )
 
-    frame = topology_frame_for(topology)
+    frame = seeding_frame_for(topology)
     cells: list[dict[str, Any]] = []
     for cell in topology.cells:
         kind, center, vertices = cell_geometry(topology, cell)

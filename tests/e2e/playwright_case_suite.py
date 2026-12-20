@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import tempfile
+import time
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -1525,9 +1526,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             case.assertEqual(response_info.value.status, 200)
         else:
             case.page.click("#random-btn")
-            case.page.wait_for_timeout(100)
         self._expect("#blocking-activity-overlay").to_be_hidden()
         randomized_pattern = self._export_pattern_payload()
+        # The static host reports no response to wait for, so wait for the cells.
+        deadline = time.monotonic() + 10
+        while not randomized_pattern.get("cells_by_id") and time.monotonic() < deadline:
+            case.page.wait_for_timeout(100)
+            randomized_pattern = self._export_pattern_payload()
         case.assertTrue(randomized_pattern.get("cells_by_id"))
         self._ensure_drawer_open()
         self._expect("#control-drawer").to_have_attribute("data-open", "true")

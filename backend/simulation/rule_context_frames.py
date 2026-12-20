@@ -282,7 +282,9 @@ class AdjacencyTopologyFrame:
         )
 
 
-_TOPOLOGY_FRAME_CACHE: OrderedDict[tuple[str, RuleFrameCapabilities], RuleFrame] = OrderedDict()
+_TOPOLOGY_FRAME_CACHE: OrderedDict[tuple[str, RuleFrameCapabilities, str | None], RuleFrame] = (
+    OrderedDict()
+)
 
 
 def _adjacency_frame_for(topology: LatticeTopology) -> AdjacencyTopologyFrame:
@@ -303,7 +305,9 @@ def _adjacency_frame_for(topology: LatticeTopology) -> AdjacencyTopologyFrame:
 
 
 @overload
-def topology_frame_for(topology: LatticeTopology) -> TopologyFrame: ...
+def topology_frame_for(
+    topology: LatticeTopology, *, center_cell: str | None = None
+) -> TopologyFrame: ...
 
 
 @overload
@@ -316,9 +320,16 @@ def topology_frame_for(
 def topology_frame_for(
     topology: LatticeTopology,
     capabilities: RuleFrameCapabilities | None = None,
+    *,
+    center_cell: str | None = None,
 ) -> RuleFrame:
+    """Describe a board's cells relative to its center.
+
+    The center is the average of the cell centers unless ``center_cell`` names the
+    cell to use.
+    """
     capabilities = capabilities or DIRECTIONAL_FRAME_CAPABILITIES
-    cache_key = (topology.topology_revision, capabilities)
+    cache_key = (topology.topology_revision, capabilities, center_cell)
     cached = _TOPOLOGY_FRAME_CACHE.get(cache_key)
     if cached is not None:
         _TOPOLOGY_FRAME_CACHE.move_to_end(cache_key)
@@ -338,7 +349,9 @@ def topology_frame_for(
         cell_records.append((cell, kind, center, vertices))
 
     centers = [record[2] for record in cell_records]
-    if centers:
+    if center_cell is not None:
+        board_center = centers[topology.index_for(center_cell)]
+    elif centers:
         board_center = (
             sum(center[0] for center in centers) / len(centers),
             sum(center[1] for center in centers) / len(centers),

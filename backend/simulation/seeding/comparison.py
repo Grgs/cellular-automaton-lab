@@ -18,10 +18,11 @@ from backend.simulation.periodic_face_tilings import (
     get_periodic_face_tiling_descriptor,
     is_periodic_face_tiling,
 )
-from backend.simulation.rule_context_frames import TopologyFrame, topology_frame_for
+from backend.simulation.rule_context_frames import TopologyFrame
 from backend.simulation.seeding.metrics import (
     classify,
 )
+from backend.simulation.seeding.patches import comparison_patch_depth, seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.trajectory import iter_trajectory
 from backend.simulation.seeding.traversal import (
@@ -33,7 +34,6 @@ from backend.simulation.seeding.traversal import (
 from backend.simulation.topology import SimulationBoard, empty_board
 from backend.simulation.topology_catalog import (
     SUPPORTED_GEOMETRIES,
-    default_patch_depth_for_tiling_family,
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
     minimum_grid_dimension_for_geometry,
@@ -175,11 +175,7 @@ def board_size_for(geometry: str, grid_size: int) -> tuple[int, int, int | None]
     Shared so the topology-preview endpoint can build a tiling at the exact size
     a sweep uses, which keeps a live seed preview consistent with the run.
     """
-    variant = get_topology_variant_for_geometry(geometry)
-    if geometry_uses_patch_depth(geometry):
-        patch_depth = default_patch_depth_for_tiling_family(variant.tiling_family)
-    else:
-        patch_depth = None
+    patch_depth = comparison_patch_depth(geometry) if geometry_uses_patch_depth(geometry) else None
     minimum_dimension = minimum_grid_dimension_for_geometry(geometry)
     dimension = max(grid_size, minimum_dimension)
     if is_periodic_face_tiling(geometry):
@@ -220,7 +216,7 @@ def _build_seeded_board(
     """
     width, height, patch_depth = board_size_for(geometry, grid_size)
     board = empty_board(geometry, width, height, patch_depth)
-    frame = topology_frame_for(board.topology)
+    frame = seeding_frame_for(board.topology)
 
     note: str | None = None
     if pattern is not None:
