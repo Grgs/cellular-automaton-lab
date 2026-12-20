@@ -33,6 +33,7 @@ function squarePreview(): TopologyPreview {
     const ids = ["a", "b", "c", "d"];
     return {
         topology_revision: "t",
+        center: { x: 1, y: 1 },
         neighbors: [
             [1, 2],
             [0, 3],

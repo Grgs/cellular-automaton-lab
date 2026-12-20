@@ -350,6 +350,7 @@ function optionalTopologyPreview(value: unknown, context: string): TopologyPrevi
         topology_revision: revision,
         topology_spec: topologySpec(payload.topology_spec, context),
         cells,
+        center: point(payload.center, context, "topology preview.center"),
         neighbors: array(payload.neighbors, context, "topology preview.neighbors").map((row) =>
             array(row, context, "topology preview neighbor row").map((neighbor) =>
                 number(neighbor, context, "topology preview neighbor"),

@@ -1396,14 +1396,13 @@
     color: var(--field-text, #1f2430);
     font-size: 12px;
 }
-/* Gallery: boards auto-fit to fill the stage like video-call participants. The
-   min keeps ~2 columns at common desktop widths, so four boards read as a 2x2. */
+/* Gallery: the boards share all the space there is. The view picks how many
+   columns suit it; with more boards than fit at a usable size, they scroll. */
 .compare-filmstrip-boards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(46%, 480px), 1fr));
-    grid-auto-rows: 1fr;
-    gap: 10px 12px;
-    align-content: stretch;
+    grid-template-columns: repeat(var(--wall-columns, 2), minmax(0, 1fr));
+    grid-auto-rows: minmax(140px, 1fr);
+    gap: 6px;
     flex: 1 1 auto;
     min-height: 0;
 }
@@ -1455,62 +1454,70 @@
 }
 .compare-filmstrip-board {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     min-width: 0;
     min-height: 0;
-    padding: 7px;
-    border-radius: 10px;
-    background: var(--compare-surface, var(--help-bg, rgba(0, 0, 0, 0.03)));
-    border: 1px solid var(--compare-line, transparent);
+    border-radius: 12px;
+    background: var(--tone-cream, #f8f1e5);
     overflow: hidden;
 }
-.compare-filmstrip-board.is-selected {
-    border-color: color-mix(in srgb, var(--accent) 78%, var(--compare-line));
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent),
-        0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+/* Drawn over the cells, which fill the tile to its edges. */
+.compare-filmstrip-board.is-selected::after,
+.compare-filmstrip-board.is-painted::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+    pointer-events: none;
 }
-/* In the gallery the board slot and its SVG fill the tile (the thumbnail is
-   vector, so it scales without loss). */
-.compare-filmstrip:not(.compare-filmstrip--speaker) .compare-filmstrip-slot {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
+.compare-filmstrip-board.is-painted::after {
+    box-shadow: inset 0 0 0 3px var(--accent);
 }
-.compare-filmstrip:not(.compare-filmstrip--speaker) .compare-thumb {
+.compare-filmstrip-slot {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--tone-shadow, #6d756f);
+}
+.compare-filmstrip-slot .compare-thumb {
+    display: block;
     width: 100%;
     height: 100%;
-    max-width: 100%;
-    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    stroke: rgba(31, 36, 48, 0.14);
 }
-/* The caption is a row outside the simulation area, so it stays visible without
-   covering the cells. It is the button that enlarges the board. */
+.compare-filmstrip-slot .compare-thumb .is-live {
+    stroke: rgba(248, 241, 229, 0.4);
+}
+/* The board's name, and the button that enlarges it. */
 .compare-filmstrip-board-chrome {
-    flex: 0 0 auto;
-    width: 100%;
-    min-width: 0;
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 3;
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 28px;
-    padding: 2px 8px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--compare-muted, #9fb2bf);
+    max-width: calc(100% - 16px);
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--compare-line);
+    border-radius: 10px;
+    background: var(--panel-strong, #fffaf2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    color: var(--compare-text);
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 .compare-filmstrip-board-chrome:hover {
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
-    color: var(--compare-text);
+    border-color: var(--accent);
 }
 .compare-filmstrip-board-chrome:focus-visible,
 .compare-painted-action:focus-visible,
@@ -1519,9 +1526,8 @@
     outline-offset: 1px;
 }
 .compare-filmstrip-expand {
-    margin-left: auto;
     font-size: 13px;
-    opacity: 0.85;
+    opacity: 0.75;
 }
 /* Cells are drawn on directly, so the pointer and the hovered cell say so. A
    finger still scrolls the gallery up and down; on an enlarged board it draws. */
@@ -1536,26 +1542,37 @@
 @media (hover: hover) {
     .compare-filmstrip-board:not(.is-strip) .compare-thumb polygon:hover {
         stroke: var(--focus, #7aa7ff);
-        stroke-width: 0.08;
+        stroke-width: 2px;
+        vector-effect: non-scaling-stroke;
     }
 }
 .compare-filmstrip-board.is-strip .compare-thumb {
     cursor: pointer;
 }
 /* A painted board is on its own: outlined, and labeled with the ways back. They
-   sit on the caption row: over the cells, they would appear under the finger that
-   is drawing and take its next tap. */
-.compare-filmstrip-board.is-painted {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 2px var(--accent);
-}
+   appear as the first stroke ends, so for a moment taps go through to the cells:
+   a finger that is still drawing must not press them. */
 .compare-painted-chip {
     position: absolute;
-    right: 36px;
-    bottom: 7px;
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    z-index: 3;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: 6px;
+    pointer-events: none;
+}
+.compare-painted-action {
+    pointer-events: auto;
+    animation: compare-painted-arm 600ms step-end;
+}
+@keyframes compare-painted-arm {
+    from {
+        pointer-events: none;
+    }
 }
 .compare-painted-chip[hidden],
 .compare-filmstrip-board.is-strip .compare-painted-chip {
@@ -1804,14 +1821,9 @@
     max-height: 100%;
 }
 .compare-filmstrip-label {
-    color: inherit;
-    text-align: left;
-    cursor: inherit;
-    pointer-events: none;
-    font-size: 11px;
-    font-family: var(--mono, monospace);
-    max-width: 100%;
     overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1924,23 +1936,11 @@
     opacity: 0.7;
     font-size: 10px;
 }
-.compare-filmstrip-slot {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 auto;
-    overflow: hidden;
-    width: 100%;
-    min-width: 96px;
-    min-height: 96px;
-    font-size: 11px;
-    color: var(--muted, #6d756f);
-}
 .compare-filmstrip-count {
-    font-size: 11px;
-    font-family: var(--mono, monospace);
-    opacity: 0.85;
+    color: var(--compare-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 @media (max-width: 960px) {
     .compare-content {

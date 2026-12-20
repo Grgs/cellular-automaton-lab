@@ -1,8 +1,18 @@
-import type { TopologyPreview, TopologyPreviewCell } from "../types/domain.js";
+import type { PointPayload, TopologyPreview, TopologyPreviewCell } from "../types/domain.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const polygonIndexes = new WeakMap<SVGSVGElement, Map<string, SVGPolygonElement>>();
 const renderedStates = new WeakMap<SVGSVGElement, Record<string, number>>();
+const emptyFills = new WeakMap<SVGPolygonElement, string>();
+
+/** Empty cells are tinted by shape, from the largest kind of cell to the smallest. */
+const KIND_FILLS = [
+    "var(--tone-cream, #f8f1e5)",
+    "var(--tone-linen, #ead6b6)",
+    "var(--tone-sand, #efe4d0)",
+];
+/** Line width in geometry units, for a thumbnail that shows the whole board. */
+const LINE_WIDTH = "0.02";
 
 export interface ThumbnailBounds {
     minX: number;
@@ -14,8 +24,6 @@ export interface ThumbnailBounds {
 export interface ThumbnailOptions {
     /** Max rendered dimension in px; the other axis scales to preserve aspect ratio. */
     size?: number;
-    deadFill?: string;
-    stroke?: string;
     /** Fill for a live cell given its (non-zero) state. */
     liveColor?: (state: number) => string;
     label?: string;
@@ -23,8 +31,6 @@ export interface ThumbnailOptions {
 
 const DEFAULTS = {
     size: 132,
-    deadFill: "var(--cell-dead, #fdf8ef)",
-    stroke: "var(--cell-line-soft, rgba(31,36,48,0.1))",
     liveColor: () => "var(--live, #1f2430)",
 };
 
@@ -61,6 +67,34 @@ export function fitDimensions(
     return { width: Math.max(1, Math.round((size * w) / h)), height: size };
 }
 
+export function polygonArea(vertices: readonly PointPayload[]): number {
+    let twice = 0;
+    vertices.forEach(({ x, y }, index) => {
+        const next = vertices[(index + 1) % vertices.length];
+        twice += next ? x * next.y - next.x * y : 0;
+    });
+    return Math.abs(twice) / 2;
+}
+
+/** The fill for each kind's empty cells. Equal-sized kinds go by how common they are. */
+function kindFills(cells: readonly TopologyPreviewCell[]): Map<string, string> {
+    const kinds = new Map<string, { area: number; count: number }>();
+    for (const { kind, vertices } of cells) {
+        const known = kinds.get(kind);
+        if (known) {
+            known.count += 1;
+        } else {
+            kinds.set(kind, { area: polygonArea(vertices), count: 1 });
+        }
+    }
+    const ranked = [...kinds].sort(([, left], [, right]) =>
+        Math.abs(left.area - right.area) > 0.01 * left.area
+            ? right.area - left.area
+            : right.count - left.count,
+    );
+    return new Map(ranked.map(([kind], rank) => [kind, KIND_FILLS[rank % KIND_FILLS.length]!]));
+}
+
 function svgElement<K extends keyof SVGElementTagNameMap>(
     tag: K,
     attributes: Record<string, string>,
@@ -83,8 +117,6 @@ export function buildBoardThumbnailSvg(
     options: ThumbnailOptions = {},
 ): SVGSVGElement {
     const size = options.size ?? DEFAULTS.size;
-    const deadFill = options.deadFill ?? DEFAULTS.deadFill;
-    const stroke = options.stroke ?? DEFAULTS.stroke;
     const liveColor = options.liveColor ?? DEFAULTS.liveColor;
 
     const bounds = computeBounds(preview.cells);
@@ -94,21 +126,23 @@ export function buildBoardThumbnailSvg(
         width: String(width),
         height: String(height),
         class: "compare-thumb",
+        // The cells inherit the line, so a resize restyles one element.
+        "stroke-width": LINE_WIDTH,
         role: "img",
         "aria-label": options.label ?? "Board preview",
     });
     const polygonIndex = new Map<string, SVGPolygonElement>();
+    const fills = kindFills(preview.cells);
 
     for (const cell of preview.cells) {
         if (cell.vertices.length < 3) {
             continue;
         }
         const state = cellsById[cell.id] ?? 0;
+        const emptyFill = fills.get(cell.kind) ?? KIND_FILLS[0]!;
         const polygon = svgElement("polygon", {
             points: cell.vertices.map((vertex) => `${vertex.x},${vertex.y}`).join(" "),
-            fill: state !== 0 ? liveColor(state) : deadFill,
-            stroke,
-            "stroke-width": "0.02",
+            fill: state !== 0 ? liveColor(state) : emptyFill,
             // Hit-testing hook: the wall's edit mode resolves pointer events to
             // a cell through this attribute.
             "data-cell-id": cell.id,
@@ -116,6 +150,7 @@ export function buildBoardThumbnailSvg(
         if (state !== 0) {
             polygon.classList.add("is-live");
         }
+        emptyFills.set(polygon, emptyFill);
         polygonIndex.set(cell.id, polygon);
         svg.append(polygon);
     }
@@ -127,14 +162,13 @@ export function buildBoardThumbnailSvg(
 export function updateBoardThumbnailSvg(
     svg: SVGSVGElement,
     cellsById: Record<string, number>,
-    options: Pick<ThumbnailOptions, "deadFill" | "liveColor" | "label"> = {},
+    options: Pick<ThumbnailOptions, "liveColor" | "label"> = {},
 ): void {
     const polygonIndex = polygonIndexes.get(svg);
     const previous = renderedStates.get(svg);
     if (!polygonIndex || !previous) {
         throw new Error("Board thumbnail was not created by buildBoardThumbnailSvg().");
     }
-    const deadFill = options.deadFill ?? DEFAULTS.deadFill;
     const liveColor = options.liveColor ?? DEFAULTS.liveColor;
     const changedIds = new Set([...Object.keys(previous), ...Object.keys(cellsById)]);
     for (const cellId of changedIds) {
@@ -144,7 +178,8 @@ export function updateBoardThumbnailSvg(
         if (!polygon) {
             continue;
         }
-        const nextFill = nextState === 0 ? deadFill : liveColor(nextState);
+        const nextFill =
+            nextState === 0 ? (emptyFills.get(polygon) ?? KIND_FILLS[0]!) : liveColor(nextState);
         if (previousState === nextState && polygon.getAttribute("fill") === nextFill) {
             continue;
         }

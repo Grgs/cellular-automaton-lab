@@ -21,7 +21,7 @@ from backend.simulation.rule_context_geometry import cell_geometry
 from backend.simulation.seeding.comparison import board_size_for
 from backend.simulation.seeding.patches import seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
-from backend.simulation.seeding.traversal import TRAVERSALS
+from backend.simulation.seeding.traversal import TRAVERSALS, bfs_ring_order
 from backend.simulation.topology import build_topology
 from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, topology_spec_payload
 
@@ -101,6 +101,8 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
             )
         ),
         "cells": cells,
+        # Where a comparison's seed lands, so the wall can look at the action.
+        "center": dict(zip("xy", frame.cell_for(bfs_ring_order(frame)[0]).center, strict=True)),
         # Per cell, the sorted indexes of its neighbors, so the wall can step a board
         # the visitor painted without asking the host again.
         "neighbors": [sorted(frame.neighbor_indexes_for(index)) for index in range(len(cells))],

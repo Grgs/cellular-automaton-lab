@@ -8,6 +8,7 @@ function lifePreview(): TopologyPreview {
     const places = Array.from({ length: 25 }, (_, index) => [index % 5, Math.floor(index / 5)]);
     return {
         topology_revision: "t",
+        center: { x: 1, y: 1 },
         topology_spec: {} as TopologyPreview["topology_spec"],
         cells: places.map(([x, y]) => ({
             id: `${x}:${y}`,

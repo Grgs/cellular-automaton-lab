@@ -41,7 +41,7 @@ export const FEATURED_COMPARE_DEMO: CompareRunConfig = {
     seed: "",
     rule: "penrose-greenberg-hastings",
     traversal: "bfs",
-    grid_size: 22,
+    grid_size: 28,
     geometries: ["square", "trihexagonal-3-6-3-6", "penrose-p3-rhombs", "hat-monotile"],
     pattern: "r-pentomino",
 };

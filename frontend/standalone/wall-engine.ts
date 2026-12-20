@@ -543,9 +543,11 @@ export function previewFromBoard(
     if (!order || !shape) {
         return null;
     }
+    const [, , x = 0, y = 0] = board.cells[board.orders.bfs?.[0] ?? 0] ?? [];
     return {
         topology_revision: board.topology_revision,
         topology_spec: board.topology_spec,
+        center: { x, y },
         cells: board.cells.map(([id, kind, ...points]) => {
             const pairs: { x: number; y: number }[] = [];
             for (let index = 0; index + 1 < points.length; index += 2) {

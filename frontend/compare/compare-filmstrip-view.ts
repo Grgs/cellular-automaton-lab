@@ -20,6 +20,7 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 import type { SparseCells } from "./board-timeline.js";
+import { createBoardWindow, type BoardWindow } from "./board-window.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
 import { buildBoardThumbnailSvg, updateBoardThumbnailSvg } from "./compare-thumbnail.js";
 import { FilmstripPlayer, type FilmstripPlayerState } from "./filmstrip-player.js";
@@ -34,6 +35,11 @@ import { createTilingPreviewThumbnail } from "../controls/tiling-preview.js";
 const DEFAULT_THUMB_SIZE = 180;
 /** Longest gap, in px, between the points sampled along a fast stroke. */
 const STROKE_SAMPLE_PX = 4;
+/** How much of a tiling a board shows: cells of about this width, up to a limit. */
+const CELL_PX = 13;
+const GALLERY_CELLS = 620;
+const HERO_CELLS = 1200;
+const LINE_PX = 0.8;
 const MANAGEMENT_BUSY_REASON = "Wait for the wall update to finish";
 
 export interface FilmstripViewOptions {
@@ -149,6 +155,7 @@ interface BoardEntry {
     /** Says a painted board is on its own, with the ways back. */
     paintedChip: HTMLElement;
     preview?: TopologyPreview;
+    window?: BoardWindow;
     error?: string;
     svg?: SVGSVGElement;
 }
@@ -239,6 +246,17 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         },
     });
 
+    const slotResizes =
+        typeof ResizeObserver === "undefined"
+            ? null
+            : new ResizeObserver((changes) => {
+                  const resized = new Set(changes.map(({ target }) => target));
+                  boards.filter(({ slot }) => resized.has(slot)).forEach(fitBoard);
+              });
+    const areaResizes =
+        typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => arrangeGallery());
+    areaResizes?.observe(boardsArea);
+
     const managementDisabledReason = (): string | null =>
         managementBusy ? MANAGEMENT_BUSY_REASON : managementBlockedReason;
     let openTilingPicker: HTMLElement | null = null;
@@ -248,6 +266,44 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         openTilingPicker.remove();
         openTilingPicker = null;
         return true;
+    }
+
+    /** Show the part of the tiling that fills the board, around where the seed lands. */
+    function fitBoard(entry: BoardEntry): void {
+        const { clientWidth: width, clientHeight: height } = entry.slot;
+        if (!entry.svg || !entry.preview || width === 0 || height === 0) {
+            return;
+        }
+        entry.window ??= createBoardWindow(entry.preview);
+        const limit = entry.tiling.geometry === focusedGeometry ? HERO_CELLS : GALLERY_CELLS;
+        const viewBox = entry.window.viewBox(
+            width,
+            height,
+            Math.min(limit, (width * height) / CELL_PX ** 2),
+        );
+        entry.svg.setAttribute("viewBox", viewBox);
+        const shownWidth = Number(viewBox.split(" ")[2]);
+        entry.svg.setAttribute("stroke-width", String((LINE_PX * shownWidth) / width));
+    }
+
+    /** Pick the column count whose boards come out largest and least stretched. */
+    function arrangeGallery(): void {
+        const { clientWidth: width, clientHeight: height } = boardsArea;
+        const count = boards.length;
+        let best = Math.min(2, Math.max(1, count));
+        let bestScore = 0;
+        for (let columns = 1; columns <= count; columns += 1) {
+            const boardWidth = width / columns;
+            const boardHeight = height / Math.ceil(count / columns);
+            const usable =
+                Math.min(boardWidth, boardHeight * 1.25) * Math.min(boardHeight, boardWidth * 1.25);
+            const score = count % columns === 0 ? usable : usable * 0.86;
+            if (score > bestScore) {
+                bestScore = score;
+                best = columns;
+            }
+        }
+        boardsArea.style.setProperty("--wall-columns", String(best));
     }
 
     /** Move the (panel-owned) toolbelt onto the current hero, or detach it. */
@@ -338,6 +394,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             selectedGeometry = next;
         }
         applyFocusLayout();
+        boards.forEach(fitBoard);
         options.onFocusChange?.(focusedGeometry);
     }
 
@@ -372,6 +429,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 label,
             });
             entry.slot.replaceChildren(entry.svg);
+            fitBoard(entry);
         } else {
             updateBoardThumbnailSvg(entry.svg, cellsById, {
                 liveColor: getLiveColor(),
@@ -516,6 +574,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
 
     function teardownRun(): void {
         detachCurrentPlayer();
+        slotResizes?.disconnect();
         boards = [];
         // A fresh run starts in the gallery; silent so it doesn't fire onFocusChange.
         focusedGeometry = null;
@@ -729,6 +788,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             }
         });
         boardsArea.append(cell);
+        slotResizes?.observe(slot);
         const entry: BoardEntry = {
             tiling,
             cell,
@@ -789,6 +849,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             teardownRun();
             boardsArea.replaceChildren();
             boards = filmstrip.tilings.map((tiling) => createBoardEntry(tiling));
+            arrangeGallery();
         }
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
@@ -887,6 +948,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             }
             boards.splice(index, 1);
             removedEntry.cell.remove();
+            slotResizes?.unobserve(removedEntry.slot);
+            arrangeGallery();
             painting.forget(geometry);
             paintTools.update();
             // Survivors keep their frames and the clock keeps ticking; just
@@ -924,6 +987,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             closeTilingPicker();
             loadRevision += 1;
             teardownRun();
+            areaResizes?.disconnect();
             root.remove();
         },
     };

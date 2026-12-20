@@ -91,6 +91,7 @@ function fakeBackend(): SimulationBackend {
                         cell_count: 4,
                         topology: {
                             topology_revision: "t",
+                            center: { x: 1, y: 1 },
                             neighbors: [],
                             topology_spec: topologySpec,
                             cells: [],
@@ -106,6 +107,7 @@ function fakeBackend(): SimulationBackend {
         ),
         previewTopology: async () => ({
             topology_revision: "t",
+            center: { x: 1, y: 1 },
             neighbors: [],
             topology_spec: {
                 tiling_family: "square",

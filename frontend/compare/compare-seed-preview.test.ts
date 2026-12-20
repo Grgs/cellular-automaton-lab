@@ -18,6 +18,7 @@ function topologySpec(): TopologySpec {
 function previewWith(order: string[]): TopologyPreview {
     return {
         topology_revision: "t",
+        center: { x: 1, y: 1 },
         neighbors: [],
         topology_spec: topologySpec(),
         order,
