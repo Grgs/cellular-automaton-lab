@@ -31,6 +31,51 @@ Release notes are historical records. Do not rewrite an old release's behavior
 to match the development branch; correct current-facing docs and add a new
 changelog or release-note entry instead.
 
+## Routine Upkeep
+
+Between feature work, most maintenance is keeping the daily Dependabot pull
+requests merging. Start with `gh pr list` and look at the merge state before
+the logs:
+
+```powershell
+gh pr view <number> --json mergeStateStatus,autoMergeRequest
+gh pr checks <number>
+```
+
+| Symptom | Cause | What to do |
+| --- | --- | --- |
+| All checks pass, auto-merge is on, and the state is `BEHIND` | `main` requires up-to-date branches, and another pull request merged first. Auto-merge does not update the branch. | `gh pr update-branch <number>`, then let auto-merge finish. |
+| Frontend build fails with ``Failed to convert builtin plugin ... Missing field`` | The installed Rolldown does not match what Vite needs. | Compare `npm ls rolldown` with `npm view vite@<version> dependencies.rolldown`. Do not add a Rolldown override: a pin outside Vite's range caused this in December 2026, and npm gives no warning. |
+| The bundle-size step fails after an npm update | Bundled or minified output moved slightly. | Compare with `main`, then recalibrate only the affected category; see [TESTING.md](TESTING.md#local-git-guards). |
+| `Dependency Lock Consistency` fails | A direct pin in `package.json` or a `.in` file no longer matches its lockfile. | Run `python -m tools dependencies check --offline` to find it, then bring the pin and lock together. |
+| `Dependency Vulnerability Audit` fails on every open pull request | A new advisory, usually in a transitive package. | Fix it in its own small pull request, merge that first, then update the others. For npm, `npm audit fix` is often a lockfile-only change. |
+
+### Getting a pull request merged
+
+- `main` needs every required check plus an up-to-date branch. Confirm with
+  `mergeStateStatus`: `CLEAN` is ready. Do not infer success from
+  `gh pr checks --watch` exiting, because a required check that never started
+  is easy to miss.
+- `Backend Unit Tests (Windows)` is not a required check. Read its result
+  anyway for tiling, fixture, or path-handling changes.
+- If CI never starts, or fails on code the branch has already fixed, GitHub has
+  missed the event or is using a stale merge ref. Merge current `main` into the
+  branch, or push an empty commit, to force a new one.
+- `CHANGELOG.md` is the usual merge conflict. Keep the bullets from both sides.
+
+### After an auto-merge
+
+GitHub does not start `push` workflows for merges made by the Dependabot
+auto-merge workflow, so those merges reach `main` without a CI run or a Pages
+deploy. [`main-ci-catch-up.yml`](../.github/workflows/main-ci-catch-up.yml)
+checks daily and starts the missing run. It skips a commit that already has a
+run, even a failed one. To deploy sooner, and always before a release, start
+CI by hand:
+
+```powershell
+gh workflow run ci.yml --ref main
+```
+
 ## Guardrails
 
 Frontend checks:

@@ -11,6 +11,29 @@ For system context, start with [ARCHITECTURE.md](ARCHITECTURE.md), [CODE_MAP.md]
 - **Implementation geometry**: the internal geometry key that actually renders or builds cells for a mode.
 - **`adjacency_mode`**: the persisted/API field name for topology modes. Keep it for compatibility, but do not describe every mode as adjacency in UI or docs unless it really changes adjacency.
 
+## Is the tiling a good candidate?
+
+Settle these before writing code:
+
+- **Is the exact construction available?** You need coordinates, a substitution
+  with child placements, or reference code. If the rule exists only as a
+  diagram, do not guess it. The Ammann A2 chair and the GLB binary tiling were
+  rejected for this reason. `dodecagonal-square-triangle` was recovered from a
+  figure only because a published patch was available to check every tile
+  against; see [its contract](contracts/dodecagonal-square-triangle-generator/README.md).
+- **Does it change the neighbor graph?** Cellular automata only see adjacency.
+  The square Fibonacci tiling was rejected because its graph is an ordinary
+  square grid.
+- **Is it the same tiling, not a relative?** Different constructions can give
+  different prototiles. Label the one you ship precisely, as with
+  "Socolar 12-fold (rhombs)".
+- **Can it be derived from a family already verified here?** `turtle-monotile`
+  is an exact deformation of the Hat and was far safer than a new port.
+
+Build a small patch and compare it with an independent published reference
+before wiring the catalog. Fixtures and signatures generated from your own
+builder cannot prove it correct.
+
 ## Fast path: periodic face tilings
 
 Start from an authoritative SVG or literature reference. The periodic tooling separates geometric interpretation from mechanical catalog wiring:
@@ -28,6 +51,8 @@ python -m tools tilings add-periodic output/candidate.py `
 ```
 
 `inspect-svg` classifies visible straight-sided polygons and reports candidate translations, but its generated sketch is only a starter. Confirm the exact numbered/catalog variant and reduce the sample to a correct unit cell yourself. `sketch` then validates overlaps, T-junctions, edge matching, vertex configurations, and board proportions.
+
+`add-periodic` refuses any sketch that `sketch` reports as `INVALID`. Non-edge-to-edge tilings with irrational coordinates, such as `stein-14-pentagonal`, are reported that way even when correct. For those, write the descriptor, catalog metadata, and reference spec by hand, then run `python -m tools tilings regenerate-catalog`. Edge-to-edge tilings on a skewed lattice validate normally.
 
 `add-periodic` installs the validated sketch, geometry descriptor, authoritative per-tiling catalog metadata, and reference spec in one rollback-safe operation. It then regenerates the server catalog aggregate, dead-state palette, picker previews, standalone bootstrap fixture, and bundle-budget headroom. Use `--palette kind=token` when a face kind has no suitable default and `--check` to detect drift later.
 
@@ -81,6 +106,13 @@ python -m tools tilings scaffold-aperiodic `
     --wiring-only
 ```
 
+Notes for the bespoke builders:
+
+- **Multigrid, odd symmetry:** use one line family per fold. At 7-fold and above, pass `nudge_epsilon=1e-5` to `build_multigrid_cells`; the `1e-3` default produces malformed tiles in dense stars.
+- **Multigrid, even symmetry:** use half as many line directions as folds (six for 12-fold). Using all of them pairs antiparallel families and produces stray octagons and overlaps.
+- **Rep-tiles:** derive each child transform from the transformed polygon, not from integer cell labels. Reflections and rotations shift a cell's lower-left corner, so a label-based solution can look right at depth 0 and overlap at depth 1. Always test depth 1 or deeper.
+- **Unit-cell coordinates:** families drawn at unit scale need a `*_RENDER_COORDINATE_SCALE` in `frontend/geometry/render-constants.ts`, wired up in `aperiodic-prototile-adapter.ts`.
+
 The scaffold runs `ruff` over the Python it generates, so the new files are import-sorted and formatted before you start editing.
 
 The rest of this document is the manual reference. Use it for regular grids, non-substitution aperiodic families, or when you need to understand what the automation is doing.
@@ -107,7 +139,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 - [backend/simulation/data/periodic_face_catalog/](../backend/simulation/data/periodic_face_catalog/): authoritative per-tiling labels, picker order, sizing, rules, citations, palettes, and picker previews. The generated sibling `periodic_face_catalog.json` is consumed by the server.
 - [backend/simulation/aperiodic_registry.py](../backend/simulation/aperiodic_registry.py): aperiodic family dispatch.
 - [backend/simulation/aperiodic_support/](../backend/simulation/aperiodic_support/): shared affine, polygon, and patch helpers (split across `affine.py`, `geometry.py`, `neighbors.py`, `patches.py`, and `types.py`).
-- [backend/simulation/reference_specs/](../backend/simulation/reference_specs/): reference family specs split by family class (`regular.py`, `periodic.py`, `aperiodic.py`). Add a `ReferenceFamilySpec` entry here for any tiling with a literature-verifiable cell count, degree histogram, or adjacency signature.
+- [backend/simulation/reference_specs/](../backend/simulation/reference_specs/): reference family specs: `regular.py` plus one module per family under `periodic/` (discovered automatically) and `aperiodic/` (registered in its `__init__.py`). Add a `ReferenceFamilySpec` here for any tiling with a literature-verifiable cell count, degree histogram, or adjacency signature.
 - [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts): pre-computed polygon thumbnail data for the tiling picker. Without an entry here the tiling falls back to a generic square preview. The module is loaded lazily by [tiling-preview.ts](../frontend/controls/tiling-preview.ts) (dynamic `import()`), so it ships as its own `tiling-preview-data-*.js` async chunk with a dedicated `tiling-preview` bundle-budget category — adding a tiling grows that chunk, not the `app-runtime` runtime bundle.
 - [frontend/geometry/registry.ts](../frontend/geometry/registry.ts): render adapter lookup by `render_kind`.
 - [frontend/geometry/periodic-mixed-adapter.ts](../frontend/geometry/periodic-mixed-adapter.ts) and [frontend/geometry/aperiodic-prototile-adapter.ts](../frontend/geometry/aperiodic-prototile-adapter.ts): main polygon render paths.
@@ -138,13 +170,15 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
    - Reuse an existing `render_kind` when possible.
    - Add a new geometry adapter only when the existing regular, periodic polygon, or aperiodic polygon adapters cannot represent the family.
 7. Add a picker thumbnail.
-   - Run `python -m tools tilings preview --geometry <key> --write` to update [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts). The tool centers the viewbox on the highest-degree vertex, tiles enough unit cells to fill the `0 0 120 72` viewbox, and auto-detects the number of fill indices from the face kinds.
-   - Run the same command with `--check` in verification workflows to detect stale preview data.
+   - For an aperiodic family, run `python -m tools tilings preview --aperiodic --geometry <key> --write` to update [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts).
+   - For a periodic family, `add-periodic` already generated `preview_data` in the catalog metadata. To change it, edit that field and run `regenerate-catalog`; a direct `--write` to the TypeScript file is overwritten by the next regeneration. `python -m tools tilings preview --geometry <key>` prints a fresh value. The tool centers the viewbox on the highest-degree vertex, tiles enough unit cells to fill the `0 0 120 72` viewbox, and auto-detects the number of fill indices from the face kinds.
+   - `--check` compares the stored thumbnail with generator output. It suits a thumbnail you just generated, but several older or hand-tuned ones, such as `kisrhombille` and `chair`, report as stale. CI does not enforce it. Look at the picker before replacing one of those.
    - Fill indices 0–3 map to the four picker swatch colors; use `--fill-count 1` to override the auto-detection for tilings where a single color is preferred regardless of face kind count.
    - Without this entry the picker shows a generic square fallback.
 8. Add reference, invariant, and known-deviation documentation as needed.
-   - Add a `ReferenceFamilySpec` to the appropriate file under [backend/simulation/reference_specs/](../backend/simulation/reference_specs/) (`regular.py`, `periodic.py`, or `aperiodic.py`). Include cell counts, degree histograms, adjacency pairs, and an SHA-prefix signature derived from `verify_reference_tilings.py`.
+   - Add a `ReferenceFamilySpec` to the appropriate file under [backend/simulation/reference_specs/](../backend/simulation/reference_specs/) (`regular.py`, `periodic/<family>.py`, or `aperiodic/<family>.py`). Include cell counts, degree histograms, adjacency pairs, and an SHA-prefix signature derived from `verify_reference_tilings.py`.
    - If the tiling is the dual of an existing one, add `expected_dual_geometry` to both the primal and dual `PeriodicDescriptorExpectation` entries to keep the duality relationship machine-checked.
+   - A new pentagonal tiling usually joins an ambiguous dual class. If `regenerate-catalog` fails verification there, add the geometry to `expected_dual_candidate_geometries` in `reference_specs/periodic/archimedean.py`.
 
 ## Automatic Coverage
 
@@ -190,6 +224,28 @@ The actual face template descriptor belongs in its own file under [backend/simul
 
 If a topology cannot be represented by an existing builder kind and `render_kind`, add the smallest new builder or adapter path that preserves the same payload contracts.
 
+## Changing Dead-Cell Colors
+
+Periodic dead-cell colors come from `palette` in
+`backend/simulation/data/periodic_face_catalog/<geometry-key>.json`. The canvas
+palette manifest, picker thumbnail, and bootstrap fixture are generated from it,
+but the thumbnail takes two passes because regeneration preserves `preview_data`:
+
+1. Edit `palette`, then run `python -m tools tilings regenerate-catalog`.
+2. Run `python -m tools tilings preview --geometry <key>` and copy the printed value
+   into `preview_data`. If the existing outline was hand-tuned, keep it and change only
+   the tone names. Run `regenerate-catalog` again.
+3. Run `python -m tools repo generated-check`.
+
+Aperiodic families are edited directly in
+`frontend/canvas/family-dead-palette-manifest.json`; refresh their thumbnail with
+`python -m tools tilings preview --aperiodic --geometry <key> --write`.
+
+Three tests pin specific tones: `frontend/canvas/render-style.test.ts`,
+`frontend/controls/view-options.test.ts`, and
+`tests/unit/test_tiling_preview_coverage.py`. The manifest ships in the main
+runtime bundle, so also run `npm run check:bundle-size:fresh`.
+
 ## Tests To Add Or Update
 
 - Add or update topology unit tests in [tests/unit](../tests/unit), especially `test_topology_validation.py`, `test_topology_implementation_registry.py`, and family-contract tests.
@@ -202,8 +258,8 @@ If a topology cannot be represented by an existing builder kind and `render_kind
 Useful commands:
 
 ```powershell
-# Generate a picker thumbnail for a new periodic face tiling
-python -m tools tilings preview --geometry <key> --write
+# Print or check a periodic picker thumbnail
+python -m tools tilings preview --geometry <key>
 python -m tools tilings preview --geometry <key> --check
 python -m tools tilings preview --list
 
@@ -235,6 +291,7 @@ When choosing the rotation: orient the tiling so one basis vector becomes horizo
 - Do not add catalog metadata without a builder and render path.
 - Do not add a backend builder that emits unstable cell ids; sparse persistence and pattern import depend on ids.
 - Do not silently accept mathematical shortcuts. If a family is finite-sample, approximate, or decorated rather than canonical, document that boundary.
+- Adding a family breaks tests that hard-code a catalog count or list. Derive the expectation from the manifest rather than bumping the number.
 - Do not refresh generated fixtures by hand. Use the repo-owned regeneration tools and review the resulting diff.
 - Do not forget the picker thumbnail. Without an entry in `tiling-preview-data.ts` the tiling silently falls back to a generic square preview in the picker menu.
 - For periodic face tilings, geometry belongs in `periodic_face_patterns/<geometry-key>.json` and catalog metadata belongs in `periodic_face_catalog/<geometry-key>.json`. Regeneration rejects missing or orphaned source files.
