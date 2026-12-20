@@ -131,7 +131,9 @@ export function createSeedPad(options: SeedPadOptions): SeedPadController {
     controls.append(widthLabel, clearButton, info);
 
     const root = element("div", { class: "compare-seedpad" });
-    root.append(controls, grid);
+    const scroller = element("div", { class: "compare-seedpad-scroll" });
+    scroller.append(grid);
+    root.append(controls, scroller);
 
     function currentBits(): string {
         return toBits(options.getSeed());
