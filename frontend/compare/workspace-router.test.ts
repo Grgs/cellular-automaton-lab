@@ -162,6 +162,10 @@ function backdrop(): HTMLElement | null {
     return document.querySelector<HTMLElement>(".wall-page");
 }
 
+function enlargedBoard(): string | null {
+    return document.querySelector(".is-hero .compare-filmstrip-label")?.textContent ?? null;
+}
+
 describe("mountWorkspaceRouter", () => {
     const handles: Array<{ dispose(): void }> = [];
 
@@ -169,8 +173,8 @@ describe("mountWorkspaceRouter", () => {
         options: {
             wallTrigger?: HTMLButtonElement;
             labTrigger?: HTMLButtonElement;
-            labRoot?: HTMLElement;
-            ensureLabReady?: () => Promise<void>;
+            editorRoot?: HTMLElement;
+            ensureEditorReady?: () => Promise<void>;
         } = {},
     ): Promise<void> {
         const { mountWorkspaceRouter } = await import("./workspace-router.js");
@@ -180,8 +184,10 @@ describe("mountWorkspaceRouter", () => {
                 bootstrapData: bootstrapData(),
                 ...(options.wallTrigger ? { wallTrigger: options.wallTrigger } : {}),
                 ...(options.labTrigger ? { labTrigger: options.labTrigger } : {}),
-                ...(options.labRoot ? { labRoot: options.labRoot } : {}),
-                ...(options.ensureLabReady ? { ensureLabReady: options.ensureLabReady } : {}),
+                ...(options.editorRoot ? { editorRoot: options.editorRoot } : {}),
+                ...(options.ensureEditorReady
+                    ? { ensureEditorReady: options.ensureEditorReady }
+                    : {}),
             }),
         );
     }
@@ -245,25 +251,38 @@ describe("mountWorkspaceRouter", () => {
         );
     });
 
-    it("keeps the wall closed for a #/lab deep link", async () => {
-        window.location.hash = "#/lab";
+    it("never loads the wall for the old editor", async () => {
+        window.location.hash = "#/editor";
         await mount();
 
-        // The panel chunk is never loaded for a Lab landing.
         expect(document.querySelector(".wall-page")).toBeNull();
         expect(document.querySelector<HTMLElement>(".wall-loading-veil")?.hidden).toBe(true);
     });
 
-    it("keeps the wall closed for a bare share link (share implies Lab)", async () => {
-        window.location.hash = "#share=v1.abc";
-        const routeContext = document.createElement("span");
-        routeContext.id = "shell-route-context";
-        document.body.append(routeContext);
+    it("enlarges a board for a #/lab deep link, without counting as the demo", async () => {
+        window.localStorage.clear();
+        window.location.hash = "#/lab";
         await mount();
 
-        expect(document.querySelector(".wall-page")).toBeNull();
-        expect(routeContext.hidden).toBe(false);
-        expect(routeContext.textContent).toBe("Shared board");
+        await vi.waitFor(() => expect(enlargedBoard()).toBe("Square"), 5000);
+        expect(window.location.hash).toBe("#/lab&focus=square");
+        expect(document.querySelector(".compare-filmstrip-btn")?.textContent).not.toContain(
+            "Pause",
+        );
+        expect(window.localStorage.getItem("cellular-automaton-lab.compare.v1")).toBeNull();
+    });
+
+    it("says why a shared board cannot be opened, over the usual wall", async () => {
+        window.location.hash = "#share=v1.abc";
+        await mount();
+
+        await vi.waitFor(
+            () =>
+                expect(document.querySelector(".compare-status")?.textContent).toMatch(/^Error: /),
+            5000,
+        );
+        expect(window.location.hash).not.toContain("share=");
+        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4);
     });
 
     it("opens the wall for the legacy #/compare alias", async () => {
@@ -275,96 +294,75 @@ describe("mountWorkspaceRouter", () => {
         });
     });
 
-    it("writes #/lab when the wall is left via the header's Lab switcher", async () => {
-        const labTrigger = document.createElement("button");
-        document.body.append(labTrigger);
-        await mount({ labTrigger });
-        await vi.waitFor(() => {
-            expect(backdrop()?.hidden).toBe(false);
-        });
-
-        labTrigger.click();
-
-        expect(backdrop()?.hidden).toBe(true);
-        expect(window.location.hash).toBe("#/lab");
-    });
-
-    it("toggles the shell roots and active header route tabs per route", async () => {
-        const labRoot = document.createElement("section");
+    it("switches between the whole wall and an enlarged board from the header", async () => {
+        const editorRoot = document.createElement("section");
         const labTrigger = document.createElement("button");
         const wallTrigger = document.createElement("button");
-        document.body.append(labRoot, labTrigger, wallTrigger);
-        const ensureLabReady = vi.fn(async () => {});
-        await mount({ labRoot, labTrigger, wallTrigger, ensureLabReady });
-
-        // Wall landing: the Lab world is hidden, the route switcher stays
-        // visible, and the editor controller is never booted.
-        await vi.waitFor(() => {
-            expect(backdrop()?.hidden).toBe(false);
-        });
-        expect(labRoot.hidden).toBe(true);
-        expect(labTrigger.hidden).toBe(false);
-        expect(wallTrigger.hidden).toBe(false);
-        expect(wallTrigger.classList.contains("is-active")).toBe(true);
+        document.body.append(editorRoot, labTrigger, wallTrigger);
+        const ensureEditorReady = vi.fn(async () => {});
+        await mount({ editorRoot, labTrigger, wallTrigger, ensureEditorReady });
+        await vi.waitFor(
+            () => expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4),
+            5000,
+        );
+        const route = () => document.documentElement.dataset.workspaceRoute;
+        expect(route()).toBe("wall");
         expect(wallTrigger.getAttribute("aria-current")).toBe("page");
-        expect(labTrigger.classList.contains("is-active")).toBe(false);
-        expect(document.documentElement.dataset.workspaceRoute).toBe("wall");
-        expect(ensureLabReady).not.toHaveBeenCalled();
+        expect(labTrigger.hasAttribute("aria-current")).toBe(false);
 
-        // Entering the Lab boots the controller (once) and flips the shell.
         labTrigger.click();
-        await vi.waitFor(() => {
-            expect(labRoot.hidden).toBe(false);
-        });
-        expect(labTrigger.hidden).toBe(false);
-        expect(wallTrigger.hidden).toBe(false);
-        expect(labTrigger.classList.contains("is-active")).toBe(true);
+        await vi.waitFor(() => expect(enlargedBoard()).toBe("Square"));
+        expect(backdrop()?.hidden).toBe(false);
+        expect(route()).toBe("lab");
         expect(labTrigger.getAttribute("aria-current")).toBe("page");
-        expect(wallTrigger.classList.contains("is-active")).toBe(false);
-        expect(document.documentElement.dataset.workspaceRoute).toBe("lab");
-        expect(ensureLabReady).toHaveBeenCalledTimes(1);
+        expect(wallTrigger.hasAttribute("aria-current")).toBe(false);
 
-        // Returning to the wall and back does not boot the controller again.
+        // Clearing the hash fires no hashchange, so the trigger must act by itself.
         wallTrigger.click();
-        await vi.waitFor(() => {
-            expect(labRoot.hidden).toBe(true);
-        });
-        labTrigger.click();
-        await vi.waitFor(() => {
-            expect(labRoot.hidden).toBe(false);
-        });
-        expect(ensureLabReady).toHaveBeenCalledTimes(1);
-    });
-
-    it("closes the wall when the hash navigates to the Lab", async () => {
-        await mount();
-        await vi.waitFor(() => {
-            expect(backdrop()?.hidden).toBe(false);
-        });
-
-        // Simulate the back button landing on the Lab route.
-        window.location.hash = "#/lab";
-        window.dispatchEvent(new Event("hashchange"));
-        expect(backdrop()?.hidden).toBe(true);
-    });
-
-    it("returns to the wall from the Lab via the wall trigger", async () => {
-        window.location.hash = "#/lab";
-        const wallTrigger = document.createElement("button");
-        document.body.append(wallTrigger);
-        await mount({ wallTrigger });
-
-        expect(document.querySelector(".wall-page")).toBeNull();
-
-        // No manual hashchange: entering the wall strips the hash to empty via
-        // replaceState (which fires no event), so the trigger must resolve the
-        // destination itself.
-        wallTrigger.click();
-
-        await vi.waitFor(() => {
-            expect(backdrop()?.hidden).toBe(false);
-        });
+        await vi.waitFor(() => expect(enlargedBoard()).toBeNull());
         expect(window.location.hash).toBe("");
+        expect(route()).toBe("wall");
+
+        // Enlarging from the board itself moves the header too.
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
+        expect(route()).toBe("lab");
+        expect(editorRoot.hidden).toBe(true);
+        expect(ensureEditorReady).not.toHaveBeenCalled();
+    });
+
+    it("swaps the wall for the old editor and back, booting it once", async () => {
+        const editorRoot = document.createElement("section");
+        const wallTrigger = document.createElement("button");
+        document.body.append(editorRoot, wallTrigger);
+        const ensureEditorReady = vi.fn(async () => {});
+        await mount({ editorRoot, wallTrigger, ensureEditorReady });
+        await vi.waitFor(() => expect(backdrop()?.hidden).toBe(false));
+
+        for (let visit = 0; visit < 2; visit += 1) {
+            window.location.hash = "#/editor";
+            window.dispatchEvent(new Event("hashchange"));
+            expect(backdrop()?.hidden).toBe(true);
+            expect(editorRoot.hidden).toBe(false);
+            wallTrigger.click();
+            await vi.waitFor(() => expect(backdrop()?.hidden).toBe(false));
+            expect(editorRoot.hidden).toBe(true);
+            expect(window.location.hash).toBe("");
+        }
+        expect(ensureEditorReady).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves an enlarged board for the old editor without losing its address", async () => {
+        const editorRoot = document.createElement("section");
+        document.body.append(editorRoot);
+        window.location.hash = "#/lab";
+        await mount({ editorRoot, ensureEditorReady: async () => {} });
+        await vi.waitFor(() => expect(enlargedBoard()).toBe("Square"), 5000);
+
+        window.location.hash = "#/editor";
+        window.dispatchEvent(new Event("hashchange"));
+        await vi.waitFor(() => expect(editorRoot.hidden).toBe(false));
+        expect(window.location.hash).toBe("#/editor");
+        expect(document.documentElement.dataset.workspaceRoute).toBe("editor");
     });
 
     it("restores a run link without starting the run", async () => {

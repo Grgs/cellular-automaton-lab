@@ -34,8 +34,8 @@ def _wait_ready(page: Page) -> None:
 
 def _open_fresh_page(host: StandaloneRuntimeHost, page: Page, *, route: str = "") -> None:
     page.goto(f"{host.base_url}/{route}", wait_until="load")
-    if "/lab" in route:
-        # Editor readiness (review-api diagnostics) exists only once the Lab
+    if "/editor" in route:
+        # Editor readiness (review-api diagnostics) exists only once the old editor
         # has booted; wall scenarios wait on their own wall selectors instead.
         _wait_ready(page)
     else:
@@ -166,14 +166,14 @@ window.localStorage.setItem(
 def capture_readme_screenshots(output_dir: Path, selected_scenarios: set[str]) -> None:
     ensure_current_standalone_build(str(ROOT_DIR))
     # Each scenario: (capture, route, seed_demo_seen). Editor scenarios open the
-    # Lab route; wall scenarios land on the bare URL. Pre-seeding the demo flag
+    # old editor route; wall scenarios land on the bare URL. Pre-seeding the demo flag
     # keeps the featured demo from racing a scripted setup — only the wall hero
     # wants the demo (reduced motion parks it on a lively still frame).
     scenarios: tuple[tuple[str, Callable[[Page, Path], None], str, bool], ...] = (
         ("wall", _capture_wall_hero, "", False),
         ("analysis", _capture_compare_results, "", True),
-        ("uniform", _capture_uniform_2_3_workspace, "#/lab", True),
-        ("picker", _capture_picker_thumbnails, "#/lab", True),
+        ("uniform", _capture_uniform_2_3_workspace, "#/editor", True),
+        ("picker", _capture_picker_thumbnails, "#/editor", True),
     )
     host = StandaloneRuntimeHost()
     host.start()

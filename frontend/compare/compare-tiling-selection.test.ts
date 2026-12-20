@@ -12,6 +12,8 @@ function tiling(geometry: string, family: string): CompareTilingOption {
     return {
         geometry,
         tilingFamily: geometry,
+        adjacencyMode: "edge",
+        previewKey: geometry,
         label: geometry,
         family,
         group: family,

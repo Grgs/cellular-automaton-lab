@@ -3,7 +3,7 @@
  * and saying what is wrong with them. The panel owns what an edit triggers.
  */
 
-import type { CompareRequest } from "../types/domain.js";
+import type { BoardSize, CompareRequest } from "../types/domain.js";
 import { element as el } from "./compare-dom.js";
 import {
     MAX_ANALYSIS_STEPS,
@@ -27,6 +27,8 @@ export interface CompareRunConfigForm {
     gridInput: HTMLInputElement;
     isShapeMode(): boolean;
     gridSize(): number;
+    /** The board size an opened pattern brought for this tiling, if any. */
+    boardSize(geometry: string): BoardSize | undefined;
     runConfig(rule: string, geometries: readonly string[]): CompareRunConfig;
     analysisRequest(rule: string, geometries: readonly string[]): CompareRequest;
     /** Show a saved or linked config; values a select does not offer are skipped. */
@@ -98,6 +100,18 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
     const analysisStepsInput = numberField(50, MIN_COMPARE_STEPS, MAX_ANALYSIS_STEPS);
     const gridInput = numberField(16, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE);
 
+    let boardSizes: Readonly<Record<string, BoardSize>> = {};
+    for (const type of ["input", "change"]) {
+        // Choosing a size for every board replaces the ones patterns brought.
+        gridInput.addEventListener(type, () => {
+            boardSizes = {};
+        });
+    }
+    const sizesFor = (geometries: readonly string[]): Pick<CompareRunConfig, "board_sizes"> => {
+        const sizes = Object.entries(boardSizes).filter(([name]) => geometries.includes(name));
+        return sizes.length > 0 ? { board_sizes: Object.fromEntries(sizes) } : {};
+    };
+
     const isShapeMode = (): boolean => shapeSelect.value !== "";
     const gridSize = (): number =>
         clampNumber(gridInput.value, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE, 16);
@@ -123,6 +137,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
         gridInput,
         isShapeMode,
         gridSize,
+        boardSize: (geometry) => boardSizes[geometry],
         runConfig: (rule, geometries) => ({
             seed: seedInput.value,
             rule,
@@ -130,6 +145,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             grid_size: gridSize(),
             geometries,
             ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
+            ...sizesFor(geometries),
         }),
         analysisRequest: (rule, geometries) => ({
             seed: seedInput.value,
@@ -140,6 +156,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             geometries: [...geometries],
             include_states: true,
             ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
+            ...sizesFor(geometries),
         }),
         write(config): void {
             seedInput.value = config.seed;
@@ -150,6 +167,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
                 traversalSelect.value = config.traversal;
             }
             gridInput.value = String(config.grid_size);
+            boardSizes = config.board_sizes ?? {};
             shapeSelect.value =
                 config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
         },

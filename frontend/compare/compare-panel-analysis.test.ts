@@ -193,32 +193,6 @@ describe("comparison wall analysis", () => {
         handle.dispose();
     });
 
-    it("renders grouped row actions and opens a share URL from the open menu", async () => {
-        const { mountComparePanel } = await import("./compare-panel.js");
-        const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-        const { backend } = fakeBackend();
-        const handle = mountComparePanel({
-            openOnMount: true,
-            backend,
-            bootstrapData: bootstrapData(),
-        });
-        clickRunAnalysis();
-
-        await vi.waitFor(() => {
-            expect(document.querySelector(".compare-row-actions")).not.toBeNull();
-        });
-        const actions = [
-            ...document.querySelectorAll<HTMLElement>(".compare-row-actions .compare-link"),
-        ].map((action) => action.textContent);
-        expect(actions).toEqual(["Open", "Copy", "▸ preview"]);
-
-        clickMenuItem("Open", "Begin");
-        expect(openSpy).toHaveBeenCalledTimes(1);
-        const openedUrl = String(openSpy.mock.calls.at(0)?.[0] ?? "");
-        expect(openedUrl).toContain("#share=v1.");
-        handle.dispose();
-    });
-
     it("closes an open action menu when clicking outside it", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
@@ -283,36 +257,40 @@ describe("comparison wall analysis", () => {
         handle.dispose();
     });
 
-    it("loads begin/end into the board and closes when onOpenPattern is provided", async () => {
+    it("opens a begin or end state on an enlarged board, over the closed analysis", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-        const onOpenPattern = vi.fn();
         const { backend } = fakeBackend();
+        const comparison = comparisonResult();
+        comparison.results[0]!.topology_spec!.tiling_family = "Square";
+        const requestFilmstrip = vi.fn<SimulationBackend["requestFilmstrip"]>(async () => ({
+            ...twoBoardFilmstrip(),
+            tilings: twoBoardFilmstrip().tilings.slice(0, 1),
+        }));
+        const preview = await backend.previewTopology({ geometry: "square" });
         const handle = mountComparePanel({
             openOnMount: true,
-            backend,
+            backend: {
+                ...backend,
+                compareSeed: async () => comparison,
+                requestFilmstrip,
+                previewTopology: async () => ({ ...preview, order: ["c:2:1", "c:1:1"] }),
+            },
             bootstrapData: bootstrapData(),
-            onOpenPattern,
         });
+        document.querySelector<HTMLButtonElement>(".compare-analysis-open")?.click();
         clickRunAnalysis();
-
         await vi.waitFor(() => {
             expect(document.querySelector(".compare-row-actions")).not.toBeNull();
         });
-        const actions = [
-            ...document.querySelectorAll<HTMLElement>(".compare-row-actions .compare-link"),
-        ].map((action) => action.textContent);
-        expect(actions).toEqual(["Open", "Copy", "▸ preview"]);
-
-        clickMenuItem("Open", "Begin");
-        expect(onOpenPattern).toHaveBeenCalledTimes(1);
-        expect(openSpy).not.toHaveBeenCalled();
-        const loaded = onOpenPattern.mock.calls.at(0)?.[0] as { cells_by_id?: unknown };
-        expect(loaded?.cells_by_id).toBeDefined();
-        // the wall closes after loading in place
+        clickMenuItem("Open", "End");
         await vi.waitFor(() =>
-            expect(document.querySelector<HTMLElement>(".wall-page")?.hidden).toBe(true),
+            expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull(),
         );
+        expect(requestFilmstrip.mock.calls.at(-1)?.[0]).toMatchObject({
+            seed: "11",
+            geometries: ["square"],
+        });
+        expect(document.querySelector<HTMLElement>(".compare-analysis-overlay")?.hidden).toBe(true);
         handle.dispose();
     });
 

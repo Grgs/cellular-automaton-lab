@@ -10,11 +10,11 @@
 export const WALL_HARD_TILING_LIMIT = 6;
 
 /**
- * Fewest tilings a live wall can hold. A comparison needs at least two boards to
- * mean anything, so the wall refuses to drop below this floor -- both the play
- * gate and the per-board remove control enforce it.
+ * Fewest tilings a live wall can hold. One board is enough: an opened pattern
+ * starts alone, and others can join it. The play gate and the per-board remove
+ * control both enforce this floor.
  */
-export const MIN_WALL_TILINGS = 2;
+export const MIN_WALL_TILINGS = 1;
 
 export interface WallCapacityEnvironment {
     viewportWidth?: number;

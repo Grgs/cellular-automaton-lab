@@ -8,7 +8,7 @@
  * parity test runs this file directly in Node, so keep its imports type-only.
  */
 
-import type { WallBoard, WallTilingHeader } from "./wall-engine.js";
+import type { WallBoard, WallSize, WallTilingHeader } from "./wall-engine.js";
 
 type Point = [number, number];
 /** A neighbor's face and its column and row distance. */
@@ -90,7 +90,7 @@ function distance([ax, ay]: Point, [bx, by]: Point): number {
     return Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2);
 }
 
-function placesFor(lattice: WallLattice, dimension: number): Place[] {
+function placesFor(lattice: WallLattice, { width, height }: WallSize): Place[] {
     const places: Place[] = [];
     const fill = (faceIndex: number, x: number, y: number): void => {
         const face = lattice.faces[faceIndex];
@@ -99,16 +99,16 @@ function placesFor(lattice: WallLattice, dimension: number): Place[] {
         }
     };
     if (lattice.checkerboard) {
-        for (let y = 0; y < dimension; y += 1) {
-            for (let x = 0; x < dimension; x += 1) {
+        for (let y = 0; y < height; y += 1) {
+            for (let x = 0; x < width; x += 1) {
                 fill((x + y) % 2, x, y);
             }
         }
         return places;
     }
     lattice.faces.forEach(({ extra: [columns, rows] }, faceIndex) => {
-        for (let y = 0; y < dimension + rows; y += 1) {
-            for (let x = 0; x < dimension + columns; x += 1) {
+        for (let y = 0; y < height + rows; y += 1) {
+            for (let x = 0; x < width + columns; x += 1) {
                 fill(faceIndex, x, y);
             }
         }
@@ -214,9 +214,10 @@ function placePattern(
     return [...new Set(lit)];
 }
 
-/** Lay out the board of `dimension` units a side. */
-function layOutBoard(lattice: WallLattice, dimension: number): WallBoard {
-    const places = placesFor(lattice, dimension);
+/** Lay out a board of `width` by `height` units. */
+function layOutBoard(lattice: WallLattice, size: WallSize): WallBoard {
+    const { width, height } = size;
+    const places = placesFor(lattice, size);
     const outlines = places.map((place) => outlineOf(lattice, place));
     const centers = outlines.map(([center]) => center);
     const ids = places.map(({ face, x, y }) =>
@@ -238,8 +239,11 @@ function layOutBoard(lattice: WallLattice, dimension: number): WallBoard {
         family,
         label,
         dimensions,
-        topology_spec: { ...topology_spec, width: dimension, height: dimension },
-        topology_revision: lattice.topology_revisions[dimension - dimensions[0]] ?? "",
+        topology_spec: { ...topology_spec, width, height },
+        // Only square boards within the grid sizes have Python's revision.
+        topology_revision:
+            (width === height ? lattice.topology_revisions[width - dimensions[0]] : undefined) ??
+            `${geometry}:${width}:${height}`,
         kinds,
         cells: places.map(({ face }, index) => {
             const [center, vertices] = outlines[index] ?? [[0, 0], []];
@@ -268,14 +272,14 @@ function layOutBoard(lattice: WallLattice, dimension: number): WallBoard {
     };
 }
 
-/** The board of `dimension` units a side; a patch tiling only records the size. */
-export function boardAt(tiling: WallTilingHeader, dimension: number): WallBoard {
+/** The board of `width` by `height` units; a patch tiling only records the size. */
+export function boardAt(tiling: WallTilingHeader, size: WallSize): WallBoard {
     if ("faces" in tiling) {
-        return layOutBoard(tiling as WallLattice, dimension);
+        return layOutBoard(tiling as WallLattice, size);
     }
     const board = tiling as WallBoard;
     return {
         ...board,
-        topology_spec: { ...board.topology_spec, width: dimension, height: dimension },
+        topology_spec: { ...board.topology_spec, ...size },
     };
 }

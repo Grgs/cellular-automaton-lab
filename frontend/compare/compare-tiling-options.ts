@@ -3,6 +3,9 @@ import type { AppBootstrapData, TopologyOption } from "../types/domain.js";
 export interface CompareTilingOption {
     geometry: string;
     tilingFamily: string;
+    adjacencyMode: string;
+    /** The tiling's main variant, which is the one with a drawn thumbnail. */
+    previewKey: string;
     label: string;
     family: string;
     group: string;
@@ -13,10 +16,21 @@ export interface CompareTilingOption {
 
 export function comparisonTilingOptions(bootstrapData: AppBootstrapData): CompareTilingOption[] {
     return bootstrapData.topology_catalog
-        .map((definition) => ({
-            geometry: definition.geometry_keys[definition.default_adjacency_mode] ?? "",
+        .flatMap((definition) => {
+            const main = definition.default_adjacency_mode;
+            const modes = Object.keys(definition.geometry_keys).filter((mode) => mode !== main);
+            return [main, ...modes].map((mode) => ({ definition, main, mode }));
+        })
+        .map(({ definition, main, mode }) => ({
+            geometry: definition.geometry_keys[mode] ?? "",
             tilingFamily: definition.tiling_family,
-            label: definition.label,
+            adjacencyMode: mode,
+            previewKey: definition.geometry_keys[main] ?? "",
+            // Variants of one tiling differ only in which cells count as neighbors.
+            label:
+                mode === main
+                    ? definition.label
+                    : `${definition.label} (${definition.mode_labels[mode] ?? mode})`,
             family: definition.family,
             group: definition.picker_group,
             order: definition.picker_order,
@@ -33,7 +47,7 @@ export function wallTilingPickerOptions(options: readonly CompareTilingOption[])
         group: option.group,
         order: option.order,
         family: option.family,
-        previewKey: option.geometry,
+        previewKey: option.previewKey,
         renderKind: option.renderKind,
         sizingMode: option.sizingMode,
         searchAliases: [],

@@ -1,4 +1,4 @@
-/** The wall bar's menu for the less used surfaces, and the brief messages above the bar. */
+/** The wall's small menus, such as the bar's for the less used surfaces, and the brief messages above the bar. */
 
 import { element as el } from "./compare-dom.js";
 
@@ -11,15 +11,24 @@ export interface CompareMoreMenu {
     dispose(): void;
 }
 
-export function createCompareMoreMenu(items: readonly HTMLButtonElement[]): CompareMoreMenu {
+export function createCompareMoreMenu(
+    items: readonly HTMLButtonElement[],
+    {
+        label = "More",
+        title = "Setup, analysis and inspector",
+        toggleClass = "compare-dock-icon",
+        // Names the menu's own classes, so that two menus can be told apart.
+        name = "compare-more",
+    } = {},
+): CompareMoreMenu {
     const summary = el("summary", {
-        class: "compare-dock-icon compare-more-toggle",
-        title: "Setup, analysis and inspector",
-        textContent: "More",
+        class: `${toggleClass} ${name}-toggle`,
+        title,
+        textContent: label,
     });
-    const menu = el("details", { class: "compare-more" }, [
+    const menu = el("details", { class: `compare-menu ${name}` }, [
         summary,
-        el("div", { class: "compare-more-items" }, [...items]),
+        el("div", { class: `compare-menu-items ${name}-items` }, [...items]),
     ]);
 
     function close(): boolean {

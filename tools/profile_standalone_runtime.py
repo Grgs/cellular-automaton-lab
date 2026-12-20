@@ -162,7 +162,7 @@ def _profile_sample(
     page.set_default_timeout(timeout_ms)
     page.set_default_navigation_timeout(timeout_ms)
     # The Lab, because the wall no longer starts the Python runtime measured here.
-    page.goto(base_url + "/#/lab", wait_until="load")
+    page.goto(base_url + "/#/editor", wait_until="load")
     page.wait_for_function(
         """() => window.__appReady === true &&
             window.__standaloneStartupMs !== undefined""",

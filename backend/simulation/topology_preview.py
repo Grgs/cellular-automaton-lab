@@ -16,9 +16,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from backend.contract_validation import parse_bounded_int
+from backend.defaults import MAX_GRID_SIZE
 from backend.public_errors import PublicApiError
 from backend.simulation.rule_context_geometry import cell_geometry
-from backend.simulation.seeding.comparison import board_size_for
+from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
 from backend.simulation.seeding.patches import seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS, bfs_ring_order
@@ -31,7 +32,7 @@ from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, topology_s
 # preview is offered); only a few extra-dense aperiodic/Archimedean tilings whose
 # default patch runs into the tens of thousands of cells stay above it, where the
 # ~5 MiB payload and DOM cost would not earn a useful 132 px thumbnail.
-_MAX_PREVIEW_CELLS = 10000
+_MAX_PREVIEW_CELLS = MAX_BOARD_CELLS
 _MIN_DIMENSION = 2
 _MAX_DIMENSION = 64
 _MAX_PATCH_DEPTH = 12
@@ -53,13 +54,13 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
         width, height, patch_depth = board_size_for(geometry, grid_size)
     else:
         width = parse_bounded_int(
-            payload.get("width"), default=16, low=_MIN_DIMENSION, high=_MAX_DIMENSION, name="width"
+            payload.get("width"), default=16, low=_MIN_DIMENSION, high=MAX_GRID_SIZE, name="width"
         )
         height = parse_bounded_int(
             payload.get("height"),
             default=16,
             low=_MIN_DIMENSION,
-            high=_MAX_DIMENSION,
+            high=MAX_GRID_SIZE,
             name="height",
         )
         patch_depth_value = payload.get("patch_depth")

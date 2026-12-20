@@ -44,7 +44,6 @@ function setup() {
         <button id="outside" type="button">Outside</button>
         <button id="wall-view-btn" type="button">Compare</button>
         <button id="open-lab-btn" type="button">Lab</button>
-        <button id="export-pattern-btn" type="button">Export</button>
         <dialog id="shell-preferences">
             <button id="shell-preferences-close" type="button">Close</button>
             <label><input name="shell-theme-preference" type="radio" value="light">Light</label>
@@ -83,7 +82,6 @@ function setup() {
         labActions: document.querySelector<HTMLElement>("#shell-menu-lab-actions")!,
         compareActions: document.querySelector<HTMLElement>("#shell-menu-compare-actions")!,
         labExport: document.querySelector<HTMLButtonElement>("#shell-menu-lab-export")!,
-        exportTarget: document.querySelector<HTMLButtonElement>("#export-pattern-btn")!,
         compareWall: document.querySelector<HTMLButtonElement>("#shell-menu-compare-wall")!,
         executeCompareMenuCommand,
         preferences: document.querySelector<HTMLButtonElement>("#shell-preferences-btn")!,
@@ -155,13 +153,14 @@ describe("shell menu", () => {
         view.dispose();
     });
 
-    it("routes Lab commands through the existing controls", () => {
+    it("asks the enlarged board to share, copy, and open patterns", () => {
         const view = setup();
-        const exportListener = vi.fn();
-        view.exportTarget.addEventListener("click", exportListener);
         view.menuButton.click();
         view.labExport.click();
-        expect(exportListener).toHaveBeenCalledTimes(1);
+        expect(view.executeCompareMenuCommand).toHaveBeenLastCalledWith({
+            type: "board",
+            action: "export",
+        });
         expect(view.menuPanel.hidden).toBe(true);
         view.dispose();
     });

@@ -96,7 +96,8 @@ describe("compare-run-link", () => {
         );
 
         expect(url).toContain("http://localhost/?x=1#/compare&run=v1.");
-        expect(url).toContain("share=v1.board");
+        // A shared board would be opened over the run.
+        expect(url).not.toContain("share=");
         expect(url).toContain("theme=dark");
     });
 });

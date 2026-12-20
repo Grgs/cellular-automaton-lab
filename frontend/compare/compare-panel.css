@@ -381,18 +381,18 @@
     outline: 2px solid var(--focus, #7aa7ff);
     outline-offset: 2px;
 }
-.compare-more {
+.compare-menu {
     position: relative;
 }
-.compare-more-toggle {
+.compare-menu > summary {
     box-sizing: border-box;
     font-size: 12px;
     list-style: none;
 }
-.compare-more-toggle::-webkit-details-marker {
+.compare-menu > summary::-webkit-details-marker {
     display: none;
 }
-.compare-more-items {
+.compare-menu-items {
     position: absolute;
     right: 0;
     bottom: calc(100% + 10px);
@@ -1379,6 +1379,9 @@
 .compare-filmstrip--speaker .is-wide .is-strip {
     grid-area: auto / 2;
 }
+.compare-filmstrip--speaker .compare-filmstrip-boards.is-alone {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 .compare-hero-tools {
     flex: 0 0 auto;
     display: flex;
@@ -1392,6 +1395,10 @@
 }
 .compare-hero-tools[hidden] {
     display: none;
+}
+/* The pattern menu opens over the board. */
+.compare-hero-tools:has(details[open]) {
+    overflow: visible;
 }
 .compare-hero-tools .compare-hero-tool-group {
     padding-left: 0;
@@ -1534,6 +1541,34 @@
 .compare-filmstrip-board.is-strip .compare-thumb {
     cursor: pointer;
 }
+[data-tool="move"] .is-hero .compare-thumb {
+    cursor: grab;
+}
+[data-tool="move"] .is-hero .compare-thumb:active {
+    cursor: grabbing;
+}
+[data-tool="inspect"] .is-hero .compare-thumb {
+    cursor: help;
+}
+.compare-filmstrip-slot .compare-thumb .is-neighbor,
+.compare-filmstrip-slot .compare-thumb .is-inspected {
+    stroke: var(--accent);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+.compare-filmstrip-slot .compare-thumb .is-inspected {
+    stroke-width: 4px;
+}
+.compare-cell-readout {
+    flex: 1 1 100%;
+    order: -1;
+    color: var(--compare-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.compare-cell-readout[hidden] {
+    display: none;
+}
 /* A painted board is on its own: outlined, and labeled with the ways back. They
    appear as the first stroke ends, so for a moment taps go through to the cells:
    a finger that is still drawing must not press them. */
@@ -1602,8 +1637,36 @@
 .compare-paint-tools {
     gap: 6px 14px;
 }
-.compare-paint-group[hidden] {
+.compare-paint-group[hidden],
+.compare-paint-tool[hidden],
+.compare-paint-patterns[hidden],
+.compare-hero-tool[hidden] {
     display: none;
+}
+.compare-paint-patterns {
+    min-height: 32px;
+    max-width: 150px;
+    padding: 4px 6px;
+    border: 1px solid var(--btn-soft-line);
+    border-radius: 8px;
+    background: var(--panel-strong);
+    color: var(--compare-text);
+    font: 600 12px var(--sans, sans-serif);
+}
+.compare-board-action {
+    box-shadow: none;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--compare-text);
+    font: 13px var(--sans, sans-serif);
+    text-align: left;
+    cursor: pointer;
+}
+.compare-board-action:hover,
+.compare-board-action:focus-visible {
+    background: var(--btn-soft-hover);
 }
 .compare-paint-label {
     color: var(--compare-muted);
@@ -1900,6 +1963,24 @@
     }
 }
 @media (max-width: 640px) {
+    /* The tools share rows, so the board keeps its height. */
+    .compare-hero-tools,
+    .compare-paint-tools {
+        gap: 5px;
+        justify-content: flex-start;
+    }
+    .compare-hero-tools > :not(.compare-cell-readout),
+    .compare-hero-tools .compare-paint-group:not([hidden]),
+    .compare-hero-tools .compare-hero-tool-group {
+        display: contents;
+    }
+    .compare-hero-tools .compare-paint-label {
+        display: none;
+    }
+    .compare-hero-tools .compare-paint-tool,
+    .compare-hero-tools .compare-hero-tool {
+        padding: 4px 8px;
+    }
     .compare-filmstrip-board-chrome {
         left: 6px;
         bottom: 6px;

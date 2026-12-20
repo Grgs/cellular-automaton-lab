@@ -207,29 +207,26 @@ describe("app runtime", () => {
         const firstCall = mountWorkspaceRouter.mock.calls[0];
         expect(firstCall).toBeDefined();
         const routerOptions = firstCall![0] as {
-            getInitialRuleName?: () => string | null | undefined;
             wallTrigger?: HTMLButtonElement | null;
             labTrigger?: HTMLButtonElement | null;
-            labRoot?: HTMLElement | null;
+            editorRoot?: HTMLElement | null;
             wallHost?: HTMLElement | null;
-            ensureLabReady?: () => Promise<void>;
+            ensureEditorReady?: () => Promise<void>;
         };
         expect(routerOptions.wallTrigger).toBe(document.getElementById("wall-view-btn"));
         expect(routerOptions.labTrigger).toBe(document.getElementById("open-lab-btn"));
-        expect(routerOptions.labRoot).toBe(document.getElementById("lab-root"));
+        expect(routerOptions.editorRoot).toBe(document.getElementById("lab-root"));
         expect(routerOptions.wallHost).toBe(document.getElementById("wall-root"));
         expect(window.__appReady).toBe(true);
 
         // The editor controller has not booted: the router never asked for it.
         expect(createAppController).not.toHaveBeenCalled();
-        expect(routerOptions.getInitialRuleName?.()).toBeNull();
 
-        // ensureLabReady boots the controller exactly once and wires review-api.
-        await routerOptions.ensureLabReady?.();
-        await routerOptions.ensureLabReady?.();
+        // ensureEditorReady boots the controller exactly once and wires review-api.
+        await routerOptions.ensureEditorReady?.();
+        await routerOptions.ensureEditorReady?.();
         expect(createAppController).toHaveBeenCalledOnce();
         expect(controller.init).toHaveBeenCalledOnce();
         expect(installReviewApi).toHaveBeenCalledOnce();
-        expect(routerOptions.getInitialRuleName?.()).toBe("life");
     });
 });

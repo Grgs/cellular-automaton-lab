@@ -6,7 +6,7 @@
  */
 
 /** The longest seed the engines accept. */
-export const MAX_SEED_LENGTH = 4096;
+export const MAX_SEED_LENGTH = 10000;
 
 /** Drop the spaces and other separators people type between bit groups. */
 export function normalizeSeedBits(raw: string): string {

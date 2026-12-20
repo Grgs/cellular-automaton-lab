@@ -6,7 +6,7 @@
  */
 
 import type { SimulationBackend } from "../types/controller.js";
-import type { TopologyPreview } from "../types/domain.js";
+import type { BoardSize, TopologyPreview } from "../types/domain.js";
 import { buildBoardThumbnailSvg } from "./compare-thumbnail.js";
 import { toBits } from "./compare-seed-pad.js";
 
@@ -24,6 +24,8 @@ export interface SeedPreviewOptions {
     getSeed(): string;
     getTraversal(): string;
     getGridSize(): number;
+    /** The size of a board that does not follow the grid size. */
+    getBoardSize?(geometry: string): BoardSize | undefined;
     /** Selected tilings in display order; only the first few are previewed. */
     getTilings(): SeedPreviewTiling[];
     /** Named shape for Policy-A placement, or "" for bit-string seeding. */
@@ -75,12 +77,9 @@ function thumbnailLink(href: string, label: string, thumbnail: SVGSVGElement): H
     anchor.href = href;
     anchor.target = "_blank";
     anchor.rel = "noopener";
-    anchor.title = `Edit ${label} seed placement in the Lab (opens in a new tab)`;
-    anchor.setAttribute(
-        "aria-label",
-        `Edit ${label} seed placement in the Lab (opens in a new tab)`,
-    );
-    anchor.append(thumbnail, el("span", "compare-thumb-link-action", "Edit in Lab ↗"));
+    anchor.title = `Open the seed on ${label} in a new tab`;
+    anchor.setAttribute("aria-label", `Open the seed on ${label} in a new tab`);
+    anchor.append(thumbnail, el("span", "compare-thumb-link-action", "Open ↗"));
     return anchor;
 }
 
@@ -104,11 +103,15 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
         return options.getPattern?.() ?? "";
     }
 
+    function sizeKey(geometry: string): string {
+        return JSON.stringify(options.getBoardSize?.(geometry) ?? options.getGridSize());
+    }
+
     function cacheKey(geometry: string): string {
         const pattern = currentPattern();
         return pattern
-            ? `${geometry}:${options.getGridSize()}:shape:${pattern}`
-            : `${geometry}:${options.getGridSize()}:${options.getTraversal()}`;
+            ? `${geometry}:${sizeKey(geometry)}:shape:${pattern}`
+            : `${geometry}:${sizeKey(geometry)}:${options.getTraversal()}`;
     }
 
     function fetchPreview(geometry: string): Promise<TopologyPreview> {
@@ -118,7 +121,7 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
             const pattern = currentPattern();
             pending = options.backend.previewTopology({
                 geometry,
-                grid_size: options.getGridSize(),
+                ...(options.getBoardSize?.(geometry) ?? { grid_size: options.getGridSize() }),
                 ...(pattern ? { pattern } : { traversal: options.getTraversal() }),
             });
             cache.set(key, pending);

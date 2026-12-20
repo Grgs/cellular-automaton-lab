@@ -142,11 +142,12 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
 - **Enforce limits against the pending selection**, not the boards on screen.
   Setup changes are coalesced into a delayed rebuild, so the DOM lags behind
   what the user asked for. Test rapid bursts in one JavaScript task, as
-  `test_wall_rapid_board_removal_holds_the_two_board_minimum` does.
-- **Route changes must be intentional.** The wall and Lab share the URL hash.
-  Board state is mirrored to `share=` only while the Lab route is active;
-  otherwise a reload of the wall opens the Lab. `replaceState` fires no
-  `hashchange`, so code that uses it must resynchronize the route itself.
+  `test_wall_rapid_board_removal_holds_the_one_board_minimum` does.
+- **Route changes must be intentional.** The wall, the Lab (the wall with a
+  board enlarged), and the old editor share the URL hash. A `share=` slot is
+  opened once and kept only while its board stays enlarged; otherwise a reload
+  would replace the wall with it again. `replaceState` fires no `hashchange`,
+  so code that uses it must tell the router (`onRouteChange`).
 - **Setting a `<select>` from code fires no `change` event.** Refresh any
   dependent preview explicitly.
 - **Update paint undo state before announcing a change.** The undo and redo
@@ -157,7 +158,7 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
 - **Release the held clock whenever a stroke can end**, including when its board
   is removed, enlarged, or replaced. Otherwise playback stops for good.
 - **Keep the browser engine equal to Python.** Painted boards run only in the
-  browser, so a difference shows up as a painting that behaves unlike the Lab.
+  browser, so a difference shows up as a board that behaves unlike Python's.
 - **Dispose every mounted panel in tests.** Tests in one Vitest file share a `window`,
   so a leaked `hashchange` listener can fail a later, unrelated test.
 

@@ -38,29 +38,27 @@ function sync(hash: string, cells: Record<string, number>) {
 }
 
 describe("syncShareLinkUrlFromState", () => {
-    it("leaves a fresh empty Lab hash untouched instead of writing a share blob", () => {
-        expect(sync("#/lab", {})).not.toHaveBeenCalled();
+    it("leaves a fresh empty editor hash untouched instead of writing a share blob", () => {
+        expect(sync("#/editor", {})).not.toHaveBeenCalled();
     });
 
-    it("mirrors a painted board into a share slot beside the lab route", () => {
-        const replaceState = sync("#/lab", { "c:0:0": 1 });
+    it("mirrors a painted board into a share slot beside the editor route", () => {
+        const replaceState = sync("#/editor", { "c:0:0": 1 });
         expect(replaceState).toHaveBeenCalledTimes(1);
         const url = replaceState.mock.calls[0]![2] as string;
         expect(url).toContain("#share=");
-        expect(url).toContain("/lab");
+        expect(url).toContain("/editor");
     });
 
     it.each([
-        ["#share=v1.abc", "#/lab"],
-        ["#/lab&share=v1.abc", "#/lab"],
-        ["#share=v1.abc&run=v1.def", "#/lab&run=v1.def"],
-        ["#/lab&share=v1.abc&run=v1.def", "#/lab&run=v1.def"],
-    ])("keeps an emptied shared board on the Lab route for %s", (hash, expectedHash) => {
+        ["#/editor&share=v1.abc", "#/editor"],
+        ["#/editor&share=v1.abc&run=v1.def", "#/editor&run=v1.def"],
+    ])("keeps an emptied shared board on the editor route for %s", (hash, expectedHash) => {
         const replaceState = sync(hash, {});
         expect(replaceState).toHaveBeenCalledTimes(1);
         const url = replaceState.mock.calls[0]![2] as string;
         expect(url).toBe(`/${expectedHash}`);
-        expect(resolveShellRoute(expectedHash)).toBe("lab");
+        expect(resolveShellRoute(expectedHash)).toBe("editor");
     });
 
     it("never mirrors while the hash addresses the wall", () => {

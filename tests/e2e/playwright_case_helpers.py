@@ -81,11 +81,11 @@ class SharedUiFlowHelpers:
         return cast(SharedUiFlowCase, self)
 
     def initialize_shared_ui_flow(self) -> None:
-        # Land directly in the Lab (#/lab): the bare URL is the comparison wall,
-        # which overlays the editor and autoplays the featured demo on a first
-        # visit — the shared editor-centric flows below need the editor.
+        # Land directly in the old editor (#/editor): the bare URL is the
+        # comparison wall, and #/lab enlarges one of its boards. The flows
+        # below exercise the old editor until it is removed.
         case = self._case()
-        case.goto_page(f"{case.host.base_url}/#/lab", wait_until="load")
+        case.goto_page(f"{case.host.base_url}/#/editor", wait_until="load")
         if case.api is not None:
             session_id = case.page.evaluate("() => window.APP_SESSION_ID || null")
             if session_id is not None and not isinstance(session_id, str):

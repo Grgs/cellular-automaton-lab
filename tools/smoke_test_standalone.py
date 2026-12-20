@@ -182,7 +182,7 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
                     # The wall runs without Python, so load the Lab as well. Its
                     # ready flag waits for the Pyodide worker's first board.
                     page.goto("about:blank")
-                    page.goto(host.base_url + "/#/lab", wait_until="load")
+                    page.goto(host.base_url + "/#/editor", wait_until="load")
                     page.wait_for_function("() => window.__appReady === true")
                 finally:
                     context.close()

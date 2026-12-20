@@ -46,11 +46,11 @@ const { filmstrips, previews, analyses } = JSON.parse(readFileSync(requestsPath,
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
-        const sizeOf = (tiling) => engine.dimensionFor(tiling, request.grid_size);
-        return tilings
+        const sizes = tilings?.map((tiling) => engine.boardSizeFor(tiling, request));
+        return sizes?.every(Boolean)
             ? engine.runFilmstrip(
                 index,
-                tilings.map((tiling) => boardAt(tiling, sizeOf(tiling))),
+                tilings.map((tiling, at) => boardAt(tiling, sizes[at])),
                 request,
             )
             : null;
@@ -60,16 +60,14 @@ writeFileSync(outputPath, JSON.stringify({
             return null;
         }
         const tiling = read(request.geometry);
-        const dimension = engine.previewDimension(tiling, request);
-        return dimension === null
-            ? null
-            : engine.previewFromBoard(boardAt(tiling, dimension), request);
+        const size = engine.previewSize(tiling, request);
+        return size === null ? null : engine.previewFromBoard(boardAt(tiling, size), request);
     }),
     analyses: analyses.map((request) => {
         const results = engine.analysisGeometries(index, request)?.map((geometry) => {
             const tiling = read(geometry);
-            const board = boardAt(tiling, engine.dimensionFor(tiling, request.grid_size));
-            return engine.analyzeBoard(index, board, request);
+            const size = engine.boardSizeFor(tiling, request);
+            return size && engine.analyzeBoard(index, boardAt(tiling, size), request);
         });
         return results?.every(Boolean) ? engine.summarizeAnalysis(request, results) : null;
     }),
@@ -170,7 +168,9 @@ class WallEngineParityTests(unittest.TestCase):
         # assertEqual would spend many minutes formatting the difference between whole boards.
         self.assertTrue(expected == actual, "the browser and Python results differ")
 
-    def _assert_filmstrips_match(self, requests: list[dict[str, Any]]) -> None:
+    def _assert_filmstrips_match(
+        self, requests: list[dict[str, Any]], *, lively_boards: int | None = None
+    ) -> None:
         results = self._run_engine(filmstrips=requests)["filmstrips"]
         lively = 0
         for request, actual in zip(requests, results, strict=True):
@@ -190,7 +190,7 @@ class WallEngineParityTests(unittest.TestCase):
                     lively += bool(expected_tiling["frames"][-1])
                 self._assert_same(expected, actual)
         # Boards that all die out would make agreement meaningless.
-        self.assertGreater(lively, len(requests))
+        self.assertGreater(lively, len(requests) if lively_boards is None else lively_boards)
 
     def test_every_rule_matches_python_at_every_generation(self) -> None:
         self.assertGreaterEqual(len(self.rules), 14)
@@ -283,6 +283,60 @@ class WallEngineParityTests(unittest.TestCase):
             with self.subTest(request=request):
                 self._assert_same(json.loads(json.dumps(build_topology_preview(request))), actual)
 
+    def test_boards_of_their_own_size_match_python(self) -> None:
+        # What an opened pattern asks for: any width and height, not only a square.
+        requests: list[dict[str, Any]] = []
+        for geometry in SUPPORTED_GEOMETRIES:
+            # A few tilings repeat in units of 100 cells, so 17 by 10 would be too many.
+            largest, _, patch_depth = board_size_for(geometry, MAX_GRID_SIZE)
+            size = {
+                "width": min(17, largest),
+                "height": min(10, largest - 1),
+                **({} if patch_depth is None else {"patch_depth": patch_depth}),
+            }
+            requests.append(
+                _filmstrip(
+                    "life-b2-s23",
+                    seed=DENSE_BITS,
+                    frames=12,
+                    geometries=[geometry],
+                    board_sizes={geometry: size},
+                )
+            )
+        self._assert_filmstrips_match(requests, lively_boards=len(requests) // 2)
+
+        previews = [
+            {"geometry": geometry, "traversal": "bfs", **request["board_sizes"][geometry]}
+            for request in requests
+            for geometry in request["geometries"]
+        ]
+        # A board opened at the size the wall gives it, with no patch depth to name.
+        grids = [g for g in SUPPORTED_GEOMETRIES if not geometry_uses_patch_depth(g)]
+        for geometry in grids[::7]:
+            width, height, _ = board_size_for(geometry, 16)
+            previews.append(
+                {"geometry": geometry, "traversal": "bfs", "width": width, "height": height}
+            )
+        results = self._run_engine(previews=previews)["previews"]
+        for request, actual in zip(previews, results, strict=True):
+            with self.subTest(geometry=request["geometry"]):
+                expected = json.loads(json.dumps(build_topology_preview(request)))
+                # Only a cache key, which the browser cannot hash the way Python does.
+                for preview in (expected, actual):
+                    preview.pop("topology_revision")
+                self._assert_same(expected, actual)
+
+        analysis = _analysis(
+            "conway",
+            pattern="r-pentomino",
+            geometries=["square", "hex"],
+            board_sizes={"hex": {"width": 30, "height": 12}},
+        )
+        self._assert_same(
+            json.loads(json.dumps(run_compare_request(analysis))),
+            self._run_engine(analyses=[analysis])["analyses"][0],
+        )
+
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")
         requests = [
@@ -300,12 +354,18 @@ class WallEngineParityTests(unittest.TestCase):
             {**base, "pattern": "unknown"},
             {**base, "traversal": "unknown"},
             {**base, "pattern": "", "seed": "  "},
-            {**base, "seed": "1" * 4097},
+            {**base, "seed": "1" * 10001},
+            {**base, "board_sizes": {"square": {"width": 251, "height": 9}}},
+            {**base, "board_sizes": {"square": {"width": 101, "height": 100}}},
+            {
+                **base,
+                "board_sizes": {"hat-monotile": {"width": 9, "height": 9, "patch_depth": 1}},
+            },
         ]
         previews = [
             {"geometry": "unknown", "grid_size": 16},
             {"geometry": "square", "grid_size": MAX_GRID_SIZE + 1},
-            {"geometry": "square", "width": 10, "height": 12, "patch_depth": 4},
+            {"geometry": "square", "width": 10, "height": 251, "patch_depth": 4},
             {"geometry": "hat-monotile", "width": 16, "height": 16, "patch_depth": 1},
             {"geometry": "square", "grid_size": 16, "pattern": "unknown"},
         ]

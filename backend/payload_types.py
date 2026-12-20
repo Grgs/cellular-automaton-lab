@@ -211,6 +211,12 @@ class ApiErrorPayload(TypedDict):
     actual_cells: NotRequired[int]
 
 
+class BoardSizePayload(TypedDict, total=False):
+    width: Required[int]
+    height: Required[int]
+    patch_depth: int
+
+
 class CompareRequestPayload(TypedDict, total=False):
     seed: Required[str]
     rule: str
@@ -220,6 +226,7 @@ class CompareRequestPayload(TypedDict, total=False):
     geometries: list[str]
     include_states: bool
     pattern: str
+    board_sizes: dict[str, BoardSizePayload]
 
 
 class TopologyComparisonResultPayload(TypedDict, total=False):
@@ -263,6 +270,7 @@ class FilmstripRequestPayload(TypedDict, total=False):
     grid_size: int
     geometries: Required[list[str]]
     pattern: str
+    board_sizes: dict[str, BoardSizePayload]
 
 
 class TopologyFilmstripPayload(TypedDict, total=False):

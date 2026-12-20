@@ -1,21 +1,21 @@
 /**
- * Lightweight, eagerly-loaded router between the app's two destinations: the
- * comparison wall (the landing view) and the Lab (the single-board editor).
- * Both render inside the same static shell (header + content + dock); this
- * router owns which root is visible and which header route tab is active.
+ * Lightweight, eagerly-loaded router for the app's destinations: the comparison
+ * wall (the landing view), the Lab (the wall with one board enlarged for editing),
+ * and the earlier single-board editor. The wall and the Lab are one view; this
+ * router owns whether it or the old editor is visible and which header tab is
+ * active.
  *
  * The URL hash is the source of truth. A bare hash resolves to the wall, so a
- * newcomer lands on the synchronized side-by-side; `#/lab` (or a bare board
- * share link) resolves to the editor. Both destinations are lazy: the heavy
- * compare panel module is dynamically imported the first time the wall is
- * shown, and the editor controller boots (via `ensureLabReady`) the first time
- * the hash resolves to the Lab — a wall landing never boots the editor.
+ * newcomer lands on the synchronized side-by-side; `#/lab` or a board share link
+ * opens with a board enlarged. Everything heavy is lazy: the compare panel module
+ * is imported the first time it is shown, and the old editor's controller boots
+ * (via `ensureEditorReady`) only at `#/editor`.
  *
  * On a first visit (no run/share slot, demo not yet seen) the wall autoplays
  * the curated featured comparison so the app opens on something alive.
  */
 
-import type { AppBootstrapData, PatternPayload } from "../types/domain.js";
+import type { AppBootstrapData } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
 import { FEATURED_COMPARE_DEMO } from "./compare-options.js";
 import {
@@ -24,15 +24,13 @@ import {
     readCompareRunBodyFromHash,
 } from "./compare-run-link.js";
 import type { ComparePanelHandle } from "./compare-panel.js";
+import { hashForGallery, hashForLab, resolveShellRoute, type ShellRoute } from "./compare-route.js";
 import {
-    hashWithLabRoute,
-    hashWithoutCompareRoute,
-    hashWithoutFocus,
-    hashWithoutLabRoute,
-    resolveShellRoute,
-    type ShellRoute,
-} from "./compare-route.js";
-import { clearShareFragment } from "../share-link.js";
+    clearShareFragment,
+    decodeShareFragment,
+    readShareBodyFromHash,
+    ShareLinkDecodeError,
+} from "../share-link.js";
 import { isCompareDemoSeen, markCompareDemoSeen } from "./compare-storage.js";
 import type { CompareMenuCommand } from "./compare-menu-command.js";
 
@@ -55,10 +53,10 @@ const ROUTER_STYLES = `
 }
 .wall-loading-veil[hidden] { display: none; }
 
-/* The Lab backdrop lives outside #lab-root so its fixed sheet can cover the
-   viewport. Suspend it by route as well as by drawer state: late Lab renders
+/* The old editor's backdrop lives outside #lab-root so its fixed sheet can cover the
+   viewport. Suspend it by route as well as by drawer state: late editor renders
    must not make it interactive over the comparison wall. */
-:root[data-workspace-route="wall"] #drawer-backdrop {
+:root:not([data-workspace-route="editor"]) #drawer-backdrop {
     display: none !important;
     pointer-events: none !important;
 }
@@ -69,17 +67,14 @@ export interface MountWorkspaceRouterOptions {
     bootstrapData: AppBootstrapData;
     /** The static shell host the compare panel mounts into. */
     wallHost?: HTMLElement | null;
-    /** The static shell root that contains the Lab (editor) world. */
-    labRoot?: HTMLElement | null;
-    onOpenPattern?: (pattern: PatternPayload) => void | Promise<void>;
-    /** Header button that navigates to the wall. */
+    /** The static shell root that contains the old editor. */
+    editorRoot?: HTMLElement | null;
+    /** Header button that shows the whole wall. */
     wallTrigger?: HTMLButtonElement | null;
-    /** Header button that navigates to the Lab. */
+    /** Header button that enlarges a board. */
     labTrigger?: HTMLButtonElement | null;
-    /** Boot the editor controller; awaited before the Lab is interactive. */
-    ensureLabReady?: () => Promise<void>;
-    /** The Lab rule active when the wall is opened; used for the default wall setup. */
-    getInitialRuleName?: () => string | null | undefined;
+    /** Boot the old editor's controller; awaited before it is interactive. */
+    ensureEditorReady?: () => Promise<void>;
 }
 
 export interface WorkspaceRouterHandle {
@@ -103,7 +98,7 @@ function ensureRouterStyles(): void {
 export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): WorkspaceRouterHandle {
     ensureRouterStyles();
     const wallHost = options.wallHost ?? document.body;
-    const labRoot = options.labRoot ?? null;
+    const editorRoot = options.editorRoot ?? null;
     const previousWorkspaceRoute = document.documentElement.getAttribute("data-workspace-route");
 
     const loadingVeil = document.createElement("div");
@@ -114,8 +109,9 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
 
     let panel: ComparePanelHandle | null = null;
     let panelLoadPromise: Promise<void> | null = null;
-    let labReadyPromise: Promise<void> | null = null;
+    let editorReadyPromise: Promise<void> | null = null;
     let lastAppliedRunBody: string | null = null;
+    let lastOpenedShareBody: string | null = null;
     let demoConsidered = false;
     let disposed = false;
 
@@ -136,7 +132,7 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
             if (!config) {
                 return;
             }
-            await activePanel.applyRunConfig(config);
+            await activePanel.applyRunConfig(config, { keepAddress: true });
         } catch (error) {
             if (error instanceof CompareRunLinkDecodeError) {
                 activePanel.reportRunLinkError(error.message);
@@ -145,6 +141,46 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
                 activePanel.reportRunLinkError("This run link could not be opened.");
             }
         }
+    }
+
+    /** Open the board in the address; true when that is what the wall now shows. */
+    async function openSharedBoardIfPresent(): Promise<boolean> {
+        const body =
+            resolveShellRoute(window.location.hash) === "lab"
+                ? readShareBodyFromHash(window.location.hash)
+                : null;
+        if (!panel || disposed || !body || body === lastOpenedShareBody) {
+            return false;
+        }
+        lastOpenedShareBody = body;
+        let problem: string | null;
+        try {
+            const pattern = decodeShareFragment(window.location.hash);
+            problem = pattern
+                ? await panel.openSharedPattern(pattern)
+                : "This link holds no board.";
+        } catch (error) {
+            if (!(error instanceof ShareLinkDecodeError)) {
+                console.error(error);
+            }
+            problem =
+                error instanceof ShareLinkDecodeError
+                    ? error.message
+                    : "This shared board could not be opened.";
+        }
+        if (problem === null || readShareBodyFromHash(window.location.hash) !== body) {
+            // Opened, or the user has gone elsewhere since.
+            demoConsidered = true;
+            return true;
+        }
+        // The address must not keep naming a board that is not shown.
+        const { hash, pathname, search } = window.location;
+        window.history.replaceState(null, "", `${pathname}${search}${clearShareFragment(hash)}`);
+        showRoute(resolveShellRoute(window.location.hash));
+        await maybeRunDefaultFilmstrip({ autoplay: false });
+        panel.followAddress();
+        panel.reportRunLinkError(`Error: ${problem}`);
+        return true;
     }
 
     function writeHash(next: string): void {
@@ -166,85 +202,83 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         }
     }
 
-    // The hash is the source of truth for which destination is active, so both
-    // are deep-linkable and back/forward navigable. Navigation mirrors into the
-    // hash; a hashchange (e.g. the back button) drives the display.
-    function navigateTo(route: ShellRoute): void {
+    // The hash is the source of truth for which destination is active, so each is
+    // deep-linkable and back/forward navigable. Navigation mirrors into the hash;
+    // a hashchange (e.g. the back button) drives the display.
+    function navigateTo(route: "wall" | "lab"): void {
         const current = window.location.hash;
-        if (route === "lab") {
-            // Leaving the wall: the legacy /compare alias and the focus slot are
-            // meaningless in the Lab.
-            writeHash(hashWithLabRoute(hashWithoutFocus(hashWithoutCompareRoute(current))));
+        if (route === "wall") {
+            writeHash(hashForGallery(current));
+        } else if (resolveShellRoute(current) !== "lab") {
+            writeHash(hashForLab(current));
+        }
+    }
+
+    function markTab(trigger: HTMLButtonElement | null | undefined, isCurrent: boolean): void {
+        if (!trigger) {
             return;
         }
-        // Entering the wall: drop /lab, and drop any share slot — a bare share
-        // link resolves to the Lab, so keeping it would bounce straight back.
-        writeHash(clearShareFragment(hashWithoutLabRoute(current)));
+        trigger.hidden = false;
+        trigger.classList.toggle("is-active", isCurrent);
+        trigger.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+        if (isCurrent) {
+            trigger.setAttribute("aria-current", "page");
+        } else {
+            trigger.removeAttribute("aria-current");
+        }
     }
 
     function showRoute(route: ShellRoute): void {
         document.documentElement.dataset.workspaceRoute = route;
         const workspaceStatus = document.getElementById("shell-workspace-status");
         if (workspaceStatus) {
-            workspaceStatus.textContent = route === "lab" ? "Lab editor" : "Compare workspace";
+            workspaceStatus.textContent = {
+                wall: "Compare workspace",
+                lab: "Lab editor",
+                editor: "Old editor",
+            }[route];
         }
         const routeContext = document.getElementById("shell-route-context");
-        const sharedBoardOpen = route === "lab" && window.location.hash.includes("share=");
+        const sharedBoardOpen = route !== "wall" && window.location.hash.includes("share=");
+        if (!sharedBoardOpen) {
+            // Coming back to the same link opens it again.
+            lastOpenedShareBody = null;
+        }
         if (routeContext) {
             routeContext.hidden = !sharedBoardOpen;
             routeContext.textContent = sharedBoardOpen ? "Shared board" : "";
         }
-        if (labRoot) {
-            labRoot.hidden = route !== "lab";
+        if (editorRoot) {
+            editorRoot.hidden = route !== "editor";
         }
         if (wallHost !== document.body) {
-            wallHost.hidden = route !== "wall";
+            wallHost.hidden = route === "editor";
         }
-        if (options.labTrigger) {
-            options.labTrigger.hidden = false;
-            options.labTrigger.classList.toggle("is-active", route === "lab");
-            options.labTrigger.setAttribute("aria-pressed", route === "lab" ? "true" : "false");
-            if (route === "lab") {
-                options.labTrigger.setAttribute("aria-current", "page");
-            } else {
-                options.labTrigger.removeAttribute("aria-current");
-            }
-        }
-        if (options.wallTrigger) {
-            options.wallTrigger.hidden = false;
-            options.wallTrigger.classList.toggle("is-active", route === "wall");
-            options.wallTrigger.setAttribute("aria-pressed", route === "wall" ? "true" : "false");
-            if (route === "wall") {
-                options.wallTrigger.setAttribute("aria-current", "page");
-            } else {
-                options.wallTrigger.removeAttribute("aria-current");
-            }
-        }
-        const menuCompare = document.getElementById("shell-menu-compare");
-        const menuLab = document.getElementById("shell-menu-lab");
-        if (menuCompare) {
-            menuCompare.toggleAttribute("aria-current", route === "wall");
-        }
-        if (menuLab) {
-            menuLab.toggleAttribute("aria-current", route === "lab");
-        }
+        markTab(options.labTrigger, route === "lab");
+        markTab(options.wallTrigger, route === "wall");
+        document
+            .getElementById("shell-menu-compare")
+            ?.toggleAttribute("aria-current", route === "wall");
+        document.getElementById("shell-menu-lab")?.toggleAttribute("aria-current", route === "lab");
     }
 
     /** Keep the wall populated; first visit autoplays, later visits load paused. */
-    async function maybeRunDefaultFilmstrip(): Promise<void> {
+    async function maybeRunDefaultFilmstrip({ autoplay = true } = {}): Promise<void> {
         if (demoConsidered || disposed || !panel) {
             return;
         }
-        demoConsidered = true;
-        const hash = window.location.hash;
-        if (resolveShellRoute(hash) !== "wall") {
+        const { hash } = window.location;
+        const route = resolveShellRoute(hash);
+        if (route === "editor") {
             return;
         }
+        demoConsidered = true;
         // A run or share link is an explicit destination; don't play over it.
         if (readCompareRunBodyFromHash(hash) || hash.includes("share=")) {
             return;
         }
-        if (isCompareDemoSeen()) {
+        // An enlarged board is there to be edited, so it waits on its seed.
+        if (isCompareDemoSeen() || route === "lab" || !autoplay) {
             await panel.runDefaultFilmstrip(FEATURED_COMPARE_DEMO);
             return;
         }
@@ -253,15 +287,25 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         await panel.runFeaturedDemo(FEATURED_COMPARE_DEMO);
     }
 
+    /** Show what the address names on a panel that is already open. */
+    async function showAddress(): Promise<void> {
+        if (await openSharedBoardIfPresent()) {
+            return;
+        }
+        await applyRunFromHashIfPresent();
+        panel?.followAddress();
+        // The default comparison is real compute; the route counts as settled
+        // once the wall is on screen.
+        void maybeRunDefaultFilmstrip();
+    }
+
     function loadAndOpen(): Promise<void> {
         if (disposed) {
             return Promise.resolve();
         }
         if (panel) {
             panel.open();
-            return applyRunFromHashIfPresent().then(() => {
-                void maybeRunDefaultFilmstrip();
-            });
+            return showAddress();
         }
         if (panelLoadPromise) {
             return panelLoadPromise;
@@ -274,33 +318,18 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
                 if (disposed) {
                     return;
                 }
-                // The user may have navigated to the Lab while the chunk loaded;
-                // mount closed in that case so opening does not rewrite the route.
-                const stillOnWall = resolveShellRoute(window.location.hash) === "wall";
                 panel = mountComparePanel({
                     backend: options.backend,
                     bootstrapData: options.bootstrapData,
                     host: wallHost,
-                    ...(options.onOpenPattern ? { onOpenPattern: options.onOpenPattern } : {}),
-                    ...(options.getInitialRuleName
-                        ? { getInitialRuleName: options.getInitialRuleName }
-                        : {}),
-                    openOnMount: stillOnWall,
-                    onOpen: () => writeHash(hashWithoutLabRoute(window.location.hash)),
-                    onClose: () => {
-                        navigateTo("lab");
-                        // Closing can strip slots via replaceState (no hashchange);
-                        // resolve the destination explicitly.
-                        void syncFromHash();
-                    },
+                    // The address may have moved to the old editor while the chunk loaded.
+                    openOnMount: resolveShellRoute(window.location.hash) !== "editor",
+                    onRouteChange: () => showRoute(resolveShellRoute(window.location.hash)),
                 });
-                await applyRunFromHashIfPresent();
-                // The featured demo (or the paused default filmstrip) is real
-                // compute; the route counts as settled once the wall is on screen.
-                void maybeRunDefaultFilmstrip();
+                await showAddress();
             } finally {
                 panelLoadPromise = null;
-                if (resolveShellRoute(window.location.hash) === "wall") {
+                if (resolveShellRoute(window.location.hash) !== "editor") {
                     loadingVeil.hidden = true;
                 }
             }
@@ -308,17 +337,17 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         return panelLoadPromise;
     }
 
-    /** Boot the Lab (once) behind the veil, then reveal it. */
-    async function openLab(): Promise<void> {
-        if (!labReadyPromise && options.ensureLabReady) {
-            loadingVeil.textContent = "Preparing the Lab…";
+    /** Boot the old editor (once) behind the veil, then reveal it. */
+    async function openEditor(): Promise<void> {
+        if (!editorReadyPromise && options.ensureEditorReady) {
+            loadingVeil.textContent = "Preparing the old editor…";
             loadingVeil.hidden = false;
-            labReadyPromise = options.ensureLabReady();
+            editorReadyPromise = options.ensureEditorReady();
         }
         try {
-            await labReadyPromise;
+            await editorReadyPromise;
         } finally {
-            if (!disposed && resolveShellRoute(window.location.hash) === "lab") {
+            if (!disposed && resolveShellRoute(window.location.hash) === "editor") {
                 loadingVeil.hidden = true;
             }
         }
@@ -335,11 +364,11 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         }
         const route = resolveShellRoute(window.location.hash);
         showRoute(route);
-        if (route === "wall") {
+        if (route !== "editor") {
             return loadAndOpen();
         }
         panel?.close();
-        return openLab();
+        return openEditor();
     }
 
     function onHashChange(): void {
@@ -362,7 +391,7 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         if (disposed) {
             return;
         }
-        if (resolveShellRoute(window.location.hash) !== "wall") {
+        if (resolveShellRoute(window.location.hash) === "editor") {
             navigateTo("wall");
             showRoute("wall");
         }

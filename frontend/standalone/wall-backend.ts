@@ -13,17 +13,18 @@ import { boardAt } from "./wall-boards.js";
 import {
     analysisGeometries,
     analyzeBoard,
-    dimensionFor,
+    boardSizeFor,
     filmstripGeometries,
     isWallIndex,
     isWallTiling,
-    previewDimension,
     previewFromBoard,
     previewIsExported,
+    previewSize,
     runFilmstrip,
     summarizeAnalysis,
     type WallBoard,
     type WallIndex,
+    type WallSize,
     type WallTilingHeader,
 } from "./wall-engine.js";
 
@@ -61,9 +62,9 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
         return pending;
     }
 
-    function buildBoard(tiling: WallTilingHeader, dimension: number): WallBoard {
-        const key = `${tiling.geometry}:${dimension}`;
-        const board = boards.get(key) ?? boardAt(tiling, dimension);
+    function buildBoard(tiling: WallTilingHeader, size: WallSize): WallBoard {
+        const key = `${tiling.geometry}:${size.width}:${size.height}`;
+        const board = boards.get(key) ?? boardAt(tiling, size);
         // Re-adding moves the board to the end, so the first key is the oldest.
         boards.delete(key);
         boards.set(key, board);
@@ -88,13 +89,8 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
         const results: TopologyComparisonResultPayload[] = [];
         for (const tiling of loaded) {
             signal?.throwIfAborted();
-            const result =
-                tiling &&
-                analyzeBoard(
-                    index,
-                    buildBoard(tiling, dimensionFor(tiling, request.grid_size ?? 0)),
-                    request,
-                );
+            const size = tiling && boardSizeFor(tiling, request);
+            const result = size && analyzeBoard(index, buildBoard(tiling, size), request);
             if (!result) {
                 return null;
             }
@@ -115,14 +111,12 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
             const geometries = index && filmstripGeometries(index, request);
             if (geometries) {
                 const loaded = await Promise.all(geometries.map(loadTiling));
-                const ready = loaded.filter((tiling) => tiling !== null);
+                const ready = loaded.flatMap((tiling) => {
+                    const size = tiling && boardSizeFor(tiling, request);
+                    return size ? [buildBoard(tiling, size)] : [];
+                });
                 if (ready.length === loaded.length) {
-                    const gridSize = request.grid_size ?? 0;
-                    const result = runFilmstrip(
-                        index,
-                        ready.map((tiling) => buildBoard(tiling, dimensionFor(tiling, gridSize))),
-                        request,
-                    );
+                    const result = runFilmstrip(index, ready, request);
                     if (result) {
                         return result;
                     }
@@ -141,9 +135,9 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                 index && previewIsExported(index, request)
                     ? await loadTiling(request.geometry)
                     : null;
-            const dimension = tiling && previewDimension(tiling, request);
-            if (tiling && dimension !== null) {
-                const preview = previewFromBoard(buildBoard(tiling, dimension), request);
+            const size = tiling && previewSize(tiling, request);
+            if (size) {
+                const preview = previewFromBoard(buildBoard(tiling, size), request);
                 if (preview) {
                     return preview;
                 }

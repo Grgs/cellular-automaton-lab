@@ -1212,7 +1212,7 @@ def render_canvas_review(
                     )
                     _apply_theme_init_script(page, request.theme)
                     # The bare URL opens the comparison wall, where the Lab controls are hidden.
-                    page.goto(f"{active_host.base_url}/#/lab", wait_until="load")
+                    page.goto(f"{active_host.base_url}/#/editor", wait_until="load")
                     wait_for_page_bootstrapped(page)
                     select_tiling_family(
                         page,

@@ -49,7 +49,7 @@ The wall can analyze the same starting pattern on every selected topology, produ
   <tr>
     <td width="50%" valign="top">
       <a href="docs/images/readme-uniform-2-3-overview.png"><img src="docs/images/readme-uniform-2-3-overview.png" width="100%" alt="An evolved Life pattern on the 2-uniform number 3 square-triangle tiling"></a>
-      <br><sub><strong>Edit and evolve.</strong> The single-board Lab uses the same tools on regular and non-regular neighborhoods.</sub>
+      <br><sub><strong>Edit and evolve.</strong> Enlarge any board of the wall to draw on it with lines, boxes, fills, and the rule's states, then zoom in, inspect a cell, or share the board.</sub>
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/readme-tiling-picker-thumbnails.png"><img src="docs/images/readme-tiling-picker-thumbnails.png" width="100%" alt="The visual tiling picker over a Pinwheel aperiodic patch"></a>
@@ -61,10 +61,10 @@ The wall can analyze the same starting pattern on every selected topology, produ
 ## Three good first runs
 
 1. **Compare a wave.** Open the [live demo](https://grgs.github.io/cellular-automaton-lab/), press **Play**, and watch the featured R-pentomino bend around four different neighborhoods.
-2. **Edit a mixed tiling.** Open **Lab**, choose Kagome or `4.8.8`, load its matching Life rule, and paint while the inspector shows the local topology.
-3. **Explore an aperiodic patch.** Choose Penrose P3, Pinwheel, Spectre, or Taylor-Socolar and change the patch depth before stepping the simulation.
+2. **Edit a mixed tiling.** Add Kagome to the wall, click its name to enlarge it, choose **Kagome Life** as the rule, and draw. **Inspect** names a cell and counts its live neighbors.
+3. **Explore an aperiodic patch.** Put Penrose P3, Pinwheel, Spectre, or Taylor-Socolar on the wall, enlarge it, and zoom in while it runs.
 
-For speaker view, drawing on boards, analysis, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
+For the Lab, drawing on boards, analysis, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
 
 ## How it works
 

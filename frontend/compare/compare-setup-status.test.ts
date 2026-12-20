@@ -37,10 +37,10 @@ describe("compare setup status", () => {
         });
     });
 
-    it("asks for two tilings before running", () => {
-        const setup = describeSetup({ hasWall: false, matchesWall: false, selectedCount: 1 });
+    it("asks for a tiling before running", () => {
+        const setup = describeSetup({ hasWall: false, matchesWall: false, selectedCount: 0 });
         expect(setup.canRun).toBe(false);
-        expect(setup.runTitle).toBe("Select at least two tilings to run a comparison");
+        expect(setup.runTitle).toBe("Select at least one tiling to run");
     });
 
     it("reports a field problem ahead of a failed or queued run", () => {

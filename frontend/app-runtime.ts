@@ -30,12 +30,11 @@ export function disposeApp(): void {
 }
 
 /**
- * Boot the shell. The editor controller is lazy: a wall landing never runs
- * `controller.init()` — the router asks for it (via `ensureLabReady`) the
- * first time the hash resolves to the Lab. `window.__appReady` flips true only
- * after the initial route has settled, which on a `#/lab` or `#share=` landing
- * includes the controller boot so the Lab's bindings exist before tests and
- * tools start clicking.
+ * Boot the shell. The old editor's controller is lazy: only `#/editor` runs
+ * `controller.init()`, through the router's `ensureEditorReady`.
+ * `window.__appReady` flips true once the initial route has settled, which for
+ * `#/editor` includes the controller boot, so its bindings exist before tests
+ * and tools start clicking.
  */
 export async function initApp(options: InitAppOptions = {}): Promise<void> {
     window.__appReady = false;
@@ -70,26 +69,11 @@ export async function initApp(options: InitAppOptions = {}): Promise<void> {
         backend,
         bootstrapData,
         wallHost: elements.wallRoot,
-        labRoot: elements.labRoot,
+        editorRoot: elements.labRoot,
         wallTrigger: elements.wallViewBtn,
         labTrigger: elements.openLabBtn,
-        ensureLabReady: async () => {
+        ensureEditorReady: async () => {
             await ensureController();
-        },
-        getInitialRuleName: () => {
-            if (!activeController) {
-                return null;
-            }
-            const state = activeController.getState();
-            return state.editorRuleName ?? state.activeRule?.name ?? null;
-        },
-        onOpenPattern: async (payload) => {
-            try {
-                const controller = await ensureController();
-                await controller.loadPattern(payload);
-            } catch (error) {
-                handleAppError(error);
-            }
         },
     });
     disposeShellMenu = wireShellMenu({
