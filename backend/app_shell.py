@@ -48,7 +48,8 @@ _STANDALONE_DOCUMENT_TEMPLATE = """<!DOCTYPE html>
                     document.documentElement.dataset.theme = storedTheme;
                     return;
                 }
-                document.documentElement.dataset.theme = "light";
+                document.documentElement.dataset.theme =
+                    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
             } catch (error) {
                 void error;
             }
