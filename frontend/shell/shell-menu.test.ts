@@ -220,6 +220,46 @@ describe("shell menu", () => {
         view.dispose();
     });
 
+    it("opens preferences with focus on the menu button so closing returns there", () => {
+        const view = setup();
+        let focusedAtOpen: Element | null = null;
+        view.dialog.showModal = () => {
+            focusedAtOpen = document.activeElement;
+            view.dialog.open = true;
+        };
+        view.menuButton.click();
+        view.preferences.focus();
+        view.preferences.click();
+        expect(focusedAtOpen).toBe(view.menuButton);
+        view.dispose();
+    });
+
+    it("keeps workspace shortcuts from seeing keys while preferences is open", () => {
+        const view = setup();
+        const shortcut = vi.fn((event: KeyboardEvent) => event.preventDefault());
+        document.addEventListener("keydown", shortcut);
+        const pressEscape = (): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {
+                key: "Escape",
+                bubbles: true,
+                cancelable: true,
+            });
+            document.body.dispatchEvent(event);
+            return event;
+        };
+
+        view.dialog.open = true;
+        expect(pressEscape().defaultPrevented).toBe(false);
+        expect(shortcut).not.toHaveBeenCalled();
+
+        view.dialog.open = false;
+        pressEscape();
+        expect(shortcut).toHaveBeenCalledTimes(1);
+
+        document.removeEventListener("keydown", shortcut);
+        view.dispose();
+    });
+
     it("resets only the Compare layout preference and announces the immediate reset", () => {
         const view = setup();
         const resetListener = vi.fn();
