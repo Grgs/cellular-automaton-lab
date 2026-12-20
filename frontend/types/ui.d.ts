@@ -97,15 +97,6 @@ export interface ViewportSizingState {
     gridSizeText: string;
 }
 
-export interface RangeControlViewModel {
-    visible: boolean;
-    visibleTopBar: boolean;
-    value: string;
-    label: string;
-    min: string;
-    max: string;
-}
-
 export interface TopBarViewModel {
     statusText: string;
     generationText: string;
@@ -237,9 +228,4 @@ export interface ControlsModelRuleContext {
     syncState: ConfigSyncViewState;
     activeRule: RuleDefinition | null;
     paletteRule: RuleDefinition | null;
-}
-
-export interface SelectOptionRenderValue {
-    value: string;
-    label: string;
 }

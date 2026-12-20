@@ -1,7 +1,6 @@
-import { DEFAULT_GEOMETRY, gridMetrics } from "./layout.js";
+import { DEFAULT_GEOMETRY } from "./layout.js";
 import {
     cellCenterOffset as resolveCellCenterOffset,
-    resolveCellFromCanvasOffset as resolveGeometryCellFromOffset,
     topologyCellCenter as resolveTopologyCellCenter,
 } from "./geometry-adapters.js";
 import {
@@ -48,33 +47,6 @@ export {
     resolveRenderStyle,
     resolveStateColor,
 };
-
-export function canvasPixelDimensions(
-    width: number,
-    height: number,
-    cellSize: number,
-    geometry = DEFAULT_GEOMETRY,
-    topology: TopologyPayload | null = null,
-): GridMetrics & { width: number; height: number; pitch: number } {
-    const metrics = gridMetrics(width, height, cellSize, geometry, topology);
-    return {
-        ...metrics,
-        width: metrics.cssWidth,
-        height: metrics.cssHeight,
-        pitch: Number(metrics.pitch ?? metrics.horizontalPitch ?? 0),
-    };
-}
-
-export function cellFromCanvasOffset(
-    offsetX: number,
-    offsetY: number,
-    width: number,
-    height: number,
-    cellSize: number,
-    geometry = DEFAULT_GEOMETRY,
-): PaintableCell | null {
-    return resolveGeometryCellFromOffset(offsetX, offsetY, width, height, cellSize, geometry);
-}
 
 export function cellCenterOffset(
     x: number,
