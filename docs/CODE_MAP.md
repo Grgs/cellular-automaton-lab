@@ -399,6 +399,10 @@ A self-contained overlay that runs one seed under one rule across many tilings a
   Pinwheel 2:1, and both Socolar presentations. Exact-record helpers are used
   where float edge coincidence is not authoritative; other families emit the
   standard polygon patch format.
+- [backend/simulation/aperiodic_rhomb_multigrid.py](../backend/simulation/aperiodic_rhomb_multigrid.py)
+  Shared builder behind the N-fold multigrid rhomb tilings.
+- [backend/simulation/aperiodic_rep4_polyomino.py](../backend/simulation/aperiodic_rep4_polyomino.py)
+  Shared rep-4 substitution behind L-Tetromino and P-Pentomino.
 
 ### Rules
 
@@ -457,7 +461,7 @@ A self-contained overlay that runs one seed under one rule across many tilings a
 - [tools/standalone_shell.py](../tools/standalone_shell.py)
   Shared standalone-shell renderer behind `python -m tools build standalone-shell`.
 - [tools/playwright_runner.py](../tools/playwright_runner.py)
-  Public Playwright runner behind `python -m tools test e2e`. Lists suites, prepares standalone builds, repairs Linux browser libraries when possible, and dispatches Python `unittest` modules.
+  Public Playwright runner behind `python -m tools test e2e`. Lists suites, prepares standalone builds, repairs Linux browser libraries when possible, and spreads Python `unittest` classes over parallel [browser workers](../tests/e2e/playwright_worker.py).
 - [tools/commands/browser.py](../tools/commands/browser.py)
   Public browser-diagnosis command wiring for review, managed checks, sweeps, diffs, workbenches, and standalone smoke tests.
 - [tools/render_review/review.py](../tools/render_review/review.py)

@@ -66,6 +66,8 @@ def _pytest_cov(suite: SuiteSpec) -> list[str]:
         "-q",
         "-s",
         suite.discover_path,
+        "-n",
+        "auto",
         "--cov=backend",
         "--cov=tools",
         "--cov-config=pyproject.toml",

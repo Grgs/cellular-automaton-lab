@@ -90,7 +90,8 @@ npm run smoke:standalone
 npm run check:doc-links
 npm run audit:supply-chain
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit tests/api tests/e2e
+python -m pytest -q -rs tests/unit tests/api -n auto
+python -m pytest -q -rs tests/e2e
 python -m tools tilings validate
 python -m tools tilings verify
 python -m pre_commit run --hook-stage pre-push --all-files

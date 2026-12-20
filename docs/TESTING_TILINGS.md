@@ -37,8 +37,8 @@ Use this when changing verifier behavior, specs, or signatures. The verifier sui
 ### 4. Full backend regression sweep
 
 ```powershell
-python -m pytest -q -rs tests/unit
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/unit -n auto
+python -m pytest -q -rs tests/api -n auto
 python -m mypy --config-file pyproject.toml
 ```
 

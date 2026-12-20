@@ -302,7 +302,7 @@ Run Playwright suites, backend coverage, and standalone build introspection.
 
 ### `python -m tools test e2e`
 
-Run Playwright suites through the Python CLI, or run the broader local e2e orchestrator.
+Run Playwright suites through the Python CLI, several browsers at a time.
 
 Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--jobs` to set how many browser workers run side by side (`--jobs 1` for a plain serial run).
 

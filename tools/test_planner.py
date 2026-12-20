@@ -213,9 +213,13 @@ def build_validation_plan(paths: list[str] | tuple[str, ...]) -> ValidationPlan:
             "python -m mypy --config-file pyproject.toml",
             "typed backend contracts",
         )
-        _append_unique(focused, "python -m pytest -q -rs tests/unit", "backend unit behavior")
+        _append_unique(
+            focused, "python -m pytest -q -rs tests/unit -n auto", "backend unit behavior"
+        )
     if api_changed:
-        _append_unique(focused, "python -m pytest -q -rs tests/api", "HTTP payload contracts")
+        _append_unique(
+            focused, "python -m pytest -q -rs tests/api -n auto", "HTTP payload contracts"
+        )
         _append_unique(focused, _e2e_suite("server"), "server browser coverage for API behavior")
 
     if any(_is_tiling_path(path) for path in changed_paths):

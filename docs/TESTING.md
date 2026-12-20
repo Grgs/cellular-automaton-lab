@@ -213,7 +213,7 @@ Python unit tests live under [tests/unit](../tests/unit).
 Run them with:
 
 ```powershell
-python -m pytest -q -rs tests/unit
+python -m pytest -q -rs tests/unit -n auto
 ```
 
 These cover:
@@ -242,7 +242,7 @@ API tests live under [tests/api](../tests/api).
 Run them with:
 
 ```powershell
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/api -n auto
 ```
 
 These tests verify:
@@ -262,13 +262,17 @@ Use API tests when:
 
 These tests should prove backend behavior without needing a real browser.
 
+### Parallel Python Runs
+
+`-n auto` spreads a suite over all cores and is how CI runs it. It costs a few seconds to start the workers, so leave it off for a single file or when using a debugger.
+
 ### Python Skips And Cache
 
 Use `-rs` on pytest commands when auditing the suite so skip reasons are visible:
 
 ```powershell
-python -m pytest -q -rs tests/unit
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/unit -n auto
+python -m pytest -q -rs tests/api -n auto
 python -m pytest -q -rs tests/e2e
 ```
 
@@ -588,8 +592,8 @@ For backend-only changes:
 
 ```powershell
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit
-python -m pytest -q -rs tests/api
+python -m pytest -q -rs tests/unit -n auto
+python -m pytest -q -rs tests/api -n auto
 python -m tools tilings validate
 python -m tools tilings report
 python -m tools tilings report --format detail
@@ -636,7 +640,8 @@ npm run smoke:standalone
 npm run check:doc-links
 npm run audit:supply-chain
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit tests/api tests/e2e
+python -m pytest -q -rs tests/unit tests/api -n auto
+python -m pytest -q -rs tests/e2e
 python -m tools tilings validate
 python -m tools tilings verify
 python -m pre_commit run --hook-stage pre-push --all-files
