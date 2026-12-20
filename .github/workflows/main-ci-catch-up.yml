@@ -1,0 +1,43 @@
+name: Main CI Catch-Up
+
+# GitHub does not start push workflows for merges made with GITHUB_TOKEN, so
+# Dependabot auto-merges reach main without a CI run or a Pages deploy. Start
+# the run they missed. Manual dispatch is exempt from that restriction.
+
+on:
+  schedule:
+    # Daily at 09:00 UTC, three hours after the supply-chain audit is due.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: main-ci-catch-up
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  catch-up:
+    name: Start CI For An Untested Main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.repository == 'Grgs/cellular-automaton-lab'
+
+    steps:
+      - name: Start CI when the current main commit has no run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          head_sha="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
+          runs="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?branch=main&head_sha=$head_sha" \
+            --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | length')"
+          if [ "$runs" -gt 0 ]; then
+            echo "main ($head_sha) already has a CI run."
+            exit 0
+          fi
+          echo "main ($head_sha) has no CI run; starting one."
+          gh workflow run ci.yml --ref main

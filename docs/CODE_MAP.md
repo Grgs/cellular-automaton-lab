@@ -251,22 +251,61 @@ Browser UI
 - [frontend/topology.ts](../frontend/topology.ts)
   Topology helpers like `indexTopology(...)`, `findTopologyCellById(...)`
 
-### Compare mode
+### Comparison wall
 
-A self-contained overlay that runs one seed under one rule across many tilings and renders the result. It is mounted once from [frontend/app-runtime.ts](../frontend/app-runtime.ts) and talks to the backend through `SimulationBackend.compareSeed(...)` (HTTP `POST /api/compare` on the server, the `/api/compare` worker command in standalone). The UI asks for optional state payloads so each result row can open or copy share links for the seed state and final state on that tiling, and can expand an inline begin/end thumbnail.
+The wall is the landing page. It runs one seed and rule on several tilings and plays every board on one clock. [COMPARISON_WALL.md](COMPARISON_WALL.md) describes its behavior, and [TESTING_CHANGES.md](TESTING_CHANGES.md#if-you-change-the-comparison-wall) lists the invariants to keep.
+
+Routing and shell:
+
+- [frontend/compare/workspace-router.ts](../frontend/compare/workspace-router.ts)
+  `mountWorkspaceRouter(...)`: switches between the wall and Lab, lazy-loads the wall, and decides whether the first-visit demo autoplays.
+- [frontend/compare/compare-route.ts](../frontend/compare/compare-route.ts)
+  `resolveShellRoute(...)` and the `focus=` hash slot. The single source of truth for which workspace a URL opens.
+- [frontend/compare/compare-run-link.ts](../frontend/compare/compare-run-link.ts)
+  Encodes and validates `run=v1.…` links.
+- [frontend/shell/shell-menu.ts](../frontend/shell/shell-menu.ts)
+  App menu and Preferences, including the theme choice.
+
+Wall content and state:
 
 - [frontend/compare/compare-panel.ts](../frontend/compare/compare-panel.ts)
-  `mountComparePanel(...)`: the launcher button, modal form (rule/seed/traversal/steps/tilings), run orchestration, results rendering, compare-row share/open actions, and the per-row thumbnail expander (fetches geometry via `SimulationBackend.previewTopology(...)`, cached per tiling).
-- [frontend/compare/compare-charts.ts](../frontend/compare/compare-charts.ts)
-  Pure layout helpers plus the SVG phase portrait (`live(t)/live(0)` per tiling) and the end-state classification grid, including the optional per-row action cell hook.
+  `mountComparePanel(...)`: the page surface, open/close lifecycle, and layered Escape handling.
+- [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts)
+  `createComparePanelContent(...)`: builds and connects setup, boards, forks, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
+- [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
+  Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
+- [frontend/compare/latest-config-scheduler.ts](../frontend/compare/latest-config-scheduler.ts) and [frontend/compare/compare-operation-coordinator.ts](../frontend/compare/compare-operation-coordinator.ts)
+  Coalesce rebuilds and stop stale responses from replacing newer results.
+- [frontend/compare/compare-wall-history.ts](../frontend/compare/compare-wall-history.ts)
+  Undo and redo for adding, removing, and replacing boards.
+- [frontend/compare/compare-capacity.ts](../frontend/compare/compare-capacity.ts) and [frontend/compare/compare-limits.ts](../frontend/compare/compare-limits.ts)
+  Board-count limits and the input limits mirrored from the backend.
+- [frontend/compare/compare-workspace-layout.ts](../frontend/compare/compare-workspace-layout.ts)
+  Setup and Inspector panel widths, collapse state, and narrow-screen drawers.
+- [frontend/compare/compare-storage.ts](../frontend/compare/compare-storage.ts) and [frontend/compare/compare-saved-controls.ts](../frontend/compare/compare-saved-controls.ts)
+  Saved runs, saved tiling sets, and the demo-seen flag in `localStorage`.
+- [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts)
+  Seed shapes, traversals, and the featured demo. `FeaturedDemoLivenessTests` in the backend tests mirrors the demo settings, so change them together.
+
+Boards and playback:
+
+- [frontend/compare/compare-filmstrip-view.ts](../frontend/compare/compare-filmstrip-view.ts)
+  `createFilmstripView(...)`: board tiles, gallery and speaker layouts, edit-mode clicks, and fork overlays.
+- [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
+  Shared frame index, and the clock with its playback controls.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)
-  Renders a tiling's board as an SVG (one polygon per cell, coloured by state) from a `topology_preview` payload, with pure bounds/fit helpers.
-- [frontend/compare/compare-seed-pad.ts](../frontend/compare/compare-seed-pad.ts)
-  `createSeedPad(...)`: a paint grid for designing the seed by drawing, two-way bound to the seed bit string (the exact inverse of the traversal: read row-major to bits, fill row-major from bits). Pure bit/grid helpers are exported for tests.
-- [frontend/compare/compare-seed-preview.ts](../frontend/compare/compare-seed-preview.ts)
-  `createSeedPreview(...)`: a live strip showing where the drawn seed lands on the first few selected tilings. Fetches each tiling's geometry and canonical cell `order` once (via `previewTopology` with a `traversal`), then places the seed client-side (`placeSeedOnOrder`, the same mapping the comparison uses) and re-renders begin-state thumbnails as you draw.
-- [frontend/compare/compare-panel.css](../frontend/compare/compare-panel.css) and [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts)
-  Injected stylesheet (imported `?inline` so it ships minified inside the compare-panel chunk) and the traversal option list.
+  Draws a board as SVG from a topology preview.
+- [frontend/compare/compare-seed-pad.ts](../frontend/compare/compare-seed-pad.ts) and [frontend/compare/compare-seed-preview.ts](../frontend/compare/compare-seed-preview.ts)
+  Seed drawing pad and the strip showing where the seed lands on each tiling.
+- [frontend/compare/compare-focus-pane.ts](../frontend/compare/compare-focus-pane.ts)
+  Live fork of one board, loaded on first use. It is built on [frontend/pane/pane-core.ts](../frontend/pane/pane-core.ts), whose sibling modules own the session, renderer, gestures, and edit history.
+
+Analysis:
+
+- [frontend/compare/compare-result-view.ts](../frontend/compare/compare-result-view.ts) and [frontend/compare/compare-charts.ts](../frontend/compare/compare-charts.ts)
+  Results table, share actions, population portrait, and end-state classification.
+
+The wall calls the backend through `SimulationBackend`, so the server and standalone hosts share this code. Styles live in [frontend/compare/compare-panel.css](../frontend/compare/compare-panel.css), which is bundled into the lazy wall chunk; header styles live in `static/css/styles.css` because they must apply before that chunk loads.
 
 ## Backend Map
 

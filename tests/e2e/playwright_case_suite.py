@@ -262,6 +262,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.locator("#shell-menu-lab").press("Enter")
         case.page.wait_for_function("() => window.location.hash === '#/lab'")
         self._expect("#grid").to_be_visible()
+        # The Lab's own Escape shortcut must not keep an untouched dialog open.
+        menu_toggle.click()
+        case.page.click("#shell-preferences-btn")
+        expect(preferences).to_be_visible()
+        case.page.keyboard.press("Escape")
+        expect(preferences).not_to_be_visible()
         menu_toggle.click()
         case.page.locator("#shell-menu-compare").press("Enter")
         case.page.wait_for_function("() => window.location.hash === ''")

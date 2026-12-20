@@ -222,18 +222,11 @@ metadata, and revise the observed baseline, explicit margin, and limit together
 when sustained results show that the proxy no longer represents the supported
 lower-end desktop or laptop class.
 
-The August 3, 2026 reference build also ratcheted the two recently raised gzip
-ceilings without treating them as available feature headroom:
-
-| Bundle category | Observed gzip | Regression margin | Ceiling |
-| --------------- | ------------: | ----------------: | ------: |
-| `js-runtime`    |  83,757 bytes |         143 bytes |  83,900 |
-| `js-standalone` |   8,680 bytes |          10 bytes |   8,690 |
-
-Gzip output is deterministic. Any increase beyond those small margins requires
-an intentional optimization or a freshly measured, documented budget change;
-raw-byte categories retain the broader maintenance headroom described in the
-bundle budget policy.
+Bundle-size ceilings live in `tools/standalone_bundle_budget.json`. Gzip output
+is deterministic and its ceilings are deliberately tight, so npm updates can
+exceed them by a few bytes. Recalibrate the affected category as described in
+[TESTING.md](TESTING.md#local-git-guards); do not treat the margin as feature
+headroom.
 
 ## Testing
 

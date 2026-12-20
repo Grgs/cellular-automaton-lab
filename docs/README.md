@@ -79,8 +79,8 @@ starting point for understanding the whole system.
 
 | Doc | What it is |
 |---|---|
-| [PENROSE_CANONICAL_SUBSTITUTION_PLAN.md](PENROSE_CANONICAL_SUBSTITUTION_PLAN.md) | Past investigation into a canonical Penrose rewrite; not the current implementation path |
-| [TILING_DIAGNOSIS_TOOLING_NOTES.md](TILING_DIAGNOSIS_TOOLING_NOTES.md) | Process findings from one focused diagnosis session; treat as notes, not user-facing reference |
+| [PENROSE_CANONICAL_SUBSTITUTION_PLAN.md](PENROSE_CANONICAL_SUBSTITUTION_PLAN.md) | Original plan for the canonical Penrose rewrite; shipped for P2 and Robinson Triangles, not for the P3 rhombs |
+| [TILING_DIAGNOSIS_TOOLING_NOTES.md](TILING_DIAGNOSIS_TOOLING_NOTES.md) | Outcome and remaining gaps from the `pinwheel` and `shield` diagnosis sessions |
 
 ## Document boundaries
 

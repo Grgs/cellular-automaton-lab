@@ -81,7 +81,9 @@ export function wireShellMenu({
         }
     };
     const openPreferences = (): void => {
-        setMenuOpen(false);
+        // The dialog returns focus to whatever was focused when it opened. Focus
+        // the toggle first, because the menu item that was clicked is now hidden.
+        setMenuOpen(false, { restoreFocus: true });
         if (!preferencesDialog) {
             return;
         }
@@ -191,6 +193,12 @@ export function wireShellMenu({
         }
     };
     const onDocumentKeyDown = (event: KeyboardEvent): void => {
+        if (preferencesDialog?.open) {
+            // Keep workspace shortcuts from acting behind the modal dialog. The
+            // Lab's Escape shortcut would also stop the browser from closing it.
+            event.stopPropagation();
+            return;
+        }
         if (menuOpen && event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
