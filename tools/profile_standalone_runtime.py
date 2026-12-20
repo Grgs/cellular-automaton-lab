@@ -1,4 +1,4 @@
-"""Profile standalone cold start and live-fork startup/memory in Chromium."""
+"""Profile standalone cold start and runtime memory in Chromium."""
 
 from __future__ import annotations
 
@@ -37,21 +37,11 @@ DEFAULT_VIEWPORT: Final[ViewportSize] = {"width": 1280, "height": 720}
 
 
 @dataclass(frozen=True)
-class ForkSample:
-    fork_id: str
-    startup_ms: float
-    memory_bytes: int
-    incremental_memory_bytes: int
-
-
-@dataclass(frozen=True)
 class RuntimeSample:
     cold_start_ms: float
     browser_baseline_memory_bytes: int
     main_runtime_memory_bytes: int
-    forks: list[ForkSample]
-    peak_browser_memory_bytes: int
-    after_dispose_browser_memory_bytes: int
+    browser_memory_bytes: int
 
 
 class _ProfileRequestHandler(SimpleHTTPRequestHandler):
@@ -166,7 +156,6 @@ def _profile_sample(
     browser_session: CDPSession,
     browser_baseline_memory_bytes: int,
     base_url: str,
-    forks_per_run: int,
     timeout_seconds: float,
 ) -> tuple[RuntimeSample, dict[str, object]]:
     timeout_ms = int(timeout_seconds * 1000)
@@ -176,43 +165,9 @@ def _profile_sample(
     page.goto(base_url + "/#/lab", wait_until="load")
     page.wait_for_function(
         """() => window.__appReady === true &&
-            window.__sf !== undefined""",
+            window.__standaloneStartupMs !== undefined""",
         timeout=timeout_ms,
     )
-    page.evaluate(
-        """() => {
-            const liveForks = window.__sf;
-            const activeForks = new Map();
-            let nextForkId = 1;
-            window.__standaloneRuntimeProfileApi = {
-                async startLiveFork() {
-                    const maxConcurrent = liveForks.maxConcurrent;
-                    if (maxConcurrent !== undefined && activeForks.size >= maxConcurrent) {
-                        throw new Error(`Standalone runtime profile is limited to ${maxConcurrent} live forks.`);
-                    }
-                    const forkId = `profile-${nextForkId++}`;
-                    const backend = liveForks.backendFactory(`${liveForks.baseSessionId}-${forkId}`);
-                    activeForks.set(forkId, backend);
-                    const startedAt = performance.now();
-                    try {
-                        await backend.getState();
-                        return { forkId, startupMs: performance.now() - startedAt };
-                    } catch (error) {
-                        activeForks.delete(forkId);
-                        backend.dispose();
-                        throw error;
-                    }
-                },
-                disposeAll() {
-                    for (const backend of activeForks.values()) {
-                        backend.dispose();
-                    }
-                    activeForks.clear();
-                },
-            };
-        }"""
-    )
-
     cold_start_ms = page.evaluate("() => window.__standaloneStartupMs")
     if not isinstance(cold_start_ms, (int, float)):
         raise RuntimeError(f"invalid standalone cold-start measurement: {cold_start_ms!r}")
@@ -229,41 +184,13 @@ def _profile_sample(
     if not isinstance(browser_metadata, dict):
         raise RuntimeError(f"invalid browser metadata: {browser_metadata!r}")
 
-    previous_memory = _measure_browser_process_memory_bytes(browser_session)
-    main_runtime_memory = previous_memory - browser_baseline_memory_bytes
-    fork_samples: list[ForkSample] = []
-    for _ in range(forks_per_run):
-        fork_result = page.evaluate("() => window.__standaloneRuntimeProfileApi.startLiveFork()")
-        if not isinstance(fork_result, dict):
-            raise RuntimeError(f"invalid live-fork profile result: {fork_result!r}")
-        fork_id = fork_result.get("forkId")
-        startup_ms = fork_result.get("startupMs")
-        if not isinstance(fork_id, str) or not isinstance(startup_ms, (int, float)):
-            raise RuntimeError(f"invalid live-fork profile result: {fork_result!r}")
-        memory_bytes = _measure_browser_process_memory_bytes(browser_session)
-        fork_samples.append(
-            ForkSample(
-                fork_id=fork_id,
-                startup_ms=float(startup_ms),
-                memory_bytes=memory_bytes,
-                incremental_memory_bytes=memory_bytes - previous_memory,
-            )
-        )
-        previous_memory = memory_bytes
-
-    page.evaluate("() => window.__standaloneRuntimeProfileApi.disposeAll()")
-    page.wait_for_timeout(250)
-    after_dispose_memory = _measure_browser_process_memory_bytes(browser_session)
+    browser_memory = _measure_browser_process_memory_bytes(browser_session)
     return (
         RuntimeSample(
             cold_start_ms=float(cold_start_ms),
             browser_baseline_memory_bytes=browser_baseline_memory_bytes,
-            main_runtime_memory_bytes=main_runtime_memory,
-            forks=fork_samples,
-            peak_browser_memory_bytes=max(
-                [previous_memory, *(sample.memory_bytes for sample in fork_samples)]
-            ),
-            after_dispose_browser_memory_bytes=after_dispose_memory,
+            main_runtime_memory_bytes=browser_memory - browser_baseline_memory_bytes,
+            browser_memory_bytes=browser_memory,
         ),
         browser_metadata,
     )
@@ -273,22 +200,7 @@ def _median(values: list[float | int]) -> float:
     return float(statistics.median(values))
 
 
-def summarize_samples(samples: list[RuntimeSample], *, forks_per_run: int) -> dict[str, object]:
-    fork_summaries: list[dict[str, object]] = []
-    for index in range(forks_per_run):
-        fork_summaries.append(
-            {
-                "ordinal": index + 1,
-                "startupMsMedian": _median([sample.forks[index].startup_ms for sample in samples]),
-                "startupMsMax": max(sample.forks[index].startup_ms for sample in samples),
-                "incrementalMemoryBytesMedian": _median(
-                    [sample.forks[index].incremental_memory_bytes for sample in samples]
-                ),
-                "incrementalMemoryBytesMax": max(
-                    sample.forks[index].incremental_memory_bytes for sample in samples
-                ),
-            }
-        )
+def summarize_samples(samples: list[RuntimeSample]) -> dict[str, object]:
     return {
         "coldStartMsMedian": _median([sample.cold_start_ms for sample in samples]),
         "coldStartMsMax": max(sample.cold_start_ms for sample in samples),
@@ -298,18 +210,14 @@ def summarize_samples(samples: list[RuntimeSample], *, forks_per_run: int) -> di
         "browserBaselineMemoryBytesMedian": _median(
             [sample.browser_baseline_memory_bytes for sample in samples]
         ),
-        "peakBrowserMemoryBytesMedian": _median(
-            [sample.peak_browser_memory_bytes for sample in samples]
-        ),
-        "peakBrowserMemoryBytesMax": max(sample.peak_browser_memory_bytes for sample in samples),
-        "forks": fork_summaries,
+        "browserMemoryBytesMedian": _median([sample.browser_memory_bytes for sample in samples]),
+        "browserMemoryBytesMax": max(sample.browser_memory_bytes for sample in samples),
     }
 
 
 def profile_standalone_runtime(
     *,
     repeats: int,
-    forks_per_run: int,
     cpu_throttle_rate: float,
     timeout_seconds: float,
     output_dir: Path,
@@ -347,7 +255,6 @@ def profile_standalone_runtime(
                             browser_session=browser_session,
                             browser_baseline_memory_bytes=browser_baseline_memory,
                             base_url=host.base_url,
-                            forks_per_run=forks_per_run,
                             timeout_seconds=timeout_seconds,
                         )
                         samples.append(sample)
@@ -367,7 +274,6 @@ def profile_standalone_runtime(
             "name": "emulated-lower-end-desktop",
             "cpuThrottleRate": cpu_throttle_rate,
             "repeats": repeats,
-            "forksPerRun": forks_per_run,
             "viewport": DEFAULT_VIEWPORT,
             "expectation": (
                 "Chromium with CPU throttling approximates a lower-end desktop CPU; "
@@ -382,7 +288,7 @@ def profile_standalone_runtime(
         "browser": browser_metadata,
         "standaloneBuild": load_standalone_build_manifest(output_dir),
         "samples": [asdict(sample) for sample in samples],
-        "summary": summarize_samples(samples, forks_per_run=forks_per_run),
+        "summary": summarize_samples(samples),
     }
 
 
@@ -399,7 +305,7 @@ def render_summary(report: dict[str, object]) -> str:
         "Standalone runtime profile",
         (
             f"profile: {profile['name']} | CPU throttle {profile['cpuThrottleRate']}x | "
-            f"{profile['repeats']} repeats | {profile['forksPerRun']} forks/run"
+            f"{profile['repeats']} repeats"
         ),
         (
             f"cold start: median {summary['coldStartMsMedian']:.1f} ms | "
@@ -407,19 +313,10 @@ def render_summary(report: dict[str, object]) -> str:
         ),
         f"main runtime memory: median {_mib(summary['mainRuntimeMemoryBytesMedian'])}",
         (
-            f"peak browser RSS: median {_mib(summary['peakBrowserMemoryBytesMedian'])} | "
-            f"max {_mib(summary['peakBrowserMemoryBytesMax'])}"
+            f"browser RSS: median {_mib(summary['browserMemoryBytesMedian'])} | "
+            f"max {_mib(summary['browserMemoryBytesMax'])}"
         ),
     ]
-    forks = summary.get("forks")
-    if isinstance(forks, list):
-        for fork in forks:
-            if isinstance(fork, dict):
-                lines.append(
-                    f"fork {fork['ordinal']}: startup median {fork['startupMsMedian']:.1f} ms "
-                    f"(max {fork['startupMsMax']:.1f} ms) | incremental memory median "
-                    f"{_mib(fork['incrementalMemoryBytesMedian'])}"
-                )
     budget_evaluation = report.get("budgetEvaluation")
     if isinstance(budget_evaluation, dict):
         limit = budget_evaluation.get("coldStartLimitMs")
@@ -434,13 +331,6 @@ def render_summary(report: dict[str, object]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=3, help="fresh browser runs (default: 3)")
-    parser.add_argument(
-        "--forks",
-        type=int,
-        choices=(1, 2),
-        default=2,
-        help="live forks retained per run (default: 2)",
-    )
     parser.add_argument(
         "--cpu-throttle-rate",
         type=float,
@@ -489,7 +379,6 @@ def main(argv: list[str] | None = None) -> int:
         budget = load_runtime_budget(args.budget)
         report = profile_standalone_runtime(
             repeats=args.repeats,
-            forks_per_run=args.forks,
             cpu_throttle_rate=args.cpu_throttle_rate,
             timeout_seconds=args.timeout_seconds,
             output_dir=args.build_dir.resolve(),

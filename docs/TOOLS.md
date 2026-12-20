@@ -418,9 +418,9 @@ python -m tools perf baseline --format json --output output/refactor-baseline.js
 
 ### `python -m tools perf standalone-runtime`
 
-Measure standalone cold start and live-fork startup/memory in Chromium.
+Measure standalone cold start and runtime memory in Chromium.
 
-Runs fresh Chromium processes against a cross-origin-isolated standalone build, applies configurable CPU throttling, retains up to two Pyodide live forks, and reports aggregate browser-process RSS with runtime and device metadata. Pass `--check-budget` to enforce the checked-in lower-end profile and cold-start limit.
+Runs fresh Chromium processes against a cross-origin-isolated standalone build, applies configurable CPU throttling, and reports aggregate browser-process RSS with runtime and device metadata. Pass `--check-budget` to enforce the checked-in lower-end profile and cold-start limit.
 
 ```powershell
 python -m tools perf standalone-runtime
