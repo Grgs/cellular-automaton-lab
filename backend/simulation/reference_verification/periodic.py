@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from functools import cache
 
 from backend.simulation.literature_reference_specs import (
     REFERENCE_FAMILY_SPECS,
@@ -20,6 +21,8 @@ from .observation import _periodic_face_sample_size
 from .types import ReferenceCheckFailure
 
 _FLOAT_TOLERANCE = 1e-6
+# Far wider than the tolerance, so a match is always in the same or an adjacent bucket.
+_VERTEX_BUCKET_SIZE = 1e-3
 
 
 def _compile_periodic_face_id_pattern(id_pattern: str) -> re.Pattern[str]:
@@ -99,42 +102,55 @@ def _canonicalize_vertex_configuration(configuration: tuple[str, ...]) -> tuple[
     return min(candidates)
 
 
+class _VertexGroups:
+    """Groups coincident vertices; each group is identified by its first point."""
+
+    def __init__(self) -> None:
+        self.points: list[list[tuple[float, float]]] = []
+        self._buckets: dict[tuple[int, int], list[int]] = {}
+
+    def add(self, point: tuple[float, float]) -> int:
+        column = math.floor(point[0] / _VERTEX_BUCKET_SIZE)
+        row = math.floor(point[1] / _VERTEX_BUCKET_SIZE)
+        matches = [
+            group_id
+            for bucket_column in (column - 1, column, column + 1)
+            for bucket_row in (row - 1, row, row + 1)
+            for group_id in self._buckets.get((bucket_column, bucket_row), ())
+            if all(
+                math.isclose(known, value, abs_tol=_FLOAT_TOLERANCE)
+                for known, value in zip(self.points[group_id][0], point, strict=True)
+            )
+        ]
+        if matches:
+            group_id = min(matches)
+            self.points[group_id].append(point)
+            return group_id
+        group_id = len(self.points)
+        self.points.append([point])
+        self._buckets.setdefault((column, row), []).append(group_id)
+        return group_id
+
+
 def _periodic_face_interior_vertex_configuration_occurrences(
     cells: tuple[PeriodicFaceCell, ...],
 ) -> tuple[tuple[str, ...], ...]:
-    def _matching_group_id(
-        groups: list[list[tuple[float, float]]],
-        point: tuple[float, float],
-    ) -> int | None:
-        for group_id, group in enumerate(groups):
-            representative = group[0]
-            if math.isclose(representative[0], point[0], abs_tol=_FLOAT_TOLERANCE) and math.isclose(
-                representative[1], point[1], abs_tol=_FLOAT_TOLERANCE
-            ):
-                return group_id
-        return None
-
-    vertex_groups: list[list[tuple[float, float]]] = []
+    vertex_groups = _VertexGroups()
     vertex_group_by_cell_vertex: dict[tuple[int, int], int] = {}
     incident_cells_by_group: dict[int, set[str]] = {}
     cells_by_id = {cell.id: cell for cell in cells}
 
     for cell_index, cell in enumerate(cells):
         for vertex_index, point in enumerate(cell.vertices):
-            group_id = _matching_group_id(vertex_groups, point)
-            if group_id is None:
-                group_id = len(vertex_groups)
-                vertex_groups.append([point])
-            else:
-                vertex_groups[group_id].append(point)
+            group_id = vertex_groups.add(point)
             vertex_group_by_cell_vertex[(cell_index, vertex_index)] = group_id
             incident_cells_by_group.setdefault(group_id, set()).add(cell.id)
 
-    if not vertex_groups:
+    if not vertex_groups.points:
         return ()
 
     representative_points: dict[int, tuple[float, float]] = {}
-    for group_id, group in enumerate(vertex_groups):
+    for group_id, group in enumerate(vertex_groups.points):
         representative_points[group_id] = (
             sum(point[0] for point in group) / len(group),
             sum(point[1] for point in group) / len(group),
@@ -222,6 +238,19 @@ def _periodic_face_unique_polygon_side_counts(
     return tuple(sorted({len(cell.vertices) for cell in cells}))
 
 
+@cache
+def _side_counts_and_interior_valences(
+    descriptor: PeriodicFaceTilingDescriptor,
+    width: int,
+    height: int,
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    cells = descriptor.build_faces(width, height)
+    valences = {
+        len(configuration) for configuration in _periodic_face_interior_vertex_configurations(cells)
+    }
+    return _periodic_face_unique_polygon_side_counts(cells), tuple(sorted(valences))
+
+
 def _periodic_face_dual_structure_failure(
     *,
     geometry: str,
@@ -258,22 +287,14 @@ def _periodic_face_dual_structure_failure(
         dual_spec,
         max(dual_spec.depth_expectations, default=3),
     )
-    dual_cells = get_periodic_face_tiling_descriptor(dual_geometry).build_faces(
+    dual_side_counts, dual_vertex_valences = _side_counts_and_interior_valences(
+        get_periodic_face_tiling_descriptor(dual_geometry),
         dual_width,
         dual_height,
     )
     observed_side_counts = _periodic_face_unique_polygon_side_counts(sample_cells)
     observed_vertex_valences = tuple(
         sorted({len(configuration) for configuration in observed_vertex_configurations})
-    )
-    dual_side_counts = _periodic_face_unique_polygon_side_counts(dual_cells)
-    dual_vertex_valences = tuple(
-        sorted(
-            {
-                len(configuration)
-                for configuration in _periodic_face_interior_vertex_configurations(dual_cells)
-            }
-        )
     )
     if observed_side_counts != dual_vertex_valences or dual_side_counts != observed_vertex_valences:
         return ReferenceCheckFailure(
@@ -316,20 +337,10 @@ def _periodic_face_dual_candidate_failure(
             candidate_spec,
             max(candidate_spec.depth_expectations, default=3),
         )
-        candidate_cells = get_periodic_face_tiling_descriptor(candidate_geometry).build_faces(
+        candidate_side_counts, candidate_vertex_valences = _side_counts_and_interior_valences(
+            get_periodic_face_tiling_descriptor(candidate_geometry),
             candidate_width,
             candidate_height,
-        )
-        candidate_side_counts = _periodic_face_unique_polygon_side_counts(candidate_cells)
-        candidate_vertex_valences = tuple(
-            sorted(
-                {
-                    len(configuration)
-                    for configuration in _periodic_face_interior_vertex_configurations(
-                        candidate_cells
-                    )
-                }
-            )
         )
         if (
             observed_side_counts == candidate_vertex_valences
