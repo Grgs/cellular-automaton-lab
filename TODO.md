@@ -4,9 +4,9 @@ Active work. Completed work lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Public Release Follow-up
 
-The `v0.5.0` public preview is the latest tagged release. Current development
-targets `v0.6.0`. Keep this section for follow-up work that affects future
-preview releases or the published standalone demo.
+The `v0.6.0` public preview is the latest tagged release. Keep this section for
+follow-up work that affects future preview releases or the published standalone
+demo.
 
 ### Current preview limitations
 

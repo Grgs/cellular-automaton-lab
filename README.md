@@ -105,10 +105,9 @@ Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). For virtual-environmen
 
 ## Preview status
 
-The latest tagged public release is the `v0.5.0` preview; current development
-targets `v0.6.0`. The project is ready for evaluation, local experimentation,
-and contribution, but it does not promise long-term API or feature stability
-yet.
+The latest tagged public release is the `v0.6.0` preview. The project is ready
+for evaluation, local experimentation, and contribution, but it does not promise
+long-term API or feature stability yet.
 
 - Releases ship as tagged source, the GitHub Pages standalone demo, and local source checkout; there is no npm or PyPI package yet.
 - Current standalone builds package the pinned Pyodide runtime and application
