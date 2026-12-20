@@ -1,5 +1,8 @@
 # Compare Workbench UI Redesign
 
+> **Status: complete (August 1, 2026).** All six phases merged and #261 is
+> closed. Kept as the record of the program's decisions and delivery.
+
 ## Locked program decisions
 
 The #261 redesign ships as six focused pull requests. Issue #63 is explicitly
@@ -119,24 +122,9 @@ PR gate. Accumulated browser coverage includes:
   pending requests, and text-input shortcut yielding;
 - Compare-to-Lab round trips and no new console errors.
 
-## Delivery and continuation checkpoints
+## Delivery record
 
-Use one Codex task, branch, and PR per phase:
-
-1. `fix/ui-shell-theme-foundation`
-2. `feat/compare-editable-summary`
-3. `feat/compare-resizable-panels`
-4. `feat/compare-action-scope`
-5. `feat/compare-wall-history`
-6. `test/compare-workbench-regression`
-
-Update this document in every PR. After a phase merges, add a concise #261
-checkpoint comment containing the merged PR/SHA, tests passed, remaining phase,
-and known risks.
-
-After any context compaction, first read the repository instructions, this
-document, the latest #261 checkpoint, `git status`, and the current branch
-log/diff. Do not rediscover or reimplement completed phases.
+Each phase shipped from its own branch and pull request.
 
 | Phase                    | Issue     | Branch                              | PR            | Merge SHA                                  | Verification                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Next phase                                                                         |
 | ------------------------ | --------- | ----------------------------------- | ------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -145,7 +133,7 @@ log/diff. Do not rediscover or reimplement completed phases.
 | 3 — Resizable panels     | #264      | `feat/compare-resizable-panels`     | #271 (merged) | `d717b45876e728e5c820473d4ce7e82936c5c98e` | 584 frontend tests and 144 Playwright journeys; frontend/Python typing, lint, formatting, server/standalone builds, bundle budgets, catalog checks, focused desktop/narrow splitter, persistence, reset, overlay, theme, overflow, Compare↔Lab, and console checks; practical screenshot review                                                                                                                                                                                                                                                                                                           | Phase 4 started fresh from the merged `origin/main`                                |
 | 4 — Action scope         | #265      | `feat/compare-action-scope`         | #272 (merged) | `c14d220441c7fa108c05fbb7c372867395e7758e` | Full CI and Supply Chain Audit passed; 586 frontend tests plus focused server/standalone selected-action journeys passed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Phase 5 started fresh from the merged `origin/main`                                |
 | 5 — Wall history         | #266      | `feat/compare-wall-history`         | #279 (merged) | `5492ac1c5d3fb59c894374445ad8a32fd2906d8d` | The single change-aware gate passed privacy, Python lint/format/typecheck, frontend lint/typecheck/build, all 600 frontend tests, the standalone build and bundle budgets, and full tiling validation/verification. Focused history/controller/panel coverage includes async capture, failure/cancellation/staleness, exact order/selection/focus/frame/play restoration, 20-entry eviction, clearing, route retention, snackbar actions, shortcut yielding, and superseded preview loads. The focused wall-history journey passes in server and freshly built standalone Chromium at 1280×800 and 390×800, and the server-only pending-request cancellation journey passes with clean console/page-error checks. | Phase 6 started fresh from the merged `origin/main` |
-| 6 — Regression gate      | #267/#261 | `agent/compare-browser-regressions` | #280 (merged) | `93e8e53b6a700b14edf70bb3b7d83d3fb50abf16` | The named `compare_workbench` gate passed all 10 server/standalone journeys, covering shell navigation/preferences and themes, editable summary/Rule behavior, resizable desktop and narrow panels, tabs and selected actions, removal with undo/redo, Compare-to-Lab handoffs, overflow, and console/page errors. The full local PR gate also passed privacy/secret checks, Python/frontend lint and typecheck, 605 frontend tests, builds and bundle budgets, tiling validation/reference verification, and all 149 Playwright tests. Documentation links passed separately. | Program complete; close #261                                                       |
+| 6 — Regression gate      | #267/#261 | `agent/compare-browser-regressions` | #280 (merged) | `93e8e53b6a700b14edf70bb3b7d83d3fb50abf16` | The named `compare_workbench` gate passed all 10 server/standalone journeys, covering shell navigation/preferences and themes, editable summary/Rule behavior, resizable desktop and narrow panels, tabs and selected actions, removal with undo/redo, Compare-to-Lab handoffs, overflow, and console/page errors. The full local PR gate also passed privacy/secret checks, Python/frontend lint and typecheck, 605 frontend tests, builds and bundle budgets, tiling validation/reference verification, and all 149 Playwright tests. Documentation links passed separately. | Program complete; #261 closed                                                       |
 
 ### Program completion checkpoint
 
@@ -154,4 +142,4 @@ closed. The final regression gate merged in PR #280 as
 `93e8e53b6a700b14edf70bb3b7d83d3fb50abf16` after the focused 10-journey gate,
 the 605-test frontend suite, and the full 149-test Playwright matrix passed.
 
-Issue #261 can be closed as completed. Issue #63 remains out of scope.
+Issue #261 was closed as completed on August 1, 2026. Issue #63 remains out of scope.

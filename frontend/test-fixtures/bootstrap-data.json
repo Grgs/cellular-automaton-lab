@@ -2915,7 +2915,7 @@
       "label": "Socolar (hexagon-square-rhomb)",
       "experimental": true,
       "implementation_status": "canonical_patch",
-      "promotion_blocker": "Experimental until Socolar (hexagon-square-rhomb) geometry is implemented and visually reviewed.",
+      "promotion_blocker": "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review.",
       "public_cell_kinds": [
         "socolar-hexagonal-hexagon",
         "socolar-hexagonal-square",

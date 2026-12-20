@@ -1,16 +1,27 @@
 # Plan: Canonical Penrose Substitution Rewrite
 
-> **Status: historical investigation, kept for context. Not current state.**
-> The half-tile substitution rewrite explored here did not converge; the
-> shipped Penrose families continue to use the de Bruijn pentagrid path.
-> See [TILING_KNOWN_DEVIATIONS.md](TILING_KNOWN_DEVIATIONS.md) for the
-> currently-documented status, and [`backend/simulation/penrose.py`](../backend/simulation/penrose.py)
-> for the implementation actually in use.
+> **Status: historical plan, partly implemented. Not current state.**
+>
+> - **Implemented (May 2026, Option 2):** `penrose-p2-kite-dart` and
+>   `robinson-triangles` now run the canonical Robinson half-tile substitution
+>   in `backend/simulation/aperiodic_penrose_canonical.py` and ship as
+>   `true_substitution`.
+> - **Not implemented:** the analogous rewrite of `penrose-p3-rhombs` and
+>   `penrose-p3-rhombs-vertex` did not converge to a clean rhomb tiling. Both
+>   keep the de Bruijn pentagrid path in
+>   [`backend/simulation/penrose.py`](../backend/simulation/penrose.py) and ship
+>   as `canonical_patch`; see
+>   [TILING_KNOWN_DEVIATIONS.md](TILING_KNOWN_DEVIATIONS.md).
+>
+> Shipped depth `0..3` totals are 10/30/80/210 for Robinson Triangles, as
+> planned, and 5/15/45/115 for P2. The P2 totals exceed the 5/15/40/105 planned
+> below because unpaired perimeter halves are emitted as `dart-half-obtuse`
+> cells. Everything after this note is the original plan, so "current" below
+> means the state before the rewrite.
 
-This document scopes the future fix for the non-canonical Penrose substitution
+This document scoped the fix for the non-canonical Penrose substitution then
 shared by `penrose-p2-kite-dart`, `penrose-p3-rhombs`, `penrose-p3-rhombs-vertex`,
-and `robinson-triangles`. Background on the deviation is in
-[TILING_KNOWN_DEVIATIONS.md](TILING_KNOWN_DEVIATIONS.md).
+and `robinson-triangles`.
 
 ## Why the current implementations diverge
 

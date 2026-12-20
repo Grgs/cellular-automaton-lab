@@ -35,16 +35,7 @@ Recent cleanup also split several former pressure points:
 
 ## Active Priorities
 
-### 1. Drawer Growth Control
-
-The drawer composition is currently healthy: `frontend/controls-model/drawer.ts` composes section-owned builders, and right-click metadata lives in `frontend/controls-model/selection-inspector.ts`.
-
-Next action:
-
-- Split any new large drawer section into its own `frontend/controls-model/drawer-*.ts` builder instead of growing `drawer.ts`.
-- Keep section tests local to the section model when possible.
-
-### 2. Experimental Aperiodic Promotion
+### 1. Experimental Aperiodic Promotion
 
 The repo exposes per-family implementation contracts. `socolar-hexagonal`
 currently remains in the `Experimental` picker group pending independent manual
@@ -55,7 +46,7 @@ Next action:
 - Complete and record that review before changing its picker group.
 - Keep product status, verification status, and known-deviation docs aligned in the same change.
 
-### 3. Verification Report Consumption
+### 2. Verification Report Consumption
 
 `tools/report_tiling_verification_strength.py` can already produce detailed and JSON output, but there is no current consumer for a CI artifact.
 
@@ -63,6 +54,15 @@ Next action:
 
 - Publish the report as a CI artifact only when there is a reviewer, release, or dashboard workflow that uses it.
 - Until then, keep it as an on-demand maintainer diagnostic.
+
+### 3. Drawer Growth Control (watch only)
+
+No work is pending here. The drawer composition is currently healthy: `frontend/controls-model/drawer.ts` composes section-owned builders, and right-click metadata lives in `frontend/controls-model/selection-inspector.ts`.
+
+If it grows:
+
+- Split any new large drawer section into its own `frontend/controls-model/drawer-*.ts` builder instead of growing `drawer.ts`.
+- Keep section tests local to the section model when possible.
 
 ## Completed Cleanup
 
@@ -81,7 +81,7 @@ The following roadmap items are considered done and should not be reopened witho
 - explicit live-fork and persistence capabilities in frontend runtime environments
 - structured public-error parity across HTTP and worker adapters
 - full Python lint/format coverage for `app.py`, `backend/`, `tests/`, and `tools/`
-- full frontend ESLint/Prettier coverage for authored frontend sources and frontend build scripts
+- full frontend oxlint/Prettier coverage for authored frontend sources and frontend build scripts
 
 ## Do Not Do Yet
 

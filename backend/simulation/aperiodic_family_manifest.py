@@ -604,9 +604,8 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         picker_order=350,
         default_rule="life-b2-s23",
         builder_kind="substitution_recipe",
-        # TODO: switch implementation_status to true_substitution / exact_affine
-        # once the geometry is finalized; leave as canonical_patch for the
-        # placeholder skeleton so verifier doesn't gate on partial work.
+        # canonical_patch because the generator is an exact cut-and-project
+        # construction, not an iterated substitution.
         implementation_status="canonical_patch",
         public_cell_kinds=(
             SOCOLAR_HEXAGONAL_HEXAGON_KIND,
@@ -614,7 +613,7 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
             SOCOLAR_HEXAGONAL_RHOMB_KIND,
         ),
         promotion_blocker=(
-            "Experimental until Socolar (hexagon-square-rhomb) geometry is implemented and visually reviewed."
+            "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review."
         ),
     ),
 }

@@ -47,9 +47,11 @@ This is the short version of how tilings fit into the app.
 ## Where To Extend Things
 
 - Add or refine source-backed invariants:
-  - `backend/simulation/literature_reference_specs.py`
+  - the family's module in `backend/simulation/reference_specs/`
+    (`literature_reference_specs.py` only aggregates and re-exports them)
 - Change how observations are collected:
-  - `backend/simulation/literature_reference_verification.py`
+  - `backend/simulation/reference_verification/`
+    (`literature_reference_verification.py` only re-exports it)
 - Add stronger periodic-face descriptor checks:
   - `backend/simulation/periodic_face_tilings.py`
 - Add or change generator behavior:
