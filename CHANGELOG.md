@@ -60,6 +60,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - Documented a tiling promotion/demotion maintenance checklist and a CI pipefail guardrail in `docs/MAINTENANCE.md`, capturing the coupled edit set and independent-reference review step learned from the `pinwheel` promotion.
 - Made the test suites much faster. Tiling validation finds overlaps through a spatial index and matches periodic vertices through a bucket grid instead of comparing every pair, the whole-catalog verification runs once per test process, Vitest shares its jsdom environment, and `python -m tools test e2e` runs browser suites in parallel workers (`--jobs`). Backend suites are documented with `-n auto`.
 - **Breaking, developer tools only:** removed `python -m tools browser workbench-cleanup`, the `--strategy`/`--values` options of `workbench-samples`, and `test e2e --orchestrated` with its `subset` suite and npm script. The cleanup options no longer affected the shield tiling, which is built from exact coordinates; `--jobs` replaces the chunked browser runner.
+- Fixed `python -m tools browser review` and the commands built on it, which timed out because they opened the comparison wall instead of the Lab.
 
 ## `v0.5.0` Preview Release Candidate
 
