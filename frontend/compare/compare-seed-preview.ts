@@ -39,7 +39,7 @@ export interface SeedPreviewOptions {
 
 export interface SeedPreviewController {
     element: HTMLElement;
-    /** Re-evaluate which tilings to show and refetch geometry as needed. */
+    /** Re-evaluate which tilings to show; geometry is fetched once its sheet is open. */
     refresh(): void;
     /** Re-render thumbnails from cached geometry for the current seed (debounced). */
     redraw(): void;
@@ -98,6 +98,8 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
     const cache = new Map<string, Promise<TopologyPreview>>();
     let entries: PreviewEntry[] = [];
     let redrawTimer: number | null = null;
+    let loadPending = false;
+    let laidOut = typeof ResizeObserver === "undefined";
 
     function currentPattern(): string {
         return options.getPattern?.() ?? "";
@@ -180,6 +182,18 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
             .slice(0, limit)
             .map((tiling) => ({ geometry: tiling.geometry, label: tiling.label }));
         renderSkeleton();
+        loadPending = true;
+        loadIfLaidOut();
+    }
+
+    // The strip sits in a setup sheet that is closed on landing, which leaves it
+    // without a width. Fetching for it there would cost requests nobody sees and,
+    // on the static site, start Python.
+    function loadIfLaidOut(): void {
+        if (!loadPending || !laidOut) {
+            return;
+        }
+        loadPending = false;
         for (const entry of entries) {
             fetchPreview(entry.geometry).then(
                 (preview) => {
@@ -207,6 +221,14 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
         }, REDRAW_DEBOUNCE_MS);
     }
 
+    const layout = laidOut
+        ? null
+        : new ResizeObserver((changes) => {
+              laidOut = (changes.at(-1)?.contentRect.width ?? 0) > 0;
+              loadIfLaidOut();
+          });
+    layout?.observe(root);
+
     renderSkeleton();
 
     return {
@@ -214,6 +236,7 @@ export function createSeedPreview(options: SeedPreviewOptions): SeedPreviewContr
         refresh,
         redraw,
         dispose(): void {
+            layout?.disconnect();
             if (redrawTimer !== null) {
                 window.clearTimeout(redrawTimer);
             }

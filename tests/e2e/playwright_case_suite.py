@@ -2969,7 +2969,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             """() => {
                 const cells = document.querySelectorAll(".compare-seedpreview svg [fill]");
                 return [...cells].some((cell) =>
-                    (cell.getAttribute("fill") ?? "").includes("accent"));
+                    (cell.getAttribute("fill") ?? "").includes("accent")
+                    && cell.getBoundingClientRect().right
+                        <= document.querySelector(".compare-config-sheet")
+                            .getBoundingClientRect().right);
             }""",
             timeout=60_000,
         )
@@ -3435,12 +3438,38 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
 
     def test_worker_init_failure_shows_startup_error_banner(self) -> None:
         self.context.route("**/pyodide.mjs", lambda route: route.abort())
-        self.page.goto(f"{self.host.base_url}/", wait_until="load")
+        self.page.goto(f"{self.host.base_url}/#/lab", wait_until="load")
 
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_contain_text(
             "Standalone runtime failed to initialize"
         )
+
+    def test_landing_wall_plays_without_python_until_the_lab_opens(self) -> None:
+        python_requests: list[str] = []
+
+        def block_python(route: Any) -> None:
+            python_requests.append(route.request.url)
+            route.abort()
+
+        self.context.route("**/pyodide/**", block_python)
+        self.context.route("**/standalone-python-bundle.json", block_python)
+        self.page.goto(f"{self.host.base_url}/", wait_until="load")
+
+        status = cast(Any, expect(self.page.locator(".compare-status")))
+        status.to_contain_text("Playing 4 tilings")
+        cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(4)
+
+        # A new rule on the same boards is still answered in the browser.
+        rule_select = self.page.locator(".compare-setup-strip select").locator("visible=true")
+        rule_select.first.select_option("conway")
+        status.to_contain_text("Filmstrip ready")
+        self.assertEqual(python_requests, [])
+        cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
+
+        self.page.evaluate("() => { window.location.hash = '#/lab'; }")
+        cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
+        self.assertNotEqual(python_requests, [])
 
 
 if __name__ == "__main__":

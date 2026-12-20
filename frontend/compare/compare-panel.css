@@ -622,7 +622,8 @@
 }
 .compare-seed-workspace {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    /* Stacks in a narrow sidebar, where the pad would leave the previews no width. */
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
     gap: 14px 22px;
     align-items: start;
     margin-top: 14px;
@@ -684,6 +685,12 @@
 }
 .compare-seedbits .compare-label {
     margin-top: 6px;
+}
+/* A seed painted on the wall can be hundreds of bits long. The strip beside the
+   pad stays free for touch scrolling, since the pad takes touches as drawing. */
+.compare-seedpad-scroll {
+    max-height: 220px;
+    overflow: auto;
 }
 .compare-seedpad-grid {
     display: grid;

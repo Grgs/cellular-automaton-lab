@@ -376,8 +376,11 @@ Important persistence rule:
 ### Standalone host
 
 1. The static entrypoint loads `standalone-bootstrap.json` and starts the shared
-   frontend controller stack with a worker-backed `SimulationBackend`.
-2. The worker loads the packaged Pyodide runtime and
+   frontend controller stack. Its `SimulationBackend` answers comparison-wall
+   requests from exported boards in `wall-data/` when it can, without Python;
+   see [standalone-browser-runtime.md](standalone-browser-runtime.md#the-wall-without-python).
+2. The first request that needs Python starts the worker, which loads the
+   packaged Pyodide runtime and
    `standalone-python-bundle.json`, then initializes
    `backend.browser_runtime`.
 3. Frontend requests use API-shaped worker commands instead of HTTP.
@@ -388,8 +391,9 @@ Important persistence rule:
 6. Standalone simulation persistence is written to IndexedDB, with
    `localStorage` as a fallback.
 
-Both flows keep topology transitions and rule evaluation in the Python runtime
-while preserving one frontend controller and rendering path.
+Both flows keep topology construction in Python and preserve one frontend
+controller and rendering path. Rule evaluation also stays in Python, except for
+the exported wall boards on the standalone host.
 
 ## Build And Test
 

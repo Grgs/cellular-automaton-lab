@@ -1,7 +1,7 @@
 # Standalone Browser Runtime
 
 Status: current operational reference. Last audited against the implementation
-on August 2, 2026.
+on December 20, 2026.
 
 The app supports two hosts for the same UI and Python simulation model:
 
@@ -41,8 +41,10 @@ broader subsystem map, read [ARCHITECTURE.md](ARCHITECTURE.md).
 ### Standalone host
 
 - [frontend/standalone.ts](../frontend/standalone.ts) loads
-  `standalone-bootstrap.json`, constructs the worker environment, and starts
-  the shared app runtime.
+  `standalone-bootstrap.json` and starts the shared app runtime. The Python
+  worker starts later, with the first request that needs it.
+- [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts)
+  answers comparison-wall requests from exported boards and passes the rest on.
 - [frontend/standalone/worker-client.ts](../frontend/standalone/worker-client.ts)
   adapts worker messages to `SimulationBackend`.
 - [frontend/standalone-worker.ts](../frontend/standalone-worker.ts) runs as a
@@ -61,6 +63,25 @@ the `liveForks` and `persistence` capabilities they consume instead of testing
 a `server` or `standalone` host name. A supported live-fork capability includes
 its backend factory; an unavailable capability carries the explicit
 `open-in-lab` fallback.
+
+### The wall without Python
+
+The landing wall must move at once, so it does not wait for Pyodide. The build
+runs [tools/standalone_wall_data.py](../tools/standalone_wall_data.py), which
+writes the boards of the featured demo to `wall-data/`: cells, adjacency, seed
+orders, and named-seed placements, all built by Python. In the browser,
+[frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts)
+steps rules over that adjacency.
+
+The engine covers the rules that run on every topology and need only adjacency.
+Anything else goes to Python: another tiling or grid size, a directional rule,
+the analysis, live forks, and the Lab. A missing or outdated export also falls
+back to Python.
+
+[tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
+runs the TypeScript engine in Node and requires it to match the Python engine at
+every generation. It takes its rule list from Python, so a new rule that the
+engine should support fails the test until it is added.
 
 ## Build The Static Site
 
@@ -81,7 +102,8 @@ The command delegates to `python -m tools build standalone` and writes
    `standalone-bootstrap.json`
 7. bundles backend and configuration Python/JSON sources into
    `standalone-python-bundle.json`
-8. records source provenance in `build-manifest.json`
+8. exports the featured comparison boards to `wall-data/`
+9. records source provenance in `build-manifest.json`
 
 The output has no runtime CDN dependency. Its frontend, Pyodide runtime, Python
 standard library archive, and application Python sources are served from the
@@ -129,8 +151,9 @@ when the UI is only polling state snapshots.
 - Server-only coverage keeps backend restart persistence assertions.
 - Standalone-only coverage adds:
     - static-host startup
-    - the checked-in 8-second cold-start budget, measured through
-      `window.__standaloneStartupMs`
+    - a landing wall that plays while every Python download is blocked
+    - the checked-in 8-second cold-start budget for the Lab, which includes
+      Python, measured through `window.__standaloneStartupMs`
     - browser storage restore on reload
     - visible startup error messaging when Pyodide initialization fails
 - The shard machinery in `tests/e2e/playwright_suite_support.py` now targets server-host tests only. Standalone tests are intentionally excluded from those shards and run through their dedicated suite entrypoint.

@@ -32,6 +32,7 @@ _STANDALONE_REQUIRED_OUTPUTS = (
     "index.html",
     "standalone-bootstrap.json",
     "standalone-python-bundle.json",
+    "wall-data/index.json",
     "pyodide/pyodide.mjs",
     "pyodide/pyodide.asm.mjs",
     "pyodide/pyodide.asm.wasm",

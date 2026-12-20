@@ -6,8 +6,8 @@ expensive end-to-end run. This tool is a fast standalone-only gate that:
 
 1. Spins up the same `StandaloneRuntimeHost` the e2e suite uses, serving
    `output/standalone/` over a local HTTP server.
-2. Launches headless Chromium, navigates to the standalone URL, and waits for
-   the readiness signal that says the bundled bootstrap has hydrated.
+2. Launches headless Chromium, loads the comparison wall and then the Lab, and
+   waits on each for the readiness signal that says it has hydrated.
 3. Captures every console message and page error and fails the run when any
    error-level event landed during startup (with a small allowlist for
    benign favicon-style noise).
@@ -179,6 +179,11 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
                     page.goto(host.base_url + "/", wait_until="load")
                     wait_for_page_bootstrapped(page, timeout_ms=int(timeout_seconds * 1000))
                     bootstrap_ms = int((time.perf_counter() - bootstrap_started) * 1000)
+                    # The wall runs without Python, so load the Lab as well. Its
+                    # ready flag waits for the Pyodide worker's first board.
+                    page.goto("about:blank")
+                    page.goto(host.base_url + "/#/lab", wait_until="load")
+                    page.wait_for_function("() => window.__appReady === true")
                 finally:
                     context.close()
             finally:

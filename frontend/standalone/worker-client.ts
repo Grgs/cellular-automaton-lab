@@ -68,57 +68,79 @@ function requireSnapshot(
     return update;
 }
 
-function createStandalonePaneBackendFactory(
+/** A backend whose Python runtime starts with the first call that needs it. */
+function createDeferredBackend(
     bootstrapData: AppBootstrapData,
-): (sessionId: string) => SimulationBackend {
-    return () => {
-        const abortController = new AbortController();
-        let environmentPromise: Promise<SimulationBackend> | null = null;
-        let disposed = false;
+    persistState: boolean,
+    onStartError?: (error: unknown) => void,
+): SimulationBackend {
+    const abortController = new AbortController();
+    let environmentPromise: Promise<SimulationBackend> | null = null;
+    let disposed = false;
 
-        async function resolveBackend(): Promise<SimulationBackend> {
+    async function startRuntime(): Promise<SimulationBackend> {
+        try {
+            const environment = await createStandaloneEnvironment(bootstrapData, {
+                persistState,
+                signal: abortController.signal,
+            });
             if (disposed) {
-                throw new Error("Standalone pane runtime was disposed.");
+                void environment.backend.dispose();
+                throw new Error("Standalone runtime was disposed.");
             }
-            if (!environmentPromise) {
-                environmentPromise = createStandaloneEnvironment(bootstrapData, {
-                    persistState: false,
-                    signal: abortController.signal,
-                }).then((environment) => {
-                    if (disposed) {
-                        void environment.backend.dispose();
-                        throw new Error("Standalone pane runtime was disposed.");
-                    }
-                    return environment.backend;
-                });
+            return environment.backend;
+        } catch (error) {
+            // Let the next request try again instead of replaying this failure.
+            environmentPromise = null;
+            if (!disposed) {
+                onStartError?.(error);
             }
-            return environmentPromise;
+            throw error;
         }
+    }
 
-        const postControl = (async (path: string, body?: unknown) => {
-            const resolvedBackend = await resolveBackend();
-            const delegate = resolvedBackend.postControl as (
-                nextPath: string,
-                nextBody?: unknown,
-            ) => ReturnType<SimulationBackend["getState"]>;
-            return body === undefined ? delegate(path) : delegate(path, body);
-        }) as SimulationBackend["postControl"];
+    async function resolveBackend(): Promise<SimulationBackend> {
+        if (disposed) {
+            throw new Error("Standalone runtime was disposed.");
+        }
+        environmentPromise ??= startRuntime();
+        return environmentPromise;
+    }
 
-        return {
-            getState: async () => (await resolveBackend()).getState(),
-            getRules: async () => (await resolveBackend()).getRules(),
-            dispose: () => {
-                disposed = true;
-                abortController.abort();
-            },
-            postControl,
-            toggleCell: async (cell) => (await resolveBackend()).toggleCell(cell),
-            setCell: async (cell, state) => (await resolveBackend()).setCell(cell, state),
-            setCells: async (cells) => (await resolveBackend()).setCells(cells),
-            compareSeed: async (request) => (await resolveBackend()).compareSeed(request),
-            requestFilmstrip: async (request) => (await resolveBackend()).requestFilmstrip(request),
-            previewTopology: async (request) => (await resolveBackend()).previewTopology(request),
-        };
+    const postControl = (async (path: string, body?: unknown) => {
+        const resolvedBackend = await resolveBackend();
+        const delegate = resolvedBackend.postControl as (
+            nextPath: string,
+            nextBody?: unknown,
+        ) => ReturnType<SimulationBackend["getState"]>;
+        return body === undefined ? delegate(path) : delegate(path, body);
+    }) as SimulationBackend["postControl"];
+
+    return {
+        getState: async () => (await resolveBackend()).getState(),
+        getRules: async () => (await resolveBackend()).getRules(),
+        dispose: () => {
+            disposed = true;
+            abortController.abort();
+        },
+        postControl,
+        toggleCell: async (cell) => (await resolveBackend()).toggleCell(cell),
+        setCell: async (cell, state) => (await resolveBackend()).setCell(cell, state),
+        setCells: async (cells) => (await resolveBackend()).setCells(cells),
+        compareSeed: async (request) => (await resolveBackend()).compareSeed(request),
+        requestFilmstrip: async (request) => (await resolveBackend()).requestFilmstrip(request),
+        previewTopology: async (request) => (await resolveBackend()).previewTopology(request),
+    };
+}
+
+/** The app's environment, with Python left unstarted until something needs it. */
+export function createDeferredStandaloneEnvironment(
+    bootstrapData: AppBootstrapData,
+    onStartError: (error: unknown) => void,
+): { backend: SimulationBackend; runtimeEnvironment: AppRuntimeEnvironment } {
+    return {
+        backend: createDeferredBackend(bootstrapData, true, onStartError),
+        runtimeEnvironment: standaloneRuntimeEnvironment(bootstrapData, true),
     };
 }
 
@@ -130,7 +152,7 @@ function standaloneRuntimeEnvironment(
         liveForks: {
             kind: "supported",
             baseSessionId: "standalone",
-            backendFactory: createStandalonePaneBackendFactory(bootstrapData),
+            backendFactory: () => createDeferredBackend(bootstrapData, false),
             maxConcurrent: STANDALONE_FORK_CAPACITY,
         },
         persistence: persistState
