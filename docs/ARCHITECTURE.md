@@ -377,7 +377,7 @@ Important persistence rule:
 
 1. The static entrypoint loads `standalone-bootstrap.json` and starts the shared
    frontend controller stack. Its `SimulationBackend` answers comparison-wall
-   requests from exported boards in `wall-data/` when it can, without Python;
+   requests from exported tilings in `wall-data/` when it can, without Python;
    see [standalone-browser-runtime.md](standalone-browser-runtime.md#the-wall-without-python).
 2. The first request that needs Python starts the worker, which loads the
    packaged Pyodide runtime and
@@ -393,7 +393,7 @@ Important persistence rule:
 
 Both flows keep topology construction in Python and preserve one frontend
 controller and rendering path. Rule evaluation also stays in Python, except for
-the exported wall boards on the standalone host.
+the comparison wall on the standalone host.
 
 ## Build And Test
 

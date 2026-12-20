@@ -3460,10 +3460,21 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         status.to_contain_text("Playing 4 tilings")
         cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(4)
 
-        # A new rule on the same boards is still answered in the browser.
-        rule_select = self.page.locator(".compare-setup-strip select").locator("visible=true")
-        rule_select.first.select_option("conway")
-        status.to_contain_text("Filmstrip ready")
+        # So is another wall: other tilings, size, and rule, from a shared link.
+        run = {
+            "seed": "",
+            "rule": "conway",
+            "traversal": "bfs",
+            "grid_size": 9,
+            "frames": 12,
+            "geometries": ["hex", "stein-14-pentagonal", "spectre"],
+            "pattern": "acorn",
+        }
+        body = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+        self.page.goto("about:blank")
+        self.page.goto(f"{self.host.base_url}/#/compare&run=v1.{body}", wait_until="load")
+        cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(3)
+        status.to_contain_text("3 tilings")
         self.assertEqual(python_requests, [])
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 

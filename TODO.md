@@ -14,7 +14,8 @@ demo.
   implemented cut-and-project geometry receives independent manual visual
   review.
 - Keep the standalone artifact's Pyodide size and cold-start cost explicit. The
-  landing wall no longer pays it; the Lab, live forks, and other setups still do.
+  wall no longer pays it except for the analysis and for tiling-specific or
+  directional rules; the Lab and live forks still do.
   The runtime is now vendored into the artifact; there is no remaining CDN or
   separate-backend requirement.
 - Keep finite-sample verifier boundaries and exact-path render tolerances documented in the known-deviation notes until stronger verification replaces them.

@@ -1,63 +1,88 @@
-"""Export comparison-wall boards as data the browser can run without Python.
+"""Export comparison-wall tilings as data the browser can run without Python.
 
-Python stays the only place a tiling is built: this writes the boards it built
-(cells, adjacency, seed orders, and named-seed placements) plus the rule
-catalog. ``frontend/standalone/wall-engine.ts`` steps them, and
-``tests/unit/test_wall_engine_parity.py`` holds its results to the Python engine.
+Python stays the only place a tiling is defined and verified. A patch tiling has
+one board at every grid size, so its file holds that board. A repeating tiling
+has a different board at each size, so its file holds the repeating unit, which
+``frontend/standalone/wall-boards.ts`` lays out. ``wall-engine.ts`` then steps
+either kind, and ``tests/unit/test_wall_engine_parity.py`` holds both modules to
+the Python engine.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
 from backend.rules import RuleRegistry
+from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_frames import topology_frame_for
+from backend.simulation.rule_context_geometry import regular_geometry
 from backend.simulation.seeding.comparison import board_size_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS
 from backend.simulation.topology import build_topology
-from backend.simulation.topology_catalog import get_topology_variant_for_geometry
-from backend.simulation.topology_preview import build_topology_preview
-
-WALL_DATA_VERSION: Final = 1
-# The size and tilings of FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts.
-WALL_GRID_SIZE: Final = 22
-WALL_GEOMETRIES: Final = (
-    "square",
-    "trihexagonal-3-6-3-6",
-    "penrose-p3-rhombs",
-    "hat-monotile",
+from backend.simulation.topology_catalog import (
+    SUPPORTED_GEOMETRIES,
+    geometry_uses_patch_depth,
+    get_topology_variant_for_geometry,
 )
+from backend.simulation.topology_family_manifest import TRIANGLE_GEOMETRY
+from backend.simulation.topology_preview import build_topology_preview
+from backend.simulation.topology_types import topology_revision
+
+WALL_DATA_VERSION: Final = 2
+# The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
+MIN_GRID_SIZE: Final = 2
+MAX_GRID_SIZE: Final = 64
+# Large enough that every neighbor offset occurs away from the board's edge.
+_SAMPLE_DIMENSION: Final = 6
 
 
 def build_wall_index() -> dict[str, Any]:
-    """Return the catalog the browser reads before it fetches any board."""
+    """Return the catalog the browser reads before it fetches any tiling."""
     return {
         "version": WALL_DATA_VERSION,
-        "grid_size": WALL_GRID_SIZE,
-        "geometries": list(WALL_GEOMETRIES),
+        "grid_sizes": [MIN_GRID_SIZE, MAX_GRID_SIZE],
+        "geometries": list(SUPPORTED_GEOMETRIES),
         "rules": RuleRegistry().describe_rules(),
     }
 
 
-def build_wall_board(geometry: str, grid_size: int = WALL_GRID_SIZE) -> dict[str, Any]:
-    """Return one board, with cells referenced by their index."""
-    preview = build_topology_preview({"geometry": geometry, "grid_size": grid_size})
-    topology = build_topology(geometry, *board_size_for(geometry, grid_size))
-    frame = topology_frame_for(topology)
+def _tiling_header(geometry: str) -> dict[str, Any]:
     variant = get_topology_variant_for_geometry(geometry)
-    index_by_id = {cell.id: index for index, cell in enumerate(topology.cells)}
-    kinds = sorted({cell["kind"] for cell in preview["cells"]})
+    smallest, _, patch_depth = board_size_for(geometry, MIN_GRID_SIZE)
+    largest, _, _ = board_size_for(geometry, MAX_GRID_SIZE)
+    preview = build_topology_preview(
+        {
+            "geometry": geometry,
+            "width": smallest,
+            "height": smallest,
+            "patch_depth": patch_depth,
+        }
+    )
     return {
         "version": WALL_DATA_VERSION,
         "geometry": geometry,
         "tiling_family": variant.tiling_family,
         "family": variant.family,
         "label": variant.label,
-        "topology_revision": preview["topology_revision"],
+        # Width and height are the smallest board's; the browser sets its own.
         "topology_spec": preview["topology_spec"],
+        "dimensions": [smallest, largest],
+    }
+
+
+def _build_patch(geometry: str) -> dict[str, Any]:
+    """Return the one board of a patch tiling, with cells referenced by index."""
+    preview = build_topology_preview({"geometry": geometry, "grid_size": MAX_GRID_SIZE})
+    frame = topology_frame_for(build_topology(geometry, *board_size_for(geometry, MAX_GRID_SIZE)))
+    kinds = sorted({cell["kind"] for cell in preview["cells"]})
+    return {
+        **_tiling_header(geometry),
+        "topology_revision": preview["topology_revision"],
         "kinds": kinds,
         # One row per cell: id, kind index, then center and vertices as x, y pairs.
         "cells": [
@@ -72,21 +97,187 @@ def build_wall_board(geometry: str, grid_size: int = WALL_GRID_SIZE) -> dict[str
         ],
         "neighbors": [list(frame.neighbor_indexes_for(index)) for index in range(frame.cell_count)],
         "orders": {
-            name: [index_by_id[cell_id] for cell_id in traversal(frame)]
+            name: [frame.index_for(cell_id) for cell_id in traversal(frame)]
             for name, traversal in TRAVERSALS.items()
         },
         "shapes": {
-            name: [index_by_id[cell_id] for cell_id in place_pattern(frame, offsets)]
+            name: [frame.index_for(cell_id) for cell_id in place_pattern(frame, offsets)]
             for name, offsets in NAMED_PATTERNS.items()
         },
     }
 
 
+@dataclass(frozen=True)
+class _Face:
+    """One cell of the repeating unit."""
+
+    id_pattern: str
+    kind: str
+    # None where Python derives the center from the placed vertices.
+    center: tuple[float, float] | None
+    vertices: tuple[tuple[float, float], ...]
+    extra_columns: int = 0
+    extra_rows: int = 0
+
+
+@dataclass(frozen=True)
+class _Lattice:
+    faces: tuple[_Face, ...]
+    unit: tuple[float, float]
+    odd_row_shift: float = 0.0
+    row_skew: float | None = None
+    # Two faces that alternate by (x + y) % 2 instead of both filling every unit.
+    checkerboard: bool = False
+
+    def places(self, dimension: int) -> Iterator[tuple[int, int, int]]:
+        """Yield (face, x, y) in the cell order of a square board."""
+        if self.checkerboard:
+            for y in range(dimension):
+                for x in range(dimension):
+                    yield (x + y) % 2, x, y
+            return
+        for index, face in enumerate(self.faces):
+            for y in range(dimension + face.extra_rows):
+                for x in range(dimension + face.extra_columns):
+                    yield index, x, y
+
+
+def _regular_lattice(geometry: str) -> _Lattice:
+    """Express a regular grid as a repeating unit."""
+    id_pattern = "c:{x}:{y}"
+    kind, center, vertices = regular_geometry(geometry, 0, 0)
+    if geometry == TRIANGLE_GEOMETRY:
+        half_side = 0.5
+        next_kind, _, next_vertices = regular_geometry(geometry, 1, 0)
+        next_row_vertices = regular_geometry(geometry, 0, 1)[2]
+        return _Lattice(
+            faces=(
+                _Face(id_pattern, kind, None, vertices or ()),
+                _Face(
+                    id_pattern,
+                    next_kind,
+                    None,
+                    tuple((x - half_side, y) for x, y in next_vertices or ()),
+                ),
+            ),
+            unit=(half_side, min(y for _, y in next_row_vertices or ())),
+            checkerboard=True,
+        )
+    right = regular_geometry(geometry, 1, 0)[1]
+    below = regular_geometry(geometry, 0, 1)[1]
+    return _Lattice(
+        faces=(_Face(id_pattern, kind, center, vertices or ()),),
+        unit=(right[0] - center[0], below[1] - center[1]),
+        odd_row_shift=below[0] - center[0],
+    )
+
+
+def _periodic_lattice(payload: dict[str, Any]) -> _Lattice:
+    id_pattern = payload.get("id_pattern", "{prefix}:{slot}:{x}:{y}")
+    return _Lattice(
+        faces=tuple(
+            _Face(
+                id_pattern=id_pattern.format(
+                    prefix=face["prefix"], slot=face["slot"], x="{x}", y="{y}"
+                ),
+                kind=face["kind"],
+                center=(face["center"]["x"], face["center"]["y"]),
+                vertices=tuple((vertex["x"], vertex["y"]) for vertex in face["vertices"]),
+                extra_columns=face.get("repeat_x_extra", 0),
+                extra_rows=face.get("repeat_y_extra", 0),
+            )
+            for face in payload["faces"]
+        ),
+        unit=(payload["unit_width"], payload["unit_height"]),
+        odd_row_shift=payload.get("row_offset_x", 0.0),
+        row_skew=payload.get("lattice_skew_x"),
+    )
+
+
+# Per face and row parity: the (face, dx, dy) steps to its neighbors.
+_NeighborSteps = list[tuple[list[tuple[int, int, int]], list[tuple[int, int, int]]]]
+
+
+def _neighbor_indexes(geometry: str, dimension: int) -> list[set[int]]:
+    topology = build_topology(geometry, dimension, dimension)
+    return [
+        {neighbor for neighbor in topology.neighbor_indexes_for(index) if neighbor >= 0}
+        for index in range(topology.cell_count)
+    ]
+
+
+def _neighbor_steps(geometry: str, lattice: _Lattice, smallest: int) -> _NeighborSteps:
+    """Read each face's neighbor steps off a Python-built board."""
+    dimension = max(_SAMPLE_DIMENSION, smallest)
+    places = list(lattice.places(dimension))
+    steps: list[tuple[set[tuple[int, int, int]], set[tuple[int, int, int]]]] = [
+        (set(), set()) for _ in lattice.faces
+    ]
+    for (face, x, y), neighbors in zip(places, _neighbor_indexes(geometry, dimension), strict=True):
+        for neighbor in neighbors:
+            other_face, other_x, other_y = places[neighbor]
+            steps[face][y % 2].add((other_face, other_x - x, other_y - y))
+
+    # The steps must also rebuild a board they were not read from.
+    places = list(lattice.places(dimension + 1))
+    index_by_place = {place: index for index, place in enumerate(places)}
+    for (face, x, y), expected in zip(
+        places, _neighbor_indexes(geometry, dimension + 1), strict=True
+    ):
+        found = {
+            index_by_place.get((other_face, x + dx, y + dy))
+            for other_face, dx, dy in steps[face][y % 2]
+        }
+        if found - {None} != expected:
+            raise ValueError(f"{geometry}: adjacency at {(face, x, y)} does not repeat.")
+    return [(sorted(even), sorted(odd)) for even, odd in steps]
+
+
+def _build_lattice(geometry: str) -> dict[str, Any]:
+    """Return the repeating unit of a periodic tiling."""
+    payload = load_periodic_face_pattern_payloads().get(geometry)
+    lattice = _regular_lattice(geometry) if payload is None else _periodic_lattice(payload)
+    header = _tiling_header(geometry)
+    smallest, largest = header["dimensions"]
+    steps = _neighbor_steps(geometry, lattice, smallest)
+    return {
+        **header,
+        # One per board size, from the smallest.
+        "topology_revisions": [
+            topology_revision(geometry, dimension, dimension)
+            for dimension in range(smallest, largest + 1)
+        ],
+        "unit": list(lattice.unit),
+        "odd_row_shift": lattice.odd_row_shift,
+        "row_skew": lattice.row_skew,
+        "checkerboard": lattice.checkerboard,
+        "faces": [
+            {
+                "id": face.id_pattern,
+                "kind": face.kind,
+                "center": face.center,
+                "vertices": face.vertices,
+                "extra": [face.extra_columns, face.extra_rows],
+                "neighbors": steps[index],
+            }
+            for index, face in enumerate(lattice.faces)
+        ],
+        "patterns": NAMED_PATTERNS,
+    }
+
+
+def build_wall_tiling(geometry: str) -> dict[str, Any]:
+    """Return everything the browser needs to run one tiling at any grid size."""
+    if geometry_uses_patch_depth(geometry):
+        return _build_patch(geometry)
+    return _build_lattice(geometry)
+
+
 def write_wall_data(output_dir: Path) -> None:
-    """Write ``index.json`` and one file per board."""
+    """Write ``index.json`` and one file per tiling."""
     output_dir.mkdir(parents=True, exist_ok=True)
     files = {"index": build_wall_index()}
-    files.update({geometry: build_wall_board(geometry) for geometry in WALL_GEOMETRIES})
+    files.update({geometry: build_wall_tiling(geometry) for geometry in SUPPORTED_GEOMETRIES})
     for name, payload in files.items():
         (output_dir / f"{name}.json").write_text(
             json.dumps(payload, separators=(",", ":")), encoding="utf-8"

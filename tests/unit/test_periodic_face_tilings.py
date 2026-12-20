@@ -411,6 +411,25 @@ class TJunctionNeighborDetectionTests(unittest.TestCase):
         t5 = cells_by_id[t5_id]
         self.assertIn(t2.id, t5.neighbors)
 
+    def test_stein_14_interior_cells_keep_every_neighbor(self) -> None:
+        # Copies of one corner differ by float noise. At some places that noise
+        # used to round them apart, which dropped links between touching tiles.
+        from backend.simulation.periodic_face_tilings import (
+            get_periodic_face_tiling_descriptor,
+        )
+
+        size = 14
+        degrees: dict[str, set[int]] = {}
+        for cell in get_periodic_face_tiling_descriptor("stein-14-pentagonal").build_faces(
+            size, size
+        ):
+            x, y = (int(part) for part in cell.id.split(":")[2:])
+            if 2 <= x < size - 2 and 2 <= y < size - 2:
+                degrees.setdefault(cell.slot, set()).add(len(cell.neighbors))
+        for slot, counts in degrees.items():
+            with self.subTest(slot=slot):
+                self.assertEqual(len(counts), 1, "copies of one tile differ in neighbor count")
+
 
 if __name__ == "__main__":
     unittest.main()

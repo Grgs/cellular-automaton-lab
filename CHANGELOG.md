@@ -5,9 +5,11 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
-- The static demo's landing wall no longer waits for Python. The build exports the four featured boards as data, and a small TypeScript engine runs every topology-universal adjacency rule on them in the browser. Python starts only when the Lab, a live fork, the analysis, or a setup outside that export first needs it. A test runs the browser engine against the Python engine and compares every generation.
+- The static demo's landing wall no longer waits for Python. The build exports every tiling as data, and a small TypeScript engine runs every topology-universal adjacency rule on them in the browser, at any grid size. Python starts only when the Lab, a live fork, the analysis, or a tiling-specific or directional rule first needs it. A test runs the browser engine against the Python engine and compares every generation.
 - The setup sheet's seed thumbnails load when the sheet is opened instead of on every wall landing.
 - Fixed the seed thumbnails being squeezed out of sight in the setup sidebar when the seed is a bit string. A long drawing pad now scrolls on its own.
+- Fixed missing neighbor links in the Stein 14 pentagonal tiling. Float noise could keep two touching tiles from matching, so a few cells counted one neighbor too few.
+- The breadth-first seed order now breaks exact angle ties by cell ID instead of float noise, so it no longer depends on the platform. Only `uniform-2-2-3122-34312` and `uniform-3-4-6-12` change, and only from the 15th seed bit on.
 
 ## `v0.6.0` Preview Release Candidate
 

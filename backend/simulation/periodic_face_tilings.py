@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal, NotRequired, TypedDict
@@ -300,6 +300,13 @@ def _canonical_vertex(vertex: tuple[float, float]) -> _CanonicalVertex:
     )
 
 
+def _adjacent_vertices(key: _CanonicalVertex) -> Iterator[_CanonicalVertex]:
+    for delta_x in (-1, 0, 1):
+        for delta_y in (-1, 0, 1):
+            if delta_x or delta_y:
+                yield key[0] + delta_x, key[1] + delta_y
+
+
 def _edge_key(left: _CanonicalVertex, right: _CanonicalVertex) -> _CanonicalEdge:
     return (left, right) if left <= right else (right, left)
 
@@ -362,12 +369,21 @@ def _attach_neighbors(
     cells_by_id = {cell.id: cell for cell in cells}
     edge_map: dict[_CanonicalEdge, list[str]] = {}
     vertex_key_cache: dict[tuple[float, float], _CanonicalVertex] = {}
+    known_keys: set[_CanonicalVertex] = set()
     canonical_vertices_by_cell: dict[str, tuple[_CanonicalVertex, ...]] = {}
 
     def canonical_key(vertex: tuple[float, float]) -> _CanonicalVertex:
         key = vertex_key_cache.get(vertex)
         if key is None:
             key = _canonical_vertex(vertex)
+            if key not in known_keys:
+                # Copies of one corner differ by float noise, which can round them
+                # to adjacent keys. Distinct corners are never this close.
+                key = next(
+                    (near for near in _adjacent_vertices(key) if near in known_keys),
+                    key,
+                )
+                known_keys.add(key)
             vertex_key_cache[vertex] = key
         return key
 

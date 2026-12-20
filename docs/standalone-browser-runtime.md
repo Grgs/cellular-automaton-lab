@@ -44,7 +44,7 @@ broader subsystem map, read [ARCHITECTURE.md](ARCHITECTURE.md).
   `standalone-bootstrap.json` and starts the shared app runtime. The Python
   worker starts later, with the first request that needs it.
 - [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts)
-  answers comparison-wall requests from exported boards and passes the rest on.
+  answers comparison-wall requests from exported tilings and passes the rest on.
 - [frontend/standalone/worker-client.ts](../frontend/standalone/worker-client.ts)
   adapts worker messages to `SimulationBackend`.
 - [frontend/standalone-worker.ts](../frontend/standalone-worker.ts) runs as a
@@ -68,20 +68,28 @@ its backend factory; an unavailable capability carries the explicit
 
 The landing wall must move at once, so it does not wait for Pyodide. The build
 runs [tools/standalone_wall_data.py](../tools/standalone_wall_data.py), which
-writes the boards of the featured demo to `wall-data/`: cells, adjacency, seed
-orders, and named-seed placements, all built by Python. In the browser,
-[frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts)
-steps rules over that adjacency.
+writes one file per tiling to `wall-data/`, and the browser downloads only the
+tilings on the wall:
 
-The engine covers the rules that run on every topology and need only adjacency.
-Anything else goes to Python: another tiling or grid size, a directional rule,
+- A patch tiling has the same board at every grid size, so its file holds that
+  board: cells, adjacency, seed orders, and named-seed placements.
+- A repeating tiling has a different board at each size, so its file holds the
+  repeating unit and each cell's neighbor steps.
+  [frontend/standalone/wall-boards.ts](../frontend/standalone/wall-boards.ts)
+  lays the unit out and places seeds, following Python's arithmetic exactly. The
+  export fails if a tiling's adjacency does not actually repeat.
+
+[frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) then
+steps the rules. It covers those that run on every topology and need only
+adjacency. Anything else goes to Python: a tiling-specific or directional rule,
 the analysis, live forks, and the Lab. A missing or outdated export also falls
 back to Python.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
-runs the TypeScript engine in Node and requires it to match the Python engine at
-every generation. It takes its rule list from Python, so a new rule that the
-engine should support fails the test until it is added.
+runs the TypeScript modules in Node. It requires every tiling's boards and every
+generation to match Python. It takes its tiling and rule lists from Python, so a
+new tiling is covered at once, and a new rule that the engine should support
+fails the test until it is added.
 
 ## Build The Static Site
 
@@ -102,7 +110,7 @@ The command delegates to `python -m tools build standalone` and writes
    `standalone-bootstrap.json`
 7. bundles backend and configuration Python/JSON sources into
    `standalone-python-bundle.json`
-8. exports the featured comparison boards to `wall-data/`
+8. exports every tiling to `wall-data/`
 9. records source provenance in `build-manifest.json`
 
 The output has no runtime CDN dependency. Its frontend, Pyodide runtime, Python

@@ -41,7 +41,7 @@ For maintenance workflows and repo-owned guardrails, see [MAINTENANCE.md](./MAIN
 3. [tools/standalone_shell.py](../tools/standalone_shell.py)
    Shared standalone wrapper renderer used by `python -m tools build standalone-shell` and the standalone build flow.
 4. [frontend/standalone.ts](../frontend/standalone.ts)
-   `startStandaloneApp()` loads bootstrap JSON, then calls `initApp(...)` with a backend that starts Python only when needed. Wall requests go first to [wall-backend.ts](../frontend/standalone/wall-backend.ts), which runs exported boards through [wall-engine.ts](../frontend/standalone/wall-engine.ts).
+   `startStandaloneApp()` loads bootstrap JSON, then calls `initApp(...)` with a backend that starts Python only when needed. Wall requests go first to [wall-backend.ts](../frontend/standalone/wall-backend.ts), which builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts) and runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts).
 5. [frontend/standalone/worker-client.ts](../frontend/standalone/worker-client.ts)
    `createStandaloneEnvironment(...)` creates the Web Worker, talks to Pyodide, and exposes a `SimulationBackend`.
 6. [frontend/standalone-worker.ts](../frontend/standalone-worker.ts)
@@ -502,7 +502,7 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
 - [tools/standalone_build.py](../tools/standalone_build.py)
   Builds the static standalone site and writes the provenance manifest.
 - [tools/standalone_wall_data.py](../tools/standalone_wall_data.py)
-  Exports the featured comparison boards that the static site runs without Python.
+  Exports every tiling for the wall that the static site runs without Python.
 - [tools/standalone_shell.py](../tools/standalone_shell.py)
   Shared standalone-shell renderer behind `python -m tools build standalone-shell`.
 - [tools/playwright_runner.py](../tools/playwright_runner.py)
