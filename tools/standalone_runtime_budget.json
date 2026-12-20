@@ -4,8 +4,7 @@
     "profile": {
         "name": "emulated-lower-end-desktop",
         "cpuThrottleRate": 4,
-        "minimumRepeats": 3,
-        "forksPerRun": 2
+        "minimumRepeats": 3
     },
     "coldStartMs": {
         "observedBaseline": 3690,

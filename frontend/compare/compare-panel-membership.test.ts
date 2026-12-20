@@ -40,7 +40,7 @@ describe("comparison wall membership and undo", () => {
 
         // Every survivor's frames are already here, so removal drops the board
         // in place -- instantly, with no second request to the backend.
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
 
         expect(document.querySelector(".compare-status")?.textContent).toContain("Removed");
@@ -106,7 +106,7 @@ describe("comparison wall membership and undo", () => {
             )
             ?.click();
         expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1 / 3");
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
 
         const labels = () =>
@@ -175,7 +175,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         const playButton = () =>
             document.querySelector<HTMLButtonElement>(
                 '.compare-filmstrip-btn[aria-label="Play / pause"]',
@@ -230,7 +230,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
         expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
 
@@ -305,7 +305,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         await vi.waitFor(() => {
             expect(
                 document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.disabled,
@@ -379,7 +379,7 @@ describe("comparison wall membership and undo", () => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
 
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         const removeSelected = document.querySelector<HTMLButtonElement>(
             ".compare-inspector-remove",
         );
@@ -426,7 +426,7 @@ describe("comparison wall membership and undo", () => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
 
-        document.querySelectorAll<HTMLElement>(".compare-filmstrip-board")[1]?.click();
+        document.querySelectorAll<HTMLElement>(".compare-filmstrip-board-chrome")[1]?.click();
         const replaceSelected = document.querySelector<HTMLButtonElement>(
             ".compare-inspector-replace",
         );
@@ -815,7 +815,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
         expect(document.querySelector<HTMLElement>(".compare-history-snackbar")?.hidden).toBe(
             false,
@@ -864,7 +864,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(3);
         });
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
         expect(document.querySelector<HTMLElement>(".compare-history-snackbar")?.hidden).toBe(
             false,

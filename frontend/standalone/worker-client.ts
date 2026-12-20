@@ -4,12 +4,7 @@ import type {
     SimulationSnapshot,
     SimulationStateUpdate,
 } from "../types/domain.js";
-import type {
-    AppRuntimeEnvironment,
-    ConfigSyncBody,
-    ResetControlBody,
-    SimulationBackend,
-} from "../types/controller.js";
+import type { ConfigSyncBody, ResetControlBody, SimulationBackend } from "../types/controller.js";
 import { createSimulationStatePersistence } from "./persistence.js";
 import { persistedSnapshotFrom, SimulationSnapshotCache } from "../simulation-snapshot-cache.js";
 import type {
@@ -29,10 +24,6 @@ export interface StandaloneEnvironmentOptions {
     persistState?: boolean;
     signal?: AbortSignal;
 }
-
-// Each live fork boots a persist-free Pyodide runtime. Two concurrent forks
-// is the explicit standalone memory/CPU budget.
-const STANDALONE_FORK_CAPACITY = 2;
 
 interface PendingRequest {
     resolve: (
@@ -69,10 +60,9 @@ function requireSnapshot(
 }
 
 /** A backend whose Python runtime starts with the first call that needs it. */
-function createDeferredBackend(
+export function createDeferredStandaloneBackend(
     bootstrapData: AppBootstrapData,
-    persistState: boolean,
-    onStartError?: (error: unknown) => void,
+    onStartError: (error: unknown) => void,
 ): SimulationBackend {
     const abortController = new AbortController();
     let environmentPromise: Promise<SimulationBackend> | null = null;
@@ -81,7 +71,6 @@ function createDeferredBackend(
     async function startRuntime(): Promise<SimulationBackend> {
         try {
             const environment = await createStandaloneEnvironment(bootstrapData, {
-                persistState,
                 signal: abortController.signal,
             });
             if (disposed) {
@@ -93,7 +82,7 @@ function createDeferredBackend(
             // Let the next request try again instead of replaying this failure.
             environmentPromise = null;
             if (!disposed) {
-                onStartError?.(error);
+                onStartError(error);
             }
             throw error;
         }
@@ -133,41 +122,12 @@ function createDeferredBackend(
     };
 }
 
-/** The app's environment, with Python left unstarted until something needs it. */
-export function createDeferredStandaloneEnvironment(
-    bootstrapData: AppBootstrapData,
-    onStartError: (error: unknown) => void,
-): { backend: SimulationBackend; runtimeEnvironment: AppRuntimeEnvironment } {
-    return {
-        backend: createDeferredBackend(bootstrapData, true, onStartError),
-        runtimeEnvironment: standaloneRuntimeEnvironment(bootstrapData, true),
-    };
-}
-
-function standaloneRuntimeEnvironment(
-    bootstrapData: AppBootstrapData,
-    persistState: boolean,
-): AppRuntimeEnvironment {
-    return {
-        liveForks: {
-            kind: "supported",
-            baseSessionId: "standalone",
-            backendFactory: () => createDeferredBackend(bootstrapData, false),
-            maxConcurrent: STANDALONE_FORK_CAPACITY,
-        },
-        persistence: persistState
-            ? { scope: "browser-device", guarantee: "best-effort-local" }
-            : { scope: "none", guarantee: "ephemeral" },
-    };
-}
-
 export async function createStandaloneEnvironment(
     bootstrapData: AppBootstrapData,
     { persistState = true, signal }: StandaloneEnvironmentOptions = {},
 ): Promise<{
     backend: SimulationBackend;
     bootstrapData: AppBootstrapData;
-    runtimeEnvironment: AppRuntimeEnvironment;
 }> {
     const persistence = persistState ? await createSimulationStatePersistence() : null;
     if (signal?.aborted) {
@@ -420,6 +380,5 @@ export async function createStandaloneEnvironment(
     return {
         backend,
         bootstrapData,
-        runtimeEnvironment: standaloneRuntimeEnvironment(bootstrapData, persistState),
     };
 }

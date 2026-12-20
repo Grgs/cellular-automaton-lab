@@ -15,7 +15,7 @@ answers your question, then follow its links into the detailed references.
 
 | Doc | What it is |
 |---|---|
-| [COMPARISON_WALL.md](COMPARISON_WALL.md) | Configure, play, edit, fork, analyze, save, and share comparison-wall runs |
+| [COMPARISON_WALL.md](COMPARISON_WALL.md) | Configure, play, draw on, analyze, save, and share comparison-wall runs |
 | [standalone-browser-runtime.md](standalone-browser-runtime.md) | Build, run, test, and deploy the Pyodide-in-browser host |
 
 ## Architecture

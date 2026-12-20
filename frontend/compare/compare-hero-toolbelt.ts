@@ -10,7 +10,6 @@ export interface CompareHeroToolbeltState {
     /** The board the tools act on, with its display label. */
     board: { geometry: string; label: string } | null;
     focused: boolean;
-    forked: boolean;
     running: boolean;
     updateFailed: boolean;
     boardCount: number;
@@ -23,11 +22,9 @@ export interface CompareHeroToolbelt {
 }
 
 interface CompareHeroToolbeltOptions {
-    canEditLive: boolean;
     copyRunButton: HTMLButtonElement;
     onBack(): void;
     onOpenInLab(): void;
-    onEditLive(): void;
     onReplace(): void;
     onRemove(): void;
 }
@@ -81,12 +78,6 @@ export function createCompareHeroToolbelt(
         options.onOpenInLab,
     );
     openLabButton.setAttribute("aria-label", "Open this generation in the Lab");
-    const forkButton = toolButton(
-        "compare-hero-fork",
-        "Edit live",
-        "Fork this generation into a live, editable board on the wall",
-        options.onEditLive,
-    );
     const replaceButton = toolButton(
         "compare-inspector-replace",
         "Replace selected",
@@ -116,7 +107,7 @@ export function createCompareHeroToolbelt(
         [
             target,
             actionGroup("Navigate", [backButton, openLabButton]),
-            actionGroup("Edit", [...(options.canEditLive ? [forkButton] : []), replaceButton]),
+            actionGroup("Edit", [replaceButton]),
             actionGroup("Share", [options.copyRunButton]),
             actionGroup("Remove", [removeButton]),
         ],
@@ -129,16 +120,11 @@ export function createCompareHeroToolbelt(
     return {
         element: toolbelt,
         removeButton,
-        update({ board, focused, forked, running, updateFailed, boardCount }): void {
+        update({ board, focused, running, updateFailed, boardCount }): void {
             target.hidden = board === null;
             target.textContent = board ? `Selected: ${board.label}` : "";
             backButton.disabled = !focused;
             openLabButton.disabled = running || board === null;
-            // Discard, in the pane's own chip, is the way to undo a fork, so
-            // hide this rather than offer a confusing second fork.
-            forkButton.hidden = forked;
-            forkButton.disabled = running;
-
             replaceButton.disabled = running || updateFailed || board === null;
             replaceButton.setAttribute(
                 "aria-label",

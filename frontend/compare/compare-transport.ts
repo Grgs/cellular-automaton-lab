@@ -233,7 +233,7 @@ export function createFilmstripTransport(
         playButton.textContent = state.playing ? "⏸ Pause" : "▶ Play";
         playButton.title = "Play / pause";
         playButton.setAttribute("aria-label", "Play / pause");
-        const playable = state.frameCount > 1;
+        const playable = state.frameCount > 1 || state.endless;
         playButton.disabled = !playable;
         scrubber.disabled = !playable;
         for (const control of [stepBackButton, stepForwardButton, resetButton]) {
@@ -242,8 +242,11 @@ export function createFilmstripTransport(
         speedSelect.disabled = false;
         scrubber.max = String(Math.max(0, state.frameCount - 1));
         scrubber.value = String(state.index);
-        counter.textContent =
-            state.frameCount === 0 ? "—" : `gen ${state.index} / ${state.frameCount - 1}`;
+        counter.textContent = state.endless
+            ? `gen ${state.index}`
+            : state.frameCount === 0
+              ? "—"
+              : `gen ${state.index} / ${state.frameCount - 1}`;
 
         if (busy) {
             // A rebuild is in flight; the new filmstrip's attach must not

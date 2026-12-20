@@ -12,7 +12,7 @@ const MIN_WIDTH = 1;
 const MAX_WIDTH = 16;
 
 export function toBits(seed: string): string {
-    return seed.replace(/[^01]/g, "");
+    return seed.replace(/[^0-9]/g, "");
 }
 
 export function trimTrailingZeros(bits: string): string {
@@ -30,7 +30,7 @@ export function derivePadHeight(bitLength: number, width: number): number {
 
 export function seedBitAt(bits: string, width: number, row: number, col: number): boolean {
     const index = row * width + col;
-    return index < bits.length && bits[index] === "1";
+    return index < bits.length && bits[index] !== "0";
 }
 
 export function setSeedBit(
@@ -63,7 +63,7 @@ export function inferWidth(seed: string): number | null {
     const groups = seed
         .trim()
         .split(/\s+/)
-        .filter((group) => /^[01]+$/.test(group));
+        .filter((group) => /^[0-9]+$/.test(group));
     const first = groups[0];
     if (
         first !== undefined &&
@@ -163,7 +163,7 @@ export function createSeedPad(options: SeedPadOptions): SeedPadController {
                 grid.append(cell);
             }
         }
-        const liveCount = (bits.match(/1/g) ?? []).length;
+        const liveCount = (bits.match(/[1-9]/g) ?? []).length;
         info.textContent = `${liveCount} cells · ${bits.length} bits`;
     }
 

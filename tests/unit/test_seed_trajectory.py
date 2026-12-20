@@ -85,6 +85,7 @@ class TrajectoryTests(unittest.TestCase):
                     traversal="bfs",
                     grid_size=8,
                     live_state=1,
+                    states=rule.state_values(),
                     pattern=None,
                 ).board
                 engine = SimulationEngine()

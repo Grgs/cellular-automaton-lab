@@ -21,7 +21,7 @@ Two orderings ship today:
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 
 from backend.simulation.rule_context_frames import TopologyFrame
 from backend.simulation.rule_context_geometry import clockwise_sort_key
@@ -88,25 +88,29 @@ DEFAULT_TRAVERSAL = "bfs"
 
 
 def normalize_bits(seed: str) -> str:
-    """Strip everything but ``0``/``1`` so seeds can carry readable separators.
+    """Strip everything but digits so seeds can carry readable separators.
 
     ``"01100 11000 01000"``, ``"01100,11000,01000"`` and ``"011001100001000"``
-    all normalize to the same bit string.
+    all normalize to the same string. Digits above ``1`` name a rule's other
+    states (see ``paint_bits``).
     """
-    return "".join(char for char in seed if char in "01")
+    return "".join(char for char in seed if char in "0123456789")
 
 
-def paint_bits(order: list[str], bits: str, *, live: int = 1) -> dict[str, int]:
-    """Walk ``order`` and mark a cell live for each ``1`` bit.
+def paint_bits(
+    order: list[str], bits: str, *, live: int = 1, states: Collection[int] = ()
+) -> dict[str, int]:
+    """Walk ``order`` and mark a cell live for each non-zero digit.
 
     The result maps cell ID to ``live`` for every set bit that has a cell to land
-    on. Extra bits beyond ``len(order)`` are dropped (see ``seed-truncated`` in
+    on. A digit above ``1`` gives its cell that state when it is one of the
+    rule's ``states``, and ``live`` otherwise. Extra bits beyond ``len(order)`` are dropped (see ``seed-truncated`` in
     the comparison layer); extra cells beyond ``len(bits)`` stay dead. The live
     cell count is therefore identical across topologies for a given seed,
     provided the seed fits.
     """
     return {
-        cell_id: live
+        cell_id: int(bit) if bit != "1" and int(bit) in states else live
         for cell_id, bit in zip(order, normalize_bits(bits), strict=False)
-        if bit == "1"
+        if bit != "0"
     }

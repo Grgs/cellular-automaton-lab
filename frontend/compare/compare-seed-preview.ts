@@ -51,11 +51,10 @@ export function placeSeedOnOrder(order: readonly string[], bits: string): Record
     const cellsById: Record<string, number> = {};
     const limit = Math.min(order.length, bits.length);
     for (let index = 0; index < limit; index += 1) {
-        if (bits[index] === "1") {
-            const id = order[index];
-            if (id !== undefined) {
-                cellsById[id] = 1;
-            }
+        const id = order[index];
+        const state = Number(bits[index]);
+        if (id !== undefined && state !== 0) {
+            cellsById[id] = state;
         }
     }
     return cellsById;

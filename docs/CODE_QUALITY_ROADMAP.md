@@ -78,7 +78,6 @@ The following roadmap items are considered done and should not be reopened witho
 - centralized Playwright suite manifest and npm runner path
 - same-origin standalone packaging for the pinned Pyodide runtime
 - transport-neutral application commands shared by Flask and Pyodide
-- explicit live-fork and persistence capabilities in frontend runtime environments
 - structured public-error parity across HTTP and worker adapters
 - full Python lint/format coverage for `app.py`, `backend/`, `tests/`, and `tools/`
 - full frontend oxlint/Prettier coverage for authored frontend sources and frontend build scripts

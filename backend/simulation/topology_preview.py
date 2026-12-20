@@ -38,7 +38,7 @@ _MAX_PATCH_DEPTH = 12
 
 
 def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate ``payload`` and return ``{topology_revision, cells:[...]}``."""
+    """Validate ``payload`` and return the board's cells and adjacency."""
     geometry = payload.get("geometry")
     if not isinstance(geometry, str) or geometry not in SUPPORTED_GEOMETRIES:
         raise PublicApiError("'geometry' must be a supported geometry key.")
@@ -77,6 +77,7 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
             f"Topology has {topology.cell_count} cells; preview limit is {_MAX_PREVIEW_CELLS}."
         )
 
+    frame = topology_frame_for(topology)
     cells: list[dict[str, Any]] = []
     for cell in topology.cells:
         kind, center, vertices = cell_geometry(topology, cell)
@@ -100,6 +101,9 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
             )
         ),
         "cells": cells,
+        # Per cell, the sorted indexes of its neighbors, so the wall can step a board
+        # the visitor painted without asking the host again.
+        "neighbors": [sorted(frame.neighbor_indexes_for(index)) for index in range(len(cells))],
     }
 
     # When a traversal is requested, also return the canonical cell-id order so a
@@ -109,7 +113,6 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
     if traversal is not None:
         if not isinstance(traversal, str) or traversal not in TRAVERSALS:
             raise PublicApiError(f"'traversal' must be one of: {', '.join(sorted(TRAVERSALS))}.")
-        frame = topology_frame_for(topology)
         result["order"] = list(TRAVERSALS[traversal](frame))
 
     # When a named shape is requested, return the exact cells the comparison would
@@ -118,7 +121,6 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
     if pattern not in (None, ""):
         if not isinstance(pattern, str) or pattern not in NAMED_PATTERNS:
             raise PublicApiError(f"'pattern' must be one of: {', '.join(sorted(NAMED_PATTERNS))}.")
-        frame = topology_frame_for(topology)
         result["shape_cells"] = place_pattern(frame, NAMED_PATTERNS[pattern])
 
     return result

@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+    mountWithLoadedFilmstrip,
+    paintCell,
+    useComparePanelEnvironment,
+} from "../test-helpers/compare-panel.js";
+
+describe("comparison wall painting", () => {
+    useComparePanelEnvironment();
+
+    const firstBoard = (): HTMLElement =>
+        document.querySelector<HTMLElement>(".compare-filmstrip-board")!;
+    const isPainted = (): boolean => firstBoard().classList.contains("is-painted");
+    const status = (): string =>
+        document.querySelector<HTMLElement>(".compare-status")?.textContent ?? "";
+    const press = (key: string, shiftKey = false): boolean =>
+        document.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                key,
+                ctrlKey: true,
+                shiftKey,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+    const applyToAll = (): void =>
+        firstBoard().querySelector<HTMLButtonElement>('[aria-label^="Apply to all"]')!.click();
+
+    it("paints without rerunning, and undoes from the keyboard", async () => {
+        const { handle, filmstripRequest, seedField } = await mountWithLoadedFilmstrip();
+
+        paintCell("c:1:1");
+        expect(isPainted()).toBe(true);
+        expect(status()).toContain("on its own");
+        press("z");
+        expect(isPainted()).toBe(false);
+        expect(status()).toContain("back on the shared run");
+        press("z", true);
+        expect(isPainted()).toBe(true);
+
+        expect(filmstripRequest).toHaveBeenCalledOnce();
+        expect(seedField.value).toBe("101");
+        handle.dispose();
+    });
+
+    it("restarts every board from a painting, and undoes that", async () => {
+        const { handle, filmstripRequest, seedField } = await mountWithLoadedFilmstrip();
+        paintCell("c:1:1");
+        expect(seedField.value).toBe("101");
+
+        applyToAll();
+        // The painting switched off the only live cell the test board knows.
+        expect(seedField.value).toBe("0");
+        await vi.waitFor(() => expect(filmstripRequest).toHaveBeenCalledTimes(2));
+        expect(filmstripRequest.mock.calls[1]?.[0]).toMatchObject({ seed: "0" });
+        await vi.waitFor(() => expect(isPainted()).toBe(false));
+        await vi.waitFor(() =>
+            expect(document.querySelector<HTMLElement>(".compare-history-snackbar")?.hidden).toBe(
+                false,
+            ),
+        );
+
+        press("z");
+        await vi.waitFor(() => expect(seedField.value).toBe("101"));
+        await vi.waitFor(() => expect(isPainted()).toBe(true));
+        expect(filmstripRequest).toHaveBeenCalledTimes(2);
+        handle.dispose();
+    });
+});

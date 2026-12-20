@@ -8,8 +8,8 @@ Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or vi
 
 The setup strip names the seed, rule, selected tilings, and whether the current wall matches that configuration. Use its actions or the dock to change the run:
 
-- **Seed** chooses a named shape or a custom bit pattern.
-- **Rule** lists topology-universal rules suitable for a multi-family comparison.
+- **Seed** chooses a named shape or a custom seed string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
+- **Rule** lists topology-universal rules suitable for a multi-family comparison. The Whirlpool rule is available only in the Lab, because the browser engine that runs drawings does not have it yet.
 - **Tilings** opens the searchable visual picker. Unsupported or duplicate choices are disabled.
 - **Setup** contains traversal, wall generations, analysis steps, grid size, and the bit-level seed pad.
 
@@ -19,17 +19,22 @@ Every selected board starts from the same seed, rule, traversal, frame count, an
 
 **Gallery** shows every selected board at once. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. Add, replace, or remove tilings without losing the ordering of the survivors.
 
-Click a board to enter **speaker view**. The selected board becomes the hero while the others move into a thumbnail strip. From the hero you can return to the wall, open that exact generation in the Lab, or choose **Edit live** to fork it into an editable board. **Replace selected** and **Remove selected** are in the Inspector. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z.
+Click a board's caption (its name, below the cells) to enter **speaker view**. That board becomes the hero while the others move into a thumbnail strip; click a thumbnail to switch. From the hero you can return to the wall or open that exact generation in the Lab. **Replace selected** and **Remove selected** are in the Inspector. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z.
 
 Press Escape to peel back from an open sheet or analysis overlay, then from speaker view to the gallery.
 
-## Edit and fork
+## Draw on a board
 
-Use the dock's edit control to make wall cells clickable. Painting always edits the shared seed, so turning it on returns the wall to generation 0. Each change appears on every board immediately, followed by a delayed rerun. Painting over a named shape first converts it to a custom bit pattern, which can change how the seed looks on the other boards.
+Press a cell on any board, at any generation, to turn it on or off, or drag across several. Drawing changes only that board. It gets an outline and goes **on its own**: it runs on from what you drew, still on the shared clock, so you can compare it with the same tiling's neighbors on the wall.
 
-To change one board at a later generation, use **Edit live** instead. A live fork can be painted with brush sizes 1–3, stepped, run, undone, and redone while the rest of the wall keeps looping. **Discard** restores the synchronized filmstrip board. **Run wall from here** turns the fork's current cells into the shared generation-0 seed and reruns all selected tilings.
+- **Rejoin** drops the drawing and returns the board to the shared run.
+- **Apply to all** takes the board's current cells, in every state, as the new shared seed and restarts every board from them. A board with fewer cells than the pattern needs shows only the part that fits.
 
-Multiple forks can remain alive across gallery and speaker view. Rerunning the wall, loading another run, or switching to the Lab closes them. The standalone demo caps concurrent forks at two because every fork boots its own Python runtime; the server build uses ordinary backend sessions.
+In speaker view the hero also has tools: pen, eraser, brush sizes 1–3, the rule's states, undo, redo, and clear.
+
+A drawing is an edit to that board's history. Scrubbing back past the generation you drew on shows the earlier cells, and scrubbing forward shows the drawing again. While any board is on its own, the wall runs on instead of looping, up to generation 2000.
+
+Ctrl/Cmd+Z undoes drawing first, then changes to the wall, including **Apply to all**. Drawings stay when you add, replace, or remove other boards, change layout, or visit the Lab. Changing the seed, rule, or another setting starts a new run without them. They are not saved in run links.
 
 ## Analyze a comparison
 
@@ -56,4 +61,4 @@ Saved runs and saved tiling sets use browser `localStorage`, so they work in bot
 - The legacy `#/compare` route still opens the wall.
 - `&focus=<geometry>` deep-links to a selected board in speaker view.
 
-A wall holds two to six tilings, or at most four on narrow screens and low-core devices. Filmstrips also cap the frame count and per-board work to keep interaction responsive. The wall compares one shared seed/rule configuration; use live forks or the Lab when boards need independent state.
+A wall holds two to six tilings, or at most four on narrow screens and low-core devices. Filmstrips also cap the frame count and per-board work to keep interaction responsive. The wall compares one shared rule, and one shared seed until you draw on a board. Use the Lab for a board with its own rule or size.

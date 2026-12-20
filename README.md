@@ -30,7 +30,7 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 
 ### Highlights
 
-- a comparison wall with synchronized playback, speaker view, live forks, editable seeds, saved runs, and portable run links
+- a comparison wall with synchronized playback, speaker view, drawing on any running board, saved runs, and portable run links
 - 68 tiling families: 3 regular grids, 41 periodic mixed tilings, and 24 aperiodic patches
 - 15 built-in Life-like, mixed-tiling, excitable, and signal rules
 - canvas editing with brush, line, rectangle, fill, undo/redo, presets, and pattern import/export
@@ -64,7 +64,7 @@ The wall can analyze the same starting pattern on every selected topology, produ
 2. **Edit a mixed tiling.** Open **Lab**, choose Kagome or `4.8.8`, load its matching Life rule, and paint while the inspector shows the local topology.
 3. **Explore an aperiodic patch.** Choose Penrose P3, Pinwheel, Spectre, or Taylor-Socolar and change the patch depth before stepping the simulation.
 
-For speaker view, live forks, shared-seed editing, analysis, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
+For speaker view, drawing on boards, analysis, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
 
 ## How it works
 

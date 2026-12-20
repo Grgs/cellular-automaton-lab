@@ -132,7 +132,7 @@ journeys in unrelated suites, so a focused subset is not enough before a pull
 request:
 
 ```powershell
-npm run test:frontend -- frontend/compare frontend/pane
+npm run test:frontend -- frontend/compare
 npm run test:e2e:playwright:compare-workbench
 npm run test:e2e:playwright
 ```
@@ -149,10 +149,15 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
   `hashchange`, so code that uses it must resynchronize the route itself.
 - **Setting a `<select>` from code fires no `change` event.** Refresh any
   dependent preview explicitly.
-- **Update pane undo state before writing cells.** The undo and redo buttons
-  refresh during that write, so a later update leaves them stale.
-- **Size a live fork from its board slot, never from its canvas.** Its
-  `ResizeObserver` otherwise feeds back into itself and the layout never settles.
+- **Update paint undo state before announcing a change.** The undo and redo
+  buttons refresh during that call, so a later update leaves them stale.
+- **Show nothing new under a finger that is painting.** A tap's click lands after
+  the stroke ends, on whatever is there by then. Buttons that appear when a board
+  is painted belong off its cells, and painting must not move the boards.
+- **Release the held clock whenever a stroke can end**, including when its board
+  is removed, enlarged, or replaced. Otherwise playback stops for good.
+- **Keep the browser engine equal to Python.** Painted boards run only in the
+  browser, so a difference shows up as a painting that behaves unlike the Lab.
 - **Dispose every mounted panel in tests.** Tests in one Vitest file share a `window`,
   so a leaked `hashchange` listener can fail a later, unrelated test.
 

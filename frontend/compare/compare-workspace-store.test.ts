@@ -29,10 +29,10 @@ describe("compare workspace store", () => {
         store.update((state) => ({
             ...state,
             selectedBoard: "hex",
-            forkedBoards: ["hex"],
+            paintedBoards: ["hex"],
         }));
         expect(store.getState().selectedBoard).toBe("hex");
-        expect(store.getState().forkedBoards).toEqual(["hex"]);
+        expect(store.getState().paintedBoards).toEqual(["hex"]);
         expect(listener).toHaveBeenCalledOnce();
 
         const current = store.getState();

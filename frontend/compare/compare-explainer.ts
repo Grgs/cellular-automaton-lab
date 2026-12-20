@@ -8,6 +8,8 @@ export interface CompareExplainerState {
     inspectedGeometry: string | null;
     filmstrip: SeedFilmstripResult | null;
     frameIndex: number;
+    /** The inspected board's non-zero cells at this generation. */
+    cells: Readonly<Record<string, number>>;
 }
 
 export interface CompareExplainer {
@@ -35,7 +37,7 @@ function comparisonBasics(): HTMLElement[] {
         ),
         el("div", {
             class: "compare-explainer-hint",
-            textContent: "Click a board to focus it. Use Open in Lab to continue from a frame.",
+            textContent: "Draw on a board to change only that one. Click its name to enlarge it.",
         }),
     ];
 }
@@ -49,10 +51,8 @@ export function createComparisonHelp(): HTMLElement {
 
 export function createCompareExplainer({
     tilings,
-    canEditLive,
 }: {
     tilings: readonly TilingOption[];
-    canEditLive: boolean;
 }): CompareExplainer {
     const title = el("summary", { class: "compare-explainer-title" });
     const body = el("div", { class: "compare-explainer-body" });
@@ -68,7 +68,7 @@ export function createCompareExplainer({
 
     return {
         element: panel,
-        update({ inspectedGeometry, filmstrip, frameIndex }): void {
+        update({ inspectedGeometry, filmstrip, frameIndex, cells }): void {
             const tiling = inspectedGeometry
                 ? filmstrip?.tilings.find((entry) => entry.geometry === inspectedGeometry)
                 : undefined;
@@ -76,14 +76,14 @@ export function createCompareExplainer({
                 show("What you are seeing", comparisonBasics());
                 return;
             }
-            const frame = tiling.frames[frameIndex] ?? {};
-            const liveCells = Object.values(frame).filter((state) => state !== 0).length;
+            const liveCells = Object.keys(cells).length;
+            const last = Math.max(filmstrip.frame_count - 1, 0);
             const family = tilings.find((option) => option.geometry === tiling.geometry)?.family;
             show("Focused board", [
                 explainerItem("Board", tiling.label || tiling.geometry),
                 explainerItem(
                     "Generation",
-                    `${frameIndex} of ${Math.max(filmstrip.frame_count - 1, 0)}`,
+                    frameIndex > last ? `${frameIndex}` : `${frameIndex} of ${last}`,
                 ),
                 explainerItem("Live count", `${liveCells} live cells`),
                 explainerItem(
@@ -94,14 +94,10 @@ export function createCompareExplainer({
                     "Open in Lab",
                     "Loads this exact generation into the single-board editor.",
                 ),
-                ...(canEditLive
-                    ? [
-                          explainerItem(
-                              "Edit live",
-                              "Forks this generation into an editable board that stays on the wall.",
-                          ),
-                      ]
-                    : []),
+                explainerItem(
+                    "Drawing",
+                    "Changes only this board. Rejoin drops it; Apply to all restarts every board from it.",
+                ),
             ]);
         },
     };

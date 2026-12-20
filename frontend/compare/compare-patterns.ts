@@ -25,13 +25,12 @@ export function buildComparisonStatePattern(
     };
 }
 
-export function buildFilmstripFramePattern(
+export function buildFilmstripCellsPattern(
     filmstrip: SeedFilmstripResult,
     tiling: TopologyFilmstrip,
-    frameIndex: number,
+    cells: Record<string, number>,
 ): PatternPayload | null {
-    const cells = tiling.frames[frameIndex];
-    if (!tiling.topology_spec || cells === undefined) return null;
+    if (!tiling.topology_spec) return null;
     return {
         format: PATTERN_FORMAT,
         version: PATTERN_VERSION,

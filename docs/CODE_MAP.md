@@ -271,17 +271,17 @@ Wall content and state:
 - [frontend/compare/compare-panel.ts](../frontend/compare/compare-panel.ts)
   `mountComparePanel(...)`: the page surface, open/close lifecycle, and layered Escape handling.
 - [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts)
-  `createComparePanelContent(...)`: builds and connects setup, boards, forks, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
+  `createComparePanelContent(...)`: builds and connects setup, boards, paintings, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
 - Parts of the wall panel with their own modules in `frontend/compare/`:
   - Setup: [compare-tiling-picker.ts](../frontend/compare/compare-tiling-picker.ts), [compare-tiling-selection.ts](../frontend/compare/compare-tiling-selection.ts), [compare-run-config-form.ts](../frontend/compare/compare-run-config-form.ts), [compare-seed-bits.ts](../frontend/compare/compare-seed-bits.ts), [compare-setup-strip.ts](../frontend/compare/compare-setup-strip.ts), and [compare-config-tabs.ts](../frontend/compare/compare-config-tabs.ts).
-  - Boards: [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-wall-forks.ts](../frontend/compare/compare-wall-forks.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
+  - Boards: [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-paint-tools.ts](../frontend/compare/compare-paint-tools.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
   - Overlay and help text: [compare-analysis-overlay.ts](../frontend/compare/compare-analysis-overlay.ts) and [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
 - [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
   Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
 - [frontend/compare/latest-config-scheduler.ts](../frontend/compare/latest-config-scheduler.ts) and [frontend/compare/compare-operation-coordinator.ts](../frontend/compare/compare-operation-coordinator.ts)
   Coalesce rebuilds and stop stale responses from replacing newer results.
 - [frontend/compare/compare-wall-history.ts](../frontend/compare/compare-wall-history.ts)
-  Undo and redo for adding, removing, and replacing boards.
+  Undo and redo for adding, removing, and replacing boards, and for applying a painting to all of them.
 - [frontend/compare/compare-capacity.ts](../frontend/compare/compare-capacity.ts) and [frontend/compare/compare-limits.ts](../frontend/compare/compare-limits.ts)
   Board-count limits and the input limits mirrored from the backend.
 - [frontend/compare/compare-workspace-layout.ts](../frontend/compare/compare-workspace-layout.ts)
@@ -294,15 +294,15 @@ Wall content and state:
 Boards and playback:
 
 - [frontend/compare/compare-filmstrip-view.ts](../frontend/compare/compare-filmstrip-view.ts)
-  `createFilmstripView(...)`: board tiles, gallery and speaker layouts, edit-mode clicks, and fork overlays.
+  `createFilmstripView(...)`: board tiles, gallery and speaker layouts, and the pointer strokes that paint boards.
 - [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
   Shared frame index, and the clock with its playback controls.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)
   Draws a board as SVG from a topology preview.
 - [frontend/compare/compare-seed-pad.ts](../frontend/compare/compare-seed-pad.ts) and [frontend/compare/compare-seed-preview.ts](../frontend/compare/compare-seed-preview.ts)
   Seed drawing pad and the strip showing where the seed lands on each tiling.
-- [frontend/compare/compare-focus-pane.ts](../frontend/compare/compare-focus-pane.ts)
-  Live fork of one board, loaded on first use. It is built on [frontend/pane/pane-core.ts](../frontend/pane/pane-core.ts), whose sibling modules own the session, renderer, gestures, and edit history.
+- [frontend/compare/compare-wall-painting.ts](../frontend/compare/compare-wall-painting.ts) and [frontend/compare/board-timeline.ts](../frontend/compare/board-timeline.ts)
+  Which boards are painted, the stroke in progress, and paint undo; and one board's states over time, stepped in the browser by the rules in [wall-engine.ts](../frontend/standalone/wall-engine.ts).
 
 Analysis:
 

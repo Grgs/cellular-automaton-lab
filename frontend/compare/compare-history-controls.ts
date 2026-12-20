@@ -24,13 +24,17 @@ export interface CompareHistoryControls {
     /** Changes whenever the history is cleared, so late results can tell. */
     epoch(): number;
     record(entry: CompareWallHistoryEntry): void;
+    /** A painting is now the latest change: undo it first, and redo nothing older. */
+    notePainting(): void;
     /** Forget everything: called before any edit the history cannot express. */
     clear(): void;
     /** Handle an undo/redo shortcut; true when consumed. */
     handleKey(event: KeyboardEvent): boolean;
+    /** Which way an undo/redo shortcut points; null when it is not one for the wall. */
+    shortcutDirection(event: KeyboardEvent): HistoryDirection | null;
 }
 
-type Direction = "undo" | "redo";
+export type HistoryDirection = "undo" | "redo";
 
 export function createCompareHistoryControls(
     options: CompareHistoryControlsOptions,
@@ -39,7 +43,7 @@ export function createCompareHistoryControls(
     let epoch = 0;
     let restoreRevision = 0;
     let restoring = false;
-    let offered: Direction = "undo";
+    let offered: HistoryDirection = "undo";
 
     const message = el("span", { class: "compare-history-message" });
     const action = el("button", {
@@ -59,7 +63,7 @@ export function createCompareHistoryControls(
         [message, action],
     );
 
-    function offer(text: string, direction: Direction): void {
+    function offer(text: string, direction: HistoryDirection): void {
         offered = direction;
         message.textContent = text;
         action.textContent = direction === "undo" ? "Undo" : "Redo";
@@ -83,7 +87,7 @@ export function createCompareHistoryControls(
         }
     }
 
-    async function run(direction: Direction): Promise<void> {
+    async function run(direction: HistoryDirection): Promise<void> {
         const undoing = direction === "undo";
         const entry = restoring ? null : undoing ? history.undo() : history.redo();
         if (!entry) {
@@ -101,7 +105,15 @@ export function createCompareHistoryControls(
         }
     }
 
-    function shortcutDirection(event: KeyboardEvent): Direction | null {
+    function shortcutDirection(event: KeyboardEvent): HistoryDirection | null {
+        if (
+            event.defaultPrevented ||
+            event.altKey ||
+            !(event.ctrlKey || event.metaKey) ||
+            isEditableShortcutTarget(event.target)
+        ) {
+            return null;
+        }
         const key = event.key.toLowerCase();
         if (key === "z") {
             return event.shiftKey ? "redo" : "undo";
@@ -118,6 +130,10 @@ export function createCompareHistoryControls(
             history.record(entry);
             offer(`${entry.label}.`, "undo");
         },
+        notePainting(): void {
+            history.dropRedo();
+            snackbar.hidden = true;
+        },
         clear(): void {
             epoch += 1;
             if (restoring) {
@@ -130,14 +146,6 @@ export function createCompareHistoryControls(
             action.disabled = false;
         },
         handleKey(event): boolean {
-            if (
-                event.defaultPrevented ||
-                event.altKey ||
-                !(event.ctrlKey || event.metaKey) ||
-                isEditableShortcutTarget(event.target)
-            ) {
-                return false;
-            }
             const direction = shortcutDirection(event);
             const { canUndo, canRedo } = history.getState();
             if (!direction || restoring || !(direction === "undo" ? canUndo : canRedo)) {
@@ -146,5 +154,6 @@ export function createCompareHistoryControls(
             void run(direction);
             return true;
         },
+        shortcutDirection,
     };
 }

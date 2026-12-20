@@ -11,8 +11,6 @@ import type {
     SimulationSnapshot,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
-import type { GridView } from "../types/controller-view.js";
-import type { FocusPaneServices } from "../pane/pane-core.js";
 import type { ComparePanelHandle } from "../compare/compare-panel.js";
 
 export function bootstrapData(): AppBootstrapData {
@@ -176,6 +174,7 @@ export function fakeBackend() {
         }),
         previewTopology: async () => ({
             topology_revision: "t",
+            neighbors: [[]],
             topology_spec: {
                 tiling_family: "square",
                 adjacency_mode: "edge",
@@ -221,7 +220,7 @@ export function twoBoardFilmstrip(): SeedFilmstripResult {
         extinction_step: null,
         period: null,
         note: null,
-        // Pull-back map for edit mode: bit i of the seed lands on seed_order[i].
+        // Character i of the seed lands on seed_order[i].
         seed_order: ["c:1:1", "c:2:1"],
     });
     return {
@@ -267,66 +266,6 @@ export function filmstripFor(
                 [`c:${index + 1}:1`]: 1,
             })),
         })),
-    };
-}
-
-export function fakeGridView(): GridView {
-    return {
-        render: vi.fn(),
-        getCellFromPointerEvent: () => null,
-        setPreviewCells: vi.fn(),
-        clearPreview: vi.fn(),
-        setHoveredCell: vi.fn(),
-        setSelectedCells: vi.fn(),
-        getSelectedCells: () => [],
-        setGestureOutline: vi.fn(),
-        flashGestureOutline: vi.fn(),
-        clearGestureOutline: vi.fn(),
-    };
-}
-
-export function forkSnapshot(): SimulationSnapshot {
-    return {
-        topology_spec: {
-            tiling_family: "square",
-            adjacency_mode: "edge",
-            sizing_mode: "grid",
-            width: 16,
-            height: 16,
-            patch_depth: 0,
-        },
-        speed: 5,
-        running: false,
-        generation: 9,
-        state_revision: 0,
-        state_epoch: 1,
-        rule: {
-            name: "conway",
-            display_name: "Conway",
-            description: "",
-            default_paint_state: 1,
-            supports_randomize: true,
-            states: [{ value: 1, label: "Live", color: "#000", paintable: true }],
-            rule_protocol: "universal-v1",
-            supports_all_topologies: true,
-            compatible_tiling_families: null,
-        },
-        topology_revision: "rev",
-        topology: {
-            topology_revision: "rev",
-            topology_spec: {
-                tiling_family: "square",
-                adjacency_mode: "edge",
-                sizing_mode: "grid",
-                width: 16,
-                height: 16,
-                patch_depth: 0,
-            },
-            width: 16,
-            height: 16,
-            cells: [{ id: "c:1:1", kind: "square", neighbors: [] }],
-        },
-        cell_states: [0],
     };
 }
 
@@ -483,13 +422,11 @@ export function clickMenuItem(menuLabel: string, itemLabel: string): void {
 
 export async function mountWithLoadedFilmstrip(overrides?: {
     onOpenPattern?: (pattern: unknown) => void;
-    focusPaneServices?: FocusPaneServices;
 }): Promise<{
     handle: ComparePanelHandle;
     filmstripRequest: ReturnType<typeof vi.fn>;
     sourceFilmstrip: SeedFilmstripResult;
     seedField: HTMLInputElement;
-    editToggle: HTMLButtonElement;
 }> {
     const { mountComparePanel } = await import("../compare/compare-panel.js");
     const { backend } = fakeBackend();
@@ -500,7 +437,6 @@ export async function mountWithLoadedFilmstrip(overrides?: {
         backend: { ...backend, requestFilmstrip: filmstripRequest },
         bootstrapData: bootstrapData(),
         ...(overrides?.onOpenPattern ? { onOpenPattern: overrides.onOpenPattern } : {}),
-        ...(overrides?.focusPaneServices ? { focusPaneServices: overrides.focusPaneServices } : {}),
     });
     const seedField = [
         ...document.querySelectorAll<HTMLInputElement>('input.compare-field[type="text"]'),
@@ -516,17 +452,17 @@ export async function mountWithLoadedFilmstrip(overrides?: {
     await vi.waitFor(() => {
         expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
     });
-    const editToggle = document.querySelector<HTMLButtonElement>(".compare-edit-toggle");
-    if (!editToggle) {
-        throw new Error("edit toggle not found");
-    }
-    return { handle, filmstripRequest, sourceFilmstrip, seedField, editToggle };
+    return { handle, filmstripRequest, sourceFilmstrip, seedField };
 }
 
+/** Press and release on a cell of the first board that shows it. */
 export function paintCell(cellId: string): void {
     const polygon = document.querySelector(`.compare-filmstrip-board [data-cell-id="${cellId}"]`);
     expect(polygon).not.toBeNull();
-    polygon?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    polygon!.closest(".compare-filmstrip-slot")!.setPointerCapture = () => {};
+    for (const type of ["pointerdown", "pointerup", "click"]) {
+        polygon?.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
+    }
 }
 
 /** Per-test DOM, storage, and module isolation for suites that mount the wall. */

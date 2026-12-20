@@ -16,7 +16,6 @@ class StandaloneRuntimeBudget:
     profile_name: str
     cpu_throttle_rate: float
     minimum_repeats: int
-    forks_per_run: int
     observed_cold_start_ms: float
     cold_start_margin_ms: float
     cold_start_limit_ms: float
@@ -26,7 +25,6 @@ class StandaloneRuntimeBudget:
             "profileName": self.profile_name,
             "cpuThrottleRate": self.cpu_throttle_rate,
             "minimumRepeats": self.minimum_repeats,
-            "forksPerRun": self.forks_per_run,
             "observedColdStartMs": self.observed_cold_start_ms,
             "coldStartMarginMs": self.cold_start_margin_ms,
             "coldStartLimitMs": self.cold_start_limit_ms,
@@ -75,7 +73,6 @@ def load_runtime_budget(path: Path = DEFAULT_RUNTIME_BUDGET_PATH) -> StandaloneR
         minimum_repeats=_positive_integer(
             profile.get("minimumRepeats"), field="profile.minimumRepeats"
         ),
-        forks_per_run=_positive_integer(profile.get("forksPerRun"), field="profile.forksPerRun"),
         observed_cold_start_ms=observed,
         cold_start_margin_ms=margin,
         cold_start_limit_ms=limit,
@@ -102,9 +99,6 @@ def evaluate_runtime_report(
         violations.append(
             f"profile repeats {repeats!r} is below the required {budget.minimum_repeats}"
         )
-    forks = profile.get("forksPerRun")
-    if forks != budget.forks_per_run:
-        violations.append(f"forks per run {forks!r} does not match {budget.forks_per_run}")
     cold_start_max = summary.get("coldStartMsMax")
     if not isinstance(cold_start_max, (int, float)):
         violations.append("profile summary is missing coldStartMsMax")

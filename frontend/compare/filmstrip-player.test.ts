@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { FilmstripPlayer } from "./filmstrip-player.js";
+import { FilmstripPlayer, MAX_ENDLESS_FRAMES } from "./filmstrip-player.js";
 
 describe("FilmstripPlayer", () => {
     it("starts paused on the first frame", () => {
@@ -87,16 +87,44 @@ describe("FilmstripPlayer", () => {
         expect(empty.playing).toBe(false);
     });
 
-    it("re-clamps and stops when a new filmstrip length is loaded", () => {
-        const player = new FilmstripPlayer(10);
-        player.seek(8);
+    it("runs on past the loop while endless, then loops again", () => {
+        const player = new FilmstripPlayer(3, { loop: true, loopStart: 1 });
+        player.setEndless(true);
+        player.seek(2);
         player.play();
-        expect(player.playing).toBe(true);
+        player.advance();
+        player.advance();
+        expect(player.state).toMatchObject({ index: 4, frameCount: 5, playing: true });
 
-        player.setFrameCount(4);
-        expect(player.frameCount).toBe(4);
-        expect(player.index).toBe(3); // re-clamped into the new range
-        expect(player.playing).toBe(false);
+        player.step(-1);
+        expect(player.state).toMatchObject({ index: 3, frameCount: 5, playing: false });
+
+        player.play();
+        player.setEndless(false);
+        expect(player.state).toMatchObject({ index: 2, frameCount: 3, playing: true });
+        player.advance();
+        expect(player.index).toBe(1);
+    });
+
+    it("stops an endless run at its limit", () => {
+        const player = new FilmstripPlayer(3, { loop: true });
+        player.setEndless(true);
+        player.seek(MAX_ENDLESS_FRAMES + 5);
+        expect(player.index).toBe(MAX_ENDLESS_FRAMES - 1);
+        player.play();
+        player.advance();
+        expect(player.state).toMatchObject({ index: MAX_ENDLESS_FRAMES - 1, playing: false });
+    });
+
+    it("ignores the clock while held", () => {
+        const player = new FilmstripPlayer(5);
+        player.play();
+        player.hold(true);
+        player.advance();
+        expect(player.index).toBe(0);
+        player.hold(false);
+        player.advance();
+        expect(player.index).toBe(1);
     });
 
     it("notifies subscribers on state changes and unsubscribes cleanly", () => {

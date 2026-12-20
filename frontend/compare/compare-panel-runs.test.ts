@@ -382,7 +382,7 @@ describe("comparison wall runs", () => {
         );
         expect(playButton?.textContent).toBe("▶ Play");
 
-        document.querySelector<HTMLElement>(".compare-filmstrip-board")?.click();
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
         expect(window.location.hash).toContain("focus=square");
 
@@ -741,9 +741,8 @@ describe("comparison wall runs", () => {
         routeButton.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
         expect(playPauseButton()?.textContent).toBe("▶ Play");
 
-        const board = document.querySelector<HTMLElement>(".compare-filmstrip-board");
-        board?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-        expect(document.querySelector(".compare-filmstrip--speaker")).not.toBeNull();
+        const caption = document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome");
+        caption?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
         expect(playPauseButton()?.textContent).toBe("▶ Play");
 
         handle.dispose();

@@ -55,9 +55,40 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
     def _select_compare_board(self, index: int) -> None:
         case = self._case()
         board = case.page.locator(".compare-filmstrip-board").nth(index)
-        board.focus()
-        board.press("Enter")
+        board.locator(".compare-filmstrip-board-chrome").press("Enter")
         expect(board).to_have_class(re.compile(r"\bis-selected\b"))
+
+    def _open_wall_at_rest(self) -> None:
+        """Show the default wall, paused, so paintings land on a known generation."""
+        case = self._case()
+        self._mark_compare_demo_seen()
+        case.page.click("#wall-view-btn")
+        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+        case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
+        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 /")
+
+    def _board_cells(self, index: int) -> list[str]:
+        """The non-dead cells one board shows, with their colours."""
+        case = self._case()
+        cells: list[str] = (
+            case.page.locator(".compare-filmstrip-board")
+            .nth(index)
+            .locator("polygon.is-live")
+            .evaluate_all(
+                "cells => cells.map(cell => `${cell.dataset.cellId} ${cell.getAttribute('fill')}`)"
+            )
+        )
+        return cells
+
+    def _expect_clean_console(self) -> None:
+        case = self._case()
+        unexpected = [
+            message
+            for message in case.console_messages
+            if message.startswith(("[console:error]", "[pageerror]"))
+        ]
+        case.assertEqual(unexpected, [])
 
     def _remove_selected_compare_board(self, index: int) -> None:
         case = self._case()
@@ -930,7 +961,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(history).to_be_visible()
         expect(history).to_contain_text(f"Replace {selected_name} with {replacement_name}")
         expect(history_action).to_have_text("Undo")
-        expect(playback).to_contain_text("Play")
+        # The same run with another tiling on it: the clock carries on.
+        expect(playback).to_contain_text("Pause")
         case.assertEqual(labels.all_text_contents(), expected_replaced)
 
         def history_colors() -> list[str]:
@@ -970,7 +1002,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         history_action.click()
         expect(history_action).to_have_text("Undo", timeout=60_000)
         case.assertEqual(labels.all_text_contents(), expected_replaced)
-        expect(playback).to_contain_text("Play")
+        expect(playback).to_contain_text("Pause")
         expect(
             case.page.locator(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
         ).to_have_text(replacement_name)
@@ -1751,38 +1783,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(exported_payload["rule"], "highlife")
         case.assertEqual(exported_payload["cells_by_id"], payload["cells_by_id"])
 
-    def test_wall_edit_mode_paints_the_seed_at_gen_zero(self) -> None:
-        # The wall's edit mode: the dock's ✎ arms painting, a board click at
-        # gen 0 pulls the cell back to a seed bit (converting the shape demo to
-        # an editable bit-string on first paint), and the wall re-runs from it.
-        case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        self._expect(".compare-edit-toggle").to_be_enabled()
-        case.page.click(".compare-edit-toggle")
-        self._expect(".compare-edit-toggle").to_have_attribute("aria-pressed", "true")
-
-        # The default filmstrip rests on a lively frame; seed edits happen at
-        # gen 0, so step back to the seed first.
-        case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
-        board = case.page.locator(".compare-filmstrip-board").first
-        board.locator("[data-cell-id]").first.click()
-
-        # Painting must not zoom the board, and the shape demo converts to an
-        # editable bit seed the debounced re-run then replays everywhere.
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        case.page.wait_for_function(
-            """() => {
-                const field = [...document.querySelectorAll('input.compare-field[type="text"]')]
-                    .find((input) => !input.disabled && /^[01]+$/.test(input.value));
-                return Boolean(field);
-            }"""
-        )
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-
     def test_wall_playback_controls_preserve_the_shared_clock_contract(self) -> None:
         case = self._case()
         self._mark_compare_demo_seen()
@@ -1835,7 +1835,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expand = first_board.locator(".compare-filmstrip-expand")
         expect(expand).to_be_visible()
 
-        first_board.click()
+        first_board.locator(".compare-filmstrip-board-chrome").click()
 
         expect(first_board).to_have_class(re.compile(r"\bis-hero\b"))
         expect(expand).to_be_hidden()
@@ -1858,14 +1858,18 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
                             const toolbeltRect = toolbelt.getBoundingClientRect();
                             const boardSlotRect = boardSlot.getBoundingClientRect();
                             return {
-                                toolbeltBottom: toolbeltRect.bottom,
-                                boardSlotTop: boardSlotRect.top,
+                                overlap:
+                                    Math.min(toolbeltRect.bottom, boardSlotRect.bottom)
+                                    - Math.max(toolbeltRect.top, boardSlotRect.top),
+                                boardHeight: boardSlotRect.height,
                             };
                         }""",
                         [toolbelt.element_handle(), board_slot.element_handle()],
                     ),
                 )
-                case.assertLessEqual(geometry["toolbeltBottom"], geometry["boardSlotTop"])
+                case.assertLessEqual(geometry["overlap"], 0)
+                # The tools must never squeeze the board they are there for.
+                case.assertGreater(geometry["boardHeight"], 300)
 
     def test_wall_rerun_resets_the_focused_explainer_generation(self) -> None:
         case = self._case()
@@ -1873,7 +1877,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.click("#wall-view-btn")
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        case.page.locator(".compare-filmstrip-board").first.click()
+        case.page.locator(".compare-filmstrip-board-chrome").first.click()
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         generation = case.page.locator(
             ".compare-explainer-item",
@@ -1941,9 +1945,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.keyboard.press("Space")
         expect(play_pause).to_contain_text("Play")
 
-        # Board Enter/Space owns focus, never the clock; Escape removes exactly
+        # Enter/Space on a board's caption owns focus, never the clock; Escape removes exactly
         # that speaker layer.
-        first_board = case.page.locator(".compare-filmstrip-board").first
+        first_board = case.page.locator(".compare-filmstrip-board-chrome").first
         first_board.focus()
         first_board.press("Enter")
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
@@ -2132,175 +2136,135 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_fork_persists_across_gallery_and_speaker_view(self) -> None:
-        # Forking a board leaves the shared clock for its own live session; that
-        # fork must survive leaving the board (it keeps running as a compact
-        # live tile in the gallery) rather than being torn down by the focus
-        # change, and re-focusing the same board must reuse it, not re-fork it.
+    def test_wall_painting_changes_one_board_until_it_rejoins(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
+        self._open_wall_at_rest()
+        boards = case.page.locator(".compare-filmstrip-board")
+        shared = [self._board_cells(index) for index in range(4)]
 
-        board = case.page.locator(".compare-filmstrip-board").first
-        board.click()
-        self._expect(".compare-hero-fork").to_have_text("Edit live")
-        case.page.click(".compare-hero-fork")
-        self._expect(".compare-filmstrip-board.is-hero .compare-focus-pane").to_be_visible(
-            timeout=30_000
-        )
+        boards.first.locator("[data-cell-id]").first.click()
+        expect(boards.first).to_have_class(re.compile(r"\bis-painted\b"))
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(1)
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
+        painted = self._board_cells(0)
+        case.assertEqual(len(painted), len(shared[0]) + 1)
+        case.assertEqual([self._board_cells(index) for index in (1, 2, 3)], shared[1:])
 
-        # Leave the board: the fork is not disposed, and it keeps rendering
-        # (compactly -- no chip actions) in its own, now non-hero, tile.
+        # A painted wall runs on instead of looping, so the painting stays.
+        scrubber = case.page.locator('input[aria-label="Generation"]')
+        last_generation = int(scrubber.get_attribute("max") or "0")
+        step_forward = case.page.get_by_role("button", name="Step forward one generation")
+        for _ in range(last_generation + 2):
+            step_forward.click()
+        self._expect(".compare-filmstrip-counter").to_have_text(f"gen {last_generation + 2}")
+        case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
+        case.assertEqual(self._board_cells(0), painted)
+
+        # Enlarging and leaving the board keeps it painted, as does the Lab.
+        self._select_compare_board(0)
+        self._expect(".compare-filmstrip-board.is-hero.is-painted").to_have_count(1)
         case.page.click(".compare-hero-back")
-        self._expect(".compare-focus-pane").to_have_count(1)
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        self._expect(".compare-focus-pane-actions").not_to_be_visible()
-
-        # Re-entering the same board shows the same live pane as the hero again
-        # (no second fork), so the toolbelt's fork button hides.
-        board.click()
-        self._expect(".compare-filmstrip-board.is-hero .compare-focus-pane").to_be_visible()
-        self._expect(".compare-focus-pane").to_have_count(1)
-        self._expect(".compare-hero-fork").to_be_hidden()
-
-        # Discard tears it down.
-        case.page.click(".compare-focus-pane-discard")
-        self._expect(".compare-focus-pane").to_have_count(0)
-
-    def test_wall_multiple_forks_capacity_replacement_and_route_lifecycle(self) -> None:
-        case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-        labels = case.page.locator(".compare-filmstrip-label").all_text_contents()
-
-        # Save the current setup so loading it later is a true whole-wall
-        # replacement, not a direct implementation hook.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
-        case.page.click("#compare-config-tab-saved")
-        case.page.fill('input[aria-label="Saved run name"]', "Fork lifecycle")
-        case.page.get_by_role("button", name="Save run", exact=True).click()
-        case.page.get_by_role("button", name="Close configuration").click()
-
-        def fork_and_run(index: int, expected_count: int) -> None:
-            case.page.locator(".compare-filmstrip-board").nth(index).click()
-            case.page.click(".compare-hero-fork")
-            self._expect(".compare-focus-pane").to_have_count(expected_count, timeout=60_000)
-            hero = case.page.locator(".compare-filmstrip-board.is-hero")
-            hero.get_by_role("button", name="Run", exact=True).click()
-            expect(hero.locator(".compare-focus-pane-badge")).to_contain_text("live · gen")
-            case.page.click(".compare-hero-back")
-
-        fork_and_run(0, 1)
-        fork_and_run(1, 2)
-        self._expect(".compare-focus-pane").to_have_count(2)
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-
-        if case.api is None:
-            # Standalone owns two Pyodide fork runtimes. The third request is
-            # refused visibly; discarding one returns capacity immediately.
-            case.page.locator(".compare-filmstrip-board").nth(2).click()
-            case.page.click(".compare-hero-fork")
-            self._expect(".compare-status").to_contain_text(
-                "Only 2 live forks at a time here — discard one first."
-            )
-            self._expect(".compare-focus-pane").to_have_count(2)
-            case.page.click(".compare-hero-back")
-
-            case.page.locator(".compare-filmstrip-board").first.click()
-            case.page.click(".compare-focus-pane-discard")
-            self._expect(".compare-focus-pane").to_have_count(1)
-            case.page.click(".compare-hero-back")
-            fork_and_run(2, 2)
-
-        # Loading the saved run replaces the authoritative wall and tears down
-        # every fork before the replacement is rerun.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
-        case.page.click("#compare-config-tab-saved")
-        case.page.get_by_role("button", name="Load run", exact=True).click()
-        self._expect(".compare-focus-pane").to_have_count(0)
-        self._expect(".compare-status").to_contain_text("Loaded run link")
-        case.page.get_by_role("button", name="Close configuration").click()
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-
-        # Route deactivation disposes the remaining live pane once; returning
-        # restores the same authoritative board order without any fork badge.
-        case.page.locator(".compare-filmstrip-board").first.click()
-        case.page.click(".compare-hero-fork")
-        self._expect(".compare-focus-pane").to_have_count(1, timeout=60_000)
         case.page.click("#open-lab-btn")
         case.page.wait_for_function("() => window.location.hash === '#/lab'")
         case.page.locator("#wall-view-btn").press("Enter")
         self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-focus-pane").to_have_count(0)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
+        case.assertEqual(self._board_cells(0), painted)
 
-        unexpected_console = [
-            message
-            for message in case.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        case.assertEqual(unexpected_console, [])
+        boards.first.get_by_role("button", name="Rejoin").click()
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(0)
+        case.assertEqual(self._board_cells(0), shared[0])
+        self._expect(".compare-filmstrip-counter").to_contain_text(f"gen 0 / {last_generation}")
+        self._expect_clean_console()
 
-    def test_wall_fork_rejoins_the_wall_as_the_new_shared_seed(self) -> None:
-        # A fork detaches from the shared clock; "Run wall from here" is the
-        # way back: the fork's current state pulls back through the board's
-        # traversal to become the shared seed, and every board re-runs from it
-        # as generation 0 (the re-run also disposes the fork).
+    def test_wall_painting_tools_draw_erase_and_undo_on_the_enlarged_board(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
+        self._open_wall_at_rest()
+        self._select_compare_board(0)
+        hero = case.page.locator(".compare-filmstrip-board.is-hero")
+        shared = self._board_cells(0)
 
-        case.page.locator(".compare-filmstrip-board").first.click()
-        case.page.click(".compare-hero-fork")
-        self._expect(".compare-filmstrip-board.is-hero .compare-focus-pane").to_be_visible(
-            timeout=30_000
-        )
+        def tool(name: str) -> Any:
+            return hero.get_by_role("button", name=name, exact=True)
 
-        case.page.click(".compare-focus-pane-rejoin")
-        self._expect(".compare-focus-pane").to_have_count(0)
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+        expect(tool("Undo the last painting change")).to_be_disabled()
+        tool("Brush size 2").click()
+        corner = hero.locator("[data-cell-id]").first
+        corner.click()
+        drawn = self._board_cells(0)
+        case.assertGreater(len(drawn), len(shared) + 1)
+
+        tool("Erase cells").click()
+        corner.click()
+        case.assertEqual(self._board_cells(0), shared)
+
+        case.page.keyboard.press("Control+z")
+        case.assertEqual(self._board_cells(0), drawn)
+        tool("Redo the last painting change").click()
+        case.assertEqual(self._board_cells(0), shared)
+
+        # A drag draws every cell it crosses as one change.
+        tool("Draw cells").click()
+        tool("Brush size 1").click()
+        start = corner.bounding_box()
+        end = hero.locator('[data-cell-id="c:6:0"]').bounding_box()
+        assert start is not None and end is not None
+        case.page.mouse.move(start["x"] + start["width"] / 2, start["y"] + start["height"] / 2)
+        case.page.mouse.down()
+        case.page.mouse.move(end["x"] + end["width"] / 2, end["y"] + end["height"] / 2)
+        case.page.mouse.up()
+        case.assertEqual(len(self._board_cells(0)), len(shared) + 7)
+        tool("Undo the last painting change").click()
+        case.assertEqual(self._board_cells(0), shared)
+
+        tool("Clear this board").click()
+        case.assertEqual(self._board_cells(0), [])
+        self._expect_clean_console()
+
+    def test_wall_painting_applies_to_every_board_and_can_be_undone(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        boards = case.page.locator(".compare-filmstrip-board")
+        # Off generation 0 this rule shows more than one state, and all of them travel.
+        case.page.get_by_role("button", name="Step forward one generation").click(click_count=3)
+        boards.first.locator("[data-cell-id]").first.click()
+        source = self._board_cells(0)
+        before = [self._board_cells(index) for index in range(4)]
+
+        boards.first.get_by_role("button", name="Apply to all").click()
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(0, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 /")
+        case.assertEqual(self._board_cells(0), source)
+        for index in (1, 2, 3):
+            case.assertNotEqual(self._board_cells(index), before[index])
+        self._expect(".compare-history-snackbar").to_contain_text("to all")
+
+        case.page.keyboard.press("Control+z")
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(1, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 3")
+        case.assertEqual([self._board_cells(index) for index in range(4)], before)
+        self._expect_clean_console()
+
+    def test_wall_painting_survives_adding_and_removing_other_boards(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        case.page.get_by_role("button", name="Step forward one generation").click()
+        boards = case.page.locator(".compare-filmstrip-board")
+        boards.nth(1).locator("[data-cell-id]").first.click()
+        painted = self._board_cells(1)
+
+        case.page.get_by_role("button", name="Add tiling", exact=True).click()
+        case.page.fill(".compare-board-tiling-picker-search", "Hexagonal")
+        case.page.locator(".compare-board-tiling-choice:not([disabled])").first.click()
+        self._expect(".compare-filmstrip-board").to_have_count(5, timeout=60_000)
+        expect(boards.nth(1)).to_have_class(re.compile(r"\bis-painted\b"))
+        expect(boards.nth(1).locator("polygon.is-live")).to_have_count(len(painted))
+        case.assertEqual(self._board_cells(1), painted)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 1")
+
+        self._remove_selected_compare_board(0)
         self._expect(".compare-filmstrip-board").to_have_count(4)
-
-    def test_wall_fork_carries_brush_and_undo_redo_chrome(self) -> None:
-        # A live fork is a real editor: its chip carries brush-size cycling and
-        # per-paint undo/redo. Undo/redo start disabled (nothing painted), and
-        # an auto-forked paint (painting a board away from gen 0) seeds the
-        # history, so undo enables and the paint is undoable/redoable. The
-        # actual inverse-write behaviour is pinned by the focus-pane unit test;
-        # here we prove the chrome is wired end-to-end on a real backend.
-        case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        case.page.locator(".compare-filmstrip-board").first.click()
-        case.page.click(".compare-hero-fork")
-        self._expect(".compare-filmstrip-board.is-hero .compare-focus-pane").to_be_visible(
-            timeout=30_000
-        )
-        self._expect(".compare-focus-pane-badge").to_contain_text("live · gen")
-
-        # Nothing painted yet, so history is empty.
-        self._expect(".compare-focus-pane-undo").to_be_disabled()
-        self._expect(".compare-focus-pane-redo").to_be_disabled()
-
-        # The brush button cycles 1 -> 2 -> 3 -> 1.
-        self._expect(".compare-focus-pane-brush").to_have_text("Brush 1")
-        case.page.click(".compare-focus-pane-brush")
-        self._expect(".compare-focus-pane-brush").to_have_text("Brush 2")
-        case.page.click(".compare-focus-pane-brush")
-        self._expect(".compare-focus-pane-brush").to_have_text("Brush 3")
-        case.page.click(".compare-focus-pane-brush")
-        self._expect(".compare-focus-pane-brush").to_have_text("Brush 1")
+        case.assertEqual(self._board_cells(0), painted)
+        self._expect_clean_console()
 
     def test_wall_narrow_workspace_uses_exclusive_accessible_drawers(self) -> None:
         case = self._case()
@@ -2347,7 +2311,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # A narrow inspector is a full overlay, so focusing a board does not pop
         # it over the board; the ⓘ button opens it on the focused board, with
         # its stats, toolbelt, and enabled actions.
-        case.page.locator(".compare-filmstrip-board").first.click()
+        case.page.locator(".compare-filmstrip-board-chrome").first.click()
         expect(inspector).to_have_attribute("inert", "")
         inspector_toggle.click()
         expect(inspector).not_to_have_attribute("inert", "")
@@ -2355,14 +2319,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(inspector_toggle).to_have_attribute("aria-expanded", "true")
         self._expect(".compare-explainer-body").to_contain_text("Generation0")
         self._expect(".compare-hero-open-lab").to_be_enabled()
-        self._expect(".compare-hero-fork").to_be_enabled()
         self._expect(".compare-inspector-replace").to_be_enabled()
         self._expect(".compare-inspector-remove").to_be_enabled()
         self._expect('.compare-dock-icon[aria-label="Copy run link"]').to_be_visible()
 
         case.page.get_by_role("button", name="Close inspector").press("Enter")
         expect(inspector).to_have_attribute("inert", "")
-        self._expect(".compare-edit-toggle").to_be_visible()
         self._expect('.compare-filmstrip-btn[aria-label="Play / pause"]').to_be_visible()
         case.assertLessEqual(
             case.page.evaluate("() => document.documentElement.scrollWidth"),
@@ -2863,7 +2825,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expected_wall_rules = {
             rule["name"]
             for rule in RuleRegistry().describe_rules()
-            if rule["supports_all_topologies"] and rule["compatible_tiling_families"] is None
+            if rule["supports_all_topologies"]
+            and rule["compatible_tiling_families"] is None
+            # Painted boards run in the browser, which has no Whirlpool yet.
+            and rule["name"] != "whirlpool"
         }
         case.assertEqual(set(rule_values), expected_wall_rules)
         case.assertTrue("wireworld" in rule_values)
@@ -2908,59 +2873,22 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_edit_mode_rewinds_mid_timeline_paint_to_shared_seed(self) -> None:
-        # Edit seed should keep the edited board on the shared wall clock. If
-        # the wall is resting on a lively later frame, arming edit mode rewinds
-        # to generation 0 before paint, then the debounced rerun rebuilds every
-        # board from that shared seed.
-        case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        self._expect(".compare-edit-toggle").to_be_enabled()
-        case.page.click(".compare-edit-toggle")
-        self._expect(".compare-edit-toggle").to_have_attribute("aria-pressed", "true")
-        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 /")
-
-        board = case.page.locator(".compare-filmstrip-board").first
-        board.locator("[data-cell-id]").first.click()
-
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        self._expect(".compare-focus-pane").to_have_count(0)
-        self._expect(".compare-status").not_to_contain_text("Fork failed")
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-
-        case.page.click('.compare-filmstrip-btn[title="Play / pause"]')
-        self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Pause")
-        self._expect(".compare-focus-pane").to_have_count(0)
-
-    def test_wall_paint_conversion_keeps_seed_placement_previews_live(self) -> None:
-        # Painting the wall while a named shape is the seed source converts it
-        # to a bit-string programmatically; the seed-placement thumbnails in
+    def test_wall_apply_to_all_keeps_seed_placement_previews_live(self) -> None:
+        # Applying a painting while a named shape is the seed source converts it
+        # to a seed string programmatically; the seed-placement thumbnails in
         # the config sheet must be refetched with the traversal order, or they
-        # render every subsequent bit seed as an empty board.
+        # render every subsequent seed string as an empty board.
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        self._expect(".compare-edit-toggle").to_be_enabled()
-        case.page.click(".compare-edit-toggle")
-        case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
+        self._open_wall_at_rest()
         board = case.page.locator(".compare-filmstrip-board").first
         board.locator("[data-cell-id]").first.click()
+        board.get_by_role("button", name="Apply to all").click()
         case.page.wait_for_function(
-            """() => {
-                const field = [...document.querySelectorAll('input.compare-field[type="text"]')]
-                    .find((input) => !input.disabled && /^[01]+$/.test(input.value));
-                return Boolean(field);
-            }"""
+            """() => [...document.querySelectorAll('input.compare-field[type="text"]')]
+                .some((input) => !input.disabled && /^[0-9]+$/.test(input.value))"""
         )
 
-        # The converted seed still has live bits, so the placement previews in
+        # The converted seed still has live cells, so the placement previews in
         # the config sheet must show them (accent-filled cells), not blanks.
         # The config sheet opens on demand from the dock gear.
         case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
@@ -3011,7 +2939,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-status").to_contain_text("Saved run")
         case.page.get_by_role("button", name="Close configuration").click()
 
-        case.page.locator(".compare-filmstrip-board").first.click()
+        case.page.locator(".compare-filmstrip-board-chrome").first.click()
         self._expect(".compare-filmstrip--speaker").to_have_count(1)
         case.page.wait_for_function("() => window.location.hash.includes('focus=square')")
 

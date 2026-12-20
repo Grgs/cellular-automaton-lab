@@ -12,7 +12,6 @@
 
 import type { AppBootstrapData, PatternPayload } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
-import type { FocusPaneServices } from "../pane/pane-core.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { CompareMenuCommand } from "./compare-menu-command.js";
 import {
@@ -33,8 +32,6 @@ interface MountComparePanelOptions {
     onOpen?: () => void;
     /** Fired when the wall is hidden (used to clear the route from the hash). */
     onClose?: () => void;
-    /** Server-only seams for the live focus pane (absent on the standalone build). */
-    focusPaneServices?: FocusPaneServices;
     /** The Lab rule active when the wall is opened; used for the default wall setup. */
     getInitialRuleName?: () => string | null | undefined;
 }
@@ -84,7 +81,6 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         backend: options.backend,
         bootstrapData: options.bootstrapData,
         ...(options.onOpenPattern ? { onOpenPattern: options.onOpenPattern } : {}),
-        ...(options.focusPaneServices ? { focusPaneServices: options.focusPaneServices } : {}),
         ...(options.getInitialRuleName ? { getInitialRuleName: options.getInitialRuleName } : {}),
         onRequestClose: () => close(),
     });

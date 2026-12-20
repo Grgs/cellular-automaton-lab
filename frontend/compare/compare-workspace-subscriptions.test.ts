@@ -73,14 +73,14 @@ describe("subscribeSelector", () => {
     it("treats recreated-but-equal array slices as unchanged", () => {
         const store = makeStore();
         const listener = vi.fn();
-        // forkedBoards is a fresh frozen array on every update; element-equal
+        // paintedBoards is a fresh frozen array on every update; element-equal
         // slices must not fire.
-        subscribeSelector(store, (state) => state.forkedBoards, listener);
+        subscribeSelector(store, (state) => state.paintedBoards, listener);
 
         store.update((state) => ({ ...state, selectedBoard: "hex" }));
         expect(listener).not.toHaveBeenCalled();
 
-        store.update((state) => ({ ...state, forkedBoards: ["hex"] }));
+        store.update((state) => ({ ...state, paintedBoards: ["hex"] }));
         expect(listener).toHaveBeenCalledOnce();
     });
 

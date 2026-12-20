@@ -34,7 +34,7 @@ Rules receive a topology-aware `RuleContext`, so they should ask for neighbors t
    - Return a valid state value declared in `states`.
 4. Add the class to `RULE_TYPES` in [backend/rules/__init__.py](../backend/rules/__init__.py).
 5. If a topology should default to the new rule, update the catalog default rule metadata in [backend/simulation/topology_family_manifest.py](../backend/simulation/topology_family_manifest.py).
-6. If the rule runs on every topology and sets `frame_capabilities = ADJACENCY_FRAME_CAPABILITIES`, add it to `STEPPERS` in [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) so the static site's wall can run it without Python. [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) fails until it matches.
+6. If the rule runs on every topology and sets `frame_capabilities = ADJACENCY_FRAME_CAPABILITIES`, add it to `STEPPERS` in [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) so the wall can offer it and step painted boards. [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) fails until it matches.
 7. If the rule needs demos or seeds, add presets separately through [ADDING_PRESETS_AND_PATTERNS.md](ADDING_PRESETS_AND_PATTERNS.md).
 
 ## Small Example
