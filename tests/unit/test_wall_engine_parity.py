@@ -16,9 +16,13 @@ from typing import Any, ClassVar
 from backend.rules import RuleRegistry
 from backend.simulation.rule_frame_capabilities import ADJACENCY_FRAME_CAPABILITIES
 from backend.simulation.seeding.comparison import board_size_for
-from backend.simulation.seeding.request import run_filmstrip_request
+from backend.simulation.seeding.request import run_compare_request, run_filmstrip_request
 from backend.simulation.seeding.shapes import NAMED_PATTERNS
-from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, geometry_uses_patch_depth
+from backend.simulation.topology_catalog import (
+    SUPPORTED_GEOMETRIES,
+    geometry_uses_patch_depth,
+    get_topology_variant_for_geometry,
+)
 from backend.simulation.topology_preview import build_topology_preview
 from tools._common import ROOT_DIR, resolve_node_executable, run_command
 from tools.standalone_wall_data import MAX_GRID_SIZE, MIN_GRID_SIZE, write_wall_data
@@ -38,7 +42,7 @@ const engine = await load("wall-engine");
 const { boardAt } = await load("wall-boards");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const index = read("index");
-const { filmstrips, previews } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const { filmstrips, previews, analyses } = JSON.parse(readFileSync(requestsPath, "utf8"));
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
@@ -56,6 +60,14 @@ writeFileSync(outputPath, JSON.stringify({
         return dimension === null
             ? null
             : engine.previewFromBoard(boardAt(tiling, dimension), request);
+    }),
+    analyses: analyses.map((request) => {
+        const results = engine.analysisGeometries(index, request)?.map((geometry) => {
+            const tiling = read(geometry);
+            const board = boardAt(tiling, engine.dimensionFor(tiling, request.grid_size));
+            return engine.analyzeBoard(index, board, request);
+        });
+        return results?.every(Boolean) ? engine.summarizeAnalysis(request, results) : null;
     }),
 }));
 """
@@ -76,8 +88,22 @@ def _filmstrip(rule: str, **overrides: object) -> dict[str, Any]:
     }
 
 
+def _analysis(rule: str, **overrides: object) -> dict[str, Any]:
+    return {
+        "seed": "",
+        "rule": rule,
+        "traversal": "bfs",
+        "steps": 80,
+        "grid_size": 16,
+        "geometries": list(FEATURED_GEOMETRIES),
+        "include_states": True,
+        **overrides,
+    }
+
+
 class WallEngineParityTests(unittest.TestCase):
-    rules: ClassVar[list[str]]
+    # Every rule that needs only adjacency and cell shapes, with the tilings to run it on.
+    rules: ClassVar[dict[str, list[str]]]
     data_dir: ClassVar[Path]
 
     @classmethod
@@ -88,21 +114,36 @@ class WallEngineParityTests(unittest.TestCase):
         write_wall_data(cls.data_dir)
         (cls.data_dir / "runner.mjs").write_text(RUNNER, encoding="utf-8")
         registry = RuleRegistry()
-        # Every rule the wall offers that needs nothing but adjacency.
-        cls.rules = [
-            rule.name
-            for rule in (registry.get(item["name"]) for item in registry.describe_rules())
-            if rule.supports_all_topologies
-            and rule.frame_capabilities == ADJACENCY_FRAME_CAPABILITIES
-        ]
+        cls.rules = {}
+        for rule in (registry.get(item["name"]) for item in registry.describe_rules()):
+            if rule.frame_capabilities != ADJACENCY_FRAME_CAPABILITIES:
+                continue
+            families = rule.compatible_tiling_families
+            cls.rules[rule.name] = [
+                geometry
+                for geometry in (SUPPORTED_GEOMETRIES if families else FEATURED_GEOMETRIES)
+                if not families
+                or get_topology_variant_for_geometry(geometry).tiling_family in families
+            ]
 
     def _run_engine(
-        self, *, filmstrips: list[dict[str, Any]], previews: list[dict[str, Any]]
+        self,
+        *,
+        filmstrips: list[dict[str, Any]] | None = None,
+        previews: list[dict[str, Any]] | None = None,
+        analyses: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[Any]]:
         requests_path = self.data_dir / "requests.json"
         output_path = self.data_dir / "output.json"
         requests_path.write_text(
-            json.dumps({"filmstrips": filmstrips, "previews": previews}), encoding="utf-8"
+            json.dumps(
+                {
+                    "filmstrips": filmstrips or [],
+                    "previews": previews or [],
+                    "analyses": analyses or [],
+                }
+            ),
+            encoding="utf-8",
         )
         completed = run_command(
             [
@@ -120,7 +161,7 @@ class WallEngineParityTests(unittest.TestCase):
         return result
 
     def _assert_filmstrips_match(self, requests: list[dict[str, Any]]) -> None:
-        results = self._run_engine(filmstrips=requests, previews=[])["filmstrips"]
+        results = self._run_engine(filmstrips=requests)["filmstrips"]
         lively = 0
         for request, actual in zip(requests, results, strict=True):
             expected = json.loads(json.dumps(run_filmstrip_request(request)))
@@ -142,11 +183,11 @@ class WallEngineParityTests(unittest.TestCase):
         self.assertGreater(lively, len(requests))
 
     def test_every_rule_matches_python_at_every_generation(self) -> None:
-        self.assertGreaterEqual(len(self.rules), 5)
+        self.assertGreaterEqual(len(self.rules), 14)
         self._assert_filmstrips_match(
             [
-                _filmstrip(rule, **seed)
-                for rule in self.rules
+                _filmstrip(rule, geometries=geometries, **seed)
+                for rule, geometries in self.rules.items()
                 for seed in (
                     *({"pattern": pattern} for pattern in NAMED_PATTERNS),
                     {"seed": DENSE_BITS},
@@ -169,6 +210,33 @@ class WallEngineParityTests(unittest.TestCase):
                 for geometries in batched(SUPPORTED_GEOMETRIES, 6, strict=False)
             ]
         )
+
+    def test_every_analysis_matches_python(self) -> None:
+        requests = [
+            _analysis(rule, geometries=geometries, **seed)
+            for rule, geometries in self.rules.items()
+            for seed in (
+                {"pattern": "r-pentomino"},
+                {"pattern": "blinker"},
+                {"seed": DENSE_BITS, "traversal": "row-major"},
+                {"seed": "01100 11000 01000", "include_states": False},
+            )
+        ]
+        requests += [
+            _analysis("conway", seed=DENSE_BITS, geometries=list(SUPPORTED_GEOMETRIES)),
+            # Boards too small for the seed: some of its cells land together.
+            _analysis("conway", pattern="acorn", grid_size=MIN_GRID_SIZE),
+            _analysis("conway", seed="000"),
+            _analysis("life-b2-s23", pattern="acorn", steps=500, geometries=["square", "hex"]),
+        ]
+        results = self._run_engine(analyses=requests)["analyses"]
+        endings: set[str] = set()
+        for request, actual in zip(requests, results, strict=True):
+            expected = json.loads(json.dumps(run_compare_request(request)))
+            endings.update(result["classification"] for result in expected["results"])
+            with self.subTest(rule=request["rule"], seed=request.get("pattern")):
+                self.assertEqual(expected, actual)
+        self.assertLessEqual({"extinct", "still-life", "oscillator-p2", "unsettled"}, endings)
 
     def test_every_tiling_matches_python_across_sizes(self) -> None:
         patterns = list(NAMED_PATTERNS)
@@ -198,7 +266,7 @@ class WallEngineParityTests(unittest.TestCase):
                     **{key: spec[key] for key in ("width", "height", "patch_depth")},
                 }
             )
-        results = self._run_engine(filmstrips=[], previews=requests)["previews"]
+        results = self._run_engine(previews=requests)["previews"]
         for request, actual in zip(requests, results, strict=True):
             with self.subTest(request=request):
                 self.assertEqual(json.loads(json.dumps(build_topology_preview(request))), actual)
@@ -208,6 +276,7 @@ class WallEngineParityTests(unittest.TestCase):
         requests = [
             {**base, "rule": "whirlpool"},
             {**base, "rule": "constructor"},
+            # Made for other tilings than the square grid.
             {**base, "rule": "kagome-life"},
             {**base, "grid_size": MIN_GRID_SIZE - 1},
             {**base, "grid_size": MAX_GRID_SIZE + 1},
@@ -228,7 +297,18 @@ class WallEngineParityTests(unittest.TestCase):
             {"geometry": "hat-monotile", "width": 16, "height": 16, "patch_depth": 1},
             {"geometry": "square", "grid_size": 16, "pattern": "unknown"},
         ]
-        results = self._run_engine(filmstrips=requests, previews=previews)
+        analysis = _analysis("conway", pattern="glider")
+        analyses = [
+            {**analysis, "rule": "whirlpool"},
+            {**analysis, "steps": 0},
+            {**analysis, "steps": 501},
+            {**analysis, "geometries": ["square", "unknown"]},
+            {**analysis, "geometries": None},
+            {**analysis, "pattern": "unknown"},
+            {**analysis, "grid_size": MAX_GRID_SIZE + 1},
+        ]
+        results = self._run_engine(filmstrips=requests, previews=previews, analyses=analyses)
+        self.assertEqual(results["analyses"], [None] * len(analyses))
         self.assertEqual(results["filmstrips"], [None] * len(requests))
         self.assertEqual(results["previews"], [None] * len(previews))
 

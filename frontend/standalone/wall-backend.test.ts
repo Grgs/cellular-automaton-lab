@@ -1,20 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SimulationBackend } from "../types/controller.js";
-import type { FilmstripRequest } from "../types/domain.js";
+import type { CompareRequest, FilmstripRequest } from "../types/domain.js";
 import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
 const INDEX: WallIndex = {
-    version: 2,
+    version: 3,
     grid_sizes: [2, 64],
     geometries: ["square", "hex"],
     rules: [],
+    pattern_sizes: { single: 1 },
 };
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
 const BOARD: WallBoard = {
-    version: 2,
+    version: 3,
     geometry: "square",
     tiling_family: "square",
     family: "regular",
@@ -50,6 +51,16 @@ const REQUEST: FilmstripRequest = {
     pattern: "single",
 };
 
+const ANALYSIS: CompareRequest = {
+    seed: "",
+    rule: "penrose-greenberg-hastings",
+    traversal: "bfs",
+    steps: 20,
+    grid_size: 3,
+    geometries: ["square"],
+    pattern: "single",
+};
+
 const PYTHON_FILMSTRIP = { from: "python" };
 
 function pythonBackend() {
@@ -57,6 +68,7 @@ function pythonBackend() {
         getRules: vi.fn(async () => ({ rules: [{ name: "from-python" }] })),
         requestFilmstrip: vi.fn(async () => PYTHON_FILMSTRIP),
         previewTopology: vi.fn(async () => PYTHON_FILMSTRIP),
+        compareSeed: vi.fn(async () => PYTHON_FILMSTRIP),
     } as unknown as SimulationBackend;
 }
 
@@ -101,6 +113,41 @@ describe("wall backend", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    it("analyzes exported boards without calling Python", async () => {
+        serve({ "index.json": INDEX, "square.json": BOARD });
+        const python = pythonBackend();
+        const backend = createWallBackend(python, "https://wall.test/");
+
+        const analysis = await backend.compareSeed(ANALYSIS);
+        // The wave leaves the middle, crosses the ends, and the row rests again.
+        expect(analysis.results[0]).toMatchObject({
+            population: [1, 3, 3, 2, 0, 0],
+            classification: "extinct",
+            extinction_step: 4,
+            steps_run: 5,
+            period: 1,
+            seed_bits: 1,
+        });
+        expect(analysis.degenerate).toBe(true);
+        expect(python.compareSeed).not.toHaveBeenCalled();
+
+        const options = { signal: new AbortController().signal };
+        const whirlpool = { ...ANALYSIS, rule: "whirlpool" };
+        expect(await backend.compareSeed(whirlpool, options)).toBe(PYTHON_FILMSTRIP);
+        expect(python.compareSeed).toHaveBeenCalledWith(whirlpool, options);
+    });
+
+    it("stops an analysis that was cancelled", async () => {
+        serve({ "index.json": INDEX, "square.json": BOARD });
+        const python = pythonBackend();
+        const backend = createWallBackend(python, "https://wall.test/");
+
+        await expect(
+            backend.compareSeed(ANALYSIS, { signal: AbortSignal.abort() }),
+        ).rejects.toThrow();
+        expect(python.compareSeed).not.toHaveBeenCalled();
+    });
+
     it("hands other requests to Python with their options", async () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
         const python = pythonBackend();
@@ -126,7 +173,7 @@ describe("wall backend", () => {
 
     it("lays out a repeating tiling at the requested size", async () => {
         const unit = {
-            version: 2,
+            version: 3,
             geometry: "hex",
             tiling_family: "hex",
             family: "regular",

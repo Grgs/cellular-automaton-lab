@@ -33,7 +33,7 @@ from backend.simulation.topology_family_manifest import TRIANGLE_GEOMETRY
 from backend.simulation.topology_preview import build_topology_preview
 from backend.simulation.topology_types import topology_revision
 
-WALL_DATA_VERSION: Final = 2
+WALL_DATA_VERSION: Final = 3
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
@@ -48,6 +48,7 @@ def build_wall_index() -> dict[str, Any]:
         "grid_sizes": [MIN_GRID_SIZE, MAX_GRID_SIZE],
         "geometries": list(SUPPORTED_GEOMETRIES),
         "rules": RuleRegistry().describe_rules(),
+        "pattern_sizes": {name: len(offsets) for name, offsets in NAMED_PATTERNS.items()},
     }
 
 

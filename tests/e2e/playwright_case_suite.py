@@ -3475,6 +3475,11 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         self.page.goto(f"{self.host.base_url}/#/compare&run=v1.{body}", wait_until="load")
         cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(3)
         status.to_contain_text("3 tilings")
+
+        # And so is their analysis.
+        self.page.click(".compare-analysis-open")
+        cast(Any, expect(self.page.locator(".compare-grid tbody tr"))).to_have_count(3)
+        self.page.click(".compare-analysis-close")
         self.assertEqual(python_requests, [])
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 
