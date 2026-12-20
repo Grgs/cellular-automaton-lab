@@ -33,6 +33,10 @@ Traversal = Callable[[TopologyFrame], list[str]]
 # for the scanline traversal. Centres within this distance share a row.
 _ROW_BUCKET = 0.25
 
+# Angles closer than this are the same direction. Their last digits depend on the
+# platform's math library, so leave the tie to the cell ID.
+_ANGLE_BUCKET = 1e-9
+
 
 def bfs_ring_order(frame: TopologyFrame) -> list[str]:
     """Concentric BFS-ring ordering (the universal default).
@@ -48,7 +52,7 @@ def bfs_ring_order(frame: TopologyFrame) -> list[str]:
             frame.cells,
             key=lambda cell: (
                 cell.shell_rank,
-                clockwise_sort_key(cell.polar_angle),
+                round(clockwise_sort_key(cell.polar_angle) / _ANGLE_BUCKET),
                 cell.id,
             ),
         )
