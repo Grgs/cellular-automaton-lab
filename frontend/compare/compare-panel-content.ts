@@ -24,6 +24,7 @@ import type {
 import type { SimulationBackend } from "../types/controller.js";
 import { buildShareUrl } from "../share-link.js";
 import { element as el, type ElementAttrs } from "./compare-dom.js";
+import { createCompareMoreMenu, flashStatus } from "./compare-dock-controls.js";
 import { buildFilmstripCellsPattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
 import { buildCompareRunUrl, type CompareRunConfig } from "./compare-run-link.js";
 import {
@@ -80,10 +81,9 @@ import {
     DEFAULT_SEED,
     selectHasValue,
 } from "./compare-run-config-form.js";
-import { createCompareSetupStrip, WAIT_FOR_WALL_UPDATE } from "./compare-setup-strip.js";
+import { createCompareSetupCommit, WAIT_FOR_WALL_UPDATE } from "./compare-setup-status.js";
 import { createCompareExplainer, createComparisonHelp } from "./compare-explainer.js";
 import {
-    countLiveBits,
     MAX_SEED_LENGTH,
     normalizeSeedBits,
     reconstructSeedBits,
@@ -325,7 +325,7 @@ export function createComparePanelContent(
     ]);
     // Copy-link and configure collapse into compact dock icons rather than
     // labelled buttons competing with the transport.
-    const copyRunButton = dockButton("⧉", "Copy link", {
+    const copyRunButton = dockButton("⧉", "Share", {
         title: "Copy a link that restores this compare run setup",
         "aria-label": "Copy run link",
     });
@@ -375,7 +375,8 @@ export function createComparePanelContent(
         role: "status",
         "aria-live": "polite",
     });
-    const setupStrip = createCompareSetupStrip(ruleSelect);
+    const setupCommit = createCompareSetupCommit();
+    const addTilingHome = el("div", { class: "compare-dock-add" });
     const retryWallUpdateButton = el("button", {
         class: "compare-mini compare-stale-retry",
         type: "button",
@@ -433,8 +434,8 @@ export function createComparePanelContent(
             setRunning(busy);
         },
     });
-    const [filmstripArea, loadFilmstrip, showStageHero, updateStageCaption, setWallLoading] =
-        createCompareFilmstripPresentation(createWallView, shapeSelect, ruleSelect);
+    const [filmstripArea, loadFilmstrip, showStageHero, setWallLoading] =
+        createCompareFilmstripPresentation(createWallView);
     const savedControls = createCompareSavedControls({
         workspaceStore,
         currentRunConfig,
@@ -675,7 +676,6 @@ export function createComparePanelContent(
             }),
         );
         filmstripView?.removeBoard(geometry);
-        updateStageCaption(nextConfig);
         statusLine.textContent = `Removed ${tiling?.label || geometry}. ${filmstripReadyStatus(
             workspaceStore.getState().playback.playing,
         )}`;
@@ -701,8 +701,7 @@ export function createComparePanelContent(
 
     function openReplacePickerForSelectedBoard(): void {
         const geometry = selectedBoardGeometry();
-        const pickerAnchor =
-            toolbelt.element.closest<HTMLElement>(".compare-filmstrip-board") ?? inspectorBody;
+        const pickerAnchor = toolbelt.element.parentElement ?? inspectorBody;
         if (!geometry || !filmstripView?.openReplacePicker(geometry, pickerAnchor)) {
             statusLine.textContent = "Select a tiling before replacing it.";
         }
@@ -807,14 +806,6 @@ export function createComparePanelContent(
         mirrorFocusToHash(geometry);
         if (geometry !== null) {
             workspaceStore.update((state) => ({ ...state, selectedBoard: geometry }));
-            // On a wide layout the inspector is a side column, so focusing a
-            // board opens it beside the hero (its stats and the toolbelt). On a
-            // narrow layout the inspector is a full overlay with a backdrop that
-            // would bury the very board just focused, so leave it to the ⓘ
-            // button there.
-            if (window.innerWidth >= 960) {
-                workspaceLayout.openInspector();
-            }
         }
         stageMain.classList.toggle("is-speaker", geometry !== null);
         // Focus/selection changes publish to the store, which refreshes the
@@ -940,7 +931,6 @@ export function createComparePanelContent(
         filmstripView?.setSelectedBoard(snapshot.selectedBoard);
         filmstripView?.focus(snapshot.focusedBoard);
         stageMain.classList.toggle("is-speaker", snapshot.focusedBoard !== null);
-        updateStageCaption(snapshot.configuration);
         updateSummary();
         statusLine.textContent = filmstripReadyStatus(snapshot.playing);
         return true;
@@ -974,6 +964,11 @@ export function createComparePanelContent(
         return playing
             ? `Playing ${boards} in lockstep.`
             : `Filmstrip ready — ${boards}. Press play.`;
+    }
+
+    /** What the boards and the play button already show. */
+    function isReadyStatus(message: string): boolean {
+        return message.startsWith("Filmstrip ready — ") || message.startsWith("Playing ");
     }
 
     /** Names the boards too small for an applied pattern; null when it fits them all. */
@@ -1019,20 +1014,14 @@ export function createComparePanelContent(
     ]);
 
     const toolbelt = createCompareHeroToolbelt({
-        copyRunButton,
         onBack: () => filmstripView?.focus(null),
         onOpenInLab: openFocusedBoardInLab,
         onReplace: openReplacePickerForSelectedBoard,
         onRemove: removeSelectedBoard,
     });
-    const compactToolbeltHome = el("div", {
-        class: "compare-selected-actions-home",
-        "aria-label": "Selected tiling actions",
-    });
 
     const stageMain = el("div", { class: "compare-stage-main" }, [
         staleResultNotice,
-        compactToolbeltHome,
         filmstripArea,
     ]);
     const explainer = createCompareExplainer({ tilings: allTilings });
@@ -1055,16 +1044,17 @@ export function createComparePanelContent(
         seedPreview.refresh();
         updateSummary();
         scheduleWallRerun();
+        if (!isShapeMode()) {
+            openConfigSheet("setup");
+        }
     });
 
     // Setup tabs coordinate the persistent desktop sidebars and the exclusive
-    // narrow-screen drawers without recreating their interactive content. Seed
-    // source is edited only here: the toolbar button opens this panel and
-    // focuses this canonical select; Rule remains visible in the toolbar.
+    // narrow-screen drawers without recreating their interactive content. Rule
+    // and Seed are edited in the bar only.
     const configTabs = createCompareConfigTabs({
         setup: [
             el("div", { class: "compare-form" }, [
-                labeledField("Seed", shapeSelect),
                 labeledField("Traversal", traversalSelect),
                 labeledField("Analysis steps", analysisStepsInput),
                 labeledField("Grid size", gridInput),
@@ -1089,6 +1079,7 @@ export function createComparePanelContent(
             ]),
             configTabs.tablist,
             el("div", { class: "compare-config-sheet-body" }, configTabs.panels),
+            setupCommit.element,
         ],
     );
     const inspectorBody = el("div", { class: "compare-inspector-body" }, [
@@ -1110,23 +1101,27 @@ export function createComparePanelContent(
             inspectorBody,
         ],
     );
-    const toolbeltGalleryHome = (): HTMLElement =>
-        window.innerWidth < 960 ? compactToolbeltHome : inspectorBody;
-
     const boardWall = el("main", { class: "compare-stage compare-board-wall" }, [stageFrame]);
-    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [
-        setupStrip.element,
-        boardWall,
-    ]);
+    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [boardWall]);
+    const moreMenu = createCompareMoreMenu([configButton, analysisButton, inspectorButton]);
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
+        el("label", { class: "compare-dock-field" }, [
+            el("span", { textContent: "Rule" }),
+            ruleSelect,
+        ]),
+        el("label", { class: "compare-dock-field" }, [
+            el("span", { textContent: "Seed" }),
+            shapeSelect,
+        ]),
         tilingsButton,
-        configButton,
-        analysisButton,
-        inspectorButton,
+        addTilingHome,
+        copyRunButton,
+        moreMenu.element,
         statusLine,
         history.element,
     ]);
+    const stopFlashingStatus = flashStatus(statusLine, isReadyStatus);
     const workspaceLayout = createCompareWorkspaceLayout({
         setup: configSheet,
         boardWall: wallWorkspace,
@@ -1193,8 +1188,8 @@ export function createComparePanelContent(
     updateExplainer(selectExplainerState(workspaceStore.getState()));
 
     // The summary's store-derived inputs: the operation lifecycle, the wall
-    // result and its key, and focus/selection. It deliberately omits playback, so the clock ticking never re-runs the summary. The summary
-    // also depends on local UI state (the selection Set, config fields), which
+    // result and its key, and focus/selection. It deliberately omits playback, so
+    // the clock ticking never re-runs the summary. The summary also depends on local UI state (the selection Set, config fields), which
     // still triggers updateSummary imperatively from those event handlers.
     storeRenderSubscriptions.push(
         subscribeSelector(
@@ -1224,11 +1219,7 @@ export function createComparePanelContent(
             (state) => state.playback.playing,
             (playing) => {
                 const currentStatus = statusLine.textContent ?? "";
-                const showingReadyLine =
-                    currentStatus.startsWith("Filmstrip ready — ") ||
-                    currentStatus.startsWith("Playing ") ||
-                    currentStatus.startsWith("Removed ");
-                if (showingReadyLine) {
+                if (isReadyStatus(currentStatus) || currentStatus.startsWith("Removed ")) {
                     statusLine.textContent = filmstripReadyStatus(playing);
                 }
             },
@@ -1249,14 +1240,15 @@ export function createComparePanelContent(
         const { filmstrip } = results;
         const running = operation.executing;
         const problem = form.wallProblem();
-        const setup = setupStrip.showStatus({
+        const setup = setupCommit.showStatus({
             problem,
             selectedCount: selection.size,
             hasWall: filmstrip !== null,
             matchesWall: isFilmstripCurrent(),
             operation,
         });
-        // The dock's idle play button shares the same gate as the setup strip's.
+        ruleSelect.title = selectedRule()?.display_name ?? selectedRuleName();
+        // The bar's idle play button shares the same gate as Setup's run button.
         filmstripTransport.setIdleRunEnabled(setup.canRun);
         copyRunButton.disabled = running || selection.size === 0 || problem !== null;
         inspectorButton.disabled = filmstrip === null;
@@ -1279,7 +1271,6 @@ export function createComparePanelContent(
             updateFailed: operation.wallUpdateFailed,
             boardCount: filmstrip?.tilings.length ?? 0,
         });
-        updateSetupSummary();
     }
 
     function updateAnalysisButton(): void {
@@ -1308,23 +1299,6 @@ export function createComparePanelContent(
 
     function selectedRule(): RuleDefinition | null {
         return rules.find((rule) => rule.name === selectedRuleName()) ?? null;
-    }
-
-    function updateSetupSummary(): void {
-        const ruleLabel = selectedRule()?.display_name ?? selectedRuleName();
-        const selectedSeedLabel =
-            shapeSelect.selectedOptions[0]?.textContent?.replace(/^Shape:\s*/, "") ?? "Bits";
-        const bits = normalizedSeedBits();
-        const liveCells = countLiveBits(bits);
-        const seedLabel = isShapeMode() ? selectedSeedLabel : `Bits · ${liveCells} live`;
-        setupStrip.showSeed(
-            seedLabel,
-            isShapeMode()
-                ? `Named seed: ${selectedSeedLabel}`
-                : `${liveCells} live cells across ${bits.length} bits`,
-        );
-        setupStrip.showTilings(`${selection.size} selected`, tilingPicker.summaryText());
-        ruleSelect.title = ruleLabel;
     }
 
     function ruleByName(ruleName: string): RuleDefinition | null {
@@ -1503,7 +1477,6 @@ export function createComparePanelContent(
         seedWorkspace.classList.toggle("is-shape-mode", shapeMode);
         seedPadBlock.style.display = shapeMode ? "none" : "";
         seedInput.disabled = shapeMode;
-        updateSetupSummary();
     }
 
     async function applyRunConfig(config: CompareRunConfig): Promise<void> {
@@ -1654,6 +1627,7 @@ export function createComparePanelContent(
             backend: options.backend,
             transport: filmstripTransport,
             getLiveColor: () => liveColorForRule(selectedRuleName()),
+            addControlHome: addTilingHome,
             onFocusChange: handleFocusChanged,
             getPaintStates: () => selectedRule()?.states ?? [],
             onPaintingChange: handlePaintingChange,
@@ -1688,7 +1662,6 @@ export function createComparePanelContent(
         });
         filmstripView = view;
         view.setHeroToolbelt(toolbelt.element);
-        view.setHeroToolbeltHome(toolbeltGalleryHome());
         const operation = workspaceStore.getState().operation;
         view.setManagementBusy(operation.executing);
         view.setManagementBlocked(
@@ -1785,7 +1758,6 @@ export function createComparePanelContent(
             applyFocusFromHash();
             filmstripView?.setSelectedBoard(selectedBoardGeometry());
             clearFailedWallUpdate();
-            updateStageCaption(runConfig);
             statusLine.textContent =
                 (runOptions.historyIntent?.operation === "apply"
                     ? appliedPatternStatus(runConfig.seed, filmstrip)
@@ -1882,22 +1854,6 @@ export function createComparePanelContent(
         window.requestAnimationFrame(focusTilingSearchIfOpen);
     }
 
-    function focusComparisonRuleIfOpen(): void {
-        if (
-            configSheet.classList.contains("is-open") &&
-            configTabs.isActive("setup") &&
-            !ruleSelect.disabled
-        ) {
-            ruleSelect.focus();
-        }
-    }
-
-    function focusComparisonRule(): void {
-        openConfigSheet("setup");
-        focusComparisonRuleIfOpen();
-        window.requestAnimationFrame(focusComparisonRuleIfOpen);
-    }
-
     function executeMenuCommand(command: CompareMenuCommand): void {
         switch (command.type) {
             case "open-config":
@@ -1908,32 +1864,19 @@ export function createComparePanelContent(
                 }
                 return;
             case "focus-rule":
-                focusComparisonRule();
+                closeConfigIfOpen();
+                ruleSelect.focus();
+                // The menu that asked may take the focus back as it closes.
+                window.requestAnimationFrame(() => ruleSelect.focus());
                 return;
             case "copy-run-link":
                 copyRunLink();
         }
     }
 
-    function focusSeedEditorIfOpen(): void {
-        if (
-            configSheet.classList.contains("is-open") &&
-            configTabs.isActive("setup") &&
-            !shapeSelect.disabled
-        ) {
-            shapeSelect.focus();
-        }
-    }
-
-    function openSeedSheet(): void {
-        openConfigSheet("setup");
-        focusSeedEditorIfOpen();
-        window.requestAnimationFrame(focusSeedEditorIfOpen);
-    }
-
     runButton.addEventListener("click", () => void runComparison());
     retryWallUpdateButton.addEventListener("click", () => void workspaceScheduler.retry());
-    setupStrip.runButton.addEventListener("click", () => {
+    setupCommit.runButton.addEventListener("click", () => {
         if (isFilmstripCurrent()) {
             statusLine.textContent = "The comparison is already up to date.";
             updateSummary();
@@ -1957,8 +1900,6 @@ export function createComparePanelContent(
             analysisOverlay.open();
         }
     });
-    setupStrip.seedButton.addEventListener("click", openSeedSheet);
-    setupStrip.tilingsButton.addEventListener("click", openTilingsSheet);
     tilingsButton.addEventListener("click", openTilingsSheet);
     configSheetCloseButton.addEventListener("click", workspaceLayout.closeSetup);
     inspectorCloseButton.addEventListener("click", workspaceLayout.closeInspector);
@@ -1966,7 +1907,6 @@ export function createComparePanelContent(
     const onWallCapacityChange = (): void => {
         renderTilingChecklist();
         filmstripView?.refreshAddControl();
-        filmstripView?.setHeroToolbeltHome(toolbeltGalleryHome());
     };
     window.addEventListener("resize", onWallCapacityChange);
 
@@ -1993,7 +1933,7 @@ export function createComparePanelContent(
             if (filmstripView?.closeTilingPicker()) {
                 return true;
             }
-            if (closeResultMenu()) {
+            if (moreMenu.close() || closeResultMenu()) {
                 return true;
             }
             // Peel the analysis overlay before the config sheet / speaker view.
@@ -2051,6 +1991,8 @@ export function createComparePanelContent(
             operationCoordinator.dispose();
             workspaceScheduler.dispose();
             workspaceLayout.dispose();
+            moreMenu.dispose();
+            stopFlashingStatus();
             window.removeEventListener("hashchange", onHashChangeFocus);
             window.removeEventListener("resize", onWallCapacityChange);
             seedPad.dispose();

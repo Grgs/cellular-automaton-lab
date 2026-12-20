@@ -301,8 +301,7 @@ describe("comparison wall runs", () => {
             pattern: "glider",
         });
 
-        // Rule and seed source now live in the always-visible quick strip; the
-        // form holds the remaining knobs plus the seed bits.
+        // Rule and seed sit in the bar; Setup holds the other fields and the bits.
         expect(
             document.querySelector<HTMLSelectElement>('select[aria-label="Comparison rule"]')
                 ?.value,
@@ -316,13 +315,7 @@ describe("comparison wall runs", () => {
                 ".compare-form .compare-field, .compare-seedbits .compare-field",
             ),
         ];
-        expect(fields.map((field) => field.value)).toEqual([
-            "glider",
-            "row-major",
-            "50",
-            "8",
-            "101",
-        ]);
+        expect(fields.map((field) => field.value)).toEqual(["row-major", "50", "8", "101"]);
         expect(checkedTilingLabels()).toEqual(["Kagome"]);
         expect(compareSeed).not.toHaveBeenCalled();
         expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toBe(
@@ -626,7 +619,7 @@ describe("comparison wall runs", () => {
         expect(document.querySelector(".compare-content")).toBeNull();
     });
 
-    it("captions the run and keeps the status in step with playback", async () => {
+    it("keeps the status in step with playback", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const handle = mountComparePanel({
@@ -640,12 +633,6 @@ describe("comparison wall runs", () => {
         await vi.waitFor(() => {
             expect(document.querySelector(".compare-filmstrip-board")).not.toBeNull();
         });
-
-        // The caption names the run (seed · rule · N tilings) so the wall is not
-        // an unlabelled animation.
-        const caption = document.querySelector<HTMLElement>(".compare-stage-caption");
-        expect(caption?.hidden).toBe(false);
-        expect(caption?.textContent).toMatch(/·.*tiling/);
 
         // The status anchors on "Filmstrip ready" while paused and no longer
         // restates a generation count (the transport owns that).

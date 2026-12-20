@@ -31,7 +31,6 @@ function stubView(): FilmstripViewController {
         removeBoard: vi.fn(() => true),
         currentFrameIndex: vi.fn(() => 0),
         setHeroToolbelt: vi.fn(),
-        setHeroToolbeltHome: vi.fn(),
         openReplacePicker: vi.fn(() => true),
         closeTilingPicker: vi.fn(() => false),
         detachPlayer: vi.fn(),
@@ -41,12 +40,8 @@ function stubView(): FilmstripViewController {
 
 function presentation(view = stubView()) {
     const createView = vi.fn(() => view);
-    const patternSelect = document.createElement("select");
-    patternSelect.add(new Option("Spaceship: Glider", "glider"));
-    const ruleSelect = document.createElement("select");
-    ruleSelect.add(new Option("Life-like: Conway's Life", "conway"));
     return {
-        controller: createCompareFilmstripPresentation(createView, patternSelect, ruleSelect),
+        controller: createCompareFilmstripPresentation(createView),
         createView,
         view,
     };
@@ -70,30 +65,15 @@ describe("compare filmstrip presentation", () => {
         expect(view.load).toHaveBeenLastCalledWith(filmstrip(), { preserveBoards: true });
     });
 
-    it("coordinates hero, caption, and loading states", async () => {
+    it("coordinates hero and loading states", async () => {
         const { controller, view } = presentation();
-        const [element, load, showHero, updateCaption, setLoading] = controller;
-
-        updateCaption({
-            seed: "",
-            pattern: "glider",
-            rule: "conway",
-            traversal: "bfs",
-            grid_size: 16,
-            geometries: ["square", "hex"],
-        });
-        const caption = element.querySelector<HTMLElement>(".compare-stage-caption");
-        expect(caption?.textContent).toBe("Glider · Conway's Life · 2 tilings");
-        expect(caption?.hidden).toBe(true);
+        const [element, load, showHero, setLoading] = controller;
 
         await load(filmstrip());
-        expect(caption?.hidden).toBe(false);
         showHero(true);
         expect(view.element.hidden).toBe(true);
-        expect(caption?.hidden).toBe(true);
         showHero(false);
         expect(view.element.hidden).toBe(false);
-        expect(caption?.hidden).toBe(false);
 
         setLoading("Updating comparison...");
         expect(element.classList.contains("is-loading")).toBe(true);

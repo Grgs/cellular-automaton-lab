@@ -47,8 +47,6 @@
 .wall-page:focus {
     outline: none;
 }
-/* Desktop keeps the wall inside the shared shell. Compact layouts opt into a
-   contained vertical scroll below so boards and controls never get clipped. */
 .compare-content {
     position: relative;
     flex: 1 1 auto;
@@ -83,106 +81,10 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 12px;
 }
-.compare-setup-strip {
-    min-width: 0;
-    display: flex;
-    align-items: stretch;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--compare-line);
-    border-radius: 10px;
-    background: var(--compare-panel);
-    box-shadow: var(--shadow);
-}
-.compare-setup-item {
-    flex: 1 1 0;
-    min-width: 120px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 7px 9px;
-    border-radius: 8px;
-    background: var(--btn-soft-bg);
-    border: 1px solid var(--btn-soft-line);
-}
-.compare-setup-status {
-    background: color-mix(in srgb, var(--help-bg) 82%, transparent);
-    border-color: var(--line);
-}
-.compare-setup-action {
-    appearance: none;
-    position: relative;
-    text-align: left;
-    font-family: inherit;
-    cursor: pointer;
-    color: inherit;
-    background: color-mix(in srgb, var(--accent) 8%, var(--panel-strong));
-    border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
-}
-.compare-setup-action:hover {
-    background: color-mix(in srgb, var(--accent) 13%, var(--panel-strong));
-    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-}
-.compare-setup-action:focus-visible {
-    outline: 2px solid var(--focus, #5cc8ff);
-    outline-offset: 2px;
-}
-.compare-setup-label {
-    color: var(--compare-muted);
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.compare-setup-value {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--compare-text);
-    font-size: 14px;
-    line-height: 1.25;
-}
-.compare-setup-select {
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color-scheme: inherit;
-    font-family: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    appearance: auto;
-}
-.compare-setup-select option {
-    background: var(--compare-surface);
-    color: var(--compare-text);
-}
-.compare-setup-select:hover {
-    color: var(--compare-teal);
-}
-.compare-setup-select:focus-visible {
-    outline: 2px solid var(--focus, #5cc8ff);
-    outline-offset: 3px;
-    border-radius: 3px;
-}
-.compare-setup-action-row {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-.compare-setup-action-text {
-    flex: 0 0 auto;
-    color: var(--compare-teal);
-    font-size: 12px;
-    font-weight: 800;
-}
 .compare-setup-commit {
-    flex: 0 0 158px;
-    min-width: 158px;
+    flex: 0 0 auto;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--compare-line);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -235,9 +137,6 @@
     flex-direction: column;
     gap: 8px;
 }
-.compare-selected-actions-home {
-    display: none;
-}
 .compare-stale-notice {
     display: flex;
     align-items: center;
@@ -274,9 +173,6 @@
     flex: 1 1 480px;
     min-width: 0;
     min-height: 0;
-}
-.compare-stage-main.is-speaker .compare-stage-caption {
-    display: none;
 }
 .compare-stage-hero {
     display: flex;
@@ -405,33 +301,6 @@
     min-height: 0;
     display: flex;
 }
-/* Floating run label: names the seed · rule · tiling count without taking a row
-   from the boards or intercepting their pointer events. */
-.compare-stage-caption {
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2;
-    /* Centered, so keep the Add tiling button's width clear on both sides. */
-    max-width: calc(100% - 256px);
-    padding: 3px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--compare-line);
-    background: color-mix(in srgb, var(--compare-panel, #ffffff) 88%, transparent);
-    color: var(--compare-muted-ink, var(--ink, #1f2430));
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    pointer-events: none;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-.compare-stage-caption[hidden] {
-    display: none;
-}
 .compare-wall-loading {
     position: absolute;
     inset: 0;
@@ -479,12 +348,77 @@
 /* The dock idiom itself lives in styles.css (shared with the Lab dock); only
    the wall-specific composition remains here. */
 .compare-dock .compare-filmstrip-transport {
-    flex: 1 1 420px;
+    flex: 1 1 400px;
+    flex-wrap: nowrap;
 }
-.compare-edit-toggle.is-active {
-    background: var(--btn-primary-bg, #bf5a36);
-    border-color: var(--btn-primary-line, rgba(0, 0, 0, 0.2));
-    color: var(--btn-primary-text, #fff);
+.compare-dock .compare-filmstrip-scrubber {
+    flex-basis: 80px;
+    min-width: 60px;
+}
+.compare-dock-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--compare-muted);
+    font-size: 12px;
+}
+.compare-dock-select {
+    min-width: 0;
+    max-width: 176px;
+    height: 34px;
+    padding: 0 6px;
+    border: 1px solid var(--field-border, rgba(0, 0, 0, 0.15));
+    border-radius: 7px;
+    background: var(--field-bg, #fff);
+    color: var(--field-text, #1f2430);
+    font: inherit;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.compare-dock-select:focus-visible {
+    outline: 2px solid var(--focus, #7aa7ff);
+    outline-offset: 2px;
+}
+.compare-more {
+    position: relative;
+}
+.compare-more-toggle {
+    box-sizing: border-box;
+    font-size: 12px;
+    list-style: none;
+}
+.compare-more-toggle::-webkit-details-marker {
+    display: none;
+}
+.compare-more-items {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    z-index: 40;
+    display: grid;
+    gap: 4px;
+    width: max-content;
+    padding: 6px;
+    border: 1px solid var(--compare-line);
+    border-radius: 10px;
+    background: var(--panel-strong);
+    box-shadow: var(--shadow);
+}
+.compare-more-items .compare-dock-icon {
+    justify-content: flex-start;
+    width: auto;
+    padding: 0 14px 0 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+.compare-more-items .compare-dock-icon:hover {
+    background: var(--btn-soft-hover);
+}
+.compare-more-items .compare-dock-label {
+    display: inline;
 }
 /* Configuration lives in a bottom sheet the dock gear slides up over the stage. */
 .compare-config-sheet {
@@ -610,16 +544,6 @@
     color: var(--muted, #6d756f);
     background: var(--help-bg, rgba(0, 0, 0, 0.03));
     cursor: not-allowed;
-}
-/* The rule/seed selects carry .compare-field (shared field behaviour) but sit
-   inline in the quick strip, so strip context wins back the borderless look. */
-.compare-setup-item .compare-setup-select {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-family: inherit;
-    font-size: 14px;
-    color: var(--compare-text);
 }
 .compare-seed-workspace {
     display: grid;
@@ -1030,36 +954,63 @@
 .compare-run-secondary:hover:not(:disabled) {
     background: var(--btn-soft-hover, rgba(0, 0, 0, 0.12));
 }
+/* A message shows over the boards for a moment. It sits on top of the bar,
+   whatever its height, so it never covers Play. */
 .compare-status {
-    flex: 1 1 200px;
-    min-width: 0;
-    font-size: 12px;
-    text-align: right;
-    color: var(--muted, #6d756f);
-}
-.compare-status:empty {
-    display: none;
-}
-/* Sits on top of the dock, whatever its height, so it never covers Play. */
-.compare-history-snackbar {
     position: absolute;
     left: 50%;
+    bottom: calc(100% + 10px);
+    z-index: 30;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--compare-text);
+    color: var(--compare-bg, #fffaf2);
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 160ms ease;
+}
+.compare-status.is-shown {
+    opacity: 1;
+}
+/* The undo message is longer lived, and has the same place. */
+@media (min-width: 961px) {
+    .compare-dock:has(> .compare-history-snackbar:not([hidden])) > .compare-status {
+        bottom: calc(100% + 70px);
+    }
+}
+/* On the right, since the boards have their names on the left. */
+.compare-history-snackbar {
+    position: absolute;
+    right: 8px;
     bottom: calc(100% + 8px);
     z-index: 60;
     display: flex;
     align-items: center;
     gap: 14px;
     max-width: calc(100vw - 24px);
-    min-width: min(320px, calc(100vw - 24px));
+    min-width: 0;
     padding: 10px 12px 10px 16px;
     border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
     border-radius: 10px;
     background: var(--panel-strong);
     color: var(--ink);
     box-shadow: var(--shadow);
-    transform: translateX(-50%);
 }
-.compare-history-snackbar[hidden] {
+/* With a board enlarged its tools are there, so the message joins the bar. */
+.compare-content:has(.compare-filmstrip--speaker) .compare-history-snackbar {
+    position: static;
+    order: -1;
+    flex: 1 1 100%;
+    max-width: none;
+    padding-block: 4px;
+    box-shadow: none;
+}
+.compare-history-snackbar[hidden],
+.compare-content:has(.compare-board-tiling-picker) .compare-history-snackbar {
     display: none;
 }
 .compare-history-message {
@@ -1405,17 +1356,54 @@
     gap: 6px;
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden auto;
 }
-.compare-filmstrip-wall-actions {
-    position: relative;
-    z-index: 7;
-    display: flex;
+/* One board enlarged: the others line up beside it, or below on a tall screen. */
+.compare-filmstrip--speaker .compare-filmstrip-boards {
+    grid-template-columns: repeat(var(--wall-others, 1), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 4fr) minmax(0, 1fr);
+}
+.compare-filmstrip--speaker .is-hero {
+    grid-area: 1 / 1 / 2 / -1;
+}
+.compare-filmstrip--speaker .is-strip {
+    grid-row: 2;
+}
+.compare-filmstrip--speaker .is-wide {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--wall-others, 1), minmax(0, 1fr));
+}
+.compare-filmstrip--speaker .is-wide .is-hero {
+    grid-area: 1 / 1 / -1 / 2;
+}
+.compare-filmstrip--speaker .is-wide .is-strip {
+    grid-area: auto / 2;
+}
+.compare-hero-tools {
     flex: 0 0 auto;
-    justify-content: flex-end;
-    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+    max-height: 45%;
+    padding-top: 6px;
+    overflow: auto;
 }
-.compare-filmstrip-add-anchor {
-    position: relative;
+.compare-hero-tools[hidden] {
+    display: none;
+}
+.compare-hero-tools .compare-hero-tool-group {
+    padding-left: 0;
+    border-left: 0;
+}
+/* The enlarged board is plainly the selected one. */
+.compare-hero-tools .compare-hero-tool-group-label,
+.compare-hero-tools .compare-hero-target-context {
+    display: none;
+}
+.compare-dock-add {
+    display: contents;
 }
 .compare-filmstrip-add {
     display: inline-flex;
@@ -1448,9 +1436,6 @@
     font-size: 18px;
     font-weight: 400;
     line-height: 1;
-}
-.compare-filmstrip--speaker .compare-filmstrip-wall-actions {
-    display: none;
 }
 .compare-filmstrip-board {
     position: relative;
@@ -1529,15 +1514,15 @@
     font-size: 13px;
     opacity: 0.75;
 }
-/* Cells are drawn on directly, so the pointer and the hovered cell say so. A
-   finger still scrolls the gallery up and down; on an enlarged board it draws. */
+/* Cells are drawn on directly, so the pointer and the hovered cell say so. */
 .compare-filmstrip-slot .compare-thumb {
     cursor: crosshair;
-    touch-action: pan-y;
+    touch-action: pinch-zoom;
     user-select: none;
 }
-.compare-filmstrip-board.is-hero .compare-thumb {
-    touch-action: none;
+/* More boards than fit: there a finger scrolls, except on the enlarged one. */
+.is-scrolling .compare-filmstrip-board:not(.is-hero) .compare-thumb {
+    touch-action: pan-y pinch-zoom;
 }
 @media (hover: hover) {
     .compare-filmstrip-board:not(.is-strip) .compare-thumb polygon:hover {
@@ -1615,11 +1600,7 @@
     gap: 5px;
 }
 .compare-paint-tools {
-    flex: 0 0 auto;
-    order: 1;
-    justify-content: center;
     gap: 6px 14px;
-    width: 100%;
 }
 .compare-paint-group[hidden] {
     display: none;
@@ -1653,72 +1634,13 @@
     border: 1px solid var(--line, rgba(0, 0, 0, 0.2));
     border-radius: 3px;
 }
-.compare-filmstrip-board.is-hero .compare-painted-chip {
-    position: static;
-    order: 2;
-}
-.compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome {
-    order: 2;
-}
-/* A desktop board has width to spare but no height, so there the tools go beside it. */
-@media (min-width: 961px) {
-    .compare-filmstrip-board.is-hero {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr) auto;
-    }
-    .compare-filmstrip-board.is-hero .compare-hero-toolbelt,
-    .compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome {
-        grid-column: 1 / -1;
-    }
-    .compare-filmstrip-board.is-hero .compare-filmstrip-slot {
-        grid-area: 2 / 2;
-        height: 100%;
-    }
-    .compare-filmstrip-board.is-hero .compare-filmstrip-board-chrome,
-    .compare-filmstrip-board.is-hero .compare-painted-chip {
-        grid-row: 3;
-    }
-    .compare-filmstrip-board.is-hero .compare-painted-chip {
-        grid-column: 2;
-        z-index: 1;
-        order: 3;
-        justify-self: end;
-    }
-    .compare-filmstrip-board.is-hero .compare-paint-tools {
-        grid-area: 2 / 1;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        gap: 12px;
-        width: 148px;
-    }
-}
-/* A short window has no room for a tall column of tools either. */
-@media (min-width: 961px) and (max-height: 780px) {
-    .compare-filmstrip-board.is-hero .compare-paint-tools {
-        flex-flow: row wrap;
-        align-content: center;
-        gap: 6px 10px;
-        width: 300px;
-    }
-}
-/* The hero's toolbelt overlays the top of the focused board: back to the wall
-   and Open in Lab. */
+/* The selected board's actions: in the Inspector, or beside the painting tools
+   while that board is enlarged. */
 .compare-hero-toolbelt {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    z-index: 3;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    pointer-events: none;
-}
-.compare-hero-open-lab {
-    margin-left: 0;
+    gap: 6px 10px;
 }
 .compare-hero-target-context {
     flex: 0 1 auto;
@@ -1740,7 +1662,6 @@
     min-width: 0;
     padding-left: 10px;
     border-left: 1px solid color-mix(in srgb, var(--compare-line) 72%, transparent);
-    pointer-events: auto;
 }
 .compare-hero-tool-group:first-of-type {
     padding-left: 0;
@@ -1754,7 +1675,6 @@
     text-transform: uppercase;
 }
 .compare-hero-tool {
-    pointer-events: auto;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1777,48 +1697,6 @@
 .compare-hero-tool:focus-visible {
     outline: 2px solid var(--focus, #7aa7ff);
     outline-offset: 2px;
-}
-/* Speaker view: the hero fills the stage; the others form a bottom strip. The
-   hero spans every column of row 1; the strip boards flow across row 2 as
-   uniform tiles, centred, with collapsible empty columns. */
-.compare-filmstrip--speaker .compare-filmstrip-boards {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-columns: repeat(auto-fill, 108px);
-    justify-content: center;
-    align-items: stretch;
-    gap: 10px 12px;
-    min-height: 0;
-}
-.compare-filmstrip--speaker .compare-filmstrip-board.is-hero {
-    grid-row: 1;
-    grid-column: 1 / -1;
-    min-height: 0;
-}
-.compare-filmstrip--speaker .compare-filmstrip-board.is-hero .compare-hero-toolbelt {
-    position: static;
-    inset: auto;
-    order: -1;
-    flex: 0 0 auto;
-    width: 100%;
-    padding: 0;
-    pointer-events: auto;
-}
-.compare-filmstrip--speaker .compare-filmstrip-board.is-strip {
-    grid-row: 2;
-    height: 116px;
-}
-.compare-filmstrip--speaker .compare-filmstrip-slot {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-}
-.compare-filmstrip--speaker .compare-thumb {
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    max-height: 100%;
 }
 .compare-filmstrip-label {
     overflow: hidden;
@@ -1850,9 +1728,8 @@
     pointer-events: auto;
 }
 .compare-board-tiling-picker.is-add-picker {
-    top: calc(100% + 8px);
-    right: 0;
-    bottom: auto;
+    right: 12px;
+    bottom: calc(100% + 8px);
     left: auto;
     width: min(620px, calc(100vw - 48px));
     max-height: min(420px, calc(100vh - 190px));
@@ -1943,46 +1820,6 @@
     white-space: nowrap;
 }
 @media (max-width: 960px) {
-    .compare-content {
-        overflow-x: hidden;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-    .wall-screen {
-        height: auto;
-        min-height: 100%;
-        grid-template-rows: auto auto;
-    }
-    .compare-stage {
-        padding: 10px;
-        overflow: visible;
-    }
-    .compare-stage-frame {
-        display: flex;
-        flex-direction: column;
-        min-height: auto;
-    }
-    .compare-stage-body {
-        flex: 0 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-    .compare-stage-main {
-        min-height: 360px;
-    }
-    .compare-setup-strip {
-        flex-wrap: wrap;
-    }
-    .compare-setup-item {
-        flex: 1 1 150px;
-    }
-    .compare-setup-commit {
-        margin-left: auto;
-    }
-    .compare-setup-run {
-        min-height: 42px;
-    }
     .compare-explainer {
         flex: 0 0 auto;
         width: 100%;
@@ -1992,10 +1829,46 @@
         width: 100%;
         max-height: none;
     }
+    .compare-workspace .compare-dock {
+        gap: 6px;
+        padding: 8px;
+    }
     .compare-dock .compare-filmstrip-transport {
         flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: 6px;
     }
-    /* The page scrolls here, so a floating message would hide the last captions. */
+    .compare-dock .compare-filmstrip-scrubber {
+        order: 1;
+        flex: 1 1 100%;
+    }
+    .compare-dock .compare-filmstrip-counter {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .compare-dock-field {
+        flex: 1 1 40%;
+    }
+    .compare-dock .compare-dock-icon {
+        width: auto;
+        padding: 0 10px;
+    }
+    .compare-dock .compare-dock-label {
+        display: inline;
+    }
+    /* Their names need the room. */
+    .is-strip .compare-filmstrip-count,
+    .is-strip .compare-filmstrip-expand {
+        display: none;
+    }
+    .compare-dock-field span {
+        display: none;
+    }
+    .compare-dock-select {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+    /* Floating, it would hide the names of the boards in the last row. */
     .compare-history-snackbar {
         position: static;
         order: -1;
@@ -2004,178 +1877,43 @@
         min-width: 0;
         padding: 4px 4px 4px 12px;
         box-shadow: none;
-        transform: none;
     }
-    /* Nor does anything else hold the enlarged board open. */
-    .compare-stage-main.is-speaker,
-    .compare-stage-main.is-speaker .compare-filmstrip-area,
-    .compare-filmstrip--speaker,
-    .compare-filmstrip--speaker .compare-filmstrip-boards,
-    .compare-filmstrip--speaker .compare-filmstrip-board.is-hero {
-        min-height: max-content;
+}
+/* A phone held sideways: two short rows, so the boards keep most of the height. */
+@media (max-width: 960px) and (min-width: 641px) and (max-height: 500px) {
+    .compare-workspace .compare-dock {
+        padding: 6px 8px;
     }
-    .compare-filmstrip--speaker .compare-filmstrip-boards {
-        grid-template-rows: auto auto;
+    .compare-dock .compare-filmstrip-scrubber {
+        order: 0;
+        flex: 1 1 120px;
     }
-    .compare-filmstrip-board.is-hero .compare-filmstrip-slot {
+    .compare-dock .compare-filmstrip-counter {
         flex: 0 0 auto;
-        height: min(88vw, 58vh);
+    }
+    .compare-dock-field {
+        flex: 1 1 110px;
+    }
+    .compare-hero-tools {
+        gap: 4px 10px;
+        max-height: none;
     }
 }
 @media (max-width: 640px) {
-    /* Keep the wall comparative on phones: setup is compact and the gallery
-       stays two-up until a board is focused. */
-    .compare-explainer {
-        display: none;
-    }
-    .compare-stage {
-        padding: 8px;
-    }
-    .compare-setup-strip {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-        padding: 8px;
-    }
-    .compare-setup-item {
-        min-width: 0;
-        min-height: 48px;
-        padding: 6px 7px;
-    }
-    .compare-setup-label {
-        font-size: 9px;
-    }
-    .compare-setup-value {
-        font-size: 12px;
-        overflow: visible;
-        text-overflow: clip;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-    .compare-setup-action-row {
-        gap: 4px;
-    }
-    .compare-setup-action-text {
-        font-size: 10px;
-    }
-    .compare-setup-commit {
-        grid-column: 1 / -1;
-        min-width: 0;
-        width: 100%;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 8px;
-        margin-left: 0;
-        padding: 2px 0 0;
-    }
-    .compare-setup-run {
-        width: auto;
-        min-width: 0;
-        min-height: 34px;
-        padding-block: 6px;
-    }
-    .compare-setup-run.is-current {
-        min-height: 28px;
-        color: var(--compare-muted);
-        background: transparent;
-        border-color: transparent;
-    }
-    .compare-stage-main {
-        min-height: 0;
-    }
-    /* Too narrow to center: use all the room left of the Add tiling button. */
-    .compare-stage-caption {
-        left: 0;
-        max-width: calc(100% - 128px);
-        transform: none;
-    }
-    .compare-filmstrip:not(.compare-filmstrip--speaker) .compare-filmstrip-boards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-rows: minmax(166px, auto);
-        gap: 8px;
-    }
-    .compare-filmstrip-board {
-        gap: 4px;
-        padding: 5px;
-    }
     .compare-filmstrip-board-chrome {
-        gap: 5px;
-        min-height: 52px;
-        align-content: space-between;
-        align-items: flex-start;
-        flex-wrap: wrap;
-        font-size: 11px;
-        line-height: 1.25;
+        left: 6px;
+        bottom: 6px;
+        max-width: calc(100% - 12px);
+        padding: 0 9px;
     }
     .compare-filmstrip-label {
-        flex: 1 1 100%;
-    }
-    .compare-filmstrip-count {
-        flex: 1 1 auto;
+        font-size: 13px;
     }
     .compare-filmstrip-expand {
-        flex: 0 0 auto;
-    }
-    .compare-filmstrip--speaker .compare-filmstrip-boards {
-        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    }
-    .compare-filmstrip--speaker .compare-filmstrip-board.is-hero {
-        gap: 6px;
-    }
-    /* The board comes first on a phone, then its tools, then the other actions. */
-    .compare-filmstrip--speaker .compare-filmstrip-board.is-hero .compare-hero-toolbelt {
-        order: 3;
-    }
-    /* A small board has room for the buttons in place of the live count. The
-       outline already says it is on its own. */
-    .compare-filmstrip-board:not(.is-hero) .compare-painted-label {
         display: none;
     }
-    .compare-filmstrip-board:not(.is-hero) .compare-painted-chip {
-        right: auto;
-        bottom: 5px;
-        left: 6px;
-        gap: 4px;
-    }
-    .compare-filmstrip-board.is-painted:not(.is-hero, .is-strip) .compare-filmstrip-count {
-        visibility: hidden;
-    }
-    .compare-filmstrip-board:not(.is-hero) .compare-painted-action {
-        padding: 3px 7px;
-    }
-    .compare-filmstrip--speaker .compare-hero-toolbelt {
-        position: static;
-        inset: auto;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: stretch;
-        gap: 6px;
-        padding: 0;
-        pointer-events: auto;
-    }
-    .compare-filmstrip--speaker .compare-hero-open-lab {
-        margin-left: 0;
-    }
-    .compare-filmstrip--speaker .compare-hero-target-context {
-        flex: 1 1 100%;
-        max-width: none;
-    }
-    .compare-filmstrip--speaker .compare-hero-tool-group {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding-left: 6px;
-    }
-    .compare-filmstrip--speaker .compare-hero-tool {
-        justify-content: center;
-        min-height: 34px;
-        padding: 5px 8px;
-        border-color: var(--btn-soft-line);
-        background: var(--btn-soft-bg);
-        color: var(--compare-text);
-    }
-    .compare-filmstrip--speaker .compare-filmstrip-board.is-strip {
-        height: 104px;
+    .compare-explainer {
+        display: none;
     }
     .compare-form {
         grid-template-columns: 1fr;
@@ -2227,13 +1965,6 @@
     .compare-run {
         min-width: 136px;
     }
-    .compare-filmstrip-btn {
-        min-height: 34px;
-    }
-    .compare-status {
-        flex-basis: 100%;
-        text-align: left;
-    }
     .compare-grid {
         min-width: 680px;
     }
@@ -2264,11 +1995,8 @@
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
-}
-.compare-wall-workspace > .compare-setup-strip {
-    margin: 12px 12px 0;
 }
 .compare-setup-sidebar.compare-config-sheet,
 .compare-inspector {
@@ -2324,12 +2052,10 @@
 .compare-board-wall.compare-stage {
     min-width: 0;
     min-height: 0;
-    overflow: auto;
-    padding: 12px;
+    padding: 6px;
 }
 .compare-board-wall .compare-stage-frame,
 .compare-board-wall .compare-stage-body {
-    min-height: 100%;
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
 }
@@ -2494,62 +2220,11 @@
 }
 
 @media (max-width: 959px) {
-    .compare-workspace,
-    .wall-screen.compare-workspace {
-        /* Grow with the boards, so the dock stays pinned below all of them. */
-        flex: 0 0 auto;
-        height: auto;
-        min-height: 100%;
-        grid-template-rows: minmax(max-content, 1fr) auto;
-    }
     .compare-workspace-grid {
-        display: block;
-        overflow: visible;
+        grid-template-columns: minmax(0, 1fr);
     }
     .compare-workspace-separator {
         display: none;
-    }
-    .compare-wall-workspace {
-        min-height: 0;
-        display: block;
-        overflow: visible;
-    }
-    .compare-selected-actions-home:not(:empty) {
-        display: block;
-        padding: 8px;
-        border: 1px solid var(--compare-line);
-        border-radius: 10px;
-        background: var(--compare-panel);
-    }
-    .compare-selected-actions-home .compare-hero-toolbelt {
-        position: static;
-        inset: auto;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 0;
-        pointer-events: auto;
-    }
-    .compare-selected-actions-home .compare-hero-target-context {
-        flex: 1 1 100%;
-        max-width: none;
-    }
-    .compare-selected-actions-home .compare-hero-tool-group {
-        flex: 1 1 auto;
-        justify-content: center;
-        padding-left: 6px;
-    }
-    .compare-selected-actions-home .compare-hero-tool {
-        flex: 1 1 auto;
-        justify-content: center;
-        min-height: 34px;
-        border-color: var(--btn-soft-line);
-        background: var(--btn-soft-bg);
-        color: var(--compare-text);
-    }
-    .compare-board-wall.compare-stage {
-        min-height: 460px;
-        overflow: visible;
     }
     .compare-setup-sidebar.compare-config-sheet,
     .compare-inspector {

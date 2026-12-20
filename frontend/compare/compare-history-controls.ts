@@ -8,6 +8,9 @@ import {
     type CompareWallSnapshot,
 } from "./compare-wall-history.js";
 
+/** The message covers part of the wall, so it leaves. The shortcuts still undo. */
+const OFFER_MS = 15_000;
+
 export interface CompareHistoryControlsOptions {
     /**
      * Put a recorded wall back on screen. Resolves to true when it was fully
@@ -63,12 +66,25 @@ export function createCompareHistoryControls(
         [message, action],
     );
 
+    let offerTimer = 0;
+    function leaveLater(): void {
+        window.clearTimeout(offerTimer);
+        offerTimer = window.setTimeout(() => {
+            if (action.disabled || snackbar.matches(":hover, :focus-within")) {
+                leaveLater();
+            } else {
+                snackbar.hidden = true;
+            }
+        }, OFFER_MS);
+    }
+
     function offer(text: string, direction: HistoryDirection): void {
         offered = direction;
         message.textContent = text;
         action.textContent = direction === "undo" ? "Undo" : "Redo";
         action.disabled = false;
         snackbar.hidden = false;
+        leaveLater();
     }
 
     async function restore(snapshot: CompareWallSnapshot): Promise<boolean> {

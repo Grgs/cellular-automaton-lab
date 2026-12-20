@@ -284,15 +284,15 @@ describe("comparison wall focus", () => {
         expect(document.querySelector(".compare-inspector-body > .compare-hero-toolbelt")).toBe(
             toolbelt,
         );
-        expect(initialToolbeltActions).toContain("Replace selected");
-        expect(initialToolbeltActions).toContain("Remove selected");
+        expect(initialToolbeltActions).toContain("Replace");
+        expect(initialToolbeltActions).toContain("Remove");
 
         // Focus the first board -> speaker view, mirrored into the hash.
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(filmstrip()?.classList.contains("compare-filmstrip--speaker")).toBe(true);
-        expect(
-            document.querySelector(".compare-filmstrip-board.is-hero .compare-hero-toolbelt"),
-        ).toBe(toolbelt);
+        expect(document.querySelector(".compare-hero-tools > .compare-hero-toolbelt")).toBe(
+            toolbelt,
+        );
         expect(toolbelt?.isConnected).toBe(true);
         expect(toolbeltActions()).toEqual(initialToolbeltActions);
         expect(

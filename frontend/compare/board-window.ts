@@ -10,16 +10,23 @@ import { pointInPolygon } from "../canvas/geometry-mixed.js";
 import type { PointPayload, TopologyPreview } from "../types/domain.js";
 import { computeBounds, polygonArea } from "./compare-thumbnail.js";
 
-/** A patch too thin to fill a window is shown with bare corners past this zoom. */
-const MAX_ZOOM = 3.5;
+/** Past this few cells, a patch too thin to fill a window shows bare corners instead. */
+const FEWEST_CELLS = 150;
 /** How far apart the window's edge is checked, in cell widths. */
 const EDGE_SAMPLE = 0.4;
 /** Rounded vertices leave hairline gaps; look this far to either side, in cell widths. */
 const GAP = 0.02;
 
+export interface WindowFrame {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 export interface BoardWindow {
-    /** The SVG viewBox for a tile of this shape that shows about `visibleCells` cells. */
-    viewBox(width: number, height: number, visibleCells: number): string;
+    /** The part of the board, for a tile of this shape, that holds about `visibleCells` cells. */
+    frame(width: number, height: number, visibleCells: number): WindowFrame;
 }
 
 /** Whether a point lies on the tiling, looked up through square buckets of cells. */
@@ -112,13 +119,18 @@ export function createBoardWindow({ cells, center }: TopologyPreview): BoardWind
     }
 
     return {
-        viewBox(width, height, visibleCells): string {
+        frame(width, height, visibleCells): WindowFrame {
             const aspect = width / height;
             const wanted = Math.sqrt((visibleCells * cellArea) / aspect);
-            const whole = Math.max(fullHeight, fullWidth / aspect);
-            const shown = Math.min(wanted, Math.max(filledHeight(aspect), whole / MAX_ZOOM));
+            const least = Math.sqrt((FEWEST_CELLS * cellArea) / aspect);
+            const shown = Math.min(wanted, Math.max(filledHeight(aspect), least));
             const shownWidth = shown * aspect;
-            return `${center.x - shownWidth / 2} ${center.y - shown / 2} ${shownWidth} ${shown}`;
+            return {
+                x: center.x - shownWidth / 2,
+                y: center.y - shown / 2,
+                width: shownWidth,
+                height: shown,
+            };
         },
     };
 }

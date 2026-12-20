@@ -22,14 +22,14 @@ export interface SeedShapeOption {
  * geometrically on each tiling (Policy A).
  */
 export const SEED_SHAPE_OPTIONS: readonly SeedShapeOption[] = [
-    { value: "", label: "Bits (draw / type)" },
-    { value: "single", label: "Shape: single cell" },
-    { value: "blinker", label: "Shape: blinker" },
-    { value: "block", label: "Shape: block" },
-    { value: "glider", label: "Shape: glider" },
-    { value: "r-pentomino", label: "Shape: R-pentomino" },
-    { value: "toad", label: "Shape: toad" },
-    { value: "acorn", label: "Shape: acorn" },
+    { value: "", label: "Draw your own…" },
+    { value: "single", label: "Single cell" },
+    { value: "blinker", label: "Blinker" },
+    { value: "block", label: "Block" },
+    { value: "glider", label: "Glider" },
+    { value: "r-pentomino", label: "R-pentomino" },
+    { value: "toad", label: "Toad" },
+    { value: "acorn", label: "Acorn" },
 ];
 
 /**
@@ -41,7 +41,7 @@ export const FEATURED_COMPARE_DEMO: CompareRunConfig = {
     seed: "",
     rule: "penrose-greenberg-hastings",
     traversal: "bfs",
-    grid_size: 28,
+    grid_size: 34,
     geometries: ["square", "trihexagonal-3-6-3-6", "penrose-p3-rhombs", "hat-monotile"],
     pattern: "r-pentomino",
 };

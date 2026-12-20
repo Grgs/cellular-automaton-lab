@@ -58,6 +58,8 @@ export interface FilmstripViewOptions {
     onPaintingChange?: (geometry: string) => void;
     /** Restart every board from this one's current cells. */
     onApplyToAll?: (geometry: string) => void;
+    /** Where the add button goes, such as the wall's bar; above the boards by default. */
+    addControlHome?: HTMLElement;
     /** Tiling catalog used by the selected-board replacement and wall-add pickers. */
     tilingOptions?: readonly TopologyOption[];
     /** Replace the selected board from the Inspector's visual picker. */
@@ -123,10 +125,8 @@ export interface FilmstripViewController {
     removeBoard(geometry: string): boolean;
     /** The shared clock's current generation index. */
     currentFrameIndex(): number;
-    /** Persistent toolbelt overlaid on the hero in speaker view (null to clear). */
+    /** Persistent toolbelt shown under the boards in speaker view (null to clear). */
     setHeroToolbelt(node: HTMLElement | null): void;
-    /** Change the stable gallery/loading home used by the persistent toolbelt. */
-    setHeroToolbeltHome(parent: HTMLElement): void;
     /**
      * Open the existing searchable visual picker for one selected board.
      * Returns false when that geometry is no longer on the wall.
@@ -156,6 +156,8 @@ interface BoardEntry {
     paintedChip: HTMLElement;
     preview?: TopologyPreview;
     window?: BoardWindow;
+    /** The cells inside the window; unset until the board has a size. */
+    shown?: ReadonlySet<string>;
     error?: string;
     svg?: SVGSVGElement;
 }
@@ -207,7 +209,14 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     const boardsArea = el("div", "compare-filmstrip-boards");
     boardsArea.setAttribute("role", "list");
     boardsArea.setAttribute("aria-label", "Compared tiling boards");
-    root.append(wallActions, boardsArea);
+    const heroTools = el("div", "compare-hero-tools");
+    heroTools.hidden = true;
+    root.append(boardsArea, heroTools);
+    if (options.addControlHome) {
+        options.addControlHome.append(wallActions);
+    } else {
+        root.prepend(wallActions);
+    }
 
     let player = new FilmstripPlayer();
     let unsubscribe: (() => void) | null = null;
@@ -276,14 +285,31 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         }
         entry.window ??= createBoardWindow(entry.preview);
         const limit = entry.tiling.geometry === focusedGeometry ? HERO_CELLS : GALLERY_CELLS;
-        const viewBox = entry.window.viewBox(
+        const frame = entry.window.frame(
             width,
             height,
             Math.min(limit, (width * height) / CELL_PX ** 2),
         );
-        entry.svg.setAttribute("viewBox", viewBox);
-        const shownWidth = Number(viewBox.split(" ")[2]);
-        entry.svg.setAttribute("stroke-width", String((LINE_PX * shownWidth) / width));
+        entry.svg.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
+        entry.svg.setAttribute("stroke-width", String((LINE_PX * frame.width) / width));
+        entry.shown = new Set(
+            entry.preview.cells
+                .filter(
+                    ({ center }) =>
+                        Math.abs(center.x - frame.x - frame.width / 2) < frame.width / 2 &&
+                        Math.abs(center.y - frame.y - frame.height / 2) < frame.height / 2,
+                )
+                .map(({ id }) => id),
+        );
+    }
+
+    /** Nothing more to watch: the board repeats itself, or its pattern has left the window. */
+    function isDone({ tiling, shown }: BoardEntry, index: number): boolean {
+        return (
+            painting.isSettled(tiling.geometry, index) ||
+            (shown !== undefined &&
+                !Object.keys(painting.cellsAt(tiling, index)).some((id) => shown.has(id)))
+        );
     }
 
     /** Pick the column count whose boards come out largest and least stretched. */
@@ -304,6 +330,10 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             }
         }
         boardsArea.style.setProperty("--wall-columns", String(best));
+        boardsArea.style.setProperty("--wall-others", String(Math.max(1, count - 1)));
+        boardsArea.classList.toggle("is-wide", width > height);
+        // A finger draws, unless the boards need it to scroll.
+        boardsArea.classList.toggle("is-scrolling", boardsArea.scrollHeight > height + 1);
     }
 
     /** Move the (panel-owned) toolbelt onto the current hero, or detach it. */
@@ -315,12 +345,12 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             focusedGeometry !== null
                 ? boards.find((entry) => entry.tiling.geometry === focusedGeometry)
                 : undefined;
-        if (hero) {
-            hero.cell.append(heroToolbelt);
-        } else if (heroToolbeltParent) {
-            heroToolbeltParent.append(heroToolbelt);
-        } else {
+        const home = hero ? heroTools : heroToolbeltParent;
+        // Moving a node drops its focus, even to the place it already has.
+        if (!home) {
             heroToolbelt.remove();
+        } else if (heroToolbelt.parentElement !== home) {
+            home.append(heroToolbelt);
         }
     }
 
@@ -349,11 +379,11 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             );
         }
         placeHeroToolbelt();
-        const hero = focusedGeometry === null ? undefined : entryFor(focusedGeometry);
-        if (hero) {
-            hero.cell.append(paintTools.element);
-        } else {
+        heroTools.hidden = !speaker;
+        if (!speaker) {
             paintTools.element.remove();
+        } else if (paintTools.element.parentElement !== heroTools) {
+            heroTools.prepend(paintTools.element);
         }
     }
 
@@ -389,11 +419,17 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return;
         }
         finishStroke(true);
+        // "Back to wall" leaves with the tools; its board's caption stays.
+        const returnTo =
+            next === null && heroTools.contains(document.activeElement) && focusedGeometry !== null
+                ? entryFor(focusedGeometry)?.caption
+                : undefined;
         focusedGeometry = next;
         if (next !== null) {
             selectedGeometry = next;
         }
         applyFocusLayout();
+        returnTo?.focus();
         boards.forEach(fitBoard);
         options.onFocusChange?.(focusedGeometry);
     }
@@ -854,8 +890,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
         const nextPlayer = new FilmstripPlayer({
-            isSettled: (index) =>
-                boards.every(({ tiling }) => painting.isSettled(tiling.geometry, index)),
+            isSettled: (index) => boards.every((entry) => isDone(entry, index)),
             // Starting over would take a painting away after a few seconds.
             canRestart: () => painting.paintings().size === 0,
         });
@@ -934,7 +969,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             const activeElement =
                 document.activeElement instanceof HTMLElement ? document.activeElement : null;
             const restoreBoardFocus =
-                activeElement !== null && removedEntry.cell.contains(activeElement);
+                activeElement !== null &&
+                (removedEntry.cell.contains(activeElement) ||
+                    (focusedGeometry === geometry && heroTools.contains(activeElement)));
             const restoreAddFocus =
                 activeElement !== null && openTilingPicker?.contains(activeElement) === true;
             // Management refreshes must never leave a detached picker in the
@@ -976,10 +1013,6 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             heroToolbelt = node;
             placeHeroToolbelt();
         },
-        setHeroToolbeltHome(parent: HTMLElement): void {
-            heroToolbeltParent = parent;
-            placeHeroToolbelt();
-        },
         openReplacePicker,
         closeTilingPicker,
         detachPlayer,
@@ -988,6 +1021,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             loadRevision += 1;
             teardownRun();
             areaResizes?.disconnect();
+            wallActions.remove();
             root.remove();
         },
     };

@@ -36,10 +36,10 @@ function windowOf(
     [width, height]: [number, number],
     visibleCells: number,
 ): number[] {
-    return createBoardWindow(preview)
-        .viewBox(width, height, visibleCells)
-        .split(" ")
-        .map((value) => Math.round(Number(value) * 10) / 10);
+    const frame = createBoardWindow(preview).frame(width, height, visibleCells);
+    return [frame.x, frame.y, frame.width, frame.height].map(
+        (value) => Math.round(value * 10) / 10,
+    );
 }
 
 describe("board window", () => {
@@ -49,17 +49,17 @@ describe("board window", () => {
     });
 
     it("closes in where the patch would not fill the window", () => {
-        // Four cells from the left edge, so the window is eight cells wide.
-        const [x, y, width, height] = windowOf(patch({ x: 4, y: 10 }), [300, 300], 400);
+        // Seven cells from the left edge, so the window is fourteen cells wide.
+        const [x, y, width, height] = windowOf(patch({ x: 7, y: 10 }), [300, 300], 400);
         expect(x).toBeCloseTo(0, 0);
-        expect(y).toBeCloseTo(6, 0);
-        expect(width).toBeCloseTo(8, 0);
-        expect(height).toBeCloseTo(8, 0);
+        expect(y).toBeCloseTo(3, 0);
+        expect(width).toBeCloseTo(14, 0);
+        expect(height).toBeCloseTo(14, 0);
     });
 
     it("stops closing in on a patch too thin to fill any useful window", () => {
         const strip = patch({ x: 10, y: 0.5 }, (_x, y) => y === 0);
         const [, , width] = windowOf(strip, [300, 300], 400);
-        expect(width).toBeCloseTo(20 / 3.5, 0);
+        expect(width).toBeCloseTo(Math.sqrt(150), 1);
     });
 });

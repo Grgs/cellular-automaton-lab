@@ -30,7 +30,7 @@ PLAYWRIGHT_FEATURE_NAMES = (
 
 COMPARE_WORKBENCH_TEST_METHODS = (
     "test_shell_menu_navigates_and_exposes_workspace_actions",
-    "test_compare_summary_toolbar_edits_canonical_configuration_at_both_widths",
+    "test_wall_bar_edits_the_run_at_both_widths",
     "test_compare_resizable_layout_persists_resets_and_preserves_narrow_drawers",
     "test_compare_tabs_and_selected_actions_preserve_order_focus_and_toolbelt",
     "test_compare_wall_history_restores_membership_playback_and_shortcuts",

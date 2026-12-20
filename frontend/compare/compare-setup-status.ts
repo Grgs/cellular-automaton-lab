@@ -1,4 +1,4 @@
-/** The strip above the wall: seed, rule, tilings, run state, and the run button. */
+/** How the fields compare with the wall, and the run button that says so. */
 
 import { MIN_WALL_TILINGS } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
@@ -89,37 +89,13 @@ export function describeCompareSetup(inputs: CompareSetupInputs): CompareSetupSt
     };
 }
 
-export interface CompareSetupStrip {
+export interface CompareSetupCommit {
     element: HTMLElement;
-    seedButton: HTMLButtonElement;
-    tilingsButton: HTMLButtonElement;
     runButton: HTMLButtonElement;
-    showSeed(label: string, title: string): void;
-    showTilings(label: string, title: string): void;
     showStatus(inputs: CompareSetupInputs): CompareSetupStatus;
 }
 
-function summaryButton(
-    label: string,
-    value: HTMLElement,
-    attributes: { class: string; title: string; "aria-label": string },
-): HTMLButtonElement {
-    return el("button", { ...attributes, type: "button" }, [
-        el("span", { class: "compare-setup-label", textContent: label }),
-        el("span", { class: "compare-setup-action-row" }, [
-            value,
-            el("span", { class: "compare-setup-action-text", textContent: "Edit" }),
-        ]),
-    ]);
-}
-
-function summaryValue(text: string): HTMLElement {
-    return el("strong", { class: "compare-setup-value", textContent: text, title: text });
-}
-
-export function createCompareSetupStrip(ruleSelect: HTMLSelectElement): CompareSetupStrip {
-    const seedValue = summaryValue("Bits");
-    const tilingsValue = summaryValue("Loading");
+export function createCompareSetupCommit(): CompareSetupCommit {
     const state = el("span", {
         class: "compare-setup-state",
         role: "status",
@@ -129,43 +105,10 @@ export function createCompareSetupStrip(ruleSelect: HTMLSelectElement): CompareS
     const runButton = el("button", { class: "compare-run compare-setup-run", type: "button" }, [
         "Run comparison",
     ]);
-    const seedButton = summaryButton("Seed", seedValue, {
-        class: "compare-setup-item compare-setup-action compare-seed-summary",
-        title: "Edit the shared seed",
-        "aria-label": "Edit comparison seed",
-    });
-    const tilingsButton = summaryButton("Tilings", tilingsValue, {
-        class: "compare-setup-item compare-setup-action",
-        title: "Choose the tilings on the wall",
-        "aria-label": "Choose tilings on the wall",
-    });
-    const strip = el(
-        "section",
-        { class: "compare-setup-strip", "aria-label": "Comparison setup" },
-        [
-            seedButton,
-            el("div", { class: "compare-setup-item compare-setup-status" }, [
-                el("span", { class: "compare-setup-label", textContent: "Rule" }),
-                ruleSelect,
-            ]),
-            tilingsButton,
-            el("div", { class: "compare-setup-commit" }, [state, runButton]),
-        ],
-    );
 
     return {
-        element: strip,
-        seedButton,
-        tilingsButton,
+        element: el("div", { class: "compare-setup-commit" }, [state, runButton]),
         runButton,
-        showSeed(label, title): void {
-            seedValue.textContent = label;
-            seedValue.title = title;
-        },
-        showTilings(label, title): void {
-            tilingsValue.textContent = label;
-            tilingsValue.title = title;
-        },
         showStatus(inputs): CompareSetupStatus {
             const status = describeCompareSetup(inputs);
             const running = inputs.operation.executing;
@@ -181,13 +124,6 @@ export function createCompareSetupStrip(ruleSelect: HTMLSelectElement): CompareS
                 "is-error",
                 inputs.problem !== null || (status.failed && !running),
             );
-            strip.dataset.state = status.current
-                ? "current"
-                : status.stale
-                  ? "stale"
-                  : inputs.problem
-                    ? "invalid"
-                    : "not-run";
             return status;
         },
     };

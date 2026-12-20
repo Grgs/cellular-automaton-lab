@@ -64,11 +64,9 @@ function integerRangeProblem(field: HTMLInputElement, label: string): string | n
 }
 
 export function createCompareRunConfigForm(): CompareRunConfigForm {
-    // Rule remains the one authoritative, always-visible control. Seed source
-    // stays canonical in Setup; the toolbar exposes a summary button that
-    // opens and focuses that real editor rather than mirroring its value.
+    // Rule and seed sit in the wall's bar; the rest of the fields are in Setup.
     const ruleSelect = el("select", {
-        class: "compare-field compare-setup-value compare-setup-select",
+        class: "compare-dock-select",
         "aria-label": "Comparison rule",
         title: "Choose the comparison rule",
     });
@@ -82,7 +80,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
     const shapeSelect = el(
         "select",
         {
-            class: "compare-field compare-setup-value compare-setup-select",
+            class: "compare-dock-select",
             "aria-label": "Comparison seed",
             title: "Choose the shared seed",
         },

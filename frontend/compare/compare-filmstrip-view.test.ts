@@ -154,6 +154,7 @@ interface Harness {
 /** Build a view wired to a real transport (both mounted so controls are queryable). */
 function mountView(
     options: {
+        addControlHome?: HTMLElement;
         canAddBoard?: () => boolean;
         addBoardDisabledReason?: () => string;
         isTilingAvailable?: (geometry: string) => boolean;
@@ -172,6 +173,7 @@ function mountView(
     const view = createFilmstripView({
         backend,
         transport,
+        ...(options.addControlHome ? { addControlHome: options.addControlHome } : {}),
         ...(options.canAddBoard ? { canAddBoard: options.canAddBoard } : {}),
         ...(options.addBoardDisabledReason
             ? { addBoardDisabledReason: options.addBoardDisabledReason }
@@ -396,6 +398,35 @@ describe("createFilmstripView", () => {
         const successor = captionFor(view, "tri");
         expect(document.activeElement).toBe(successor);
         expect(successor.getAttribute("aria-label")).toContain("tri");
+    });
+
+    it("keeps the focus on the board when its tools leave with the enlarged view", async () => {
+        const { view } = mountView();
+        await view.load(twoBoardFilmstrip());
+        const toolbelt = document.createElement("div");
+        const back = document.createElement("button");
+        back.addEventListener("click", () => view.focus(null));
+        toolbelt.append(back);
+        view.setHeroToolbelt(toolbelt);
+        view.focus("hex");
+
+        back.focus();
+        back.click();
+        expect(document.activeElement).toBe(captionFor(view, "hex"));
+    });
+
+    it("puts the add control in the home it is given and takes it away again", async () => {
+        const home = document.createElement("div");
+        document.body.append(home);
+        const { view } = mountView({
+            onAddBoard: vi.fn(),
+            tilingOptions: [pickerOption("square", "Square")],
+            addControlHome: home,
+        });
+        await view.load(twoBoardFilmstrip());
+        expect(home.querySelector(".compare-filmstrip-add")).not.toBeNull();
+        view.dispose();
+        expect(home.childElementCount).toBe(0);
     });
 
     it("closes an open Add picker during removal and reopens it on the first activation", async () => {
@@ -660,6 +691,53 @@ describe("createFilmstripView", () => {
         expect(clock.active()).toBe(1); // still playing
     });
 
+    it("starts over once every pattern has left its window", async () => {
+        // A glider still on its way, but in a corner far outside the window.
+        const cells = Array.from({ length: 40 * 40 }, (_, index) => {
+            const [x, y] = [index % 40, Math.floor(index / 40)];
+            return {
+                id: `${x}:${y}`,
+                kind: "square",
+                center: { x: x + 0.5, y: y + 0.5 },
+                vertices: [
+                    { x, y },
+                    { x: x + 1, y },
+                    { x: x + 1, y: y + 1 },
+                    { x, y: y + 1 },
+                ],
+            };
+        });
+        const gliderFarAway = { "1:0": 1, "2:1": 1, "0:2": 1, "1:2": 1, "2:2": 1 };
+        const neighbors = cells.map((_, index) => {
+            const [x, y] = [index % 40, Math.floor(index / 40)];
+            return [-1, 0, 1].flatMap((dy) =>
+                [-1, 0, 1].flatMap((dx) =>
+                    (dx || dy) && x + dx >= 0 && x + dx < 40 && y + dy >= 0 && y + dy < 40
+                        ? [(y + dy) * 40 + x + dx]
+                        : [],
+                ),
+            );
+        });
+        const preview = { ...squarePreview(), cells, neighbors, center: { x: 20, y: 20 } };
+        const size = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(130);
+        const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(130);
+        const { view, clock } = mountView({ previewTopology: async () => preview });
+        await view.load(filmstrip([tiling("square", [gliderFarAway])], 1));
+        size.mockRestore();
+        height.mockRestore();
+
+        transportButton("Play / pause").click();
+        // Quiet from the seed on, which counts as the first tick.
+        for (let tick = 1; tick < SETTLED_TICKS; tick += 1) {
+            clock.tick();
+        }
+        // The glider is alive and moving, ten cells outside the window.
+        expect(liveCount(view)).toBe(5);
+        expect(counterText()).toBe(`gen ${SETTLED_TICKS - 1}`);
+        clock.tick();
+        expect(counterText()).toBe("gen 0");
+    });
+
     it("autoplays after load when the autoplay option is set", async () => {
         const { view, clock } = mountView();
 
@@ -875,16 +953,22 @@ describe("createFilmstripView", () => {
         expect(toolbelt.isConnected).toBe(true);
 
         view.focus("square");
-        expect(boardFor(view, "square").contains(toolbelt)).toBe(true);
-        expect(toolbelt.isConnected).toBe(true);
+        const heroTools = view.element.querySelector<HTMLElement>(".compare-hero-tools");
+        expect(heroTools?.hidden).toBe(false);
+        expect(heroTools?.contains(toolbelt)).toBe(true);
 
-        // Swapping the hero moves the toolbelt to the new hero.
+        // Enlarging another board leaves it where it is, with its focus.
+        const action = document.createElement("button");
+        toolbelt.append(action);
+        action.focus();
+        view.setSelectedBoard("hex");
         view.focus("hex");
-        expect(boardFor(view, "hex").contains(toolbelt)).toBe(true);
-        expect(boardFor(view, "square").contains(toolbelt)).toBe(false);
+        expect(heroTools?.contains(toolbelt)).toBe(true);
+        expect(document.activeElement).toBe(action);
 
         // Back to the gallery returns the same node to its stable Inspector home.
         view.focus(null);
+        expect(heroTools?.hidden).toBe(true);
         expect(inspector.contains(toolbelt)).toBe(true);
         expect(toolbelt.isConnected).toBe(true);
 
@@ -1021,7 +1105,7 @@ describe("createFilmstripView", () => {
         expect(view.element.querySelector(".compare-paint-tools")).toBeNull();
 
         view.focus("square");
-        expect(boardFor(view, "square").querySelector(".compare-paint-tools")).not.toBeNull();
+        expect(view.element.querySelector(".compare-paint-tools")).not.toBeNull();
 
         // The pen draws, so pressing a live cell leaves it live.
         paintTool(view, "Brush size 2").click();

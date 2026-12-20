@@ -59,6 +59,34 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         board.locator(".compare-filmstrip-board-chrome").press("Enter")
         expect(board).to_have_class(re.compile(r"\bis-selected\b"))
 
+    def _open_from_more(self, label: str, *, keyboard: bool = False) -> None:
+        """Open Setup, Analysis or the Inspector from the wall bar's More menu."""
+        case = self._case()
+        toggle = case.page.locator(".compare-more-toggle")
+        item = case.page.locator(f'.compare-more-items [aria-label="{label}"]')
+        if keyboard:
+            toggle.press("Enter")
+            item.press("Enter")
+        else:
+            toggle.click()
+            item.click()
+
+    def _empty_cell(self, index: int) -> Any:
+        """A dead cell that can be clicked: the window shows only part of the patch."""
+        case = self._case()
+        board = case.page.locator(".compare-filmstrip-board").nth(index)
+        cell_id = board.evaluate(
+            """board => [...board.querySelectorAll("polygon[data-cell-id]:not(.is-live)")]
+                .find(cell => {
+                    const box = cell.getBoundingClientRect();
+                    return document.elementFromPoint(
+                        box.x + box.width / 2, box.y + box.height / 2
+                    ) === cell;
+                })?.dataset.cellId"""
+        )
+        assert isinstance(cell_id, str)
+        return board.locator(f'[data-cell-id="{cell_id}"]')
+
     def _open_wall_at_rest(self) -> None:
         """Show the default wall, paused, so paintings land on a known generation."""
         case = self._case()
@@ -67,7 +95,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
         case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
-        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 /")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
 
     def _board_cells(self, index: int) -> list[str]:
         """The non-dead cells one board shows, with their colours."""
@@ -113,6 +141,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect("html").to_have_attribute("data-theme", "light")
 
         case.page.emulate_media(color_scheme="dark")
+        self._expect("html").to_have_attribute("data-theme", "dark")
+        case.reload_page(wait_until="load")
         self._expect("html").to_have_attribute("data-theme", "dark")
 
         case.page.click("#shell-menu-toggle")
@@ -207,8 +237,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         menu_toggle.click()
         case.page.click("#shell-menu-compare-rule")
-        expect(setup_sheet).to_have_class(re.compile(r"\bis-open\b"))
-        expect(case.page.locator("#compare-config-panel-setup")).to_be_visible()
         expect(case.page.get_by_label("Comparison rule")).to_be_focused()
 
         menu_toggle.click()
@@ -325,160 +353,125 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_compare_summary_toolbar_edits_canonical_configuration_at_both_widths(
-        self,
-    ) -> None:
+    def test_wall_bar_edits_the_run_at_both_widths(self) -> None:
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
-        case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
         self._mark_compare_demo_seen()
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        toolbar = case.page.locator(".compare-setup-strip")
-        expect(toolbar).to_be_visible()
-        case.assertEqual(toolbar.locator('select[aria-label="Comparison rule"]').count(), 1)
-        case.assertEqual(
-            case.page.locator('select[aria-label="Comparison rule"]').count(),
-            1,
-        )
-        case.assertTrue(
-            bool(
-                toolbar.evaluate(
-                    "(node) => node.closest('.compare-wall-workspace') !== null "
-                    "&& node.closest('.compare-setup-sidebar') === null"
-                )
-            )
-        )
-        expect(case.page.locator(".compare-setup-state")).to_have_text("Current")
-        expect(case.page.locator(".compare-setup-run")).to_have_text("Up to date")
-        expect(case.page.locator(".compare-setup-run")).to_be_disabled()
+        bar = case.page.locator(".wall-page .compare-dock")
+        rule = case.page.locator('select[aria-label="Comparison rule"]')
+        seed = case.page.locator('select[aria-label="Comparison seed"]')
+        more = case.page.locator(".compare-more-toggle")
+        state = case.page.locator(".compare-setup-state")
+        update = case.page.locator(".compare-setup-run")
+        expect(bar.locator('select[aria-label="Comparison rule"]')).to_have_count(1)
+        expect(bar.locator('select[aria-label="Comparison seed"]')).to_have_count(1)
+        expect(rule).to_have_count(1)
+        expect(seed).to_have_count(1)
+        expect(update).not_to_be_visible()
 
-        seed_summary = case.page.get_by_role("button", name="Edit comparison seed")
-        seed_summary.click()
-        expect(case.page.locator(".compare-config-sheet")).to_have_class(re.compile(r"\bis-open\b"))
-        expect(case.page.locator("#compare-config-panel-setup")).to_be_visible()
-        seed_editor = case.page.locator('select[aria-label="Comparison seed"]')
-        expect(seed_editor).to_be_focused()
-        self._expect(".compare-filmstrip-board").to_have_count(4)
-        case.page.click(".compare-config-sheet-close")
-
-        tilings_summary = case.page.get_by_role("button", name="Choose tilings on the wall")
-        tilings_summary.click()
+        bar.get_by_role("button", name="Choose tilings").click()
         expect(case.page.locator("#compare-config-panel-tilings")).to_be_visible()
         expect(case.page.locator(".compare-tilings-search")).to_be_focused()
-        self._expect(".compare-filmstrip-board").to_have_count(4)
         case.page.click(".compare-config-sheet-close")
 
-        rule = case.page.locator('select[aria-label="Comparison rule"]')
-        rule.select_option("wireworld")
-        expect(rule).to_have_value("wireworld")
-        expect(case.page.locator(".compare-setup-state")).to_have_text("Update queued")
-        expect(case.page.locator(".compare-setup-run")).to_have_text("Update now")
-        case.page.click(".compare-setup-run")
-        expect(case.page.locator(".compare-setup-state")).to_have_text("Current", timeout=60_000)
-        expect(case.page.locator(".compare-setup-run")).to_have_text("Up to date")
+        # More holds the surfaces used less often. Escape and a click elsewhere close it.
+        items = case.page.locator(".compare-more-items")
+        expect(items).not_to_be_visible()
+        more.click()
+        expect(items.get_by_role("button")).to_have_count(3)
+        case.page.keyboard.press("Escape")
+        expect(items).not_to_be_visible()
+        expect(more).to_be_focused()
+        more.click()
+        case.page.mouse.click(640, 5)
+        expect(items).not_to_be_visible()
 
-        # The canonical control and finished wall survive the existing route
-        # round trip; returning does not reconstruct a second Rule select.
+        # A choice in the bar rebuilds the wall by itself; Setup shows how far it is.
+        self._open_from_more("Configure the run")
+        expect(state).to_have_text("Current")
+        expect(update).to_have_text("Up to date")
+        expect(update).to_be_disabled()
+        rule.select_option("wireworld")
+        expect(state).to_have_text("Current", timeout=60_000)
+        expect(update).to_have_text("Up to date")
+        case.page.click(".compare-config-sheet-close")
+
+        # Drawing a seed needs room, so that choice opens Setup.
+        seed.select_option("")
+        expect(case.page.locator("#compare-config-panel-setup")).to_be_visible()
+        expect(state).to_have_text("Current", timeout=60_000)
+        case.page.click(".compare-config-sheet-close")
+
         case.page.click("#open-lab-btn")
         case.page.wait_for_function("() => window.location.hash === '#/lab'")
         self._expect("#grid").to_be_visible()
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
+        expect(rule).to_have_count(1)
         expect(rule).to_have_value("wireworld")
-        case.assertEqual(
-            case.page.locator('select[aria-label="Comparison rule"]').count(),
-            1,
-        )
+        expect(seed).to_have_value("")
 
-        def toolbar_colors() -> dict[str, str]:
-            colors = case.page.evaluate(
-                """() => {
-                    const toolbar = document.querySelector(".compare-setup-strip");
-                    const seed = document.querySelector(".compare-seed-summary");
-                    const rule = document.querySelector(
-                        'select[aria-label="Comparison rule"]'
-                    );
-                    if (!(toolbar instanceof HTMLElement)
-                        || !(seed instanceof HTMLElement)
-                        || !(rule instanceof HTMLElement)) {
-                        throw new Error("Missing Compare summary toolbar surface");
-                    }
-                    return {
-                        toolbar: getComputedStyle(toolbar).backgroundColor,
-                        seed: getComputedStyle(seed).backgroundColor,
-                        rule: getComputedStyle(rule).color,
-                    };
-                }"""
+        def bar_colors() -> list[str]:
+            return cast(
+                list[str],
+                bar.evaluate(
+                    """bar => [
+                        getComputedStyle(bar).backgroundColor,
+                        getComputedStyle(bar.querySelector("select")).color,
+                    ]"""
+                ),
             )
-            if not isinstance(colors, dict):
-                raise AssertionError(f"invalid toolbar color snapshot: {colors!r}")
-            return cast(dict[str, str], colors)
 
-        menu_toggle = case.page.get_by_role("button", name="Open app menu")
-        menu_toggle.click()
+        case.page.get_by_role("button", name="Open app menu").click()
         case.page.click("#shell-preferences-btn")
         case.page.get_by_role("radio", name="Light").check()
         self._expect("html").to_have_attribute("data-theme", "light")
-        light_colors = toolbar_colors()
+        light_colors = bar_colors()
         case.page.get_by_role("radio", name="Dark").check()
         self._expect("html").to_have_attribute("data-theme", "dark")
-        dark_colors = toolbar_colors()
-        for surface in ("toolbar", "seed", "rule"):
-            with case.subTest(toolbar_theme_surface=surface):
-                case.assertNotEqual(light_colors[surface], dark_colors[surface])
+        for light, dark in zip(light_colors, bar_colors(), strict=True):
+            case.assertNotEqual(light, dark)
         case.page.click("#shell-preferences-close")
 
+        # Every control stays on a phone, whole and within the screen.
         case.page.set_viewport_size({"width": 390, "height": 800})
-        case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [390, 800])
-        expect(toolbar).to_be_visible()
-        expect(rule).to_be_visible()
-        expect(seed_summary).to_be_visible()
-        expect(tilings_summary).to_be_visible()
-        expect(case.page.locator(".compare-setup-run")).to_be_visible()
-        case.assertLessEqual(
-            int(case.page.evaluate("() => document.documentElement.scrollWidth")),
-            390,
+        for control in (
+            rule,
+            seed,
+            more,
+            bar.locator(".compare-tilings-open"),
+            bar.locator(".compare-filmstrip-add"),
+            bar.locator('[aria-label="Copy run link"]'),
+            bar.locator(".compare-filmstrip-scrubber"),
+        ):
+            expect(control).to_be_visible()
+            box = control.bounding_box()
+            assert box is not None
+            case.assertGreaterEqual(box["x"], 0)
+            case.assertLessEqual(box["x"] + box["width"], 390)
+            case.assertLessEqual(box["y"] + box["height"], 800)
+        more.click()
+        menu_box = items.bounding_box()
+        assert menu_box is not None
+        case.assertGreaterEqual(menu_box["x"], 0)
+        case.assertLessEqual(menu_box["x"] + menu_box["width"], 390)
+        case.assertTrue(
+            items.evaluate("menu => menu.scrollWidth <= menu.clientWidth"),
+            "the More menu should fit its items",
         )
-        toolbar_rects = case.page.evaluate(
-            """() => [
-                document.querySelector(".compare-setup-strip"),
-                ...document.querySelectorAll(".compare-setup-strip > *"),
-            ].map((node) => {
-                if (!(node instanceof HTMLElement)) {
-                    throw new Error("Missing Compare toolbar item");
-                }
-                const rect = node.getBoundingClientRect();
-                return { left: rect.left, right: rect.right };
-            })"""
-        )
-        if not isinstance(toolbar_rects, list):
-            raise AssertionError(f"invalid toolbar rectangles: {toolbar_rects!r}")
-        for rect in toolbar_rects:
-            if not isinstance(rect, dict):
-                raise AssertionError(f"invalid toolbar rectangle: {rect!r}")
-            case.assertGreaterEqual(float(rect["left"]), 0)
-            case.assertLessEqual(float(rect["right"]), 390)
-
-        seed_summary.click()
-        expect(seed_editor).to_be_focused()
-        case.page.click(".compare-config-sheet-close")
-        tilings_summary.click()
+        case.page.keyboard.press("Escape")
+        bar.get_by_role("button", name="Choose tilings").click()
         expect(case.page.locator(".compare-tilings-search")).to_be_focused()
         case.page.click(".compare-config-sheet-close")
         case.assertLessEqual(
             int(case.page.evaluate("() => document.documentElement.scrollWidth")),
             390,
         )
-
-        unexpected_console = [
-            message
-            for message in case.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        case.assertEqual(unexpected_console, [])
+        self._expect_clean_console()
 
     def test_compare_resizable_layout_persists_resets_and_preserves_narrow_drawers(
         self,
@@ -495,15 +488,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         setup = case.page.locator(".compare-setup-sidebar")
         inspector = case.page.locator(".compare-inspector")
-        setup_toggle = case.page.get_by_role("button", name="Configure the run")
-        inspector_toggle = case.page.get_by_role("button", name="Inspect selected board")
         setup_splitter = case.page.get_by_role("separator", name="Resize Setup panel")
         inspector_splitter = case.page.get_by_role("separator", name="Resize Inspector panel")
         expect(setup_splitter).not_to_be_visible()
         expect(inspector_splitter).not_to_be_visible()
 
-        setup_toggle.click()
-        inspector_toggle.click()
+        self._open_from_more("Configure the run")
+        self._open_from_more("Inspect selected board")
         expect(setup).to_be_visible()
         expect(inspector).to_be_visible()
         expect(setup_splitter).to_be_visible()
@@ -619,10 +610,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # Store a fresh desktop layout, then prove that narrow overlay activity
         # is exclusive and does not mutate it.
-        setup_toggle = case.page.get_by_role("button", name="Configure the run")
-        inspector_toggle = case.page.get_by_role("button", name="Inspect selected board")
-        setup_toggle.click()
-        inspector_toggle.click()
+        self._open_from_more("Configure the run")
+        self._open_from_more("Inspect selected board")
         setup_splitter.press("ArrowRight")
         inspector_splitter.press("ArrowLeft")
         desktop_layout = case.page.evaluate("(key) => window.localStorage.getItem(key)", layout_key)
@@ -636,12 +625,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(setup).not_to_be_visible()
         expect(inspector).not_to_be_visible()
 
-        setup_toggle.click()
+        self._open_from_more("Configure the run")
         expect(setup).to_be_visible()
         expect(inspector).not_to_be_visible()
         # The open overlay intentionally blocks pointer input to the dock; use
         # the keyboard path to exercise the controller's exclusive handoff.
-        inspector_toggle.press("Enter")
+        self._open_from_more("Inspect selected board", keyboard=True)
         expect(setup).not_to_be_visible()
         expect(inspector).to_be_visible()
         case.page.get_by_role("button", name="Close inspector").click()
@@ -684,8 +673,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        setup_toggle = case.page.get_by_role("button", name="Configure the run")
-        setup_toggle.click()
+        self._open_from_more("Configure the run")
         tablist = case.page.get_by_role("tablist", name="Configuration views")
         expect(tablist).to_be_visible()
         expect(tablist).to_have_attribute("aria-orientation", "horizontal")
@@ -775,8 +763,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         replace_selected = case.page.locator(".compare-inspector-replace")
         remove_selected = case.page.locator(".compare-inspector-remove")
-        expect(replace_selected).to_have_text("Replace selected")
-        expect(remove_selected).to_have_text("Remove selected")
+        expect(replace_selected).to_have_text("Replace")
+        expect(remove_selected).to_have_text("Remove")
         expect(replace_selected).to_have_attribute(
             "aria-label", re.compile(re.escape(selected_name))
         )
@@ -838,8 +826,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             case.page.locator(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
         ).to_have_text(expected_after_remove[1])
 
-        # The nearest survivor remains selected, so one more activation reaches
-        # the floor without a separate per-board action.
+        # The nearest survivor remains selected, so one more activation from the
+        # Inspector reaches the floor without a separate per-board action.
+        self._open_from_more("Inspect selected board")
         remove_selected.click()
         self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
         case.assertEqual(
@@ -850,18 +839,18 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(remove_selected).to_be_disabled()
         expect(remove_selected).to_have_attribute("title", "Keep at least two tilings on the wall")
 
-        # One persistent node moves to the speaker hero and back to Inspector,
+        # One persistent node moves under the enlarged board and back to Inspector,
         # retaining its visible action labels and current target.
         self._select_compare_board(0)
         case.assertTrue(
             case.page.evaluate(
                 """() => window.__phase4Toolbelt === document.querySelector(
-                    '.compare-filmstrip-board.is-hero .compare-hero-toolbelt'
+                    '.compare-hero-tools > .compare-hero-toolbelt'
                 )"""
             )
         )
-        expect(toolbelt).to_contain_text("Replace selected")
-        expect(toolbelt).to_contain_text("Remove selected")
+        expect(toolbelt).to_contain_text("Replace")
+        expect(toolbelt).to_contain_text("Remove")
         case.page.locator(".compare-hero-back").click()
         case.assertTrue(
             case.page.evaluate(
@@ -890,7 +879,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         case.page.set_viewport_size({"width": 390, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [390, 800])
-        setup_toggle.click()
+        self._open_from_more("Configure the run")
         expect(tablist).to_be_visible()
         tabs["Saved"].focus()
         tabs["Saved"].press("Home")
@@ -941,7 +930,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         initial_labels = labels.all_text_contents()
 
         case.page.get_by_role("button", name="Step forward one generation").click()
-        expect(case.page.locator(".compare-filmstrip-counter")).to_contain_text("gen 1 /")
+        expect(case.page.locator(".compare-filmstrip-counter")).to_have_text("gen 1")
         playback = case.page.locator('.compare-filmstrip-btn[title="Play / pause"]')
         playback.click()
         expect(playback).to_contain_text("Pause")
@@ -1807,17 +1796,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         scrubber = case.page.locator('input[aria-label="Generation"]')
         speed = case.page.locator('select[aria-label="Playback speed"]')
         counter = case.page.locator(".compare-filmstrip-counter")
-        frame_max = scrubber.get_attribute("max")
-        if frame_max is None:
-            raise AssertionError("filmstrip generation scrubber is missing its maximum")
-        final_generation = str(frame_max)
 
         reset.click()
-        expect(counter).to_have_text(f"gen 0 / {final_generation}")
-        step_forward.click()
-        expect(counter).to_have_text(f"gen 1 / {final_generation}")
+        expect(counter).to_have_text("gen 0")
+        step_forward.click(click_count=5)
+        expect(counter).to_have_text("gen 5")
         scrubber.fill("3")
-        expect(counter).to_have_text(f"gen 3 / {final_generation}")
+        expect(counter).to_have_text("gen 3")
         speed.select_option("2")
         expect(speed).to_have_value("2")
 
@@ -1825,12 +1810,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(play_pause).to_contain_text("Pause")
         case.page.wait_for_function(
             "expected => document.querySelector('.compare-filmstrip-counter')?.textContent !== expected",
-            arg=f"gen 3 / {final_generation}",
+            arg="gen 3",
         )
         play_pause.click()
         expect(play_pause).to_contain_text("Play")
         reset.click()
-        expect(counter).to_have_text(f"gen 0 / {final_generation}")
+        expect(counter).to_have_text("gen 0")
 
     def test_focused_wall_board_hides_its_expand_affordance(self) -> None:
         case = self._case()
@@ -1849,8 +1834,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         expect(first_board).to_have_class(re.compile(r"\bis-hero\b"))
         expect(expand).to_be_hidden()
-        stage_caption = case.page.locator(".compare-stage-caption")
-        toolbelt = first_board.locator(".compare-hero-toolbelt")
+        toolbelt = case.page.locator(".compare-hero-tools")
         board_slot = first_board.locator(".compare-filmstrip-slot")
 
         for width in (390, 820, 1280):
@@ -1860,7 +1844,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
                     "([width, height]) => innerWidth === width && innerHeight === height",
                     arg=[width, 900],
                 )
-                expect(stage_caption).to_be_hidden()
                 geometry = cast(
                     dict[str, float],
                     case.page.evaluate(
@@ -1898,17 +1881,17 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         for _ in range(3):
             step_forward.click()
-        expect(generation).to_have_text(re.compile(r"3 of \d+"))
+        expect(generation).to_have_text("3")
 
         # Changing the seed rebuilds the wall in place while preserving focus.
         # The replacement filmstrip starts at generation zero, and the
         # explainer must render that store snapshot rather than the old player.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         seed_select = case.page.locator('select[aria-label="Comparison seed"]')
         seed_select.select_option("")
         self._expect(".compare-setup-run").to_have_text("Up to date", timeout=60_000)
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
-        expect(generation).to_have_text(re.compile(r"0 of \d+"))
+        expect(generation).to_have_text("0")
         case.assertTrue("focus=" in case.page.url)
 
         unexpected_console = [
@@ -1967,6 +1950,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # Search fields keep literal spaces. Escape closes the picker without
         # leaving the wall or touching playback.
+        self._open_from_more("Inspect selected board")
         replace_selected = case.page.locator(".compare-inspector-replace")
         expect(replace_selected).to_have_attribute("aria-label", re.compile("Square"))
         replace_selected.press("Enter")
@@ -1985,7 +1969,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         case.page.set_viewport_size({"width": 820, "height": 900})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [820, 900])
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
         grid_size = case.page.locator(".compare-form label", has_text="Grid size").locator("input")
         grid_size.focus()
@@ -2021,14 +2005,14 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.click("#wall-view-btn")
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        opener = case.page.locator(".compare-analysis-open")
+        opener = case.page.locator(".compare-more-toggle")
         close = case.page.locator(".compare-analysis-close")
         workspace = case.page.locator(".compare-workspace")
         dialog = case.page.get_by_role("dialog", name="Statistical analysis")
 
         for width in (1280, 820):
             case.page.set_viewport_size({"width": width, "height": 900})
-            opener.click()
+            self._open_from_more("Analyze the tilings")
             expect(dialog).to_be_visible()
             expect(workspace).to_have_attribute("inert", "")
             expect(close).to_be_focused()
@@ -2074,13 +2058,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # Analysis steps live in the setup sheet; set them, then open the
         # stage-wide analysis overlay from the dock.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
         analysis_steps = case.page.locator(
             ".compare-form label", has_text="Analysis steps"
         ).locator("input")
         analysis_steps.fill("12")
-        case.page.click('.compare-dock-icon[aria-label="Analyze the tilings"]')
+        self._open_from_more("Analyze the tilings")
         self._expect(".compare-analysis-overlay").to_be_visible()
         case.page.click(".compare-run-secondary")
         self._expect(".compare-grid tbody tr").to_have_count(2, timeout=60_000)
@@ -2109,7 +2093,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             # The overlay closes when the wall is left; reopen it (cached results
             # come straight back) before acting on a row.
             if not case.page.locator(".compare-analysis-overlay").is_visible():
-                case.page.click('.compare-dock-icon[aria-label="Analyze the tilings"]')
+                self._open_from_more("Analyze the tilings")
                 self._expect(".compare-grid tbody tr").to_have_count(2, timeout=60_000)
             row_selector = f'.compare-grid tbody tr[data-geometry="{analysis_geometry}"]'
             row = case.page.locator(row_selector)
@@ -2152,7 +2136,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         boards = case.page.locator(".compare-filmstrip-board")
         shared = [self._board_cells(index) for index in range(4)]
 
-        boards.first.locator("[data-cell-id]").first.click()
+        self._empty_cell(0).click()
         expect(boards.first).to_have_class(re.compile(r"\bis-painted\b"))
         self._expect(".compare-filmstrip-board.is-painted").to_have_count(1)
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
@@ -2160,13 +2144,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(len(painted), len(shared[0]) + 1)
         case.assertEqual([self._board_cells(index) for index in (1, 2, 3)], shared[1:])
 
-        # A painted wall runs on instead of looping, so the painting stays.
-        scrubber = case.page.locator('input[aria-label="Generation"]')
-        last_generation = int(scrubber.get_attribute("max") or "0")
         step_forward = case.page.get_by_role("button", name="Step forward one generation")
-        for _ in range(last_generation + 2):
-            step_forward.click()
-        self._expect(".compare-filmstrip-counter").to_have_text(f"gen {last_generation + 2}")
+        step_forward.click(click_count=14)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 14")
         case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
         case.assertEqual(self._board_cells(0), painted)
 
@@ -2183,7 +2163,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         boards.first.get_by_role("button", name="Rejoin").click()
         self._expect(".compare-filmstrip-board.is-painted").to_have_count(0)
         case.assertEqual(self._board_cells(0), shared[0])
-        self._expect(".compare-filmstrip-counter").to_contain_text(f"gen 0 / {last_generation}")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
         self._expect_clean_console()
 
     def test_wall_painting_tools_draw_erase_and_undo_on_the_enlarged_board(self) -> None:
@@ -2191,14 +2171,15 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._open_wall_at_rest()
         self._select_compare_board(0)
         hero = case.page.locator(".compare-filmstrip-board.is-hero")
+        tools = case.page.locator(".compare-hero-tools")
         shared = self._board_cells(0)
 
         def tool(name: str) -> Any:
-            return hero.get_by_role("button", name=name, exact=True)
+            return tools.get_by_role("button", name=name, exact=True)
 
         expect(tool("Undo the last painting change")).to_be_disabled()
         tool("Brush size 2").click()
-        corner = hero.locator("[data-cell-id]").first
+        corner = self._empty_cell(0)
         corner.click()
         drawn = self._board_cells(0)
         case.assertGreater(len(drawn), len(shared) + 1)
@@ -2216,7 +2197,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         tool("Draw cells").click()
         tool("Brush size 1").click()
         start = corner.bounding_box()
-        end = hero.locator('[data-cell-id="c:6:0"]').bounding_box()
+        _, column, row = str(corner.get_attribute("data-cell-id")).split(":")
+        end = hero.locator(f'[data-cell-id="c:{int(column) + 6}:{row}"]').bounding_box()
         assert start is not None and end is not None
         case.page.mouse.move(start["x"] + start["width"] / 2, start["y"] + start["height"] / 2)
         case.page.mouse.down()
@@ -2236,13 +2218,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         boards = case.page.locator(".compare-filmstrip-board")
         # Off generation 0 this rule shows more than one state, and all of them travel.
         case.page.get_by_role("button", name="Step forward one generation").click(click_count=3)
-        boards.first.locator("[data-cell-id]").first.click()
+        self._empty_cell(0).click()
         source = self._board_cells(0)
         before = [self._board_cells(index) for index in range(4)]
 
         boards.first.get_by_role("button", name="Apply to all").click()
         self._expect(".compare-filmstrip-board.is-painted").to_have_count(0, timeout=60_000)
-        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 /")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
         case.assertEqual(self._board_cells(0), source)
         for index in (1, 2, 3):
             case.assertNotEqual(self._board_cells(index), before[index])
@@ -2259,7 +2241,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._open_wall_at_rest()
         case.page.get_by_role("button", name="Step forward one generation").click()
         boards = case.page.locator(".compare-filmstrip-board")
-        boards.nth(1).locator("[data-cell-id]").first.click()
+        self._empty_cell(1).click()
         painted = self._board_cells(1)
 
         case.page.get_by_role("button", name="Add tiling", exact=True).click()
@@ -2286,8 +2268,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.set_viewport_size({"width": 820, "height": 900})
         setup = case.page.locator(".compare-setup-sidebar")
         inspector = case.page.locator(".compare-inspector")
-        setup_toggle = case.page.get_by_role("button", name="Configure the run")
-        inspector_toggle = case.page.get_by_role("button", name="Inspect selected board")
+        setup_toggle = case.page.locator('.compare-more-items [aria-label="Configure the run"]')
+        inspector_toggle = case.page.locator(
+            '.compare-more-items [aria-label="Inspect selected board"]'
+        )
         expect(setup).to_have_attribute("inert", "")
         expect(inspector).to_have_attribute("inert", "")
         expect(setup).not_to_be_visible()
@@ -2295,13 +2279,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(setup_toggle).to_have_attribute("aria-expanded", "false")
         expect(inspector_toggle).to_be_enabled()
 
-        setup_toggle.press("Enter")
+        self._open_from_more("Configure the run", keyboard=True)
         expect(setup).not_to_have_attribute("inert", "")
         expect(setup).to_be_visible()
         expect(setup_toggle).to_have_attribute("aria-expanded", "true")
         self._expect(".compare-setup-run").to_be_visible()
 
-        inspector_toggle.press("Enter")
+        self._open_from_more("Inspect selected board", keyboard=True)
         expect(setup).to_have_attribute("inert", "")
         expect(inspector).not_to_have_attribute("inert", "")
         expect(setup).not_to_be_visible()
@@ -2316,14 +2300,14 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         case.page.get_by_role("button", name="Close inspector").press("Enter")
         expect(inspector).to_have_attribute("inert", "")
-        expect(inspector_toggle).to_be_focused()
+        expect(case.page.locator(".compare-more-toggle")).to_be_focused()
 
         # A narrow inspector is a full overlay, so focusing a board does not pop
         # it over the board; the ⓘ button opens it on the focused board, with
         # its stats, toolbelt, and enabled actions.
         case.page.locator(".compare-filmstrip-board-chrome").first.click()
         expect(inspector).to_have_attribute("inert", "")
-        inspector_toggle.click()
+        self._open_from_more("Inspect selected board")
         expect(inspector).not_to_have_attribute("inert", "")
         expect(inspector).to_be_visible()
         expect(inspector_toggle).to_have_attribute("aria-expanded", "true")
@@ -2362,11 +2346,11 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-label >> nth=0").to_have_text("Square")
         self._expect(".compare-filmstrip-label >> nth=2").to_have_text("Penrose P3 Rhombs")
 
-        # Selection is the sole target; Replace selected keeps that position.
+        # Selection is the sole target; Replace keeps that position.
         labels_before = case.page.locator(".compare-filmstrip-label").all_text_contents()
         self._select_compare_board(2)
         replace_selected = case.page.locator(".compare-inspector-replace")
-        expect(replace_selected).to_have_text("Replace selected")
+        expect(replace_selected).to_have_text("Replace")
         expect(replace_selected).to_have_attribute(
             "aria-label", re.compile(re.escape(labels_before[2]))
         )
@@ -2399,7 +2383,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._select_compare_board(0)
         first_remove = case.page.locator(".compare-inspector-remove")
         expect(first_remove).to_be_visible()
-        expect(first_remove).to_have_text("Remove selected")
+        expect(first_remove).to_have_text("Remove")
         expect(first_remove).to_have_attribute("aria-label", re.compile(re.escape(first_label)))
         first_remove.click()
         self._expect(".compare-status").to_contain_text("Removed Square")
@@ -2419,10 +2403,12 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(
             case.page.locator(".compare-filmstrip-label").all_text_contents(), survivor_labels
         )
+        self._open_from_more("Inspect selected board")
         minimum_remove = case.page.locator(".compare-inspector-remove")
         expect(minimum_remove).to_be_visible()
         expect(minimum_remove).to_be_disabled()
         expect(minimum_remove).to_have_attribute("title", "Keep at least two tilings on the wall")
+        case.page.click(".compare-inspector-close")
 
         # Add through the wall-local visual picker up to the capable desktop
         # ceiling. Each addition appends, and the first picker is opened from
@@ -2498,23 +2484,21 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # Reach the setup field through the visible sheet, then dispatch the
         # input and keyboard-focused removal in one task to pin the debounce
         # ordering deterministically.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
-        wall_generations = case.page.locator(
-            ".compare-form label", has_text="Wall generations"
-        ).locator("input")
-        expect(wall_generations).to_be_visible()
+        grid_size = case.page.locator(".compare-form label", has_text="Grid size").locator("input")
+        expect(grid_size).to_be_visible()
         removal_state = case.page.evaluate(
             """() => {
-                const generations = [...document.querySelectorAll('.compare-form label')]
-                    .find((label) => label.textContent?.includes('Wall generations'))
+                const gridSize = [...document.querySelectorAll('.compare-form label')]
+                    .find((label) => label.textContent?.includes('Grid size'))
                     ?.querySelector('input');
                 const remove = document.querySelector('.compare-inspector-remove');
-                if (!(generations instanceof HTMLInputElement) || !(remove instanceof HTMLButtonElement)) {
+                if (!(gridSize instanceof HTMLInputElement) || !(remove instanceof HTMLButtonElement)) {
                     throw new Error('missing pending-removal controls');
                 }
-                generations.value = String(Number(generations.value) + 1);
-                generations.dispatchEvent(new Event('input', { bubbles: true }));
+                gridSize.value = String(Number(gridSize.value) + 1);
+                gridSize.dispatchEvent(new Event('input', { bubbles: true }));
                 remove.focus();
                 remove.click();
                 return {
@@ -2526,7 +2510,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(removal_state["count"], 3)
         case.assertEqual(
             removal_state["activeLabel"],
-            f"Remove selected {labels_before[1]} from the wall",
+            f"{labels_before[1]}: enlarge this board",
         )
         case.page.click(".compare-config-sheet-close")
 
@@ -2538,7 +2522,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(
             case.page.locator(".compare-filmstrip-label").all_text_contents(), labels_before[1:]
         )
-        self._expect(".compare-stage-caption").to_contain_text("3 tilings")
 
         # Removing while the Add search owns focus closes and clears the picker,
         # focuses the stable Add button, and the next Enter reopens immediately.
@@ -2598,6 +2581,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # -- and Remove stays visible, disabled, and explained.
         self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
         self._expect(".compare-stage-hero").not_to_be_visible()
+        self._open_from_more("Inspect selected board")
         remove = case.page.locator(".compare-inspector-remove")
         expect(remove).to_be_visible()
         expect(remove).to_be_disabled()
@@ -2668,12 +2652,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             "title",
             "This screen or device supports up to 4 tilings at once (maximum 6).",
         )
-        stage_caption = case.page.locator(".compare-stage-caption")
-        expect(stage_caption).to_be_visible()
-        case.assertLessEqual(
-            stage_caption.evaluate("label => label.getBoundingClientRect().right"),
-            mobile_add.evaluate("button => button.getBoundingClientRect().left"),
-        )
         case.assertLessEqual(
             case.page.evaluate("() => document.documentElement.scrollWidth"),
             case.page.evaluate("() => innerWidth"),
@@ -2743,12 +2721,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
                 expect(case.page.locator(".compare-inspector-remove")).to_be_enabled(timeout=60_000)
         labels = case.page.locator(".compare-filmstrip-label").all_text_contents()
 
-        # The setup form opens on demand from the dock gear.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        # The setup form opens on demand from the More menu.
+        self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
-        wall_generations = case.page.locator(
-            ".compare-form label", has_text="Wall generations"
-        ).locator("input")
         analysis_steps = case.page.locator(
             ".compare-form label", has_text="Analysis steps"
         ).locator("input")
@@ -2756,20 +2731,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         wall_run = case.page.locator(".compare-setup-run")
         analysis_run = case.page.locator(".compare-run-secondary")
 
-        expect(wall_generations).to_have_attribute("max", "240")
         expect(analysis_steps).to_have_attribute("max", "500")
         expect(grid_size).to_have_attribute("max", "64")
 
-        wall_generations.fill("241")
-        expect(wall_run).to_be_disabled()
-        expect(wall_run).to_have_attribute(
-            "title", "Wall generations must be an integer from 1 to 240."
-        )
-        expect(analysis_run).to_be_enabled()
-
-        wall_generations.fill("240")
         analysis_steps.fill("501")
-        expect(wall_run).to_be_enabled()
         # The analysis Run button lives on the overlay; out-of-range steps
         # disable it with an explaining title (readable while it is still off-screen).
         expect(analysis_run).to_be_disabled()
@@ -2783,38 +2748,36 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(analysis_run).to_be_disabled()
         expect(wall_run).to_have_attribute("title", "Grid size must be an integer from 2 to 64.")
 
-        # Minimum grid with maximum wall length: the counter proves all 240
-        # selected generations reached the rendered result.
         grid_size.fill("2")
         expect(wall_run).to_be_enabled()
         expect(analysis_run).to_be_enabled()
-        wall_run.click()
+        expect(wall_run).to_have_text("Up to date", timeout=60_000)
         case.page.get_by_role("button", name="Close configuration").click()
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 / 239")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
+        square_board = case.page.locator(".compare-filmstrip-board").filter(
+            has=case.page.locator(".compare-filmstrip-label", has_text="Square")
+        )
+        # The square tiling itself starts at three cells a side.
+        expect(square_board.locator("[data-cell-id]")).to_have_count(9)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
 
         # The separate 500-step maximum remains usable for analysis without
         # changing the running wall or its participant order.
-        case.page.click('.compare-dock-icon[aria-label="Analyze the tilings"]')
+        self._open_from_more("Analyze the tilings")
         self._expect(".compare-analysis-overlay").to_be_visible()
         analysis_run.click()
         self._expect(".compare-status").to_contain_text("Done — 2 tilings", timeout=60_000)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
         case.page.click(".compare-analysis-close")
 
-        # Maximum grid with the minimum one-frame wall: the square board's cell
-        # count proves the selected 64 x 64 request, rather than a silent clamp.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
-        wall_generations.fill("1")
+        # The square board's cell count proves the selected 64 x 64 request,
+        # rather than a silent clamp.
+        self._open_from_more("Configure the run")
         grid_size.fill("64")
-        wall_run.click()
+        expect(wall_run).to_have_text("Up to date", timeout=60_000)
         case.page.get_by_role("button", name="Close configuration").click()
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-        self._expect(".compare-filmstrip-counter").to_contain_text("gen 0 / 0")
-        square_board = case.page.locator(".compare-filmstrip-board").filter(
-            has=case.page.locator(".compare-filmstrip-label", has_text="Square")
-        )
         expect(square_board.locator("[data-cell-id]")).to_have_count(4096)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
 
@@ -2832,8 +2795,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        # The setup strip's rule picker lives in the on-demand config sheet.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
         rule_select = case.page.locator("select[aria-label='Comparison rule']")
         rule_values = rule_select.locator("option").evaluate_all(
             "options => options.map(option => option.value)"
@@ -2866,15 +2827,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.get_by_role("button", name="Step forward one generation").click()
         expect(first_live).to_have_attribute("fill", "#d64e4e")
 
-    def test_wall_applies_bits_seed_from_the_setup_strip(self) -> None:
+    def test_wall_applies_bits_seed_from_the_bar(self) -> None:
         case = self._case()
         self._mark_compare_demo_seen()
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        # The setup strip's seed picker lives in the on-demand config sheet.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
         seed_select = case.page.locator('select[aria-label="Comparison seed"]')
         self._expect('select[aria-label="Comparison seed"]').to_have_value("r-pentomino")
         seed_select.select_option("")
@@ -2897,7 +2856,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case = self._case()
         self._open_wall_at_rest()
         board = case.page.locator(".compare-filmstrip-board").first
-        board.locator("[data-cell-id]").first.click()
+        self._empty_cell(0).click()
         board.get_by_role("button", name="Apply to all").click()
         case.page.wait_for_function(
             """() => [...document.querySelectorAll('input.compare-field[type="text"]')]
@@ -2906,8 +2865,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # The converted seed still has live cells, so the placement previews in
         # the config sheet must show them (accent-filled cells), not blanks.
-        # The config sheet opens on demand from the dock gear.
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        # The config sheet opens on demand from the More menu.
+        self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
         case.page.wait_for_function(
             """() => {
@@ -2948,7 +2907,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         case.page.click("#compare-config-tab-saved")
         case.page.fill('input[aria-label="Saved run name"]', "Focus replacement run")
         case.page.get_by_role("button", name="Save run", exact=True).click()
@@ -2959,7 +2918,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip--speaker").to_have_count(1)
         case.page.wait_for_function("() => window.location.hash.includes('focus=square')")
 
-        case.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         case.page.click("#compare-config-tab-saved")
         case.page.get_by_role("button", name="Load run", exact=True).click()
 
@@ -3103,9 +3062,8 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
             route.continue_()
 
         self.page.route("**/compare/filmstrip", intercept_filmstrip)
-        self.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         self.page.select_option('select[aria-label="Comparison rule"]', "wireworld")
-        self.page.click(".compare-setup-run")
         self._expect(".compare-stale-notice").to_be_visible(timeout=60_000)
         self._expect(".compare-stale-notice").to_contain_text(
             "The wall is still showing the previous result."
@@ -3210,9 +3168,8 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
             route.continue_()
 
         self.page.route("**/compare/filmstrip", hold_first_filmstrip)
-        self.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+        self._open_from_more("Configure the run")
         self.page.select_option('select[aria-label="Comparison rule"]', "wireworld")
-        self.page.click(".compare-setup-run")
         expect(self.page.locator(".compare-setup-run")).to_be_disabled()
         for _ in range(100):
             if held_routes:
@@ -3341,10 +3298,10 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
 
         run_name = "Standalone smoke run"
         # The config sheet opens on demand, so reach the Saved tab through the
-        # dock gear whenever the sheet is collapsed.
+        # More menu whenever the sheet is collapsed.
         saved_tab = self.page.locator("#compare-config-tab-saved")
         if not saved_tab.is_visible():
-            self.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+            self._open_from_more("Configure the run")
         saved_tab.click()
         self.page.fill('input[aria-label="Saved run name"]', run_name)
         self.page.get_by_role("button", name="Save run", exact=True).click()
@@ -3371,7 +3328,7 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".wall-page").to_be_visible()
         saved_tab = self.page.locator("#compare-config-tab-saved")
         if not saved_tab.is_visible():
-            self.page.click('.compare-dock-icon[aria-label="Configure the run"]')
+            self._open_from_more("Configure the run")
         saved_tab.click()
         self._expect('select[aria-label="Saved compare runs"]').to_contain_text(run_name)
 
@@ -3421,6 +3378,7 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         status.to_contain_text("3 tilings")
 
         # And so is their analysis.
+        self.page.click(".compare-more-toggle")
         self.page.click(".compare-analysis-open")
         cast(Any, expect(self.page.locator(".compare-grid tbody tr"))).to_have_count(3)
         self.page.click(".compare-analysis-close")

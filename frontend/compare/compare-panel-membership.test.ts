@@ -54,9 +54,6 @@ describe("comparison wall membership and undo", () => {
                 ?.textContent,
         ).toBe("hex");
         expect(window.location.hash).not.toContain("focus=");
-        expect(document.querySelector(".compare-stage-caption")?.textContent).toContain(
-            "2 tilings",
-        );
         expect(document.querySelector(".compare-status")?.textContent).toContain(
             "Filmstrip ready — 2 tilings",
         );
@@ -331,9 +328,6 @@ describe("comparison wall membership and undo", () => {
                 (label) => label.textContent,
             ),
         ).toEqual(["hex", "kagome"]);
-        expect(document.querySelector(".compare-stage-caption")?.textContent).toContain(
-            "2 tilings",
-        );
         expect(document.querySelector<HTMLElement>(".compare-history-snackbar")?.hidden).toBe(true);
         document.querySelector<HTMLElement>(".wall-page")?.dispatchEvent(
             new KeyboardEvent("keydown", {
@@ -423,7 +417,7 @@ describe("comparison wall membership and undo", () => {
         const replaceSelected = document.querySelector<HTMLButtonElement>(
             ".compare-inspector-replace",
         );
-        expect(replaceSelected?.textContent).toBe("Replace selected");
+        expect(replaceSelected?.textContent).toBe("Replace");
         expect(replaceSelected?.getAttribute("aria-label")).toContain("hex");
         replaceSelected?.click();
         expect(
