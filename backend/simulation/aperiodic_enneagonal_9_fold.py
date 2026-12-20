@@ -26,8 +26,6 @@ substitution) construction; see ``docs/TILING_KNOWN_DEVIATIONS.md``.
 
 from __future__ import annotations
 
-import math
-
 from backend.simulation.aperiodic_family_manifest import (
     ENNEAGONAL_9_FOLD_RHOMB_20_KIND,
     ENNEAGONAL_9_FOLD_RHOMB_40_KIND,
@@ -35,196 +33,40 @@ from backend.simulation.aperiodic_family_manifest import (
     ENNEAGONAL_9_FOLD_RHOMB_80_KIND,
     ENNEAGONAL_9_FOLD_TILE_FAMILY,
 )
-from backend.simulation.aperiodic_penrose_multigrid import build_multigrid_cells
-from backend.simulation.aperiodic_support import (
-    AperiodicPatch,
-    AperiodicPatchCell,
-    PatchRecord,
-    Vec,
-    build_edge_neighbors,
-    encode_float,
-    polygon_centroid,
-    rounded_point,
+from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
+from backend.simulation.aperiodic_support import AperiodicPatch
+
+_TILING = RhombMultigridTiling(
+    tile_family=ENNEAGONAL_9_FOLD_TILE_FAMILY,
+    # An enneagrid: ``symmetry=9`` makes each family-normal step 2*pi/9 (20 deg),
+    # and nine offsets select the nine families at 0, 20, ..., 160 degrees. Because
+    # 9 is odd there are no antiparallel partners to drop, so all nine families are
+    # used directly.
+    symmetry=9,
+    # Nine generic, distinct offsets keep the multigrid regular: no three lines are
+    # concurrent, so every dual cell is a 4-vertex rhombus (no singular star
+    # vertices). This matters especially for 9-fold, where families 0/3/6 sit at
+    # mutual 120-degree angles and would be prone to triple-line coincidences under
+    # special offsets; generic offsets avoid them. Their sum is non-integer, which
+    # also avoids a singular vertex at the origin. The exact values are arbitrary
+    # within those constraints; they only fix which finite crop is shown.
+    offsets=(0.04, 0.13, 0.21, 0.35, 0.42, 0.56, 0.67, 0.78, 0.89),
+    # Depth-0 half-extent and per-depth growth of the crop. Growth is tuned to a
+    # usable cell-count pace: ~62/137/292/641 cells at depths 0..3.
+    base_half_extent=0.75,
+    depth_growth=1.5,
+    angle_step_degrees=180.0 / 9.0,
+    rhombs=(
+        RhombClass(ENNEAGONAL_9_FOLD_RHOMB_20_KIND, "e9r20"),
+        RhombClass(ENNEAGONAL_9_FOLD_RHOMB_40_KIND, "e9r40"),
+        RhombClass(ENNEAGONAL_9_FOLD_RHOMB_60_KIND, "e9r60"),
+        RhombClass(ENNEAGONAL_9_FOLD_RHOMB_80_KIND, "e9r80"),
+    ),
+    direction_buckets=9,
+    direction_label_step=20,
 )
-
-# An enneagrid: ``symmetry=9`` makes each family-normal step 2*pi/9 (20 deg),
-# and nine offsets select the nine families at 0, 20, ..., 160 degrees. Because
-# 9 is odd there are no antiparallel partners to drop, so all nine families are
-# used directly.
-_ENNEAGRID_SYMMETRY = 9
-
-# Nine generic, distinct offsets keep the multigrid regular: no three lines are
-# concurrent, so every dual cell is a 4-vertex rhombus (no singular star
-# vertices). This matters especially for 9-fold, where families 0/3/6 sit at
-# mutual 120-degree angles and would be prone to triple-line coincidences under
-# special offsets; generic offsets avoid them. Their sum is non-integer, which
-# also avoids a singular vertex at the origin. The exact values are arbitrary
-# within those constraints; they only fix which finite crop is shown.
-_ENNEAGRID_OFFSETS: tuple[float, float, float, float, float, float, float, float, float] = (
-    0.04,
-    0.13,
-    0.21,
-    0.35,
-    0.42,
-    0.56,
-    0.67,
-    0.78,
-    0.89,
-)
-
-# Depth-0 half-extent and per-depth growth of the crop. Growth is tuned to a
-# usable cell-count pace: ~62/137/292/641 cells at depths 0..3.
-_BASE_HALF_EXTENT = 0.75
-_DEPTH_GROWTH = 1.5
-
-# The shared multigrid builder samples each intersection's sectors by stepping a
-# small perpendicular nudge off every ray. The default 1e-3 is too coarse for
-# the dense 9-fold star (consecutive family normals are only 20 degrees apart),
-# where the narrow thin-rhombus sectors can otherwise receive a nudge that lands
-# in the wrong sector and yields a malformed (non-equilateral) quadrilateral.
-# 1e-5 is comfortably inside every sector while staying well above
-# float-cancellation noise, so every emitted cell is a true unit rhombus.
-_NUDGE_EPSILON = 1e-5
-
-# The acute interior angle of the k-th enneagonal rhombus is k * 180/9 = k * 20
-# degrees for k in {1, 2, 3, 4}; the four classes are 20 / 40 / 60 / 80 deg,
-# spaced 20 deg apart, so 4 degrees of tolerance absorbs float drift without
-# ambiguity.
-_ENNEAGON_ANGLE_STEP_DEGREES = 180.0 / 9.0
-_ANGLE_TOLERANCE_DEGREES = 4.0
-
-_KIND_BY_ANGLE_INDEX = {
-    1: ENNEAGONAL_9_FOLD_RHOMB_20_KIND,
-    2: ENNEAGONAL_9_FOLD_RHOMB_40_KIND,
-    3: ENNEAGONAL_9_FOLD_RHOMB_60_KIND,
-    4: ENNEAGONAL_9_FOLD_RHOMB_80_KIND,
-}
-_KIND_PREFIX_BY_KIND = {
-    ENNEAGONAL_9_FOLD_RHOMB_20_KIND: "e9r20",
-    ENNEAGONAL_9_FOLD_RHOMB_40_KIND: "e9r40",
-    ENNEAGONAL_9_FOLD_RHOMB_60_KIND: "e9r60",
-    ENNEAGONAL_9_FOLD_RHOMB_80_KIND: "e9r80",
-}
-
-_Point = tuple[float, float]
-
-
-def enneagonal_9_fold_half_extent(patch_depth: int) -> float:
-    return _BASE_HALF_EXTENT * (_DEPTH_GROWTH ** max(0, int(patch_depth)))
-
-
-def _interior_angles_degrees(vertices: tuple[_Point, ...]) -> list[float]:
-    count = len(vertices)
-    angles: list[float] = []
-    for index in range(count):
-        previous = vertices[(index - 1) % count]
-        current = vertices[index]
-        following = vertices[(index + 1) % count]
-        ax, ay = previous[0] - current[0], previous[1] - current[1]
-        bx, by = following[0] - current[0], following[1] - current[1]
-        dot = ax * bx + ay * by
-        magnitude = math.hypot(ax, ay) * math.hypot(bx, by)
-        if magnitude == 0.0:
-            angles.append(0.0)
-            continue
-        angles.append(math.degrees(math.acos(max(-1.0, min(1.0, dot / magnitude)))))
-    return angles
-
-
-def _rhomb_kind(vertices: tuple[_Point, ...]) -> str | None:
-    """Classify an enneagonal rhombus by its acute (smallest) interior angle.
-
-    The acute angle is ``k * 20`` degrees for ``k`` in {1, 2, 3, 4}; round the
-    measured angle to the nearest such multiple and map it to the 20 / 40 / 60 /
-    80 kind, rejecting anything not within tolerance of one of the four classes.
-    """
-    if len(vertices) != 4:
-        return None
-    smallest = min(_interior_angles_degrees(vertices))
-    index = round(smallest / _ENNEAGON_ANGLE_STEP_DEGREES)
-    if index not in _KIND_BY_ANGLE_INDEX:
-        return None
-    if abs(smallest - index * _ENNEAGON_ANGLE_STEP_DEGREES) > _ANGLE_TOLERANCE_DEGREES:
-        return None
-    return _KIND_BY_ANGLE_INDEX[index]
-
-
-def _orientation_token(vertices: tuple[_Point, ...]) -> str:
-    """Stable orientation token from the rhombus's two edge directions.
-
-    Edges lie along the nine grid-family directions (multiples of 20 degrees).
-    Taking each edge direction modulo 180 degrees, snapping to the nearest 20
-    degrees, and sorting the distinct values gives a deterministic, bounded
-    label that distinguishes rhombus orientations across the 9-fold star.
-    """
-    directions: set[int] = set()
-    count = len(vertices)
-    for index in range(count):
-        start = vertices[index]
-        end = vertices[(index + 1) % count]
-        angle = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0])) % 180.0
-        directions.add(int(round(angle / 20.0)) * 20 % 180)
-    return "-".join(str(value) for value in sorted(directions))
-
-
-def _cell_id(prefix: str, vertices: tuple[_Point, ...]) -> str:
-    centroid = polygon_centroid(tuple(Vec(x, y) for x, y in vertices))
-    return f"{prefix}:{encode_float(centroid.x)}:{encode_float(centroid.y)}"
 
 
 def build_enneagonal_9_fold_patch(patch_depth: int) -> AperiodicPatch:
-    """Build an :class:`AperiodicPatch` for the 9-fold enneagonal rhomb tiling."""
-    depth = max(0, int(patch_depth))
-    half_extent = enneagonal_9_fold_half_extent(depth)
-    raw_cells = build_multigrid_cells(
-        half_extent,
-        symmetry=_ENNEAGRID_SYMMETRY,
-        offsets=_ENNEAGRID_OFFSETS,
-        nudge_epsilon=_NUDGE_EPSILON,
-    )
-
-    records: list[PatchRecord] = []
-    for cell in raw_cells:
-        kind = _rhomb_kind(cell.vertices)
-        if kind is None:
-            # With generic offsets the multigrid is regular (rhombi only); guard
-            # against any degenerate sliver from float drift rather than emit an
-            # unrecognized cell.
-            continue
-        rounded_vertices = tuple(rounded_point(vertex) for vertex in cell.vertices)
-        centroid = polygon_centroid(tuple(Vec(x, y) for x, y in rounded_vertices))
-        records.append(
-            {
-                "id": _cell_id(_KIND_PREFIX_BY_KIND[kind], rounded_vertices),
-                "kind": kind,
-                "center": rounded_point((centroid.x, centroid.y)),
-                "vertices": rounded_vertices,
-                "tile_family": ENNEAGONAL_9_FOLD_TILE_FAMILY,
-                "orientation_token": _orientation_token(rounded_vertices),
-            }
-        )
-
-    neighbors_by_id = build_edge_neighbors(records, neighbor_mode="full_edge")
-    cells = tuple(
-        AperiodicPatchCell(
-            id=record["id"],
-            kind=record["kind"],
-            center=record["center"],
-            vertices=record["vertices"],
-            neighbors=neighbors_by_id[record["id"]],
-            tile_family=record.get("tile_family"),
-            orientation_token=record.get("orientation_token"),
-        )
-        for record in sorted(records, key=lambda item: item["id"])
-    )
-
-    if cells:
-        all_x = [vertex[0] for cell in cells for vertex in cell.vertices]
-        all_y = [vertex[1] for cell in cells for vertex in cell.vertices]
-        width = max(1, int(math.ceil(max(all_x) - min(all_x))))
-        height = max(1, int(math.ceil(max(all_y) - min(all_y))))
-    else:
-        width = 1
-        height = 1
-
-    return AperiodicPatch(patch_depth=depth, width=width, height=height, cells=cells)
+    """Build the 9-fold enneagonal rhomb tiling patch."""
+    return _TILING.build_patch(patch_depth)
