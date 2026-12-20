@@ -13,5 +13,5 @@ detect-secrets==1.5.0
 ruff==0.17.7
 vulture==2.16
 pip-audit==2.10.1
-filelock==4.5.3
-virtualenv==21.17.5
+filelock==4.6.1
+virtualenv==21.18.1
