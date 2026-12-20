@@ -40,7 +40,7 @@ export function wallTilingPickerOptions(options: readonly CompareTilingOption[])
     }));
 }
 
-export function defaultComparisonSelection(options: CompareTilingOption[]): Set<string> {
+export function defaultComparisonSelection(options: readonly CompareTilingOption[]): Set<string> {
     const selection = new Set<string>();
     const seenFamilies = new Set<string>();
     for (const option of options) {
