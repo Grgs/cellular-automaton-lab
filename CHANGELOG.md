@@ -5,6 +5,10 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+No completed changes yet.
+
+## `v0.6.0` Preview Release Candidate
+
 - Fixed the Preferences dialog's keyboard behavior: in the Lab, Escape now closes it even before a theme option is touched, workspace shortcuts no longer act on the board behind it, and focus returns to the menu button as soon as it closes.
 - Unified Flask and standalone behavior behind a semantic application-command layer: both hosts now share request normalization, domain dispatch, result kinds, and structured public errors while retaining their own transport, session, lifecycle, and persistence responsibilities. Frontend bootstraps now expose discriminated live-fork and persistence capabilities instead of nullable host inference, and Python/TypeScript payload maps, malformed-request cases, and all 14 shared commands are guarded by cross-host parity coverage. Standalone cold start and the affected JavaScript bundles also have explicit regression budgets.
 - Removing a board from the comparison wall is now **instant and local**: every survivor's frames are already on the client, so the board drops in place with no ~2s server rebuild and the shared clock keeps ticking exactly where it was (a mid-playback removal no longer restarts the run). The removal atomically synchronizes the workspace, rebases any queued setup change onto the survivors, refreshes the wall caption and playback status, and restores keyboard focus after closing any open tiling picker. The two-board floor still holds under a rapid burst of × clicks, now trivially — there is no debounced rebuild left for the burst to outrun. Replacing a board already kept its slot; that stays true.
