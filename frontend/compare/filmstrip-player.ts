@@ -2,9 +2,9 @@
  * The wall's shared clock: one generation number that every board shows.
  *
  * Boards are stepped on demand, so there is no last frame. The run keeps going
- * until every board has settled, rests there briefly, and starts over. This model
- * owns only the generation and the play/pause state: it does not render or own a
- * timer. The transport calls `advance()` on each clock tick.
+ * until every board has settled, rests there briefly, and starts over; with nothing
+ * left on screen it skips the rest. This model owns only the generation and the
+ * play/pause state: it does not render or own a timer. The transport calls `advance()` on each clock tick.
  */
 
 export interface FilmstripPlayerState {
@@ -18,6 +18,8 @@ export interface FilmstripPlayerState {
 export interface FilmstripPlayerOptions {
     /** Whether nothing new happens on any board from this generation on. */
     isSettled?: (index: number) => boolean;
+    /** Whether no board shows a live cell at this generation. */
+    isBlank?: (index: number) => boolean;
     /** Whether a finished run may start over; otherwise it plays on to the limit. */
     canRestart?: () => boolean;
 }
@@ -108,7 +110,11 @@ export class FilmstripPlayer {
             this.settledTicks = this.options.isSettled?.(this.indexValue)
                 ? this.settledTicks + 1
                 : 0;
-            if (this.settledTicks >= SETTLED_TICKS || this.indexValue >= LAST_GENERATION) {
+            if (
+                this.settledTicks >= SETTLED_TICKS ||
+                this.indexValue >= LAST_GENERATION ||
+                this.staysBlank()
+            ) {
                 this.settledTicks = 0;
                 this.update(0, true);
                 return;
@@ -124,6 +130,21 @@ export class FilmstripPlayer {
     /** Ignore the clock for a moment, e.g. while a stroke is being drawn. */
     hold(held: boolean): void {
         this.heldValue = held;
+    }
+
+    /** Whether a rest from here would show only empty boards. */
+    private staysBlank(): boolean {
+        const { isBlank } = this.options;
+        // A run that is over at once would flicker, so it gets the usual rest.
+        if (!isBlank || this.indexValue < SETTLED_TICKS) {
+            return false;
+        }
+        for (let ahead = 0; ahead < SETTLED_TICKS; ahead += 1) {
+            if (!isBlank(this.indexValue + ahead)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private setPlaying(playing: boolean): void {

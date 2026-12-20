@@ -31,6 +31,40 @@ describe("FilmstripPlayer", () => {
         expect(player.state.furthest).toBe(3 + SETTLED_TICKS - 1);
     });
 
+    it("starts over without a rest once no board shows anything", () => {
+        const player = new FilmstripPlayer({
+            isSettled: (index) => index >= 20,
+            isBlank: (index) => index >= 20,
+        });
+        player.play();
+        advance(player, 20);
+        expect(player.index).toBe(20);
+        player.advance();
+        expect(player.state).toMatchObject({ index: 0, playing: true });
+    });
+
+    it("runs on through empty boards when a pattern is about to return", () => {
+        const player = new FilmstripPlayer({
+            isSettled: (index) => index >= 20 && index < 23,
+            isBlank: (index) => index >= 20 && index < 23,
+        });
+        player.play();
+        advance(player, 30);
+        expect(player.index).toBe(30);
+    });
+
+    it("rests after a run that is over at once, instead of flickering", () => {
+        const player = new FilmstripPlayer({
+            isSettled: (index) => index >= 1,
+            isBlank: (index) => index >= 1,
+        });
+        player.play();
+        advance(player, SETTLED_TICKS);
+        expect(player.index).toBe(SETTLED_TICKS);
+        player.advance();
+        expect(player.index).toBe(0);
+    });
+
     it("rests again when played from a settled generation", () => {
         const player = new FilmstripPlayer({ isSettled: () => true });
         player.seek(40);
