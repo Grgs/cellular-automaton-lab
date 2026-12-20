@@ -22,7 +22,7 @@ import type {
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/controller.js";
 import { buildShareUrl } from "../share-link.js";
-import { element as el } from "./compare-dom.js";
+import { element as el, type ElementAttrs } from "./compare-dom.js";
 import { buildFilmstripFramePattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
 import { buildCompareRunUrl, type CompareRunConfig } from "./compare-run-link.js";
 import {
@@ -36,8 +36,6 @@ import {
     FEATURED_COMPARE_DEMO_LOOP_START,
     FEATURED_COMPARE_DEMO_SPEED,
     FEATURED_COMPARE_DEMO_STILL_FRAME,
-    SEED_SHAPE_OPTIONS,
-    TRAVERSAL_OPTIONS,
 } from "./compare-options.js";
 import { createSeedPad } from "./compare-seed-pad.js";
 import { createSeedPreview } from "./compare-seed-preview.js";
@@ -47,8 +45,7 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
-import { paneSessionId, type FocusPaneServices } from "../pane/pane-core.js";
-import type { FocusPaneHandle } from "./compare-focus-pane.js";
+import { type FocusPaneServices } from "../pane/pane-core.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
 // while letting Vite's CSS minifier strip the comments and whitespace.
@@ -61,14 +58,6 @@ import {
     wallTilingCapacity,
 } from "./compare-capacity.js";
 import {
-    MAX_ANALYSIS_STEPS,
-    MAX_COMPARE_GRID_SIZE,
-    MAX_COMPARE_SEED_LENGTH,
-    MAX_WALL_GENERATIONS,
-    MIN_COMPARE_GRID_SIZE,
-    MIN_COMPARE_STEPS,
-} from "./compare-limits.js";
-import {
     createCompareWorkspaceStore,
     inspectedBoard,
     removeWorkspaceBoard,
@@ -80,6 +69,18 @@ import { createCompareOperationCoordinator } from "./compare-operation-coordinat
 import { createCompareResultView } from "./compare-result-view.js";
 import { createCompareAnalysisOverlay } from "./compare-analysis-overlay.js";
 import { createCompareConfigTabs } from "./compare-config-tabs.js";
+import {
+    createCompareHeroToolbelt,
+    FAILED_UPDATE_MANAGEMENT_REASON,
+} from "./compare-hero-toolbelt.js";
+import { createCompareHistoryControls } from "./compare-history-controls.js";
+import {
+    createCompareRunConfigForm,
+    DEFAULT_SEED,
+    selectHasValue,
+} from "./compare-run-config-form.js";
+import { createCompareSetupStrip, WAIT_FOR_WALL_UPDATE } from "./compare-setup-strip.js";
+import { createCompareWallForks } from "./compare-wall-forks.js";
 import { createCompareExplainer, createComparisonHelp } from "./compare-explainer.js";
 import {
     countLiveBits,
@@ -88,26 +89,18 @@ import {
     reconstructSeedBits,
     toggleSeedBit,
 } from "./compare-seed-bits.js";
-import {
-    isEditableShortcutTarget,
-    isInteractiveShortcutTarget,
-} from "./compare-shortcut-targets.js";
+import { isInteractiveShortcutTarget } from "./compare-shortcut-targets.js";
 import { createCompareTilingPicker } from "./compare-tiling-picker.js";
 import { createCompareTilingSelection } from "./compare-tiling-selection.js";
 import { createCompareFilmstripPresentation } from "./compare-filmstrip-presentation.js";
 import type { CompareConfigTab, CompareMenuCommand } from "./compare-menu-command.js";
 import {
-    createCompareWallHistory,
     createCompareWallSnapshot,
-    type CompareWallHistoryEntry,
     type CompareWallHistoryOperation,
     type CompareWallSnapshot,
 } from "./compare-wall-history.js";
 
-const DEFAULT_SEED = "01100 11000 01000";
 const STYLE_ELEMENT_ID = "compare-panel-styles";
-const WAIT_FOR_WALL_UPDATE = "Wait for the wall update to finish";
-const FAILED_UPDATE_MANAGEMENT_REASON = "Retry the failed update before editing this wall";
 
 interface RunFilmstripOptions {
     /** Suppress the full-wall loading veil for debounced edits that can refresh in place. */
@@ -143,6 +136,31 @@ function prefersReducedMotion(): boolean {
         typeof window !== "undefined" &&
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
+function labeledField(label: string, field: HTMLElement): HTMLLabelElement {
+    return el("label", { class: "compare-label" }, [el("span", { textContent: label }), field]);
+}
+
+/** A compact icon-over-label button for the dock. */
+function dockButton(glyph: string, label: string, attributes: ElementAttrs): HTMLButtonElement {
+    const { class: extraClass, ...rest } = attributes;
+    return el(
+        "button",
+        {
+            ...rest,
+            class: ["compare-dock-icon", extraClass].filter(Boolean).join(" "),
+            type: "button",
+        },
+        [
+            el("span", {
+                class: "compare-dock-glyph",
+                "aria-hidden": "true",
+                textContent: glyph,
+            }),
+            el("span", { class: "compare-dock-label", textContent: label }),
+        ],
     );
 }
 
@@ -213,70 +231,23 @@ export function createComparePanelContent(
     let disposed = false;
     const analysisCache = new Map<string, SeedComparisonResult>();
 
-    // Rule remains the one authoritative, always-visible control. Seed source
-    // stays canonical in Setup; the toolbar exposes a summary button that
-    // opens and focuses that real editor rather than mirroring its value.
-    const ruleSelect = el("select", {
-        class: "compare-field compare-setup-value compare-setup-select",
-        "aria-label": "Comparison rule",
-        title: "Choose the comparison rule",
-    });
-    const seedInput = el("input", {
-        class: "compare-field",
-        type: "text",
-        value: DEFAULT_SEED,
-        maxlength: String(MAX_COMPARE_SEED_LENGTH),
-        spellcheck: "false",
-    });
-    const traversalSelect = el(
-        "select",
-        { class: "compare-field" },
-        TRAVERSAL_OPTIONS.map((option) =>
-            el("option", { value: option.value, textContent: option.label }),
-        ),
-    );
-    const wallGenerationsInput = el("input", {
-        class: "compare-field",
-        type: "number",
-        value: "50",
-        min: String(MIN_COMPARE_STEPS),
-        max: String(MAX_WALL_GENERATIONS),
-    });
-    const analysisStepsInput = el("input", {
-        class: "compare-field",
-        type: "number",
-        value: "50",
-        min: String(MIN_COMPARE_STEPS),
-        max: String(MAX_ANALYSIS_STEPS),
-    });
-    const gridInput = el("input", {
-        class: "compare-field",
-        type: "number",
-        value: "16",
-        min: String(MIN_COMPARE_GRID_SIZE),
-        max: String(MAX_COMPARE_GRID_SIZE),
-    });
-    const shapeSelect = el(
-        "select",
-        {
-            class: "compare-field compare-setup-value compare-setup-select",
-            "aria-label": "Comparison seed",
-            title: "Choose the shared seed",
-        },
-        SEED_SHAPE_OPTIONS.map((option) =>
-            el("option", { value: option.value, textContent: option.label }),
-        ),
-    );
-
-    // "" = bit-string seed (pad/preview); otherwise a named shape (Policy A).
-    const isShapeMode = (): boolean => shapeSelect.value !== "";
+    const form = createCompareRunConfigForm();
+    const {
+        ruleSelect,
+        seedInput,
+        shapeSelect,
+        traversalSelect,
+        wallGenerationsInput,
+        analysisStepsInput,
+        gridInput,
+        isShapeMode,
+    } = form;
 
     const seedPreview = createSeedPreview({
         backend: options.backend,
         getSeed: () => seedInput.value,
         getTraversal: () => traversalSelect.value,
-        getGridSize: () =>
-            clampNumber(gridInput.value, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE, 16),
+        getGridSize: form.gridSize,
         getPattern: () => shapeSelect.value,
         getPreviewHref: ({ cellsById, preview }) =>
             buildShareUrl(
@@ -298,11 +269,8 @@ export function createComparePanelContent(
     const seedPad = createSeedPad({
         getSeed: () => seedInput.value,
         onSeedChange: (formatted) => {
-            clearWallHistory();
             seedInput.value = formatted;
-            redrawPreview();
-            updateSummary();
-            scheduleWallRerun();
+            applySetupEdit(redrawPreview);
         },
     });
     // The live preview applies to both seed sources: a bit string placed by
@@ -317,7 +285,7 @@ export function createComparePanelContent(
         tilings: allTilings,
         selection,
         isCompatible: tilingCompatibleWithSelectedRule,
-        onBeforeEdit: clearWallHistory,
+        onBeforeEdit: () => history.clear(),
         onSelectionChange: () => {
             refreshPreview();
             scheduleWallRerun();
@@ -328,52 +296,30 @@ export function createComparePanelContent(
             statusLine.textContent = message;
         },
     });
+    /** A user changed a run field: membership undo no longer applies, and the wall is stale. */
+    function applySetupEdit(updatePreview?: () => void): void {
+        history.clear();
+        updatePreview?.();
+        updateSummary();
+        scheduleWallRerun();
+    }
+    function applyAnalysisEdit(): void {
+        updateSummary();
+        if (analysisOverlay.isOpen()) {
+            scheduleAnalysis();
+        }
+    }
     seedInput.addEventListener("input", () => {
-        clearWallHistory();
         seedPad.syncFromSeed();
-        redrawPreview();
-        updateSummary();
-        scheduleWallRerun();
+        applySetupEdit(redrawPreview);
     });
-    traversalSelect.addEventListener("change", () => {
-        clearWallHistory();
-        refreshPreview();
-        updateSummary();
-        scheduleWallRerun();
-    });
-    wallGenerationsInput.addEventListener("input", () => {
-        clearWallHistory();
-        updateSummary();
-        scheduleWallRerun();
-    });
-    wallGenerationsInput.addEventListener("change", () => {
-        clearWallHistory();
-        updateSummary();
-        scheduleWallRerun();
-    });
-    analysisStepsInput.addEventListener("input", () => {
-        updateSummary();
-        if (analysisOverlay.isOpen()) {
-            scheduleAnalysis();
-        }
-    });
-    analysisStepsInput.addEventListener("change", () => {
-        updateSummary();
-        if (analysisOverlay.isOpen()) {
-            scheduleAnalysis();
-        }
-    });
-    gridInput.addEventListener("input", () => {
-        clearWallHistory();
-        updateSummary();
-        scheduleWallRerun();
-    });
-    gridInput.addEventListener("change", () => {
-        clearWallHistory();
-        refreshPreview();
-        updateSummary();
-        scheduleWallRerun();
-    });
+    traversalSelect.addEventListener("change", () => applySetupEdit(refreshPreview));
+    gridInput.addEventListener("change", () => applySetupEdit(refreshPreview));
+    gridInput.addEventListener("input", () => applySetupEdit());
+    for (const type of ["input", "change"]) {
+        wallGenerationsInput.addEventListener(type, () => applySetupEdit());
+        analysisStepsInput.addEventListener(type, applyAnalysisEdit);
+    }
 
     // "Run comparison" builds (or rebuilds) the live wall from the setup strip
     // and idle dock transport. The analytical table is a deeper workflow and
@@ -383,60 +329,32 @@ export function createComparePanelContent(
     ]);
     // Copy-link and configure collapse into compact dock icons rather than
     // labelled buttons competing with the transport.
-    const copyRunButton = el(
-        "button",
-        {
-            class: "compare-dock-icon",
-            type: "button",
-            title: "Copy a link that restores this compare run setup",
-            "aria-label": "Copy run link",
-        },
-        [dockGlyph("⧉"), dockLabel("Copy link")],
-    );
-    const configButton = el(
-        "button",
-        {
-            class: "compare-dock-icon",
-            type: "button",
-            title: "Configure the run",
-            "aria-label": "Configure the run",
-        },
-        [dockGlyph("⚙"), dockLabel("Setup")],
-    );
-    const inspectorButton = el(
-        "button",
-        {
-            class: "compare-dock-icon",
-            type: "button",
-            title: "Inspect the selected board",
-            "aria-label": "Inspect selected board",
-        },
-        [dockGlyph("ⓘ"), dockLabel("Inspector")],
-    );
+    const copyRunButton = dockButton("⧉", "Copy link", {
+        title: "Copy a link that restores this compare run setup",
+        "aria-label": "Copy run link",
+    });
+    const configButton = dockButton("⚙", "Setup", {
+        title: "Configure the run",
+        "aria-label": "Configure the run",
+    });
+    const inspectorButton = dockButton("ⓘ", "Inspector", {
+        title: "Inspect the selected board",
+        "aria-label": "Inspect selected board",
+    });
     // Analysis is its own stage-wide surface (a dimmed overlay), not a cramped
     // inspector tail, so it gets a dock button beside the other surfaces.
-    const analysisButton = el(
-        "button",
-        {
-            class: "compare-dock-icon compare-analysis-open",
-            type: "button",
-            title: "Run a statistical analysis across the selected tilings",
-            "aria-label": "Analyze the tilings",
-        },
-        [dockGlyph("📊"), dockLabel("Analysis")],
-    );
+    const analysisButton = dockButton("📊", "Analysis", {
+        title: "Run a statistical analysis across the selected tilings",
+        "aria-label": "Analyze the tilings",
+        class: "compare-analysis-open",
+    });
     // One click from the wall to the searchable tiling checklist: opens the
     // config sheet with the Tilings disclosure expanded and search focused.
-    const tilingsButton = el(
-        "button",
-        {
-            class: "compare-dock-icon compare-tilings-open",
-            type: "button",
-            title: "Choose the tilings on the wall",
-            "aria-label": "Choose tilings",
-        },
-        [dockGlyph("⊞"), dockLabel("Tilings")],
-    );
+    const tilingsButton = dockButton("⊞", "Tilings", {
+        title: "Choose the tilings on the wall",
+        "aria-label": "Choose tilings",
+        class: "compare-tilings-open",
+    });
     const configSheetCloseButton = el(
         "button",
         {
@@ -458,109 +376,19 @@ export function createComparePanelContent(
     );
     // Edit mode: board clicks paint the shared seed (at gen 0) instead of
     // zooming; the ⤢ glyph stays the one zoom affordance while it is on.
-    const editModeButton = el(
-        "button",
-        {
-            class: "compare-dock-icon compare-edit-toggle",
-            type: "button",
-            title: "Edit the seed by painting boards",
-            "aria-label": "Toggle edit mode",
-            "aria-pressed": "false",
-            disabled: true,
-        },
-        [dockGlyph("✎"), dockLabel("Edit seed")],
-    );
+    const editModeButton = dockButton("✎", "Edit seed", {
+        title: "Edit the seed by painting boards",
+        "aria-label": "Toggle edit mode",
+        class: "compare-edit-toggle",
+        "aria-pressed": "false",
+        disabled: true,
+    });
     const statusLine = el("div", {
         class: "compare-status",
         role: "status",
         "aria-live": "polite",
     });
-    const historySnackbarMessage = el("span", {
-        class: "compare-history-message",
-    });
-    const historySnackbarAction = el("button", {
-        class: "compare-history-action",
-        type: "button",
-        textContent: "Undo",
-    });
-    const historySnackbar = el(
-        "div",
-        {
-            class: "compare-history-snackbar",
-            role: "status",
-            "aria-live": "polite",
-            "aria-atomic": "true",
-            hidden: true,
-        },
-        [historySnackbarMessage, historySnackbarAction],
-    );
-    const setupTilingsValue = el("strong", {
-        class: "compare-setup-value",
-        textContent: "Loading",
-        title: "Loading",
-    });
-    const setupSeedValue = el("strong", {
-        class: "compare-setup-value",
-        textContent: "Bits",
-        title: "Bits",
-    });
-    const setupState = el("span", {
-        class: "compare-setup-state",
-        role: "status",
-        "aria-live": "polite",
-        textContent: "Not run",
-    });
-    const setupRunButton = el(
-        "button",
-        {
-            class: "compare-run compare-setup-run",
-            type: "button",
-            title: "Run every selected tiling on a shared clock",
-        },
-        ["Run comparison"],
-    );
-    const setupSeedItem = el(
-        "button",
-        {
-            class: "compare-setup-item compare-setup-action compare-seed-summary",
-            type: "button",
-            title: "Edit the shared seed",
-            "aria-label": "Edit comparison seed",
-        },
-        [
-            el("span", { class: "compare-setup-label", textContent: "Seed" }),
-            el("span", { class: "compare-setup-action-row" }, [
-                setupSeedValue,
-                el("span", { class: "compare-setup-action-text", textContent: "Edit" }),
-            ]),
-        ],
-    );
-    const setupTilingsItem = el(
-        "button",
-        {
-            class: "compare-setup-item compare-setup-action",
-            type: "button",
-            title: "Choose the tilings on the wall",
-            "aria-label": "Choose tilings on the wall",
-        },
-        [
-            el("span", { class: "compare-setup-label", textContent: "Tilings" }),
-            el("span", { class: "compare-setup-action-row" }, [
-                setupTilingsValue,
-                el("span", { class: "compare-setup-action-text", textContent: "Edit" }),
-            ]),
-        ],
-    );
-    const setupStrip = el(
-        "section",
-        { class: "compare-setup-strip", "aria-label": "Comparison setup" },
-        [
-            setupSeedItem,
-            setupItem("Rule", ruleSelect),
-            setupTilingsItem,
-            el("div", { class: "compare-setup-commit" }, [setupState, setupRunButton]),
-        ],
-    );
+    const setupStrip = createCompareSetupStrip(ruleSelect);
     const retryWallUpdateButton = el("button", {
         class: "compare-mini compare-stale-retry",
         type: "button",
@@ -601,10 +429,15 @@ export function createComparePanelContent(
         );
     let filmstripView: FilmstripViewController | null = null;
     const workspaceStore = createCompareWorkspaceStore(currentRunConfig());
-    const wallHistory = createCompareWallHistory({ limit: 20 });
-    let historyEpoch = 0;
-    let historyRestoreRevision = 0;
-    let historyRestoring = false;
+    const history = createCompareHistoryControls({
+        restore: restoreWallSnapshot,
+        onRestoreEnd({ abandoned }): void {
+            if (abandoned) {
+                filmstripView?.detachPlayer();
+            }
+            setRunning(false);
+        },
+    });
     const operationCoordinator = createCompareOperationCoordinator({
         onBusyChange(busy): void {
             if (!busy) {
@@ -621,7 +454,7 @@ export function createComparePanelContent(
         selectedGeometries: () => selection.geometries(),
         applyRunConfig,
         applyTilingSet(saved): string {
-            clearWallHistory();
+            history.clear();
             const knownGeometries = new Set(allTilings.map((tiling) => tiling.geometry));
             const omitted = selection.replaceAll(
                 new Set(saved.geometries.filter((geometry) => knownGeometries.has(geometry))),
@@ -658,7 +491,7 @@ export function createComparePanelContent(
     const workspaceScheduler = createLatestConfigScheduler<ScheduledCompareRun>({
         delayMs: 400,
         validate: (scheduled) =>
-            scheduled.kind === "filmstrip" ? wallConfigProblem() : analysisConfigProblem(),
+            scheduled.kind === "filmstrip" ? form.wallProblem() : form.analysisProblem(),
         execute: (scheduled, signal) =>
             scheduled.kind === "filmstrip"
                 ? performFilmstrip(scheduled, signal)
@@ -681,17 +514,19 @@ export function createComparePanelContent(
             // updateSummary is needed for the button/status refresh.
         },
     });
-    // Live forks are per-board (keyed by geometry) and outlive a focus change:
-    // a forked board keeps running as a live tile in the gallery, and speaker
-    // view of it is just this same pane shown at hero size (see the
-    // `:not(.is-hero)` compact styling in compare-panel.css).
-    const forkedBoards = new Map<string, FocusPaneHandle>();
-    function syncWorkspaceForks(): void {
-        workspaceStore.update((state) => ({
-            ...state,
-            forkedBoards: [...forkedBoards.keys()],
-        }));
-    }
+    const forks = createCompareWallForks({
+        services: options.focusPaneServices,
+        bootstrapData: options.bootstrapData,
+        getFilmstrip: () => workspaceStore.getState().results.filmstrip,
+        getView: () => filmstripView,
+        openInLab: (pattern) => void openResultPattern(pattern),
+        onRunWallFromHere: adoptForkStateAsSeed,
+        onForksChange: (forkedBoards) =>
+            workspaceStore.update((state) => ({ ...state, forkedBoards })),
+        showStatus: (message) => {
+            statusLine.textContent = message;
+        },
+    });
     // Features ask for the capability they need; they do not infer it from a
     // server/standalone host name or a nullable service.
     const focusLiveEnabled = options.focusPaneServices?.liveForks.kind === "supported";
@@ -832,7 +667,7 @@ export function createComparePanelContent(
         if (bitIndex < 0) {
             return;
         }
-        clearWallHistory();
+        history.clear();
 
         // A named-shape seed has no bit-string; convert it on first paint by
         // pulling this board's generation 0 back through its traversal. The
@@ -895,7 +730,7 @@ export function createComparePanelContent(
                 ? beforeRemoval.operation.kind
                 : null;
         selection.remove(geometry);
-        disposeForkedBoard(geometry);
+        forks.discard(geometry);
         const nextConfig = currentRunConfig();
         // Drop the board from every canonical workspace representation in one
         // immutable transition. Every survivor's current frames are already on
@@ -918,7 +753,7 @@ export function createComparePanelContent(
         updateSummary();
         const after = captureWallSnapshot();
         if (after && pendingKind !== "filmstrip") {
-            recordWallHistory({
+            history.record({
                 operation: "remove",
                 label: `Remove ${tiling?.label || geometry}`,
                 before,
@@ -933,16 +768,25 @@ export function createComparePanelContent(
         }
     }
 
+    function openReplacePickerForSelectedBoard(): void {
+        const geometry = selectedBoardGeometry();
+        const pickerAnchor =
+            toolbelt.element.closest<HTMLElement>(".compare-filmstrip-board") ?? inspectorBody;
+        if (!geometry || !filmstripView?.openReplacePicker(geometry, pickerAnchor)) {
+            statusLine.textContent = "Select a tiling before replacing it.";
+        }
+    }
+
     function removeSelectedBoard(): void {
         const geometry = selectedBoardGeometry();
         if (!geometry) {
             statusLine.textContent = "Select a tiling before removing it.";
             return;
         }
-        const restoreActionFocus = document.activeElement === inspectorRemoveButton;
+        const restoreActionFocus = document.activeElement === toolbelt.removeButton;
         removeBoardFromWall(geometry);
-        if (restoreActionFocus && !inspectorRemoveButton.disabled) {
-            inspectorRemoveButton.focus({ preventScroll: true });
+        if (restoreActionFocus && !toolbelt.removeButton.disabled) {
+            toolbelt.removeButton.focus({ preventScroll: true });
         }
     }
 
@@ -992,7 +836,7 @@ export function createComparePanelContent(
                 operation: "replace",
                 label: `Replace ${previousLabel} with ${next.label}`,
                 before,
-                epoch: historyEpoch,
+                epoch: history.epoch(),
             },
         });
     }
@@ -1023,7 +867,7 @@ export function createComparePanelContent(
                 operation: "add",
                 label: `Add ${tiling.label}`,
                 before,
-                epoch: historyEpoch,
+                epoch: history.epoch(),
             },
         });
     }
@@ -1048,7 +892,7 @@ export function createComparePanelContent(
             statusLine.textContent = "This board cannot rebuild the shared seed.";
             return;
         }
-        clearWallHistory();
+        history.clear();
         if (isShapeMode()) {
             shapeSelect.value = "";
             syncShapeMode();
@@ -1090,49 +934,6 @@ export function createComparePanelContent(
         // summary through its subscription.
     }
 
-    function disposeForkedBoard(geometry: string): void {
-        const pane = forkedBoards.get(geometry);
-        if (!pane) {
-            return;
-        }
-        forkedBoards.delete(geometry);
-        syncWorkspaceForks();
-        pane.dispose();
-        filmstripView?.setBoardOverlay(geometry, null);
-    }
-
-    /**
-     * A live fork runs on its own clock, so wall playback visibly skips that
-     * board. The first time the shared clock moves while a fork is active,
-     * say so — otherwise the forked board just looks stuck.
-     */
-    let forkClockNoteShown = false;
-    function noteDetachedForksOnClockMove(): void {
-        if (forkedBoards.size === 0) {
-            forkClockNoteShown = false;
-            return;
-        }
-        if (forkClockNoteShown) {
-            return;
-        }
-        forkClockNoteShown = true;
-        const names = [...forkedBoards.keys()]
-            .map(
-                (geometry) =>
-                    allTilings.find((tiling) => tiling.geometry === geometry)?.label ?? geometry,
-            )
-            .join(", ");
-        statusLine.textContent =
-            `${names} is live-forked and runs on its own clock, so wall playback skips it — ` +
-            "use the Run on its chip, or ▶ Run wall from here / Discard to rejoin.";
-    }
-
-    function disposeAllForkedBoards(): void {
-        for (const geometry of [...forkedBoards.keys()]) {
-            disposeForkedBoard(geometry);
-        }
-    }
-
     function configurationForCurrentFilmstrip(): CompareRunConfig {
         const state = workspaceStore.getState();
         const key = state.results.filmstripKey;
@@ -1169,46 +970,9 @@ export function createComparePanelContent(
         });
     }
 
-    function showHistorySnackbar(message: string, action: "undo" | "redo"): void {
-        historySnackbarMessage.textContent = message;
-        historySnackbarAction.textContent = action === "undo" ? "Undo" : "Redo";
-        historySnackbarAction.dataset.historyAction = action;
-        historySnackbarAction.disabled = false;
-        historySnackbar.hidden = false;
-    }
-
-    function clearWallHistory(): void {
-        historyEpoch += 1;
-        if (historyRestoring) {
-            historyRestoreRevision += 1;
-            historyRestoring = false;
-            filmstripView?.detachPlayer();
-            setRunning(false);
-        }
-        wallHistory.clear();
-        historySnackbar.hidden = true;
-        historySnackbarAction.disabled = false;
-        delete historySnackbarAction.dataset.historyAction;
-    }
-
-    function recordWallHistory(entry: CompareWallHistoryEntry): void {
-        wallHistory.record(entry);
-        showHistorySnackbar(`${entry.label}.`, "undo");
-    }
-
-    function writeRunConfigControls(config: CompareRunConfig): void {
-        seedInput.value = config.seed;
+    function showRunConfig(config: CompareRunConfig): void {
+        form.write(config);
         seedPad.syncFromSeed();
-        if (selectHasValue(ruleSelect, config.rule)) {
-            ruleSelect.value = config.rule;
-        }
-        if (selectHasValue(traversalSelect, config.traversal)) {
-            traversalSelect.value = config.traversal;
-        }
-        wallGenerationsInput.value = String(config.frames);
-        gridInput.value = String(config.grid_size);
-        shapeSelect.value =
-            config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
         syncShapeMode();
     }
 
@@ -1225,20 +989,20 @@ export function createComparePanelContent(
         );
     }
 
-    async function restoreWallSnapshot(snapshot: CompareWallSnapshot): Promise<boolean> {
-        const revision = ++historyRestoreRevision;
-        historyRestoring = true;
-        historySnackbarAction.disabled = true;
+    async function restoreWallSnapshot(
+        snapshot: CompareWallSnapshot,
+        isCurrent: () => boolean,
+    ): Promise<boolean> {
         workspaceScheduler.cancel(() => true);
         operationCoordinator.invalidate();
         filmstripView?.closeTilingPicker();
         filmstripTransport.pause();
-        disposeAllForkedBoards();
+        forks.discardAll();
         clearFailedWallUpdate();
         setRunning(true);
         statusLine.textContent = "Restoring wall history…";
 
-        writeRunConfigControls(snapshot.configuration);
+        showRunConfig(snapshot.configuration);
         selection.replaceAll(new Set(snapshot.configuration.geometries));
         workspaceStore.update((state) => ({
             ...state,
@@ -1269,153 +1033,20 @@ export function createComparePanelContent(
         refreshPreview();
         showStageHero(false);
 
-        try {
-            await loadFilmstrip(snapshot.filmstrip, {
-                initialFrame: snapshot.frameIndex,
-                autoplay: snapshot.playing,
-            });
-            if (disposed || revision !== historyRestoreRevision) {
-                return false;
-            }
-            filmstripView?.setSelectedBoard(snapshot.selectedBoard);
-            filmstripView?.focus(snapshot.focusedBoard);
-            stageMain.classList.toggle("is-speaker", snapshot.focusedBoard !== null);
-            updateStageCaption(snapshot.configuration);
-            updateSummary();
-            statusLine.textContent = filmstripReadyStatus(snapshot.playing);
-            return true;
-        } finally {
-            if (revision === historyRestoreRevision) {
-                historyRestoring = false;
-                setRunning(false);
-                historySnackbarAction.disabled = false;
-            }
+        await loadFilmstrip(snapshot.filmstrip, {
+            initialFrame: snapshot.frameIndex,
+            autoplay: snapshot.playing,
+        });
+        if (disposed || !isCurrent()) {
+            return false;
         }
-    }
-
-    async function undoWallHistory(): Promise<void> {
-        if (historyRestoring) {
-            return;
-        }
-        const entry = wallHistory.undo();
-        if (!entry) {
-            return;
-        }
-        if (await restoreWallSnapshot(entry.before)) {
-            showHistorySnackbar(`Undid ${entry.label.toLowerCase()}.`, "redo");
-        } else {
-            wallHistory.redo();
-        }
-    }
-
-    async function redoWallHistory(): Promise<void> {
-        if (historyRestoring) {
-            return;
-        }
-        const entry = wallHistory.redo();
-        if (!entry) {
-            return;
-        }
-        if (await restoreWallSnapshot(entry.after)) {
-            showHistorySnackbar(`Redid ${entry.label.toLowerCase()}.`, "undo");
-        } else {
-            wallHistory.undo();
-        }
-    }
-
-    function reportFocusPaneError(error: unknown): void {
-        statusLine.textContent = `Fork failed: ${error instanceof Error ? error.message : String(error)}`;
-    }
-
-    function disposeDetachedBackend(backend: SimulationBackend): void {
-        void Promise.resolve(backend.dispose()).catch(reportFocusPaneError);
-    }
-
-    /**
-     * Fork a board live at a given frame. An already-forked board is left
-     * alone: the pane's own chip, Discard, is the way to undo a fork.
-     */
-    async function forkBoardLive(geometry: string, frameIndex: number): Promise<void> {
-        const filmstrip = workspaceStore.getState().results.filmstrip;
-        if (!filmstripView || !filmstrip || forkedBoards.has(geometry)) {
-            return;
-        }
-        const tiling = filmstrip.tilings.find((candidate) => candidate.geometry === geometry);
-        if (!tiling) {
-            return;
-        }
-        const pattern = buildFilmstripFramePattern(filmstrip, tiling, frameIndex);
-        if (!pattern) {
-            statusLine.textContent = "This generation cannot be forked.";
-            return;
-        }
-        const services = options.focusPaneServices;
-        const liveForks = services?.liveForks;
-        if (!liveForks || liveForks.kind === "fallback") {
-            void openResultPattern(pattern);
-            return;
-        }
-        if (liveForks.maxConcurrent !== undefined && forkedBoards.size >= liveForks.maxConcurrent) {
-            statusLine.textContent = `Only ${liveForks.maxConcurrent} live forks at a time here — discard one first.`;
-            return;
-        }
-        let backend: SimulationBackend | null = null;
-        try {
-            backend = liveForks.backendFactory(
-                paneSessionId(liveForks.baseSessionId, `focus-${geometry}`),
-            );
-            const { mountFocusPane } = await import("./compare-focus-pane.js");
-
-            // Re-read the wall: an update may have replaced it while the pane
-            // modules loaded, and a fork must not attach to a vanished board.
-            const latestWall = workspaceStore.getState().results.filmstrip;
-            if (
-                !filmstripView ||
-                forkedBoards.has(geometry) ||
-                !latestWall?.tilings.some((candidate) => candidate.geometry === geometry)
-            ) {
-                disposeDetachedBackend(backend);
-                backend = null;
-                return;
-            }
-
-            let nextPane: FocusPaneHandle | null = null;
-            nextPane = mountFocusPane({
-                // Display-only: the chip and canvas aria name the board.
-                geometry: tiling.label || tiling.geometry,
-                frameIndex,
-                pattern,
-                backend,
-                bootstrapData: options.bootstrapData,
-                createGridView: services.createGridView,
-                buildEditorToolCells: services.buildEditorToolCells,
-                ...(services.resolveCellSize ? { resolveCellSize: services.resolveCellSize } : {}),
-                onRunWallFromHere: (cellsById) => adoptForkStateAsSeed(geometry, cellsById),
-                onDiscard: () => {
-                    if (forkedBoards.get(geometry) === nextPane) {
-                        forkedBoards.delete(geometry);
-                        // The store's forkedBoards change refreshes the summary
-                        // through its subscription.
-                        syncWorkspaceForks();
-                    }
-                    filmstripView?.setBoardOverlay(geometry, null);
-                },
-                onError: reportFocusPaneError,
-            });
-            backend = null;
-
-            if (!filmstripView.setBoardOverlay(geometry, nextPane.element)) {
-                nextPane.dispose();
-                return;
-            }
-            forkedBoards.set(geometry, nextPane);
-            syncWorkspaceForks();
-        } catch (error) {
-            if (backend) {
-                disposeDetachedBackend(backend);
-            }
-            reportFocusPaneError(error);
-        }
+        filmstripView?.setSelectedBoard(snapshot.selectedBoard);
+        filmstripView?.focus(snapshot.focusedBoard);
+        stageMain.classList.toggle("is-speaker", snapshot.focusedBoard !== null);
+        updateStageCaption(snapshot.configuration);
+        updateSummary();
+        statusLine.textContent = filmstripReadyStatus(snapshot.playing);
+        return true;
     }
 
     async function forkFocusedBoardLive(): Promise<void> {
@@ -1423,7 +1054,7 @@ export function createComparePanelContent(
         if (!filmstripView || !geometry) {
             return;
         }
-        await forkBoardLive(geometry, filmstripView.currentFrameIndex());
+        await forks.fork(geometry, filmstripView.currentFrameIndex());
     }
 
     function openFocusedBoardInLab(): void {
@@ -1482,102 +1113,15 @@ export function createComparePanelContent(
         seedPreviewBlock,
     ]);
 
-    // The inspector toolbelt acts on the selected board: return from focus,
-    // open the current frame in the Lab, or edit it live when the host supports it.
-    const heroBackButton = el(
-        "button",
-        {
-            class: "compare-hero-tool compare-hero-back",
-            type: "button",
-            title: "Back to the wall",
-            "aria-label": "Back to the wall",
-        },
-        ["Back to wall"],
-    );
-    const heroOpenLabButton = el(
-        "button",
-        {
-            class: "compare-hero-tool compare-hero-open-lab",
-            type: "button",
-            title: "Open this generation in the Lab",
-            "aria-label": "Open this generation in the Lab",
-        },
-        ["Open in Lab"],
-    );
-    const heroForkButton = el(
-        "button",
-        {
-            class: "compare-hero-tool compare-hero-fork",
-            type: "button",
-            title: "Fork this generation into a live, editable board on the wall",
-        },
-        ["Edit live"],
-    );
-    const inspectorReplaceButton = el(
-        "button",
-        {
-            class: "compare-hero-tool compare-inspector-replace",
-            type: "button",
-            title: "Replace the selected board",
-        },
-        ["Replace selected"],
-    );
-    const inspectorRemoveButton = el(
-        "button",
-        {
-            class: "compare-hero-tool compare-inspector-remove",
-            type: "button",
-            title: "Remove the selected board",
-        },
-        ["Remove selected"],
-    );
-    const heroTargetContext = el("span", {
-        class: "compare-hero-target-context",
-        "aria-live": "polite",
-        "aria-atomic": "true",
-        hidden: true,
+    const toolbelt = createCompareHeroToolbelt({
+        canEditLive: focusLiveEnabled,
+        copyRunButton,
+        onBack: () => filmstripView?.focus(null),
+        onOpenInLab: openFocusedBoardInLab,
+        onEditLive: () => void forkFocusedBoardLive(),
+        onReplace: openReplacePickerForSelectedBoard,
+        onRemove: removeSelectedBoard,
     });
-    function heroActionGroup(name: string, children: Array<Node | string>): HTMLElement {
-        return el(
-            "div",
-            {
-                class: `compare-hero-tool-group compare-hero-tool-group-${name.toLowerCase()}`,
-                role: "group",
-                "aria-label": `${name} actions`,
-            },
-            [
-                el("span", {
-                    class: "compare-hero-tool-group-label",
-                    textContent: name,
-                    "aria-hidden": "true",
-                }),
-                ...children,
-            ],
-        );
-    }
-    copyRunButton.classList.add("compare-hero-tool");
-    const heroToolbelt = el(
-        "div",
-        {
-            class: "compare-hero-toolbelt",
-            role: "group",
-            "aria-label": "Selected tiling actions",
-        },
-        [
-            heroTargetContext,
-            heroActionGroup("Navigate", [heroBackButton, heroOpenLabButton]),
-            heroActionGroup("Edit", [
-                ...(focusLiveEnabled ? [heroForkButton] : []),
-                inspectorReplaceButton,
-            ]),
-            heroActionGroup("Share", [copyRunButton]),
-            heroActionGroup("Remove", [inspectorRemoveButton]),
-        ],
-    );
-    // The toolbelt is reparented into the selected hero in speaker view.
-    // Own its pointer events so no action bubbles into the board tile's
-    // click-to-return-to-gallery behavior.
-    heroToolbelt.addEventListener("click", (event) => event.stopPropagation());
     const compactToolbeltHome = el("div", {
         class: "compare-selected-actions-home",
         "aria-label": "Selected tiling actions",
@@ -1598,7 +1142,7 @@ export function createComparePanelContent(
 
     // Switching seed source toggles the bit pad/preview and refreshes accordingly.
     shapeSelect.addEventListener("change", () => {
-        clearWallHistory();
+        history.clear();
         // Named-shape run configs legitimately carry an empty bit seed. When
         // the user returns to Bits, restore an editable seed before the next
         // request drops the pattern field; otherwise both seed sources are
@@ -1649,7 +1193,7 @@ export function createComparePanelContent(
         ],
     );
     const inspectorBody = el("div", { class: "compare-inspector-body" }, [
-        heroToolbelt,
+        toolbelt.element,
         explainer.element,
     ]);
     const inspector = el(
@@ -1671,7 +1215,10 @@ export function createComparePanelContent(
         window.innerWidth < 960 ? compactToolbeltHome : inspectorBody;
 
     const boardWall = el("main", { class: "compare-stage compare-board-wall" }, [stageFrame]);
-    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [setupStrip, boardWall]);
+    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [
+        setupStrip.element,
+        boardWall,
+    ]);
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
         editModeButton,
@@ -1715,7 +1262,7 @@ export function createComparePanelContent(
     const root = el("div", { class: "compare-content" }, [
         workspaceLayout.element,
         analysisOverlay.element,
-        historySnackbar,
+        history.element,
     ]);
 
     renderTilingChecklist();
@@ -1783,29 +1330,6 @@ export function createComparePanelContent(
         ),
     );
 
-    function labeledField(label: string, field: HTMLElement): HTMLLabelElement {
-        return el("label", { class: "compare-label" }, [el("span", { textContent: label }), field]);
-    }
-
-    function setupItem(label: string, value: HTMLElement): HTMLElement {
-        return el("div", { class: "compare-setup-item compare-setup-status" }, [
-            el("span", { class: "compare-setup-label", textContent: label }),
-            value,
-        ]);
-    }
-
-    function dockGlyph(text: string): HTMLElement {
-        return el("span", {
-            class: "compare-dock-glyph",
-            "aria-hidden": "true",
-            textContent: text,
-        });
-    }
-
-    function dockLabel(text: string): HTMLElement {
-        return el("span", { class: "compare-dock-label", textContent: text });
-    }
-
     /** Redraw the checklist for the current rule and selection. */
     function renderTilingChecklist(): void {
         pruneSelectionForSelectedRule();
@@ -1813,160 +1337,68 @@ export function createComparePanelContent(
         updateSummary();
     }
 
+    /** Refresh every control whose state depends on the setup, the wall, or the operation. */
     function updateSummary(): void {
         tilingPicker.refreshSummary();
-        const wallProblem = wallConfigProblem();
-        const analysisProblem = analysisConfigProblem();
-        const { results, operation } = workspaceStore.getState();
+        const { results, operation, focusedBoard } = workspaceStore.getState();
+        const { filmstrip } = results;
         const running = operation.executing;
-        const canAnalyze = !running && selection.size > 0 && analysisProblem === null;
-        const canPlay = !running && selection.size >= MIN_WALL_TILINGS && wallProblem === null;
-        const current = wallProblem === null && isFilmstripCurrent();
-        const wallFilmstrip = results.filmstrip;
-        const stale = wallFilmstrip !== null && !current && selection.size >= MIN_WALL_TILINGS;
-        const failedFilmstrip = operation.status === "failed" && operation.kind === "filmstrip";
-        const failedAnalysis = operation.status === "failed" && operation.kind === "analysis";
-        // Queued but not yet executing: debouncing, or launched without an
-        // open request bracket (cache hits never open one).
-        const queued =
-            operation.status === "pending" || (operation.status === "updating" && !running);
-        const pendingFilmstrip = queued && operation.kind === "filmstrip";
-        const pendingAnalysis = queued && operation.kind === "analysis";
-        const filmstripRunning = running && operation.kind === "filmstrip";
-        const actionVerb = wallFilmstrip ? "Update" : "Run";
-        runButton.disabled = !canAnalyze;
-        runButton.textContent = failedAnalysis
-            ? "Retry analysis"
-            : pendingAnalysis
-              ? "Run now"
-              : running
-                ? "Running…"
-                : "Run analysis";
-        runButton.title = running
-            ? WAIT_FOR_WALL_UPDATE
-            : (analysisProblem ?? "Run the selected tilings as a longer statistical analysis");
-        setupRunButton.disabled = !canPlay || current;
-        setupRunButton.classList.toggle("is-current", current && !running);
-        setupRunButton.classList.toggle("is-stale", stale && !running);
-        setupRunButton.textContent = failedFilmstrip
-            ? `Retry ${actionVerb.toLowerCase()}`
-            : pendingFilmstrip
-              ? `${actionVerb} now`
-              : filmstripRunning
-                ? wallFilmstrip
-                    ? "Updating…"
-                    : "Running…"
-                : wallProblem
-                  ? "Check setup"
-                  : current
-                    ? "Up to date"
-                    : stale
-                      ? "Update comparison"
-                      : "Run comparison";
-        const stateText = wallProblem
-            ? "Needs attention"
-            : failedFilmstrip
-              ? `${actionVerb} failed`
-              : pendingFilmstrip
-                ? `${actionVerb} queued`
-                : filmstripRunning
-                  ? wallFilmstrip
-                      ? "Updating"
-                      : "Running"
-                  : current
-                    ? "Current"
-                    : stale
-                      ? "Changes pending"
-                      : "Not run";
-        setupState.textContent = stateText;
-        setupState.classList.toggle("is-current", current && !running);
-        setupState.classList.toggle("is-stale", stale && !running);
-        setupState.classList.toggle(
-            "is-error",
-            wallProblem !== null || (failedFilmstrip && !running),
-        );
-        setupStrip.dataset.state = current
-            ? "current"
-            : stale
-              ? "stale"
-              : wallProblem
-                ? "invalid"
-                : "not-run";
-        const playTitle = (() => {
-            if (running) {
-                return WAIT_FOR_WALL_UPDATE;
-            }
-            if (wallProblem) {
-                return wallProblem;
-            }
-            if (selection.size < MIN_WALL_TILINGS) {
-                return "Select at least two tilings to run a comparison";
-            }
-            if (current) {
-                return "The wall already matches this setup";
-            }
-            if (stale) {
-                return "Update the wall with the changed setup";
-            }
-            return "Run every selected tiling on a shared clock";
-        })();
-        setupRunButton.title = playTitle;
-        // The dock's idle play button shares the same gate as the Configure one.
-        filmstripTransport.setIdleRunEnabled(canPlay);
-        copyRunButton.disabled = running || selection.size === 0 || wallProblem !== null;
-        // Already-forked hero: Discard (in the pane's own chip) is the way to
-        // undo it, so the toolbelt's fork button hides rather than offering a
-        // confusing second fork.
-        const inspectedGeometry = selectedBoardGeometry();
-        filmstripView?.setSelectedBoard(inspectedGeometry);
-        heroForkButton.hidden = inspectedGeometry !== null && forkedBoards.has(inspectedGeometry);
-        heroForkButton.disabled = running;
-        heroOpenLabButton.disabled = running || inspectedGeometry === null;
-        heroBackButton.disabled = workspaceStore.getState().focusedBoard === null;
-        inspectorButton.disabled = wallFilmstrip === null;
-        const inspectedLabel =
-            wallFilmstrip?.tilings.find((tiling) => tiling.geometry === inspectedGeometry)?.label ??
-            inspectedGeometry;
-        heroTargetContext.hidden = inspectedGeometry === null;
-        heroTargetContext.textContent = inspectedLabel ? `Selected: ${inspectedLabel}` : "";
-        inspectorReplaceButton.disabled =
-            running || operation.wallUpdateFailed || inspectedGeometry === null;
-        inspectorReplaceButton.setAttribute(
-            "aria-label",
-            inspectedLabel ? `Replace selected ${inspectedLabel}` : "Replace selected tiling",
-        );
-        inspectorReplaceButton.title = running
-            ? WAIT_FOR_WALL_UPDATE
-            : operation.wallUpdateFailed
-              ? FAILED_UPDATE_MANAGEMENT_REASON
-              : inspectedLabel
-                ? `Replace selected ${inspectedLabel}`
-                : "Select a tiling to replace";
-        const canRemoveSelected =
-            !running &&
-            !operation.wallUpdateFailed &&
-            inspectedGeometry !== null &&
-            (wallFilmstrip?.tilings.length ?? 0) > MIN_WALL_TILINGS;
-        inspectorRemoveButton.disabled = !canRemoveSelected;
-        inspectorRemoveButton.setAttribute(
-            "aria-label",
-            inspectedLabel
-                ? `Remove selected ${inspectedLabel} from the wall`
-                : "Remove selected tiling",
-        );
-        inspectorRemoveButton.title = canRemoveSelected
-            ? `Remove selected ${inspectedLabel} from the wall`
-            : inspectedGeometry === null
-              ? "Select a tiling to remove"
-              : (wallFilmstrip?.tilings.length ?? 0) <= MIN_WALL_TILINGS
-                ? "Keep at least two tilings on the wall"
-                : operation.wallUpdateFailed
-                  ? FAILED_UPDATE_MANAGEMENT_REASON
-                  : WAIT_FOR_WALL_UPDATE;
+        const problem = form.wallProblem();
+        const setup = setupStrip.showStatus({
+            problem,
+            selectedCount: selection.size,
+            hasWall: filmstrip !== null,
+            matchesWall: isFilmstripCurrent(),
+            operation,
+        });
+        // The dock's idle play button shares the same gate as the setup strip's.
+        filmstripTransport.setIdleRunEnabled(setup.canRun);
+        copyRunButton.disabled = running || selection.size === 0 || problem !== null;
         // Painting needs boards on the stage; the toggle waits for a run.
-        editModeButton.disabled = running || !wallFilmstrip;
+        editModeButton.disabled = running || !filmstrip;
         editModeButton.title = running ? WAIT_FOR_WALL_UPDATE : "Edit the seed by painting boards";
+        inspectorButton.disabled = filmstrip === null;
+        updateAnalysisButton();
+
+        const inspected = selectedBoardGeometry();
+        filmstripView?.setSelectedBoard(inspected);
+        toolbelt.update({
+            board:
+                inspected === null
+                    ? null
+                    : {
+                          geometry: inspected,
+                          label:
+                              filmstrip?.tilings.find((tiling) => tiling.geometry === inspected)
+                                  ?.label ?? inspected,
+                      },
+            focused: focusedBoard !== null,
+            forked: inspected !== null && forks.has(inspected),
+            running,
+            updateFailed: operation.wallUpdateFailed,
+            boardCount: filmstrip?.tilings.length ?? 0,
+        });
         updateSetupSummary();
+    }
+
+    function updateAnalysisButton(): void {
+        const { status, kind, executing } = workspaceStore.getState().operation;
+        const problem = form.analysisProblem();
+        const ownsOperation = kind === "analysis";
+        const queued =
+            ownsOperation && (status === "pending" || (status === "updating" && !executing));
+        runButton.disabled = executing || selection.size === 0 || problem !== null;
+        runButton.textContent =
+            ownsOperation && status === "failed"
+                ? "Retry analysis"
+                : queued
+                  ? "Run now"
+                  : executing
+                    ? "Running…"
+                    : "Run analysis";
+        runButton.title = executing
+            ? WAIT_FOR_WALL_UPDATE
+            : (problem ?? "Run the selected tilings as a longer statistical analysis");
     }
 
     function selectedRuleName(): string {
@@ -1984,14 +1416,14 @@ export function createComparePanelContent(
         const bits = normalizedSeedBits();
         const liveCells = countLiveBits(bits);
         const seedLabel = isShapeMode() ? selectedSeedLabel : `Bits · ${liveCells} live`;
-        const tilingLabel = `${selection.size} selected`;
-        setupSeedValue.textContent = seedLabel;
-        setupSeedValue.title = isShapeMode()
-            ? `Named seed: ${selectedSeedLabel}`
-            : `${liveCells} live cells across ${bits.length} bits`;
-        setupTilingsValue.textContent = tilingLabel;
+        setupStrip.showSeed(
+            seedLabel,
+            isShapeMode()
+                ? `Named seed: ${selectedSeedLabel}`
+                : `${liveCells} live cells across ${bits.length} bits`,
+        );
+        setupStrip.showTilings(`${selection.size} selected`, tilingPicker.summaryText());
         ruleSelect.title = ruleLabel;
-        setupTilingsValue.title = tilingPicker.summaryText();
     }
 
     function ruleByName(ruleName: string): RuleDefinition | null {
@@ -2058,83 +1490,8 @@ export function createComparePanelContent(
         }
     }
 
-    function integerRangeProblem(
-        field: HTMLInputElement,
-        label: string,
-        minimum: number,
-        maximum: number,
-    ): string | null {
-        const value = Number(field.value);
-        if (!Number.isInteger(value) || value < minimum || value > maximum) {
-            return `${label} must be an integer from ${minimum} to ${maximum}.`;
-        }
-        return null;
-    }
-
-    function sharedConfigProblem(): string | null {
-        if (!isShapeMode()) {
-            if (seedInput.value.trim().length === 0) {
-                return "Enter a bit seed or choose a named seed shape.";
-            }
-            if (seedInput.value.length > MAX_COMPARE_SEED_LENGTH) {
-                return `Bit seeds can contain at most ${MAX_COMPARE_SEED_LENGTH} characters.`;
-            }
-        }
-        return integerRangeProblem(
-            gridInput,
-            "Grid size",
-            MIN_COMPARE_GRID_SIZE,
-            MAX_COMPARE_GRID_SIZE,
-        );
-    }
-
-    function wallConfigProblem(): string | null {
-        return (
-            sharedConfigProblem() ??
-            integerRangeProblem(
-                wallGenerationsInput,
-                "Wall generations",
-                MIN_COMPARE_STEPS,
-                MAX_WALL_GENERATIONS,
-            )
-        );
-    }
-
-    function analysisConfigProblem(): string | null {
-        return (
-            sharedConfigProblem() ??
-            integerRangeProblem(
-                analysisStepsInput,
-                "Analysis steps",
-                MIN_COMPARE_STEPS,
-                MAX_ANALYSIS_STEPS,
-            )
-        );
-    }
-
     function currentRunConfig(): CompareRunConfig {
-        const config: CompareRunConfig = {
-            seed: seedInput.value,
-            rule: selectedRuleName(),
-            traversal: traversalSelect.value,
-            frames: clampNumber(
-                wallGenerationsInput.value,
-                MIN_COMPARE_STEPS,
-                MAX_WALL_GENERATIONS,
-                50,
-            ),
-            grid_size: clampNumber(
-                gridInput.value,
-                MIN_COMPARE_GRID_SIZE,
-                MAX_COMPARE_GRID_SIZE,
-                16,
-            ),
-            geometries: selection.geometries(),
-        };
-        if (isShapeMode()) {
-            config.pattern = shapeSelect.value;
-        }
-        return config;
+        return form.runConfig(selectedRuleName(), selection.geometries());
     }
 
     function runConfigKey(config: CompareRunConfig): string {
@@ -2181,7 +1538,7 @@ export function createComparePanelContent(
             ruleSelect.value = "conway";
         }
         ruleSelect.addEventListener("change", () => {
-            clearWallHistory();
+            history.clear();
             pruneSelectionForSelectedRule({ selectAllIfEmpty: true });
             renderTilingChecklist();
             refreshPreview();
@@ -2236,10 +1593,6 @@ export function createComparePanelContent(
         filmstripView?.setManagementBlocked(FAILED_UPDATE_MANAGEMENT_REASON);
     }
 
-    function selectHasValue(select: HTMLSelectElement, value: string): boolean {
-        return [...select.options].some((option) => option.value === value);
-    }
-
     function syncShapeMode(): void {
         const shapeMode = isShapeMode();
         seedWorkspace.classList.toggle("is-shape-mode", shapeMode);
@@ -2249,7 +1602,7 @@ export function createComparePanelContent(
     }
 
     async function applyRunConfig(config: CompareRunConfig): Promise<void> {
-        clearWallHistory();
+        history.clear();
         // A loaded run replaces the entire wall. Older backend work may still
         // settle, but it no longer owns any visible or busy state.
         operationCoordinator.invalidate();
@@ -2261,7 +1614,7 @@ export function createComparePanelContent(
 
         const requestedRuleAvailable =
             rules.length === 0 || selectHasValue(ruleSelect, config.rule);
-        writeRunConfigControls(config);
+        showRunConfig(config);
 
         const knownGeometries = new Set(allTilings.map((tiling) => tiling.geometry));
         const omitted = selection.replaceAll(
@@ -2281,11 +1634,11 @@ export function createComparePanelContent(
         // live forks with it and unbind the shared clock, or the transport
         // keeps playing the old, now-hidden boards instead of offering to run
         // the loaded comparison.
-        disposeAllForkedBoards();
+        forks.discardAll();
         filmstripView?.detachPlayer();
         setWallLoading(null);
         updateSummary();
-        const configProblem = wallConfigProblem();
+        const configProblem = form.wallProblem();
         const notices = [
             ...(!requestedRuleAvailable
                 ? [
@@ -2331,21 +1684,7 @@ export function createComparePanelContent(
     }
 
     function scheduledAnalysisRun(): ScheduledAnalysisRun {
-        const request: CompareRequest = {
-            seed: seedInput.value,
-            rule: selectedRuleName(),
-            traversal: traversalSelect.value,
-            steps: clampNumber(analysisStepsInput.value, MIN_COMPARE_STEPS, MAX_ANALYSIS_STEPS, 50),
-            grid_size: clampNumber(
-                gridInput.value,
-                MIN_COMPARE_GRID_SIZE,
-                MAX_COMPARE_GRID_SIZE,
-                16,
-            ),
-            geometries: selection.geometries(),
-            include_states: true,
-            ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
-        };
+        const request = form.analysisRequest(selectedRuleName(), selection.geometries());
         return { kind: "analysis", request, key: JSON.stringify(request) };
     }
 
@@ -2425,7 +1764,7 @@ export function createComparePanelContent(
                         frameIndex: filmstripView?.currentFrameIndex() ?? 0,
                     },
                 }));
-                noteDetachedForksOnClockMove();
+                forks.noteClockMove();
             },
             onPaintCell: handlePaintCell,
             tilingOptions: wallTilingPickerOptions(allTilings),
@@ -2443,7 +1782,7 @@ export function createComparePanelContent(
                 ),
         });
         filmstripView = view;
-        view.setHeroToolbelt(heroToolbelt);
+        view.setHeroToolbelt(toolbelt.element);
         view.setHeroToolbeltHome(toolbeltGalleryHome());
         const operation = workspaceStore.getState().operation;
         view.setManagementBusy(operation.executing);
@@ -2463,7 +1802,7 @@ export function createComparePanelContent(
         }
         const { config: runConfig, playback, runOptions } = scheduled;
         // The authoritative result owns each board slot, so any live forks are torn down first.
-        disposeAllForkedBoards();
+        forks.discardAll();
         if (runConfig.geometries.length < MIN_WALL_TILINGS) {
             statusLine.textContent = "Select at least two tilings to run a comparison.";
             showStageHero(true);
@@ -2531,10 +1870,10 @@ export function createComparePanelContent(
             statusLine.textContent = filmstripReadyStatus(
                 workspaceStore.getState().playback.playing,
             );
-            if (runOptions.historyIntent && runOptions.historyIntent.epoch === historyEpoch) {
+            if (runOptions.historyIntent && runOptions.historyIntent.epoch === history.epoch()) {
                 const after = captureWallSnapshot();
                 if (after) {
-                    recordWallHistory({
+                    history.record({
                         operation: runOptions.historyIntent.operation,
                         label: runOptions.historyIntent.label,
                         before: runOptions.historyIntent.before,
@@ -2673,15 +2012,8 @@ export function createComparePanelContent(
     }
 
     runButton.addEventListener("click", () => void runComparison());
-    historySnackbarAction.addEventListener("click", () => {
-        if (historySnackbarAction.dataset.historyAction === "redo") {
-            void redoWallHistory();
-        } else {
-            void undoWallHistory();
-        }
-    });
     retryWallUpdateButton.addEventListener("click", () => void workspaceScheduler.retry());
-    setupRunButton.addEventListener("click", () => {
+    setupStrip.runButton.addEventListener("click", () => {
         if (isFilmstripCurrent()) {
             statusLine.textContent = "The comparison is already up to date.";
             updateSummary();
@@ -2689,18 +2021,6 @@ export function createComparePanelContent(
         }
         void runFilmstrip();
     });
-    heroOpenLabButton.addEventListener("click", openFocusedBoardInLab);
-    heroForkButton.addEventListener("click", () => void forkFocusedBoardLive());
-    heroBackButton.addEventListener("click", () => filmstripView?.focus(null));
-    inspectorReplaceButton.addEventListener("click", () => {
-        const geometry = selectedBoardGeometry();
-        const pickerAnchor =
-            heroToolbelt.closest<HTMLElement>(".compare-filmstrip-board") ?? inspectorBody;
-        if (!geometry || !filmstripView?.openReplacePicker(geometry, pickerAnchor)) {
-            statusLine.textContent = "Select a tiling before replacing it.";
-        }
-    });
-    inspectorRemoveButton.addEventListener("click", removeSelectedBoard);
     copyRunButton.addEventListener("click", copyRunLink);
     configButton.addEventListener("click", () => {
         if (!workspaceLayout.closeSetup()) {
@@ -2717,8 +2037,8 @@ export function createComparePanelContent(
             analysisOverlay.open();
         }
     });
-    setupSeedItem.addEventListener("click", openSeedSheet);
-    setupTilingsItem.addEventListener("click", openTilingsSheet);
+    setupStrip.seedButton.addEventListener("click", openSeedSheet);
+    setupStrip.tilingsButton.addEventListener("click", openTilingsSheet);
     tilingsButton.addEventListener("click", openTilingsSheet);
     configSheetCloseButton.addEventListener("click", workspaceLayout.closeSetup);
     inspectorCloseButton.addEventListener("click", workspaceLayout.closeInspector);
@@ -2739,7 +2059,7 @@ export function createComparePanelContent(
         },
         deactivate(): void {
             filmstripTransport.pause();
-            disposeAllForkedBoards();
+            forks.discardAll();
             analysisOverlay.close({ restoreFocus: false });
             closeResultMenu();
         },
@@ -2771,40 +2091,7 @@ export function createComparePanelContent(
             }
             return false;
         },
-        handleHistoryKey(event: KeyboardEvent): boolean {
-            if (
-                event.defaultPrevented ||
-                event.altKey ||
-                !(event.ctrlKey || event.metaKey) ||
-                isEditableShortcutTarget(event.target)
-            ) {
-                return false;
-            }
-            const key = event.key.toLowerCase();
-            const historyState = wallHistory.getState();
-            if (key === "z" && event.shiftKey) {
-                if (!historyState.canRedo || historyRestoring) {
-                    return false;
-                }
-                void redoWallHistory();
-                return true;
-            }
-            if (key === "z") {
-                if (!historyState.canUndo || historyRestoring) {
-                    return false;
-                }
-                void undoWallHistory();
-                return true;
-            }
-            if (key === "y") {
-                if (!historyState.canRedo || historyRestoring) {
-                    return false;
-                }
-                void redoWallHistory();
-                return true;
-            }
-            return false;
-        },
+        handleHistoryKey: history.handleKey,
         handlePlaybackKey(event: KeyboardEvent): boolean {
             // Only claim playback keys once a live filmstrip exists, so typing in
             // the config fields (and plain Space) behaves normally until then.
@@ -2839,19 +2126,11 @@ export function createComparePanelContent(
             workspaceLayout.dispose();
             window.removeEventListener("hashchange", onHashChangeFocus);
             window.removeEventListener("resize", onWallCapacityChange);
-            disposeAllForkedBoards();
+            forks.discardAll();
             seedPad.dispose();
             seedPreview.dispose();
             disposeResultView();
             filmstripView?.dispose();
         },
     };
-}
-
-function clampNumber(raw: string, low: number, high: number, fallback: number): number {
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed)) {
-        return fallback;
-    }
-    return Math.min(high, Math.max(low, parsed));
 }
