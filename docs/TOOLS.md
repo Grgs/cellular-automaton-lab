@@ -276,24 +276,13 @@ python -m tools browser diff --sweep-manifest output/render-review-sweeps/<run>/
 
 ### `python -m tools browser workbench-samples`
 
-Explore candidate representative samples for patch-depth families.
+Summarize, and optionally render, one patch-depth sample.
 
-Compares structural candidates and can optionally inject them into a browser-backed render review.
+Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.
 
 ```powershell
 python -m tools browser workbench-samples --family shield --patch-depth 3
 python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
-```
-
-### `python -m tools browser workbench-cleanup`
-
-Explore cleanup-factor candidates for image-derived patch-depth families.
-
-Compares overlap severity, bounds drift, and optional browser-visible gutter risk.
-
-```powershell
-python -m tools browser workbench-cleanup --family shield --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone
 ```
 
 ### `python -m tools browser smoke-standalone`

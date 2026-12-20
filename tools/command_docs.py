@@ -288,21 +288,11 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
     CommandDoc(
         ("browser", "workbench-samples"),
         "browser",
-        "Explore candidate representative samples for patch-depth families.",
-        "Compares structural candidates and can optionally inject them into a browser-backed render review.",
+        "Summarize, and optionally render, one patch-depth sample.",
+        "Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.",
         (
             "python -m tools browser workbench-samples --family shield --patch-depth 3",
             "python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone",
-        ),
-    ),
-    CommandDoc(
-        ("browser", "workbench-cleanup"),
-        "browser",
-        "Explore cleanup-factor candidates for image-derived patch-depth families.",
-        "Compares overlap severity, bounds drift, and optional browser-visible gutter risk.",
-        (
-            "python -m tools browser workbench-cleanup --family shield --patch-depth 3",
-            "python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone",
         ),
     ),
     CommandDoc(

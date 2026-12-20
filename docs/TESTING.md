@@ -331,7 +331,6 @@ npm run test:e2e:playwright
 npm run test:e2e:playwright:compare-workbench
 npm run test:e2e:playwright:server
 npm run test:e2e:playwright:standalone
-npm run test:e2e:playwright:subset
 npm run build:frontend:standalone
 npm run build:standalone-and-test
 python -m tools test playwright-suites
@@ -390,11 +389,7 @@ npm run build:frontend:standalone
 python -m unittest -q tests.e2e.test_playwright_standalone_runtime
 ```
 
-The repo still supports a chunked subset runner for local or CI-style shard debugging, even though the current GitHub workflow runs the server Playwright suite as one combined job:
-
-```powershell
-python -m unittest -q tests.e2e.playwright_chunk_subset
-```
+`python -m tools test e2e` runs up to six browser workers side by side, about half the machine's cores. Each worker has its own browser and runtime host, and each worker's output is printed when it finishes. Use `--jobs` to change the count; `--jobs 1` runs the suite serially with live output.
 
 Browser tests are the highest-cost layer. They should validate:
 
@@ -412,7 +407,7 @@ Use the browser-diagnosis tools when you need a focused local answer instead of 
 Preferred paths:
 
 - Full suite or feature suite: use the npm Playwright entrypoints.
-- Structural-first candidate exploration for a patch-depth family: use `python -m tools browser workbench-samples`.
+- Structural summary of one patch-depth sample, with an optional render: use `python -m tools browser workbench-samples`.
 - Visual inspection of one rendered topology: use `python -m tools browser review`.
 - Host-owned local debugging with guaranteed startup and cleanup: use `python -m tools browser check`.
 - Small comparison matrix across hosts, themes, or sizes: use `python -m tools browser sweep`.
@@ -424,27 +419,12 @@ Family sample workbench examples:
 python -m tools browser workbench-samples --family shield --patch-depth 3
 python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
 python -m tools browser workbench-samples --family pinwheel --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3
-python -m tools browser workbench-cleanup --family shield --patch-depth 3 --browser-review --host standalone --theme dark
 ```
 
 Use the workbench when:
 
-- comparing candidate representative windows or crop rules
-- measuring count, connectivity, hole behavior, bounds drift, and overlap diagnostics across candidates
-- attaching browser review to an explicit candidate topology instead of only the shipped family/depth patch
-
-Current v1 strategy support:
-
-- `baseline` for any patch-depth family
-- `shield` `representative-window` only as a compatibility artifact path; exact symbolic shield output no longer changes with those legacy threshold values
-- `shield` `trace-cleanup-scale` only as a compatibility artifact path; exact symbolic shield output no longer changes with those legacy cleanup values
-
-Use the geometry cleanup workbench when the representative sample is already fixed and the question is instead:
-
-- how much topology-space cleanup removes overlap
-- how much bounds drift that cleanup introduces
-- whether the browser-visible gutter risk stays acceptable under the current draw-only seam bridge
+- measuring count, connectivity, hole behavior, bounds, and overlap diagnostics for one sample
+- checking that the browser draws the exact topology those numbers describe
 
 Direct render review examples:
 
@@ -507,8 +487,7 @@ Artifact locations:
 - Managed runner `--unittest --success-artifacts` runs also preserve a per-test success bundle under `output/browser-check/<timestamp-mode-host>/test-artifacts/`.
 - Sweep runs default to `output/render-review-sweeps/<timestamp-profile>/`.
 - Diff-review runs write `review-diff.html` and `review-diff.png` next to the sweep manifest, or under `output/render-review-diffs/<timestamp-profile>/` when they run a sweep themselves.
-- Family sample workbench runs default to `output/family-sample-workbench/<timestamp-family-depth>/`, with one `workbench-manifest.json` plus one subdirectory per candidate.
-- Geometry cleanup workbench runs default to `output/geometry-cleanup-workbench/<timestamp-family-depth>/`, with one `workbench-manifest.json` plus one subdirectory per cleanup candidate.
+- Family sample workbench runs default to `output/family-sample-workbench/<timestamp-family-depth>/`, with `sample-topology.json` and `sample-summary.json`.
 
 Shared failure artifact bundle:
 
@@ -629,7 +608,7 @@ Quick failure-class mapping:
 - server-host browser failures: `npm run test:e2e:playwright:server`
 - standalone browser failures: `npm run test:e2e:playwright:standalone`
 - full browser sweep: `npm run test:e2e:playwright`
-- shard debugging with `PLAYWRIGHT_SUBSET_*`: `npm run test:e2e:playwright:subset`
+- one browser at a time, for a failure that needs a quiet machine: `python -m tools test e2e --suite server --jobs 1`
 
 Playwright troubleshooting:
 
@@ -641,8 +620,6 @@ Playwright troubleshooting:
   run `npm run build:frontend:standalone`
 - full browser regression sweep:
   run `npm run test:e2e:playwright`
-- shard-specific server regression:
-  run `npm run test:e2e:playwright:subset`
 - Linux browser library failures:
   `python -m tools test e2e` can repair missing Playwright browser libraries only on Debian/Ubuntu-style environments with `apt`, `apt-cache`, and `dpkg-deb`
 - when those packaging tools are unavailable:

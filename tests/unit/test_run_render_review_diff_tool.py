@@ -31,7 +31,6 @@ class RenderReviewDiffToolTests(unittest.TestCase):
             ("browser", "sweep"),
             ("browser", "diff"),
             ("browser", "workbench-samples"),
-            ("browser", "workbench-cleanup"),
         ):
             with self.subTest(command_tokens=command_tokens):
                 result = subprocess.run(

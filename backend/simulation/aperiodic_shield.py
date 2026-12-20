@@ -45,7 +45,6 @@ _RT2H = math.sqrt(2.0) / 2.0
 _THETA = math.sqrt(2.0 + _SQRT3)
 _TR3A = _THETA / 2.0
 _TR3B = math.sqrt(2.0 - _SQRT3) / 2.0
-_DEFAULT_COMPATIBILITY_SCALE = 1.0
 _TRIANGLE_VERTICES: tuple[Vec, ...] = (
     Vec(0.0, 0.0),
     Vec(1.0, 0.0),
@@ -296,26 +295,3 @@ def build_shield_patch(patch_depth: int) -> AperiodicPatch:
         _centered_records(records),
         edge_precision=6,
     )
-
-
-def default_shield_trace_geometry_cleanup_scale() -> float:
-    return _DEFAULT_COMPATIBILITY_SCALE
-
-
-def build_shield_patch_for_window_threshold(
-    patch_depth: int,
-    *,
-    window_threshold: float,
-    cleanup_scale: float | None = None,
-) -> AperiodicPatch:
-    del window_threshold, cleanup_scale
-    return build_shield_patch(patch_depth)
-
-
-def build_shield_patch_for_cleanup_scale(
-    patch_depth: int,
-    *,
-    cleanup_scale: float,
-) -> AperiodicPatch:
-    del cleanup_scale
-    return build_shield_patch(patch_depth)

@@ -224,9 +224,7 @@ Browser diagnosis and workbench implementation now lives under `tools/render_rev
 - `browser_check.py`
 - `sweep.py`
 - `diff_review.py`
-- `workbench_support.py`
 - `family_sample_workbench.py`
-- `geometry_cleanup_workbench.py`
 - `profiles.py`
 
 The public tooling surface now lives under the unified Python CLI:
@@ -236,6 +234,5 @@ The public tooling surface now lives under the unified Python CLI:
 - `python -m tools browser sweep`
 - `python -m tools browser diff`
 - `python -m tools browser workbench-samples`
-- `python -m tools browser workbench-cleanup`
 
 When adding shared render-review or workbench logic, put it in `tools/render_review/`. When adding user-facing command wiring, put it in `tools/commands/browser.py` so the public surface stays centralized under `python -m tools ...`.

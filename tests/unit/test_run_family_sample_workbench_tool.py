@@ -1,193 +1,86 @@
 from __future__ import annotations
 
+import io
+import json
 import shutil
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from backend.simulation.topology import build_topology
 from tools.render_review.family_sample_workbench import (
-    DEFAULT_WORKBENCH_OUTPUT_DIR,
     build_structural_summary,
-    candidate_dir_name,
-    default_shield_window_values,
-    expand_candidates,
-    parse_cli_args,
-    resolve_default_workbench_artifact_dir,
-    resolve_workbench_request,
+    main,
+    resolve_sample_request,
 )
 
 
 class FamilySampleWorkbenchToolTests(unittest.TestCase):
-    def test_resolve_workbench_request_defaults_shield_to_representative_window(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-") as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "shield",
-                        "--patch-depth",
-                        "3",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            self.assertEqual(request.strategy, "representative-window")
-            self.assertEqual(request.host, "standalone")
-            self.assertEqual(request.theme, "light")
-            self.assertFalse(request.browser_review)
-            self.assertEqual(request.values, default_shield_window_values(patch_depth=3))
-
-    def test_resolve_workbench_request_defaults_non_shield_to_baseline(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-baseline-") as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "pinwheel",
-                        "--patch-depth",
-                        "3",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            self.assertEqual(request.strategy, "baseline")
-            self.assertIsNone(request.values)
-
-    def test_resolve_workbench_request_rejects_values_for_baseline(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-invalid-") as tmpdir:
-            with self.assertRaises(SystemExit):
-                resolve_workbench_request(
-                    parse_cli_args(
-                        [
-                            "--family",
-                            "pinwheel",
-                            "--patch-depth",
-                            "3",
-                            "--values",
-                            "1,2",
-                            "--artifact-dir",
-                            str(Path(tmpdir) / "artifacts"),
-                        ]
-                    )
-                )
-
-    def test_resolve_workbench_request_rejects_non_patch_depth_family(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-grid-") as tmpdir:
-            with self.assertRaises(SystemExit):
-                resolve_workbench_request(
-                    parse_cli_args(
-                        [
-                            "--family",
-                            "square",
-                            "--patch-depth",
-                            "3",
-                            "--artifact-dir",
-                            str(Path(tmpdir) / "artifacts"),
-                        ]
-                    )
-                )
-
-    def test_expand_candidates_builds_deterministic_shield_threshold_names(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-candidates-") as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "shield",
-                        "--patch-depth",
-                        "3",
-                        "--values",
-                        "193.39344,214.8816",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            candidates = expand_candidates(request)
-            self.assertEqual(candidate_dir_name(candidates[0]), "001-threshold-193.393440")
-            self.assertEqual(candidate_dir_name(candidates[1]), "002-threshold-214.881600")
-
-    def test_expand_candidates_uses_single_baseline_for_non_shield_family(self) -> None:
-        with tempfile.TemporaryDirectory(
-            prefix="family-sample-workbench-baseline-candidate-"
-        ) as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "pinwheel",
-                        "--patch-depth",
-                        "3",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            candidates = expand_candidates(request)
-            self.assertEqual(len(candidates), 1)
-            self.assertEqual(candidates[0].name, "001-baseline")
-
-    def test_baseline_candidate_matches_shipped_topology_for_non_shield_family(self) -> None:
-        with tempfile.TemporaryDirectory(
-            prefix="family-sample-workbench-baseline-match-"
-        ) as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "pinwheel",
-                        "--patch-depth",
-                        "3",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            candidate = expand_candidates(request)[0]
-            shipped = build_topology("pinwheel", 0, 0, 3)
-            self.assertEqual(candidate.topology.to_dict(), shipped.to_dict())
-
-    def test_build_structural_summary_reuses_reference_observation_shape(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-summary-") as tmpdir:
-            request = resolve_workbench_request(
-                parse_cli_args(
-                    [
-                        "--family",
-                        "pinwheel",
-                        "--patch-depth",
-                        "3",
-                        "--artifact-dir",
-                        str(Path(tmpdir) / "artifacts"),
-                    ]
-                )
-            )
-            candidate = expand_candidates(request)[0]
-            summary = build_structural_summary(candidate=candidate, request=request)
-            self.assertEqual(summary["family"], "pinwheel")
-            self.assertEqual(summary["patchDepth"], 3)
-            self.assertGreater(summary["total_cells"], 0)
-            self.assertIn("validation", summary)
-            self.assertIn("overlapPairCount", summary["validation"])
-            self.assertIn("signature", summary)
-
-    def test_default_artifact_dir_generation_is_unique_across_repeated_calls(self) -> None:
-        first = resolve_default_workbench_artifact_dir(
-            artifact_dir=None,
-            default_parent=DEFAULT_WORKBENCH_OUTPUT_DIR,
-            name="shield-depth-3",
+    def test_request_defaults_to_a_structural_run_on_the_standalone_host(self) -> None:
+        request = resolve_sample_request(
+            ["--family", "pinwheel", "--patch-depth", "3", "--artifact-dir", "unused"]
         )
-        second = resolve_default_workbench_artifact_dir(
-            artifact_dir=None,
-            default_parent=DEFAULT_WORKBENCH_OUTPUT_DIR,
-            name="shield-depth-3",
-        )
+
+        self.assertEqual((request.family, request.patch_depth), ("pinwheel", 3))
+        self.assertFalse(request.browser_review)
+        self.assertEqual((request.host, request.theme), ("standalone", "light"))
+
+    def test_request_rejects_families_and_depths_it_cannot_sample(self) -> None:
+        for family, depth, message in (
+            ("square", "3", "does not use patch depth"),
+            ("no-such-tiling", "3", "Unsupported topology family"),
+            ("pinwheel", "-1", "must be non-negative"),
+        ):
+            stderr = io.StringIO()
+            with (
+                self.subTest(family=family, depth=depth),
+                redirect_stderr(stderr),
+                self.assertRaises(SystemExit),
+            ):
+                resolve_sample_request(["--family", family, f"--patch-depth={depth}"])
+            self.assertIn(message, stderr.getvalue())
+
+    def test_default_artifact_dirs_are_unique_across_repeated_runs(self) -> None:
+        argv = ["--family", "shield", "--patch-depth", "3"]
+        first = resolve_sample_request(argv).artifact_dir
+        second = resolve_sample_request(argv).artifact_dir
         try:
             self.assertNotEqual(first, second)
-            self.assertTrue(first.exists())
-            self.assertTrue(second.exists())
         finally:
             shutil.rmtree(first, ignore_errors=True)
             shutil.rmtree(second, ignore_errors=True)
+
+    def test_structural_summary_combines_observation_and_validation(self) -> None:
+        topology = build_topology("pinwheel", 0, 0, 3)
+        summary = build_structural_summary(topology)
+
+        self.assertEqual((summary["family"], summary["patchDepth"]), ("pinwheel", 3))
+        self.assertEqual(summary["total_cells"], topology.cell_count)
+        self.assertTrue(summary["signature"])
+        self.assertTrue(summary["validation"]["isValid"])
+        self.assertEqual(summary["validation"]["graphComponentCount"], 1)
+        self.assertEqual(summary["validation"]["overlapPairCount"], 0)
+
+    def test_main_writes_the_shipped_topology_and_its_summary(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="family-sample-workbench-") as tmpdir:
+            artifact_dir = Path(tmpdir) / "workbench"
+            with redirect_stdout(io.StringIO()):
+                exit_code = main(
+                    [
+                        "--family",
+                        "shield",
+                        "--patch-depth",
+                        "2",
+                        "--artifact-dir",
+                        str(artifact_dir),
+                    ]
+                )
+            topology = json.loads((artifact_dir / "sample-topology.json").read_text("utf-8"))
+            summary = json.loads((artifact_dir / "sample-summary.json").read_text("utf-8"))
+
+        shipped = build_topology("shield", 0, 0, 2)
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(topology, json.loads(json.dumps(shipped.to_dict())))
+        self.assertEqual(summary["total_cells"], shipped.cell_count)
+        self.assertNotIn("renderReview", summary)

@@ -16,8 +16,7 @@
 | Review guidance lived in operator memory | Profile-owned citations, checklists, and `profileExpectations` |
 | Captures could record a loading frame | Stable readiness gate with `settleDiagnostics` |
 | Summaries measured occupancy only | Advisory metrics for edge density, boundary dominance, gutters, orientation diversity, and radial symmetry |
-| Candidate samples were explored with one-off probes | `python -m tools browser workbench-samples` |
-| Cleanup factors were tuned with ad hoc scripts | `python -m tools browser workbench-cleanup` |
+| Samples were measured with one-off probes | `python -m tools browser workbench-samples` |
 | Stale standalone builds looked like rendering bugs | Build manifest and runtime provenance in summaries |
 | Overlap checks gave only pass or fail | `overlapHotspots` with pair summaries and family-aware policy labels |
 | Frontend fixtures had no regeneration path | `python -m tools fixtures frontend` |
