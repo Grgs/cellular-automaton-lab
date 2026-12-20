@@ -243,6 +243,9 @@ def _iter_overlap_pairs(
     The spatial index returns only pairs with touching bounding boxes. Testing
     every pair instead is quadratic and dominated whole-catalog validation.
     """
+    if not polygons:
+        # Regular grids carry no vertices, and Shapely rejects an empty query.
+        return
     tolerance = _overlap_area_tolerance(geometry)
     cell_ids = sorted(polygons)
     ordered = [polygons[cell_id] for cell_id in cell_ids]

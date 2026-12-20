@@ -535,6 +535,12 @@ class TopologyValidationTests(unittest.TestCase):
             (diagnostics.top_pairs[0].left_id, diagnostics.top_pairs[0].right_id), ("b", "c")
         )
 
+    def test_overlap_checks_accept_regular_grids_without_polygons(self) -> None:
+        topology = build_topology("square", 4, 3)
+
+        self.assertEqual(validate_topology(topology, check_overlaps=True).overlapping_pairs, ())
+        self.assertEqual(analyze_topology_overlap_areas(topology).pair_count, 0)
+
     def test_validator_flags_missing_neighbor_references(self) -> None:
         topology = _topology(
             _square_cell("a", 0, 0, neighbors=("b",)),
