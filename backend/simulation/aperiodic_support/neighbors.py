@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator
 from fractions import Fraction
+from functools import partial
+from itertools import combinations
 
 from .geometry import canonical_edge, exact_canonical_edge
 from .types import (
@@ -144,61 +147,74 @@ def _exact_edges_overlap_with_positive_length(
     return overlap_end > overlap_start
 
 
+def _symmetric_neighbors(
+    cell_ids: Iterable[str],
+    pairs: Iterable[tuple[str, str]],
+) -> dict[str, tuple[str, ...]]:
+    neighbor_sets: dict[str, set[str]] = {cell_id: set() for cell_id in cell_ids}
+    for left, right in pairs:
+        neighbor_sets[left].add(right)
+        neighbor_sets[right].add(left)
+    return {cell_id: tuple(sorted(neighbors)) for cell_id, neighbors in neighbor_sets.items()}
+
+
+def _edges[P](vertices: tuple[P, ...]) -> Iterator[tuple[P, P]]:
+    for index, left in enumerate(vertices):
+        yield left, vertices[(index + 1) % len(vertices)]
+
+
+def _connect_full_edges[P, K](
+    polygons: list[tuple[str, tuple[P, ...]]],
+    edge_key: Callable[[P, P], K],
+) -> dict[str, tuple[str, ...]]:
+    """Join the two owners of every edge that exactly two cells share."""
+    owners_by_edge: dict[K, set[str]] = defaultdict(set)
+    for cell_id, vertices in polygons:
+        for left, right in _edges(vertices):
+            owners_by_edge[edge_key(left, right)].add(cell_id)
+
+    def _pairs() -> Iterator[tuple[str, str]]:
+        for owners in owners_by_edge.values():
+            if len(owners) == 2:
+                first, second = owners
+                yield first, second
+
+    return _symmetric_neighbors((cell_id for cell_id, _ in polygons), _pairs())
+
+
+def _connect_overlapping_segments[P, K](
+    polygons: list[tuple[str, tuple[P, ...]]],
+    line_key: Callable[[P, P], K | None],
+    overlaps: Callable[[P, P, P, P], bool],
+) -> dict[str, tuple[str, ...]]:
+    """Join cells whose edges share a positive length, as at a T-junction."""
+    edges_by_line: dict[K, list[tuple[str, P, P]]] = defaultdict(list)
+    for cell_id, vertices in polygons:
+        for left, right in _edges(vertices):
+            key = line_key(left, right)
+            if key is not None:
+                edges_by_line[key].append((cell_id, left, right))
+
+    def _pairs() -> Iterator[tuple[str, str]]:
+        for edges in edges_by_line.values():
+            for (first_id, a, b), (second_id, c, d) in combinations(edges, 2):
+                if first_id != second_id and overlaps(a, b, c, d):
+                    yield first_id, second_id
+
+    return _symmetric_neighbors((cell_id for cell_id, _ in polygons), _pairs())
+
+
 def build_exact_neighbors(
     records: list[ExactPatchRecord],
     *,
     neighbor_mode: ExactNeighborMode = "full_edge",
 ) -> dict[str, tuple[str, ...]]:
-    neighbor_sets: dict[str, set[str]] = {record["id"]: set() for record in records}
+    polygons = [(record["id"], record["vertices"]) for record in records]
     if neighbor_mode == "full_edge":
-        edge_map: dict[
-            tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]],
-            list[str],
-        ] = defaultdict(list)
-        for record in records:
-            cell_id = record["id"]
-            vertices = record["vertices"]
-            for index, left in enumerate(vertices):
-                right = vertices[(index + 1) % len(vertices)]
-                edge_map[exact_canonical_edge(left, right)].append(cell_id)
-        for owners in edge_map.values():
-            unique_owners = tuple(sorted(set(owners)))
-            if len(unique_owners) != 2:
-                continue
-            neighbor_left, neighbor_right = unique_owners
-            neighbor_sets[neighbor_left].add(neighbor_right)
-            neighbor_sets[neighbor_right].add(neighbor_left)
-        return {cell_id: tuple(sorted(neighbors)) for cell_id, neighbors in neighbor_sets.items()}
-
-    exact_edges_by_line: dict[
-        ExactLineKey,
-        list[tuple[str, tuple[Fraction, Fraction], tuple[Fraction, Fraction]]],
-    ] = defaultdict(list)
-    for record in records:
-        vertices = record["vertices"]
-        for index, left in enumerate(vertices):
-            right = vertices[(index + 1) % len(vertices)]
-            line_key = _exact_line_key(left, right)
-            if line_key is None:
-                continue
-            exact_edges_by_line[line_key].append((record["id"], left, right))
-
-    for exact_edges in exact_edges_by_line.values():
-        for index, (left_id, left_start, left_end) in enumerate(exact_edges):
-            for right_id, right_start, right_end in exact_edges[index + 1 :]:
-                if left_id == right_id:
-                    continue
-                if not _exact_edges_overlap_with_positive_length(
-                    left_start,
-                    left_end,
-                    right_start,
-                    right_end,
-                ):
-                    continue
-                neighbor_sets[left_id].add(right_id)
-                neighbor_sets[right_id].add(left_id)
-
-    return {cell_id: tuple(sorted(neighbors)) for cell_id, neighbors in neighbor_sets.items()}
+        return _connect_full_edges(polygons, exact_canonical_edge)
+    return _connect_overlapping_segments(
+        polygons, _exact_line_key, _exact_edges_overlap_with_positive_length
+    )
 
 
 def build_edge_neighbors(
@@ -207,48 +223,9 @@ def build_edge_neighbors(
     edge_precision: int = COORDINATE_PRECISION,
     neighbor_mode: NeighborMode = "full_edge",
 ) -> dict[str, tuple[str, ...]]:
-    neighbor_sets: dict[str, set[str]] = {record["id"]: set() for record in records}
+    polygons = [(record["id"], record["vertices"]) for record in records]
     if neighbor_mode == "segment_overlap":
-        edges_by_line: dict[
-            FloatLineKey,
-            list[tuple[str, tuple[float, float], tuple[float, float]]],
-        ] = defaultdict(list)
-        for record in records:
-            vertices = record["vertices"]
-            for index, left in enumerate(vertices):
-                right = vertices[(index + 1) % len(vertices)]
-                line_key = _float_line_key(left, right)
-                if line_key is None:
-                    continue
-                edges_by_line[line_key].append((record["id"], left, right))
-        for edges in edges_by_line.values():
-            for index, (left_id, left_start, left_end) in enumerate(edges):
-                for right_id, right_start, right_end in edges[index + 1 :]:
-                    if left_id == right_id:
-                        continue
-                    if not _edges_overlap_with_positive_length(
-                        left_start,
-                        left_end,
-                        right_start,
-                        right_end,
-                    ):
-                        continue
-                    neighbor_sets[left_id].add(right_id)
-                    neighbor_sets[right_id].add(left_id)
-        return {cell_id: tuple(sorted(neighbors)) for cell_id, neighbors in neighbor_sets.items()}
-
-    edge_map: dict[tuple[tuple[float, float], tuple[float, float]], list[str]] = defaultdict(list)
-    for record in records:
-        cell_id = record["id"]
-        vertices = record["vertices"]
-        for index, left in enumerate(vertices):
-            right = vertices[(index + 1) % len(vertices)]
-            edge_map[canonical_edge(left, right, precision=edge_precision)].append(cell_id)
-    for owners in edge_map.values():
-        unique_owners = tuple(sorted(set(owners)))
-        if len(unique_owners) != 2:
-            continue
-        neighbor_left, neighbor_right = unique_owners
-        neighbor_sets[neighbor_left].add(neighbor_right)
-        neighbor_sets[neighbor_right].add(neighbor_left)
-    return {cell_id: tuple(sorted(neighbors)) for cell_id, neighbors in neighbor_sets.items()}
+        return _connect_overlapping_segments(
+            polygons, _float_line_key, _edges_overlap_with_positive_length
+        )
+    return _connect_full_edges(polygons, partial(canonical_edge, precision=edge_precision))

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal, NoReturn
+from typing import Any, Literal, NoReturn
 
 from backend.payload_types import (
     CellTargetPayload,
@@ -306,3 +306,15 @@ def validate_persisted_snapshot_payload(payload: object) -> PersistedSimulationS
         "rule": rule_name,
         "cells_by_id": normalized_cells_by_id,
     }
+
+
+def parse_bounded_int(value: Any, *, default: int, low: int, high: int, name: str) -> int:
+    if value is None or value == "":
+        return default
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as error:
+        raise PublicApiError(f"'{name}' must be an integer.") from error
+    if parsed < low or parsed > high:
+        raise PublicApiError(f"'{name}' must be between {low} and {high}.")
+    return parsed

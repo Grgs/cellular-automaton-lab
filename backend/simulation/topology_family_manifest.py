@@ -34,6 +34,7 @@ from backend.simulation.aperiodic_family_manifest import (
     TUEBINGEN_TRIANGLE_GEOMETRY,
     TURTLE_MONOTILE_GEOMETRY,
 )
+from backend.simulation.module_exports import locally_defined_exports
 from backend.simulation.periodic_face_catalog_data import load_periodic_face_catalog
 from backend.simulation.topology_catalog_types import SizingPolicyDefinition
 
@@ -442,20 +443,4 @@ GEOMETRY_MINIMUM_GRID_DIMENSIONS = {
 }
 
 
-def _is_module_export(name: str, value: object) -> bool:
-    if name.startswith("_"):
-        return False
-    value_module = getattr(value, "__module__", None)
-    if value_module is None:
-        return True
-    if value_module == __name__:
-        return True
-    if type(value).__module__ in {"typing", "typing_extensions"}:
-        return True
-    return False
-
-
-# Auto-derive __all__ so adding a new geometry constant or family entry
-# doesn't require touching a hand-maintained list. See the matching
-# helper in aperiodic_family_manifest.py.
-__all__ = sorted(name for name, value in globals().items() if _is_module_export(name, value))
+__all__ = locally_defined_exports(globals())

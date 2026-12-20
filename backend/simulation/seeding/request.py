@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from backend.contract_validation import parse_optional_bool
+from backend.contract_validation import parse_bounded_int, parse_optional_bool
 from backend.public_errors import PublicApiError
 from backend.simulation.seeding.comparison import (
     DEFAULT_FILMSTRIP_FRAMES,
@@ -47,18 +47,6 @@ class CompareRequest:
     pattern: str | None
 
 
-def _bounded_int(value: Any, *, default: int, low: int, high: int, name: str) -> int:
-    if value is None or value == "":
-        return default
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError) as error:
-        raise PublicApiError(f"'{name}' must be an integer.") from error
-    if parsed < low or parsed > high:
-        raise PublicApiError(f"'{name}' must be between {low} and {high}.")
-    return parsed
-
-
 def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
     pattern_value = payload.get("pattern")
     pattern = pattern_value if isinstance(pattern_value, str) and pattern_value else None
@@ -92,10 +80,10 @@ def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
             f"Unknown traversal {traversal!r}. Available: {', '.join(sorted(TRAVERSALS))}."
         )
 
-    steps = _bounded_int(
+    steps = parse_bounded_int(
         payload.get("steps"), default=DEFAULT_STEPS, low=1, high=_MAX_STEPS, name="steps"
     )
-    grid_size = _bounded_int(
+    grid_size = parse_bounded_int(
         payload.get("grid_size"),
         default=DEFAULT_GRID_SIZE,
         low=2,
@@ -179,14 +167,14 @@ def parse_filmstrip_request(payload: Mapping[str, Any]) -> FilmstripRequest:
             f"'geometries' must list at most {MAX_FILMSTRIP_TILINGS} tilings for side-by-side play."
         )
 
-    frame_count = _bounded_int(
+    frame_count = parse_bounded_int(
         payload.get("frames"),
         default=DEFAULT_FILMSTRIP_FRAMES,
         low=1,
         high=MAX_FILMSTRIP_FRAMES,
         name="frames",
     )
-    grid_size = _bounded_int(
+    grid_size = parse_bounded_int(
         payload.get("grid_size"),
         default=DEFAULT_FILMSTRIP_GRID_SIZE,
         low=2,

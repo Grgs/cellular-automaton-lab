@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from backend.simulation.module_exports import locally_defined_exports
+
 AperiodicBuilderKind = Literal["compatibility_patch", "substitution_recipe"]
 AperiodicImplementationStatus = Literal[
     "true_substitution",
@@ -661,24 +663,4 @@ def get_aperiodic_family_manifest_entry(geometry: str) -> AperiodicFamilyManifes
         raise ValueError(f"Unsupported aperiodic family {geometry!r}.") from error
 
 
-def _is_module_export(name: str, value: object) -> bool:
-    if name.startswith("_"):
-        return False
-    # Re-exported imports like ``Literal`` carry their original ``__module__``;
-    # exclude them while still admitting locally-defined classes / functions
-    # and ``Literal[...]`` type aliases (whose value's *type* lives in typing).
-    value_module = getattr(value, "__module__", None)
-    if value_module is None:
-        return True  # plain constants (strings, dicts, tuples, ...)
-    if value_module == __name__:
-        return True
-    if type(value).__module__ in {"typing", "typing_extensions"}:
-        return True
-    return False
-
-
-# Auto-derive __all__ so adding a new GEOMETRY / KIND / TILE_FAMILY
-# constant or manifest entry doesn't require touching a hand-maintained
-# list (which has accidentally been the source of "forgot to export"
-# CI failures more than once).
-__all__ = sorted(name for name, value in globals().items() if _is_module_export(name, value))
+__all__ = locally_defined_exports(globals())
