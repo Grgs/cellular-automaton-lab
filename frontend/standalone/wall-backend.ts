@@ -4,8 +4,15 @@
  */
 
 import type { SimulationBackend } from "../types/controller.js";
+import type {
+    CompareRequest,
+    SeedComparisonResult,
+    TopologyComparisonResultPayload,
+} from "../types/domain.js";
 import { boardAt } from "./wall-boards.js";
 import {
+    analysisGeometries,
+    analyzeBoard,
     dimensionFor,
     filmstripGeometries,
     isWallIndex,
@@ -14,6 +21,7 @@ import {
     previewFromBoard,
     previewIsExported,
     runFilmstrip,
+    summarizeAnalysis,
     type WallBoard,
     type WallIndex,
     type WallTilingHeader,
@@ -66,6 +74,36 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
         return board;
     }
 
+    /** Analyze tiling by tiling, letting the page draw in between; null if Python must do it. */
+    async function analyze(
+        index: WallIndex,
+        request: CompareRequest,
+        signal: AbortSignal | undefined,
+    ): Promise<SeedComparisonResult | null> {
+        const geometries = analysisGeometries(index, request);
+        if (!geometries) {
+            return null;
+        }
+        const loaded = await Promise.all(geometries.map(loadTiling));
+        const results: TopologyComparisonResultPayload[] = [];
+        for (const tiling of loaded) {
+            signal?.throwIfAborted();
+            const result =
+                tiling &&
+                analyzeBoard(
+                    index,
+                    buildBoard(tiling, dimensionFor(tiling, request.grid_size ?? 0)),
+                    request,
+                );
+            if (!result) {
+                return null;
+            }
+            results.push(result);
+            await new Promise((resolve) => setTimeout(resolve));
+        }
+        return summarizeAnalysis(request, results);
+    }
+
     return {
         ...python,
         async getRules() {
@@ -90,6 +128,11 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                 }
             }
             return python.requestFilmstrip(request, options);
+        },
+        async compareSeed(request, options) {
+            const index = await indexPromise;
+            const analysis = index && (await analyze(index, request, options?.signal));
+            return analysis ?? python.compareSeed(request, options);
         },
         async previewTopology(request) {
             const index = await indexPromise;

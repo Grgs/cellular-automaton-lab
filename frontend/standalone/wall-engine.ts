@@ -7,20 +7,27 @@
  */
 
 import type {
+    CompareRequest,
     FilmstripRequest,
     RuleDefinition,
+    SeedComparisonResult,
     SeedFilmstripResult,
+    TopologyComparisonResultPayload,
     TopologyFilmstrip,
     TopologyPreview,
     TopologyPreviewRequest,
     TopologySpec,
 } from "../types/domain.js";
 
-const WALL_DATA_VERSION = 2;
+const WALL_DATA_VERSION = 3;
 // Bounds and defaults mirror backend/simulation/seeding; requests outside them go to Python.
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
 const MAX_TILINGS = 6;
+const DEFAULT_STEPS = 50;
+const MAX_STEPS = 500;
+// An analysis is degenerate when most tilings die out before this generation.
+const EARLY_EXTINCTION_STEPS = 10;
 const MAX_SEED_LENGTH = 4096;
 
 export interface WallIndex {
@@ -29,6 +36,8 @@ export interface WallIndex {
     grid_sizes: [number, number];
     geometries: string[];
     rules: RuleDefinition[];
+    /** Cells each named seed asks for; a small board can light fewer. */
+    pattern_sizes: Record<string, number>;
 }
 
 export interface WallTilingHeader {
@@ -52,25 +61,49 @@ export interface WallBoard extends WallTilingHeader {
     shapes: Record<string, number[]>;
 }
 
-type Stepper = (cells: Uint8Array, neighbors: readonly number[][]) => Uint8Array;
+type Stepper = (cells: Uint8Array, board: WallBoard) => Uint8Array;
+/** Neighbor counts that bring a dead cell to life, and that keep a live one. */
+type Thresholds = readonly [births: readonly number[], survives: readonly number[]];
 
 /** Total lookup for indexes the exporter guarantees to be in range. */
 function at(cells: Uint8Array, index: number): number {
     return cells[index] ?? 0;
 }
 
-function lifeLike(births: readonly number[], survives: readonly number[]): Stepper {
-    return (cells, neighbors) =>
-        cells.map((state, index) => {
-            let live = 0;
-            for (const neighbor of neighbors[index] ?? []) {
-                live += at(cells, neighbor) === 0 ? 0 : 1;
-            }
-            return (state === 1 ? survives : births).includes(live) ? 1 : 0;
-        });
+function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+    return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-const greenbergHastings: Stepper = (cells, neighbors) =>
+function liveNeighbors(cells: Uint8Array, neighbors: readonly number[] | undefined): number {
+    let live = 0;
+    for (const neighbor of neighbors ?? []) {
+        live += at(cells, neighbor) === 0 ? 0 : 1;
+    }
+    return live;
+}
+
+function lifeLike(births: readonly number[], survives: readonly number[]): Stepper {
+    return (cells, { neighbors }) =>
+        cells.map((state, index) =>
+            (state === 1 ? survives : births).includes(liveNeighbors(cells, neighbors[index]))
+                ? 1
+                : 0,
+        );
+}
+
+/** Life whose thresholds depend on the cell's shape; `fallback` covers every other shape. */
+function mixedLife(fallback: Thresholds, byKind: Readonly<Record<string, Thresholds>>): Stepper {
+    return (cells, { cells: rows, kinds, neighbors }) => {
+        const thresholds = kinds.map((kind) => own(byKind, kind) ?? fallback);
+        return cells.map((state, index) => {
+            const [births, survives] = thresholds[rows[index]?.[1] ?? 0] ?? fallback;
+            const live = liveNeighbors(cells, neighbors[index]);
+            return (state === 1 ? survives : births).includes(live) ? 1 : 0;
+        });
+    };
+}
+
+const greenbergHastings: Stepper = (cells, { neighbors }) =>
     cells.map((state, index) => {
         if (state === 1 || state === 2) {
             return state + 1;
@@ -81,7 +114,7 @@ const greenbergHastings: Stepper = (cells, neighbors) =>
         return (neighbors[index] ?? []).some((neighbor) => at(cells, neighbor) === 1) ? 1 : 0;
     });
 
-const wireworld: Stepper = (cells, neighbors) =>
+const wireworld: Stepper = (cells, { neighbors }) =>
     cells.map((state, index) => {
         if (state === 1 || state === 2) {
             return state + 1;
@@ -96,20 +129,42 @@ const wireworld: Stepper = (cells, neighbors) =>
         return heads === 1 || heads === 2 ? 1 : 3;
     });
 
-/** The rules that need nothing but adjacency. Every other rule runs in Python. */
+const B2: Thresholds = [[2], [2, 3]];
+const B3: Thresholds = [[3], [2, 3]];
+const B34: Thresholds = [
+    [3, 4],
+    [2, 3],
+];
+const B23: Thresholds = [
+    [2, 3],
+    [2, 3],
+];
+const B234: Thresholds = [
+    [2, 3, 4],
+    [2, 3],
+];
+
+/** The rules that need only adjacency and cell shapes. Every other rule runs in Python. */
 const STEPPERS: Readonly<Record<string, Stepper>> = {
+    "archlife-3-12-12": mixedLife(B34, { triangle: B2 }),
+    "archlife-3-3-3-4-4": mixedLife(B23, { triangle: B2 }),
+    "archlife-3-3-4-3-4": mixedLife(B3, { triangle: B2 }),
+    "archlife-3-4-6-4": mixedLife(B3, { triangle: B2, square: B2 }),
+    "archlife-4-6-12": mixedLife(B34, { square: B2, hexagon: B3 }),
+    archlife488: mixedLife(B3, { square: B2 }),
     conway: lifeLike([3], [2, 3]),
     hexlife: lifeLike([2], [3, 4]),
     highlife: lifeLike([3, 6], [2, 3]),
+    "kagome-life": mixedLife(B234, {
+        triangle: B2,
+        "triangle-down": B2,
+        "triangle-up": B2,
+    }),
     "life-b2-s23": lifeLike([2], [2, 3]),
     "penrose-greenberg-hastings": greenbergHastings,
     trilife: lifeLike([4], [3, 4, 5]),
     wireworld,
 };
-
-function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
-    return Object.hasOwn(record, key) ? record[key] : undefined;
-}
 
 export function isWallIndex(value: unknown): value is WallIndex {
     const index = value as Partial<WallIndex> | null;
@@ -117,7 +172,8 @@ export function isWallIndex(value: unknown): value is WallIndex {
         index?.version === WALL_DATA_VERSION &&
         Array.isArray(index.grid_sizes) &&
         Array.isArray(index.geometries) &&
-        Array.isArray(index.rules)
+        Array.isArray(index.rules) &&
+        typeof index.pattern_sizes === "object"
     );
 }
 
@@ -142,22 +198,49 @@ export function dimensionFor(tiling: WallTilingHeader, gridSize: number): number
     return Math.min(Math.max(gridSize, smallest), largest);
 }
 
-/** The tilings a request needs, or null when only Python can answer it. */
-export function filmstripGeometries(index: WallIndex, request: FilmstripRequest): string[] | null {
+function isCountWithin(value: number, largest: number): boolean {
+    return Number.isInteger(value) && value >= 1 && value <= largest;
+}
+
+/** Whether a rule is meant for a tiling; Python decides what any other pairing does. */
+function ruleSuits(index: WallIndex, ruleName: string, geometry: string): boolean {
+    const rule = index.rules.find(({ name }) => name === ruleName);
+    return rule?.compatible_tiling_families?.includes(geometry) ?? true;
+}
+
+/** The distinct tilings a run needs, or null when only Python can answer it. */
+function runGeometries(
+    index: WallIndex,
+    request: FilmstripRequest | CompareRequest,
+): string[] | null {
     const geometries = [...new Set(request.geometries)];
-    const frames = request.frames ?? DEFAULT_FRAMES;
     const supported =
         (Boolean(request.pattern) || request.seed.trim() !== "") &&
         request.seed.length <= MAX_SEED_LENGTH &&
         own(STEPPERS, request.rule ?? "") !== undefined &&
         acceptsGridSize(index, request.grid_size) &&
-        Number.isInteger(frames) &&
-        frames >= 1 &&
-        frames <= MAX_FRAMES &&
         geometries.length >= 1 &&
-        request.geometries.length <= MAX_TILINGS &&
-        geometries.every((geometry) => index.geometries.includes(geometry));
+        geometries.every(
+            (geometry) =>
+                index.geometries.includes(geometry) &&
+                ruleSuits(index, request.rule ?? "", geometry),
+        );
     return supported ? geometries : null;
+}
+
+/** The tilings a filmstrip needs, or null when only Python can answer it. */
+export function filmstripGeometries(index: WallIndex, request: FilmstripRequest): string[] | null {
+    return request.geometries.length <= MAX_TILINGS &&
+        isCountWithin(request.frames ?? DEFAULT_FRAMES, MAX_FRAMES)
+        ? runGeometries(index, request)
+        : null;
+}
+
+/** The tilings an analysis needs, or null when only Python can answer it. */
+export function analysisGeometries(index: WallIndex, request: CompareRequest): string[] | null {
+    return isCountWithin(request.steps ?? DEFAULT_STEPS, MAX_STEPS)
+        ? runGeometries(index, request)
+        : null;
 }
 
 function cellId(board: WallBoard, index: number): string {
@@ -174,29 +257,28 @@ function sparseStates(board: WallBoard, cells: Uint8Array): Record<string, numbe
     return sparse;
 }
 
-function runBoard(
+interface Generation {
+    cells: Uint8Array;
+    /** Set from the first generation that repeats an earlier one. */
+    period: number | null;
+}
+
+/** Yield the seeded board, then up to `steps` generations. */
+function* generationsOf(
     board: WallBoard,
     step: Stepper,
     litCells: readonly number[],
-    frameCount: number,
-    order: readonly number[],
-    note: string | null,
-): TopologyFilmstrip {
+    steps: number,
+): Generator<Generation> {
     let cells = new Uint8Array(board.cells.length);
     for (const index of litCells) {
         cells[index] = 1;
     }
-    const frames: Record<string, number>[] = [];
     const seen = new Map<string, number>();
     let period: number | null = null;
-    let extinctionStep: number | null = null;
-    for (let generation = 0; generation < frameCount; generation += 1) {
+    for (let generation = 0; generation <= steps; generation += 1) {
         if (generation > 0) {
-            cells = new Uint8Array(step(cells, board.neighbors));
-        }
-        frames.push(sparseStates(board, cells));
-        if (extinctionStep === null && generation > 0 && cells.every((state) => state === 0)) {
-            extinctionStep = generation;
+            cells = new Uint8Array(step(cells, board));
         }
         if (period === null) {
             const key = cells.join("");
@@ -207,6 +289,54 @@ function runBoard(
                 period = generation - repeatedAt;
             }
         }
+        yield { cells, period };
+    }
+}
+
+interface SeededCells {
+    order: readonly number[];
+    lit: readonly number[];
+    note: string | null;
+}
+
+function seedBits(seed: string): string {
+    return seed.replace(/[^01]/g, "");
+}
+
+/** Where a request's seed lands; null if the traversal or named seed is unknown. */
+function seedOn(board: WallBoard, request: FilmstripRequest | CompareRequest): SeededCells | null {
+    const bits = seedBits(request.seed);
+    const order = own(board.orders, request.traversal || "bfs");
+    const lit = request.pattern
+        ? own(board.shapes, request.pattern)
+        : order?.filter((_, position) => bits[position] === "1");
+    if (!order || !lit) {
+        return null;
+    }
+    const truncated = !request.pattern && bits.length > board.cells.length;
+    return { order, lit, note: truncated ? "seed-truncated" : null };
+}
+
+function runBoard(
+    board: WallBoard,
+    step: Stepper,
+    { order, lit, note }: SeededCells,
+    frameCount: number,
+): TopologyFilmstrip {
+    const frames: Record<string, number>[] = [];
+    let extinctionStep: number | null = null;
+    let period: number | null = null;
+    for (const generation of generationsOf(board, step, lit, frameCount - 1)) {
+        // A filmstrip that starts empty has not died out until it is stepped.
+        if (
+            extinctionStep === null &&
+            frames.length > 0 &&
+            generation.cells.every((state) => state === 0)
+        ) {
+            extinctionStep = frames.length;
+        }
+        frames.push(sparseStates(board, generation.cells));
+        period = generation.period;
     }
     return {
         geometry: board.geometry,
@@ -230,33 +360,129 @@ export function runFilmstrip(
 ): SeedFilmstripResult | null {
     const rule = request.rule ?? "";
     const step = own(STEPPERS, rule);
-    const traversal = request.traversal || "bfs";
     const frameCount = request.frames ?? DEFAULT_FRAMES;
-    const bits = request.seed.replace(/[^01]/g, "");
     if (!step) {
         return null;
     }
     const tilings: TopologyFilmstrip[] = [];
     for (const board of boards) {
-        const order = own(board.orders, traversal);
-        const lit = request.pattern
-            ? own(board.shapes, request.pattern)
-            : order?.filter((_, position) => bits[position] === "1");
-        if (!order || !lit) {
+        const seeded = seedOn(board, request);
+        if (!seeded) {
             return null;
         }
-        const truncated = !request.pattern && bits.length > board.cells.length;
-        tilings.push(
-            runBoard(board, step, lit, frameCount, order, truncated ? "seed-truncated" : null),
-        );
+        tilings.push(runBoard(board, step, seeded, frameCount));
     }
     return {
         rule_name: rule,
         seed: request.seed,
-        traversal,
+        traversal: request.traversal || "bfs",
         frame_count: frameCount,
         grid_size: request.grid_size ?? 0,
         tilings,
+    };
+}
+
+function classify(finalPopulation: number, period: number | null): string {
+    if (finalPopulation === 0) {
+        return "extinct";
+    }
+    if (period === null) {
+        return "unsettled";
+    }
+    return period === 1 ? "still-life" : `oscillator-p${period}`;
+}
+
+/** Analyze one tiling of a request accepted by `analysisGeometries`; null if its seed is unknown. */
+export function analyzeBoard(
+    index: WallIndex,
+    board: WallBoard,
+    request: CompareRequest,
+): TopologyComparisonResultPayload | null {
+    const step = own(STEPPERS, request.rule ?? "");
+    const seeded = seedOn(board, request);
+    const seedSize = request.pattern
+        ? own(index.pattern_sizes, request.pattern)
+        : seedBits(request.seed).length;
+    if (!step || !seeded || seedSize === undefined) {
+        return null;
+    }
+    const population: number[] = [];
+    const changeRate: number[] = [];
+    let previous: Uint8Array | null = null;
+    let period: number | null = null;
+    for (const generation of generationsOf(
+        board,
+        step,
+        seeded.lit,
+        request.steps ?? DEFAULT_STEPS,
+    )) {
+        const { cells } = generation;
+        let live = 0;
+        let changed = 0;
+        for (let cell = 0; cell < cells.length; cell += 1) {
+            live += cells[cell] === 0 ? 0 : 1;
+            changed += previous === null || previous[cell] === cells[cell] ? 0 : 1;
+        }
+        population.push(live);
+        if (previous !== null) {
+            changeRate.push(changed / Math.max(1, cells.length));
+        }
+        previous = cells;
+        period = generation.period;
+        if (period !== null) {
+            break;
+        }
+    }
+    const initial = population[0] ?? 0;
+    const final = population[population.length - 1] ?? 0;
+    const extinctionStep = population.indexOf(0);
+    return {
+        geometry: board.geometry,
+        tiling_family: board.tiling_family,
+        family: board.family,
+        cell_count: board.cells.length,
+        seed_bits: seedSize,
+        seed_cells: seeded.lit.length,
+        initial_population: initial,
+        final_population: final,
+        normalized_population: initial === 0 ? 0 : final / initial,
+        classification: classify(final, period),
+        period,
+        steps_run: population.length - 1,
+        extinction_step: extinctionStep === -1 ? null : extinctionStep,
+        note: seeded.note,
+        population,
+        change_rate: changeRate,
+        ...(request.include_states
+            ? {
+                  topology_spec: board.topology_spec,
+                  initial_cells_by_id: Object.fromEntries(
+                      seeded.lit.map((cell) => [cellId(board, cell), 1]),
+                  ),
+                  final_cells_by_id: previous === null ? {} : sparseStates(board, previous),
+              }
+            : {}),
+    };
+}
+
+/** Wrap one result per tiling in the response Python gives. */
+export function summarizeAnalysis(
+    request: CompareRequest,
+    results: TopologyComparisonResultPayload[],
+): SeedComparisonResult {
+    const early = results.filter(
+        ({ extinction_step }) =>
+            extinction_step !== null && extinction_step < EARLY_EXTINCTION_STEPS,
+    );
+    return {
+        rule_name: request.rule ?? "",
+        seed: request.seed,
+        seed_bits: seedBits(request.seed).length,
+        traversal: request.traversal || "bfs",
+        steps: request.steps ?? DEFAULT_STEPS,
+        grid_size: request.grid_size ?? 0,
+        degenerate: early.length > results.length / 2,
+        results,
     };
 }
 

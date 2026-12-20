@@ -30,8 +30,8 @@
         {
             "name": "js-standalone",
             "patterns": ["assets/standalone-*.js", "assets/standalone-worker-*.js"],
-            "raw": 37800,
-            "gzip": 12300
+            "raw": 40500,
+            "gzip": 13300
         },
         {
             "name": "tiling-preview",

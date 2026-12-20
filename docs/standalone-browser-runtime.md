@@ -80,16 +80,16 @@ tilings on the wall:
   export fails if a tiling's adjacency does not actually repeat.
 
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) then
-steps the rules. It covers those that run on every topology and need only
-adjacency. Anything else goes to Python: a tiling-specific or directional rule,
-the analysis, live forks, and the Lab. A missing or outdated export also falls
-back to Python.
+steps the rules, for playback and for the analysis. It covers every rule that
+needs only adjacency and cell shapes; a tiling-specific rule runs only on the
+tilings it names. Anything else goes to Python: the Whirlpool rule, live forks,
+and the Lab. A missing or outdated export also falls back to Python.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
-runs the TypeScript modules in Node. It requires every tiling's boards and every
-generation to match Python. It takes its tiling and rule lists from Python, so a
-new tiling is covered at once, and a new rule that the engine should support
-fails the test until it is added.
+runs the TypeScript modules in Node. It requires every tiling's boards, every
+generation, and every analysis to match Python. It takes its tiling and rule
+lists from Python, so a new tiling is covered at once, and a new rule that the
+engine should support fails the test until it is added.
 
 ## Build The Static Site
 
