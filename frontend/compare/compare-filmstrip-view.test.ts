@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createFilmstripView, type FilmstripViewController } from "./compare-filmstrip-view.js";
+import { SETTLED_TICKS } from "./filmstrip-player.js";
 import {
     createFilmstripTransport,
     type FilmstripTransportController,
@@ -32,6 +33,7 @@ function squarePreview(): TopologyPreview {
     const ids = ["a", "b", "c", "d"];
     return {
         topology_revision: "t",
+        center: { x: 1, y: 1 },
         neighbors: [
             [1, 2],
             [0, 3],
@@ -152,7 +154,7 @@ interface Harness {
 /** Build a view wired to a real transport (both mounted so controls are queryable). */
 function mountView(
     options: {
-        loop?: boolean;
+        addControlHome?: HTMLElement;
         canAddBoard?: () => boolean;
         addBoardDisabledReason?: () => string;
         isTilingAvailable?: (geometry: string) => boolean;
@@ -171,7 +173,7 @@ function mountView(
     const view = createFilmstripView({
         backend,
         transport,
-        ...(options.loop === undefined ? {} : { loop: options.loop }),
+        ...(options.addControlHome ? { addControlHome: options.addControlHome } : {}),
         ...(options.canAddBoard ? { canAddBoard: options.canAddBoard } : {}),
         ...(options.addBoardDisabledReason
             ? { addBoardDisabledReason: options.addBoardDisabledReason }
@@ -255,7 +257,7 @@ describe("createFilmstripView", () => {
 
         expect(view.element.querySelectorAll(".compare-filmstrip-board")).toHaveLength(1);
         expect(liveCount(view)).toBe(2); // frame 0: a, b
-        expect(counterText()).toBe("gen 0 / 2");
+        expect(counterText()).toBe("gen 0");
     });
 
     it("labels the transport and board list for assistive technology", async () => {
@@ -396,6 +398,35 @@ describe("createFilmstripView", () => {
         const successor = captionFor(view, "tri");
         expect(document.activeElement).toBe(successor);
         expect(successor.getAttribute("aria-label")).toContain("tri");
+    });
+
+    it("keeps the focus on the board when its tools leave with the enlarged view", async () => {
+        const { view } = mountView();
+        await view.load(twoBoardFilmstrip());
+        const toolbelt = document.createElement("div");
+        const back = document.createElement("button");
+        back.addEventListener("click", () => view.focus(null));
+        toolbelt.append(back);
+        view.setHeroToolbelt(toolbelt);
+        view.focus("hex");
+
+        back.focus();
+        back.click();
+        expect(document.activeElement).toBe(captionFor(view, "hex"));
+    });
+
+    it("puts the add control in the home it is given and takes it away again", async () => {
+        const home = document.createElement("div");
+        document.body.append(home);
+        const { view } = mountView({
+            onAddBoard: vi.fn(),
+            tilingOptions: [pickerOption("square", "Square")],
+            addControlHome: home,
+        });
+        await view.load(twoBoardFilmstrip());
+        expect(home.querySelector(".compare-filmstrip-add")).not.toBeNull();
+        view.dispose();
+        expect(home.childElementCount).toBe(0);
     });
 
     it("closes an open Add picker during removal and reopens it on the first activation", async () => {
@@ -638,28 +669,77 @@ describe("createFilmstripView", () => {
         clock.tick(); // -> gen 1
         // square: c (1 live); hex: b,c,d (3 live) => 4 total
         expect(liveCount(view)).toBe(4);
-        expect(counterText()).toBe("gen 1 / 2");
+        expect(counterText()).toBe("gen 1");
 
-        clock.tick(); // -> gen 2 (last, all extinct)
-        expect(liveCount(view)).toBe(0);
-        // Non-looping: the next tick stops the clock at the end.
         clock.tick();
-        expect(clock.active()).toBe(0);
+        expect(liveCount(view)).toBe(0);
     });
 
-    it("loops back to the seed frame instead of stopping when loop is set", async () => {
-        const { view, clock } = mountView({ loop: true });
+    it("starts over once every board has settled", async () => {
+        const { view, clock } = mountView();
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }, { c: 1 }])], 2));
-
         transportButton("Play / pause").click();
-        clock.tick(); // -> gen 1
-        clock.tick(); // wraps -> gen 0
-        expect(counterText()).toBe("gen 0 / 1");
+
+        // Extinct from generation 2, so settled from 3.
+        for (let tick = 0; tick < 3 + SETTLED_TICKS - 1; tick += 1) {
+            clock.tick();
+        }
+        expect(counterText()).toBe(`gen ${3 + SETTLED_TICKS - 1}`);
+        clock.tick();
+        expect(counterText()).toBe("gen 0");
+        expect(liveCount(view)).toBe(2);
         expect(clock.active()).toBe(1); // still playing
     });
 
+    it("starts over once every pattern has left its window", async () => {
+        // A glider still on its way, but in a corner far outside the window.
+        const cells = Array.from({ length: 40 * 40 }, (_, index) => {
+            const [x, y] = [index % 40, Math.floor(index / 40)];
+            return {
+                id: `${x}:${y}`,
+                kind: "square",
+                center: { x: x + 0.5, y: y + 0.5 },
+                vertices: [
+                    { x, y },
+                    { x: x + 1, y },
+                    { x: x + 1, y: y + 1 },
+                    { x, y: y + 1 },
+                ],
+            };
+        });
+        const gliderFarAway = { "1:0": 1, "2:1": 1, "0:2": 1, "1:2": 1, "2:2": 1 };
+        const neighbors = cells.map((_, index) => {
+            const [x, y] = [index % 40, Math.floor(index / 40)];
+            return [-1, 0, 1].flatMap((dy) =>
+                [-1, 0, 1].flatMap((dx) =>
+                    (dx || dy) && x + dx >= 0 && x + dx < 40 && y + dy >= 0 && y + dy < 40
+                        ? [(y + dy) * 40 + x + dx]
+                        : [],
+                ),
+            );
+        });
+        const preview = { ...squarePreview(), cells, neighbors, center: { x: 20, y: 20 } };
+        const size = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(130);
+        const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(130);
+        const { view, clock } = mountView({ previewTopology: async () => preview });
+        await view.load(filmstrip([tiling("square", [gliderFarAway])], 1));
+        size.mockRestore();
+        height.mockRestore();
+
+        transportButton("Play / pause").click();
+        // Quiet from the seed on, which counts as the first tick.
+        for (let tick = 1; tick < SETTLED_TICKS; tick += 1) {
+            clock.tick();
+        }
+        // The glider is alive and moving, ten cells outside the window.
+        expect(liveCount(view)).toBe(5);
+        expect(counterText()).toBe(`gen ${SETTLED_TICKS - 1}`);
+        clock.tick();
+        expect(counterText()).toBe("gen 0");
+    });
+
     it("autoplays after load when the autoplay option is set", async () => {
-        const { view, clock } = mountView({ loop: true });
+        const { view, clock } = mountView();
 
         await view.load(filmstrip([tiling("square", [{ a: 1 }, { b: 1 }])], 2), {
             autoplay: true,
@@ -677,7 +757,7 @@ describe("createFilmstripView", () => {
         });
 
         expect(clock.active()).toBe(0); // paused
-        expect(counterText()).toBe("gen 2 / 2");
+        expect(counterText()).toBe("gen 2");
     });
 
     it("does not apply playback options from a superseded async load", async () => {
@@ -694,30 +774,15 @@ describe("createFilmstripView", () => {
         await vi.waitFor(() => expect(previewTopology).toHaveBeenCalledTimes(1));
 
         await view.load(filmstrip([tiling("hex", [{ a: 1 }, { b: 1 }])], 2));
-        expect(counterText()).toBe("gen 0 / 1");
+        expect(counterText()).toBe("gen 0");
         expect(clock.active()).toBe(0);
 
         firstPreview.resolve(squarePreview());
         await staleLoad;
 
-        expect(counterText()).toBe("gen 0 / 1");
+        expect(counterText()).toBe("gen 0");
         expect(clock.active()).toBe(0);
         expect(boardFor(view, "hex")).toBeTruthy();
-    });
-
-    it("loops a sub-window back to loopStart instead of the seed", async () => {
-        const { view, clock } = mountView({ loop: true });
-
-        await view.load(
-            filmstrip([tiling("square", [{ a: 1 }, { b: 1 }, { c: 1 }, { d: 1 }])], 4),
-            { autoplay: true, initialFrame: 1, loopStart: 1 },
-        );
-
-        clock.tick(); // -> gen 2
-        clock.tick(); // -> gen 3 (last)
-        clock.tick(); // wraps to loopStart (gen 1), skipping the seed
-        expect(counterText()).toBe("gen 1 / 3");
-        expect(clock.active()).toBe(1); // still playing
     });
 
     it("supports manual step, seek and reset which pause playback", async () => {
@@ -734,12 +799,16 @@ describe("createFilmstripView", () => {
         if (!scrubber) {
             throw new Error("missing scrubber");
         }
-        scrubber.value = "2";
+        // The run so far can be scrubbed; stepping on extends it.
+        expect(scrubber.max).toBe("1");
+        transportButton("Step forward one generation").click();
+        expect(scrubber.max).toBe("2");
+        scrubber.value = "1";
         scrubber.dispatchEvent(new Event("input"));
-        expect(counterText()).toBe("gen 2 / 2");
+        expect(counterText()).toBe("gen 1");
 
         transportButton("Back to the seed").click();
-        expect(counterText()).toBe("gen 0 / 2");
+        expect(counterText()).toBe("gen 0");
         expect(liveCount(view)).toBe(2);
     });
 
@@ -772,16 +841,6 @@ describe("createFilmstripView", () => {
         expect(clock.active()).toBe(1); // exactly one interval, re-timed
     });
 
-    it("disables playback for a single-frame filmstrip", async () => {
-        const { view, clock } = mountView();
-        await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }])], 1));
-
-        const play = transportButton("Play / pause");
-        expect(play.disabled).toBe(true);
-        play.click();
-        expect(clock.active()).toBe(0);
-    });
-
     it("shows a fallback when a board's geometry fails to load", async () => {
         const { view } = mountView({
             previewTopology: async () => {
@@ -806,17 +865,15 @@ describe("createFilmstripView", () => {
         expect(document.body.contains(view.element)).toBe(false);
     });
 
-    it("re-clamps and rebuilds boards when a shorter filmstrip is loaded", async () => {
+    it("returns to the seed when another filmstrip is loaded", async () => {
         const { view } = mountView();
-        await view.load(filmstrip([tiling("square", [{ a: 1 }, { b: 1 }, { c: 1 }, { d: 1 }])], 4));
-        const scrubber = document.querySelector<HTMLInputElement>(".compare-filmstrip-scrubber");
-        scrubber!.value = "3";
-        scrubber!.dispatchEvent(new Event("input"));
-        expect(counterText()).toBe("gen 3 / 3");
+        await view.load(twoBoardFilmstrip());
+        transportButton("Step forward one generation").click();
+        expect(counterText()).toBe("gen 1");
 
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }])], 1));
         expect(view.element.querySelectorAll(".compare-filmstrip-board")).toHaveLength(1);
-        expect(counterText()).toBe("gen 0 / 0");
+        expect(counterText()).toBe("gen 0");
     });
 
     it("preserves matching board DOM and previews when requested", async () => {
@@ -896,16 +953,22 @@ describe("createFilmstripView", () => {
         expect(toolbelt.isConnected).toBe(true);
 
         view.focus("square");
-        expect(boardFor(view, "square").contains(toolbelt)).toBe(true);
-        expect(toolbelt.isConnected).toBe(true);
+        const heroTools = view.element.querySelector<HTMLElement>(".compare-hero-tools");
+        expect(heroTools?.hidden).toBe(false);
+        expect(heroTools?.contains(toolbelt)).toBe(true);
 
-        // Swapping the hero moves the toolbelt to the new hero.
+        // Enlarging another board leaves it where it is, with its focus.
+        const action = document.createElement("button");
+        toolbelt.append(action);
+        action.focus();
+        view.setSelectedBoard("hex");
         view.focus("hex");
-        expect(boardFor(view, "hex").contains(toolbelt)).toBe(true);
-        expect(boardFor(view, "square").contains(toolbelt)).toBe(false);
+        expect(heroTools?.contains(toolbelt)).toBe(true);
+        expect(document.activeElement).toBe(action);
 
         // Back to the gallery returns the same node to its stable Inspector home.
         view.focus(null);
+        expect(heroTools?.hidden).toBe(true);
         expect(inspector.contains(toolbelt)).toBe(true);
         expect(toolbelt.isConnected).toBe(true);
 
@@ -981,29 +1044,30 @@ describe("createFilmstripView", () => {
         expect(liveCells(view, "square")).toEqual(["b", "c"]);
     });
 
-    it("runs on past the last known generation until the board rejoins", async () => {
-        const { view, clock } = mountView({ loop: true });
+    it("keeps running while a board is on its own, settled or not", async () => {
+        const { view, clock } = mountView();
         await view.load(twoBoardFilmstrip());
         drag(view, "square", ["b"]);
         transportButton("Play / pause").click();
-        clock.tick();
-        clock.tick();
-        clock.tick();
-
-        expect(view.currentFrameIndex()).toBe(3);
-        expect(counterText()).toBe("gen 3");
+        const ticks = SETTLED_TICKS * 3;
+        for (let tick = 0; tick < ticks; tick += 1) {
+            clock.tick();
+        }
+        expect(view.currentFrameIndex()).toBe(ticks);
 
         boardFor(view, "square")
             .querySelector<HTMLButtonElement>('[aria-label^="Rejoin"]')!
             .click();
         expect(view.paintings().size).toBe(0);
-        expect(view.currentFrameIndex()).toBe(1);
-        expect(counterText()).toBe("gen 1 / 1");
-        expect(liveCells(view, "square")).toEqual(["b"]);
+        expect(view.currentFrameIndex()).toBe(ticks);
+        for (let tick = 0; tick < SETTLED_TICKS; tick += 1) {
+            clock.tick();
+        }
+        expect(view.currentFrameIndex()).toBe(0);
     });
 
     it("holds the clock while drawing, and lets go when the board leaves", async () => {
-        const { view, clock } = mountView({ loop: true });
+        const { view, clock } = mountView();
         await view.load(twoBoardFilmstrip());
         transportButton("Play / pause").click();
         const slot = boardFor(view, "square").querySelector(".compare-filmstrip-slot")!;
@@ -1041,7 +1105,7 @@ describe("createFilmstripView", () => {
         expect(view.element.querySelector(".compare-paint-tools")).toBeNull();
 
         view.focus("square");
-        expect(boardFor(view, "square").querySelector(".compare-paint-tools")).not.toBeNull();
+        expect(view.element.querySelector(".compare-paint-tools")).not.toBeNull();
 
         // The pen draws, so pressing a live cell leaves it live.
         paintTool(view, "Brush size 2").click();

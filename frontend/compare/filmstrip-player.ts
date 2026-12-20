@@ -1,69 +1,49 @@
 /**
- * Synchronized playback model for the live side-by-side compare view.
+ * The wall's shared clock: one generation number that every board shows.
  *
- * The filmstrip engine returns, per tiling, one board state per generation,
- * with every tiling sharing the same frame count. Playback is therefore a
- * single shared index advanced on one clock: rendering `frames[index]` for
- * every tiling keeps them in lockstep. This model owns only that index and the
- * play/pause state -- it does not render or own a timer. The view drives it by
- * calling `advance()` on each clock tick and reads `index` to draw the frame.
+ * Boards are stepped on demand, so there is no last frame. The run keeps going
+ * until every board has settled, rests there briefly, and starts over. This model
+ * owns only the generation and the play/pause state: it does not render or own a
+ * timer. The transport calls `advance()` on each clock tick.
  */
 
 export interface FilmstripPlayerState {
-    /** Current frame index, always within [0, frameCount - 1] (0 when empty). */
+    /** The generation on screen. */
     index: number;
     playing: boolean;
-    frameCount: number;
-    atEnd: boolean;
-    /** Generations keep coming past the last frame instead of looping or stopping. */
-    endless: boolean;
+    /** The furthest generation reached so far; every one up to it can be scrubbed to. */
+    furthest: number;
 }
 
 export interface FilmstripPlayerOptions {
-    /** Loop back to the first frame after the last instead of stopping. */
-    loop?: boolean;
-    /**
-     * Frame the loop wraps back to (default 0). Lets a looping run replay only a
-     * sub-window (e.g. skip a sparse seed lead-in), so the loop stays lively.
-     */
-    loopStart?: number;
+    /** Whether nothing new happens on any board from this generation on. */
+    isSettled?: (index: number) => boolean;
+    /** Whether a finished run may start over; otherwise it plays on to the limit. */
+    canRestart?: () => boolean;
 }
 
-/** Where endless playback pauses; every generation up to here can be scrubbed back to. */
-export const MAX_ENDLESS_FRAMES = 2001;
+/** Where every run ends, settled or not. */
+export const LAST_GENERATION = 2000;
+/** How many ticks a settled wall rests before it starts over. */
+export const SETTLED_TICKS = 8;
 
 export type FilmstripPlayerListener = (state: FilmstripPlayerState) => void;
 
-function clampIndex(index: number, frameCount: number): number {
-    if (frameCount <= 0) {
-        return 0;
-    }
-    if (index < 0) {
-        return 0;
-    }
-    if (index > frameCount - 1) {
-        return frameCount - 1;
-    }
-    return Math.trunc(index);
+function clampGeneration(index: number): number {
+    return Math.min(LAST_GENERATION, Math.max(0, Math.trunc(index)));
 }
 
 export class FilmstripPlayer {
     private indexValue = 0;
+    private furthestValue = 0;
     private playingValue = false;
-    private frameCountValue: number;
-    /** The frames that loop; endless playback grows `frameCountValue` past it. */
-    private readonly loopFrameCount: number;
-    private endlessValue = false;
     private heldValue = false;
-    private readonly loop: boolean;
-    private readonly loopStart: number;
+    private settledTicks = 0;
+    private readonly options: FilmstripPlayerOptions;
     private readonly listeners = new Set<FilmstripPlayerListener>();
 
-    constructor(frameCount: number, options: FilmstripPlayerOptions = {}) {
-        this.frameCountValue = Math.max(0, Math.trunc(frameCount));
-        this.loopFrameCount = this.frameCountValue;
-        this.loop = options.loop ?? false;
-        this.loopStart = Math.max(0, Math.trunc(options.loopStart ?? 0));
+    constructor(options: FilmstripPlayerOptions = {}) {
+        this.options = options;
     }
 
     get index(): number {
@@ -74,26 +54,11 @@ export class FilmstripPlayer {
         return this.playingValue;
     }
 
-    get frameCount(): number {
-        return this.frameCountValue;
-    }
-
-    get atEnd(): boolean {
-        return this.frameLimit === 0 || this.indexValue >= this.frameLimit - 1;
-    }
-
-    /** How many frames can be reached, shown yet or not. */
-    private get frameLimit(): number {
-        return this.endlessValue ? MAX_ENDLESS_FRAMES : this.frameCountValue;
-    }
-
     get state(): FilmstripPlayerState {
         return {
             index: this.indexValue,
             playing: this.playingValue,
-            frameCount: this.frameCountValue,
-            atEnd: this.atEnd,
-            endless: this.endlessValue,
+            furthest: this.furthestValue,
         };
     }
 
@@ -105,13 +70,7 @@ export class FilmstripPlayer {
     }
 
     play(): void {
-        if (this.frameLimit <= 1) {
-            return;
-        }
-        // Replaying from the end restarts from the first frame.
-        if (this.atEnd && !this.loop && !this.endlessValue) {
-            this.indexValue = 0;
-        }
+        this.settledTicks = 0;
         this.setPlaying(true);
     }
 
@@ -127,54 +86,44 @@ export class FilmstripPlayer {
         }
     }
 
-    /** Move by `delta` frames (clamped), pausing playback for manual control. */
+    /** Move by `delta` generations, pausing playback for manual control. */
     step(delta = 1): void {
-        const next = clampIndex(this.indexValue + delta, this.frameLimit);
-        this.update(next, false);
+        this.seek(this.indexValue + delta);
     }
 
     seek(index: number): void {
-        this.update(clampIndex(index, this.frameLimit), false);
+        this.update(clampGeneration(index), false);
     }
 
     reset(): void {
         this.update(0, false);
     }
 
-    /** Called by the clock once per tick; advances one frame while playing. */
+    /** Called by the clock once per tick; advances one generation while playing. */
     advance(): void {
-        if (!this.playingValue || this.heldValue || this.frameLimit <= 1) {
+        if (!this.playingValue || this.heldValue) {
             return;
         }
-        if (this.indexValue < this.frameLimit - 1) {
-            this.update(this.indexValue + 1, true);
+        if (this.options.canRestart?.() ?? true) {
+            this.settledTicks = this.options.isSettled?.(this.indexValue)
+                ? this.settledTicks + 1
+                : 0;
+            if (this.settledTicks >= SETTLED_TICKS || this.indexValue >= LAST_GENERATION) {
+                this.settledTicks = 0;
+                this.update(0, true);
+                return;
+            }
+        }
+        if (this.indexValue >= LAST_GENERATION) {
+            this.setPlaying(false);
             return;
         }
-        if (this.loop && !this.endlessValue) {
-            // Wrap to the loop start (clamped) so a sub-window replays cleanly.
-            this.update(clampIndex(this.loopStart, this.frameCountValue), true);
-            return;
-        }
-        // Reached the end of a non-looping filmstrip: stop on the last frame.
-        this.setPlaying(false);
+        this.update(this.indexValue + 1, true);
     }
 
     /** Ignore the clock for a moment, e.g. while a stroke is being drawn. */
     hold(held: boolean): void {
         this.heldValue = held;
-    }
-
-    /** Run on past the last frame, or go back to looping; playback carries on. */
-    setEndless(endless: boolean): void {
-        if (this.endlessValue === endless) {
-            return;
-        }
-        this.endlessValue = endless;
-        if (!endless) {
-            this.frameCountValue = this.loopFrameCount;
-            this.indexValue = clampIndex(this.indexValue, this.frameCountValue);
-        }
-        this.notify();
     }
 
     private setPlaying(playing: boolean): void {
@@ -188,9 +137,7 @@ export class FilmstripPlayer {
     private update(index: number, keepPlaying: boolean): void {
         const changed = index !== this.indexValue || (!keepPlaying && this.playingValue);
         this.indexValue = index;
-        if (this.endlessValue) {
-            this.frameCountValue = Math.max(this.frameCountValue, index + 1);
-        }
+        this.furthestValue = Math.max(this.furthestValue, index);
         if (!keepPlaying) {
             this.playingValue = false;
         }

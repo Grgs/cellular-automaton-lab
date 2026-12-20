@@ -88,7 +88,7 @@ describe("createFilmstripTransport", () => {
         expect(runs).toEqual([1]);
 
         // Once a player attaches, the same button toggles playback, not the run.
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
         control(transport, "Play / pause").click();
         expect(clock.active()).toBe(1);
         expect(runs).toEqual([1]);
@@ -98,22 +98,22 @@ describe("createFilmstripTransport", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
 
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
 
         expect(control(transport, "Play / pause").disabled).toBe(false);
-        expect(counterText(transport)).toBe("gen 0 / 2");
+        expect(counterText(transport)).toBe("gen 0");
     });
 
     it("drives the shared clock from the play control", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
 
         expect(clock.active()).toBe(0);
         control(transport, "Play / pause").click();
         expect(clock.active()).toBe(1);
         clock.tick(); // -> gen 1
-        expect(counterText(transport)).toBe("gen 1 / 2");
+        expect(counterText(transport)).toBe("gen 1");
 
         control(transport, "Play / pause").click(); // pause
         expect(clock.active()).toBe(0);
@@ -126,7 +126,7 @@ describe("createFilmstripTransport", () => {
             scheduler: clock.scheduler,
             onPlayStateChange,
         });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
         expect(onPlayStateChange).not.toHaveBeenCalled();
 
         control(transport, "Play / pause").click();
@@ -142,21 +142,10 @@ describe("createFilmstripTransport", () => {
         expect(onPlayStateChange).toHaveBeenCalledTimes(2);
     });
 
-    it("keeps the play control disabled for a single-frame player", () => {
-        const clock = manualScheduler();
-        const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(1));
-
-        const play = control(transport, "Play / pause");
-        expect(play.disabled).toBe(true);
-        play.click();
-        expect(clock.active()).toBe(0);
-    });
-
     it("re-times a running clock when the speed is set", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(4));
+        transport.attach(new FilmstripPlayer());
 
         control(transport, "Play / pause").click();
         expect(clock.active()).toBe(1);
@@ -170,7 +159,7 @@ describe("createFilmstripTransport", () => {
     it("stops the clock and returns to idle on detach", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
         control(transport, "Play / pause").click();
         expect(clock.active()).toBe(1);
 
@@ -184,7 +173,7 @@ describe("createFilmstripTransport", () => {
     it("pauses playback without detaching the active player", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
         control(transport, "Play / pause").click();
         expect(clock.active()).toBe(1);
 
@@ -193,16 +182,16 @@ describe("createFilmstripTransport", () => {
         expect(clock.active()).toBe(0);
         expect(control(transport, "Play / pause").disabled).toBe(false);
         expect(control(transport, "Play / pause").textContent).toBe("▶ Play");
-        expect(counterText(transport)).toBe("gen 0 / 2");
+        expect(counterText(transport)).toBe("gen 0");
     });
 
     it("drives the attached player through toggle and step (keyboard idioms)", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
 
         transport.step(1);
-        expect(counterText(transport)).toBe("gen 1 / 2");
+        expect(counterText(transport)).toBe("gen 1");
         transport.toggle();
         expect(clock.active()).toBe(1); // playing
         transport.toggle();
@@ -212,7 +201,7 @@ describe("createFilmstripTransport", () => {
     it("quiets the controls while busy so a rebuild cannot eat a play press", () => {
         const clock = manualScheduler();
         const transport = createFilmstripTransport({ scheduler: clock.scheduler });
-        transport.attach(new FilmstripPlayer(3));
+        transport.attach(new FilmstripPlayer());
         const play = control(transport, "Play / pause");
 
         transport.setBusy(true);
@@ -225,7 +214,7 @@ describe("createFilmstripTransport", () => {
 
         // The fresh filmstrip attaches mid-rebuild; the gate must hold until
         // the rebuild lifts it, then the controls come back.
-        transport.attach(new FilmstripPlayer(5));
+        transport.attach(new FilmstripPlayer());
         expect(play.disabled).toBe(true);
 
         transport.setBusy(false);

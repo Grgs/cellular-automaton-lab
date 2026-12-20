@@ -1,8 +1,8 @@
-/** Actions for the selected board: go back, open in the Lab, edit, share, remove. */
+/** Actions for the selected board: go back, open in the Lab, replace, remove. */
 
 import { MIN_WALL_TILINGS } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
-import { WAIT_FOR_WALL_UPDATE } from "./compare-setup-strip.js";
+import { WAIT_FOR_WALL_UPDATE } from "./compare-setup-status.js";
 
 export const FAILED_UPDATE_MANAGEMENT_REASON = "Retry the failed update before editing this wall";
 
@@ -22,7 +22,6 @@ export interface CompareHeroToolbelt {
 }
 
 interface CompareHeroToolbeltOptions {
-    copyRunButton: HTMLButtonElement;
     onBack(): void;
     onOpenInLab(): void;
     onReplace(): void;
@@ -80,13 +79,13 @@ export function createCompareHeroToolbelt(
     openLabButton.setAttribute("aria-label", "Open this generation in the Lab");
     const replaceButton = toolButton(
         "compare-inspector-replace",
-        "Replace selected",
+        "Replace",
         "Replace the selected board",
         options.onReplace,
     );
     const removeButton = toolButton(
         "compare-inspector-remove",
-        "Remove selected",
+        "Remove",
         "Remove the selected board",
         options.onRemove,
     );
@@ -96,7 +95,6 @@ export function createCompareHeroToolbelt(
         "aria-atomic": "true",
         hidden: true,
     });
-    options.copyRunButton.classList.add("compare-hero-tool");
     const toolbelt = el(
         "div",
         {
@@ -108,13 +106,11 @@ export function createCompareHeroToolbelt(
             target,
             actionGroup("Navigate", [backButton, openLabButton]),
             actionGroup("Edit", [replaceButton]),
-            actionGroup("Share", [options.copyRunButton]),
             actionGroup("Remove", [removeButton]),
         ],
     );
-    // The toolbelt is reparented into the selected hero in speaker view.
-    // Own its pointer events so no action bubbles into the board tile's
-    // click-to-return-to-gallery behavior.
+    // The toolbelt moves under the boards in speaker view. Own its pointer
+    // events so no action there reaches a handler of the wall.
     toolbelt.addEventListener("click", (event) => event.stopPropagation());
 
     return {

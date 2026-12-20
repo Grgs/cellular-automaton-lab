@@ -301,6 +301,8 @@ export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
     cells: TopologyPreviewCell[];
+    /** Where a comparison's seed lands, so a view can look at the action. */
+    center: PointPayload;
     /** Per cell, the sorted indexes of its neighbors in `cells`. */
     neighbors: number[][];
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */

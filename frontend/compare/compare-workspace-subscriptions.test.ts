@@ -9,7 +9,6 @@ function makeStore() {
         rule: "conway",
         traversal: "bfs",
         grid_size: 16,
-        frames: 50,
         geometries: ["square", "hex"],
     });
 }

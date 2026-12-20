@@ -18,9 +18,9 @@ from typing import Any, Final
 
 from backend.rules import RuleRegistry
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
-from backend.simulation.rule_context_frames import topology_frame_for
 from backend.simulation.rule_context_geometry import regular_geometry
 from backend.simulation.seeding.comparison import board_size_for
+from backend.simulation.seeding.patches import seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS
 from backend.simulation.topology import build_topology
@@ -79,7 +79,7 @@ def _tiling_header(geometry: str) -> dict[str, Any]:
 def _build_patch(geometry: str) -> dict[str, Any]:
     """Return the one board of a patch tiling, with cells referenced by index."""
     preview = build_topology_preview({"geometry": geometry, "grid_size": MAX_GRID_SIZE})
-    frame = topology_frame_for(build_topology(geometry, *board_size_for(geometry, MAX_GRID_SIZE)))
+    frame = seeding_frame_for(build_topology(geometry, *board_size_for(geometry, MAX_GRID_SIZE)))
     kinds = sorted({cell["kind"] for cell in preview["cells"]})
     return {
         **_tiling_header(geometry),

@@ -91,6 +91,7 @@ function fakeBackend(): SimulationBackend {
                         cell_count: 4,
                         topology: {
                             topology_revision: "t",
+                            center: { x: 1, y: 1 },
                             neighbors: [],
                             topology_spec: topologySpec,
                             cells: [],
@@ -106,6 +107,7 @@ function fakeBackend(): SimulationBackend {
         ),
         previewTopology: async () => ({
             topology_revision: "t",
+            center: { x: 1, y: 1 },
             neighbors: [],
             topology_spec: {
                 tiling_family: "square",
@@ -371,7 +373,6 @@ describe("mountWorkspaceRouter", () => {
             seed: "101",
             rule: "conway",
             traversal: "row-major",
-            frames: 12,
             grid_size: 8,
             geometries: ["square"],
         })}`;
@@ -410,7 +411,7 @@ describe("mountWorkspaceRouter", () => {
         // The demo applied its curated config (shape seed) and marked itself seen.
         await vi.waitFor(() => {
             const shapeSelect = [
-                ...document.querySelectorAll<HTMLSelectElement>("select.compare-field"),
+                ...document.querySelectorAll<HTMLSelectElement>("select.compare-dock-select"),
             ].find((select) =>
                 [...select.options].some((option) => option.value === "r-pentomino"),
             );
@@ -427,7 +428,7 @@ describe("mountWorkspaceRouter", () => {
             expect(backdrop()?.hidden).toBe(false);
         });
         const shapeSelect = [
-            ...document.querySelectorAll<HTMLSelectElement>("select.compare-field"),
+            ...document.querySelectorAll<HTMLSelectElement>("select.compare-dock-select"),
         ].find((select) => [...select.options].some((option) => option.value === "r-pentomino"));
         expect(shapeSelect?.value).toBe("r-pentomino");
         await vi.waitFor(() => {
@@ -447,7 +448,6 @@ describe("mountWorkspaceRouter", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square"],
         })}`;

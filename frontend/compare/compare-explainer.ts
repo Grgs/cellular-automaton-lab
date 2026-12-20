@@ -77,14 +77,10 @@ export function createCompareExplainer({
                 return;
             }
             const liveCells = Object.keys(cells).length;
-            const last = Math.max(filmstrip.frame_count - 1, 0);
             const family = tilings.find((option) => option.geometry === tiling.geometry)?.family;
             show("Focused board", [
                 explainerItem("Board", tiling.label || tiling.geometry),
-                explainerItem(
-                    "Generation",
-                    frameIndex > last ? `${frameIndex}` : `${frameIndex} of ${last}`,
-                ),
+                explainerItem("Generation", `${frameIndex}`),
                 explainerItem("Live count", `${liveCells} live cells`),
                 explainerItem(
                     "Current tiling",

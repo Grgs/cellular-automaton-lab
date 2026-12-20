@@ -27,7 +27,6 @@ demo.
 ## Next
 
 - Replace the comparison wall's coarse viewport/CPU board-capacity heuristic (currently six boards on capable/wide devices and four on narrow or low-core devices) with an evidence-based capacity signal. Evaluate measured render/simulation cost, tiling density, and backend-advertised limits; keep the hard safety ceiling and visible explanation, and never auto-remove existing boards when a resize or capability change lowers the recommended capacity.
-- Investigate `test_running_does_not_reopen_an_auto_hidden_overlay_drawer` if it fails again. It failed once locally in December 2026, then passed eight repeated runs on each host.
 - Complete and record the independent manual visual review of `socolar-hexagonal`, then decide whether to promote it out of `Experimental`.
 
 ## Later

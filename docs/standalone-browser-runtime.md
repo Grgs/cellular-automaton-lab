@@ -70,6 +70,9 @@ tilings on the wall:
 
 - A patch tiling has the same board at every grid size, so its file holds that
   board: cells, adjacency, seed orders, and named-seed placements.
+  [backend/simulation/seeding/patches.py](../backend/simulation/seeding/patches.py)
+  sets how deep the patch is and, where its middle is a thin neck, which cell the
+  seed starts from.
 - A repeating tiling has a different board at each size, so its file holds the
   repeating unit and each cell's neighbor steps.
   [frontend/standalone/wall-boards.ts](../frontend/standalone/wall-boards.ts)

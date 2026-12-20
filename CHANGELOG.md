@@ -5,11 +5,20 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **The wall is now all boards.** Each tiling fills its board to the edges, at about the same cell size on every tiling, with the seed in the middle. Empty cells are lightly tinted by shape, so a tiling's structure shows before anything moves.
+- One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup, Analysis, and the Inspector are under **More**.
+- A run no longer has a fixed length. It goes on until every board has died out, settled, or left its window, then starts over on all of them together. **Wall generations** is gone from Setup; older run links still open.
+- The enlarged board has its drawing tools and actions together under the boards, and the Inspector no longer opens by itself.
+- The undo message leaves after a while instead of staying over the boards. Ctrl/Cmd+Z still works.
+- The published site follows a system set to dark from the first visit, as the local server already did.
+- Phones held sideways have a shorter bar, so the boards get more of the screen.
 - **You can now draw on any board of the wall, at any moment.** Press or drag across its cells and that board goes on its own, still in step with the others. **Rejoin** returns it to the shared run; **Apply to all** restarts every board from it, keeping every state. The enlarged board adds a pen, eraser, brush sizes, the rule's states, undo, redo, and clear. Drawing runs in the browser, so it needs no Python and has no limit on how many boards are painted. It replaces **Edit seed** and **Edit live**.
-- While a board is on its own, the wall runs on instead of looping.
+- Patch tilings such as Penrose, Chair, and Taylor-Socolar are much larger on the wall: Penrose P3 has 1146 cells, up from 173. Analysis uses the same boards.
+- Seeds on Hat, Turtle, Spectre, and Sphinx now land where there is tiling all around them. They used to start at a thin neck and run off the board. Runs on the patch tilings therefore differ from earlier ones.
+- While a board is on its own, the wall runs on instead of starting over.
 - **Apply to all** names the boards too small to show the pattern, which otherwise just look empty.
 - Fixed two overlaps on phones: the wall's run label covered **Add tiling**, and the undo message covered **Play**.
-- A board is enlarged by clicking its caption instead of its cells, and on phones the enlarged board now fills the width of the screen.
+- A board is enlarged by clicking its name instead of its cells, and on phones the enlarged board now fills the width of the screen.
 - Adding, replacing, or removing a board keeps the generation the wall was on.
 - Seed strings may use digits above 1 for a rule's other states.
 - The wall no longer offers the Whirlpool rule, which the browser engine does not have yet. It stays in the Lab.

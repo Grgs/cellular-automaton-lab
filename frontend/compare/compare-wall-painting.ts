@@ -62,6 +62,8 @@ export interface WallPainting {
     paintings(): WallPaintings;
     /** A board's non-zero cells at any generation, with a stroke in progress included. */
     cellsAt(tiling: TopologyFilmstrip, generation: number): Readonly<SparseCells>;
+    /** Whether a board only repeats itself from this generation on. */
+    isSettled(geometry: string, generation: number): boolean;
     /** Start drawing; false when this board cannot be painted there. */
     beginStroke(
         geometry: string,
@@ -186,6 +188,11 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             const cells =
                 drawing && stroke ? stroke.cells : timelineFor(board)?.cellsAt(generation);
             return cells ? grid.toSparse(cells) : {};
+        },
+        isSettled(geometry, generation): boolean {
+            const board = options.getBoard(geometry);
+            // A board that cannot be stepped never changes.
+            return (board && timelineFor(board)?.isSettledAt(generation)) ?? true;
         },
         beginStroke(geometry, generation, cellId, { toggle }): boolean {
             const board = options.getBoard(geometry);

@@ -13,7 +13,6 @@ function config(geometries: string[]): CompareRunConfig {
         seed: "01",
         rule: "conway",
         traversal: "bfs",
-        frames: 8,
         grid_size: 12,
         geometries,
     };

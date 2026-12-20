@@ -336,7 +336,6 @@ describe("comparison wall analysis", () => {
             seed: "101",
             rule: "wireworld",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square", "hex"],
         });

@@ -17,7 +17,6 @@ function config(overrides: Partial<CompareRunConfig> = {}): CompareRunConfig {
         seed: "101",
         rule: "conway",
         traversal: "bfs",
-        frames: 12,
         grid_size: 8,
         geometries: ["square", "hex"],
         ...overrides,

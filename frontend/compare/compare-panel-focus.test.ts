@@ -170,7 +170,7 @@ describe("comparison wall focus", () => {
             );
             return row?.querySelector(".compare-explainer-copy")?.textContent ?? undefined;
         };
-        expect(generationCopy()).toBe("0 of 1");
+        expect(generationCopy()).toBe("0");
 
         // The summary's run button reflects the settled wall; capture it so we
         // can confirm a frame tick leaves the summary untouched.
@@ -188,7 +188,7 @@ describe("comparison wall focus", () => {
             )
             ?.click();
 
-        expect(generationCopy()).toBe("1 of 1");
+        expect(generationCopy()).toBe("1");
         expect(setupRun()).toBe(summaryBefore);
         expect(document.querySelector(".compare-selected-chip")).toBe(selectedChipBefore);
         handle.dispose();
@@ -284,15 +284,15 @@ describe("comparison wall focus", () => {
         expect(document.querySelector(".compare-inspector-body > .compare-hero-toolbelt")).toBe(
             toolbelt,
         );
-        expect(initialToolbeltActions).toContain("Replace selected");
-        expect(initialToolbeltActions).toContain("Remove selected");
+        expect(initialToolbeltActions).toContain("Replace");
+        expect(initialToolbeltActions).toContain("Remove");
 
         // Focus the first board -> speaker view, mirrored into the hash.
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(filmstrip()?.classList.contains("compare-filmstrip--speaker")).toBe(true);
-        expect(
-            document.querySelector(".compare-filmstrip-board.is-hero .compare-hero-toolbelt"),
-        ).toBe(toolbelt);
+        expect(document.querySelector(".compare-hero-tools > .compare-hero-toolbelt")).toBe(
+            toolbelt,
+        );
         expect(toolbelt?.isConnected).toBe(true);
         expect(toolbeltActions()).toEqual(initialToolbeltActions);
         expect(
@@ -377,7 +377,6 @@ describe("comparison wall focus", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: wallGeometries,
         });

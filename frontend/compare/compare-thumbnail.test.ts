@@ -22,6 +22,7 @@ function topologySpec(): TopologySpec {
 function preview(): TopologyPreview {
     return {
         topology_revision: "r",
+        center: { x: 1, y: 1 },
         neighbors: [],
         topology_spec: topologySpec(),
         cells: [

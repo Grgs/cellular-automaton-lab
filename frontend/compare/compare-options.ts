@@ -22,42 +22,31 @@ export interface SeedShapeOption {
  * geometrically on each tiling (Policy A).
  */
 export const SEED_SHAPE_OPTIONS: readonly SeedShapeOption[] = [
-    { value: "", label: "Bits (draw / type)" },
-    { value: "single", label: "Shape: single cell" },
-    { value: "blinker", label: "Shape: blinker" },
-    { value: "block", label: "Shape: block" },
-    { value: "glider", label: "Shape: glider" },
-    { value: "r-pentomino", label: "Shape: R-pentomino" },
-    { value: "toad", label: "Shape: toad" },
-    { value: "acorn", label: "Shape: acorn" },
+    { value: "", label: "Draw your own…" },
+    { value: "single", label: "Single cell" },
+    { value: "blinker", label: "Blinker" },
+    { value: "block", label: "Block" },
+    { value: "glider", label: "Glider" },
+    { value: "r-pentomino", label: "R-pentomino" },
+    { value: "toad", label: "Toad" },
+    { value: "acorn", label: "Acorn" },
 ];
 
 /**
- * Curated one-click "Watch tilings compare" demo. An excitable Greenberg-Hastings
- * seed run across four deliberately distinct topologies, with a short frame count
- * so the looping filmstrip replays only the lively wave bloom (not a long dead
- * tail). The wave front bends to each geometry -- the clearest one-glance
- * statement of what the app does. Tuned empirically; revisit the rule/length once
- * the loop cadence has been reviewed.
+ * The wall a visitor lands on: an excitable wave on four deliberately different
+ * tilings. The wave front bends to each geometry, which is the clearest one-glance
+ * statement of what the app does.
  */
 export const FEATURED_COMPARE_DEMO: CompareRunConfig = {
     seed: "",
     rule: "penrose-greenberg-hastings",
     traversal: "bfs",
-    grid_size: 22,
-    // Only run as far as the wave bloom stays alive on all four boards; the loop
-    // then replays the lively sub-window below rather than a long dead tail.
-    frames: 12,
+    grid_size: 34,
     geometries: ["square", "trihexagonal-3-6-3-6", "penrose-p3-rhombs", "hat-monotile"],
     pattern: "r-pentomino",
 };
 
-/**
- * Loop the demo over [loopStart, frames-1] only -- skipping the sparse seed
- * lead-in so the looping playback stays full on every board. Paired with a
- * slower speed so each cycle lasts a couple of seconds.
- */
-export const FEATURED_COMPARE_DEMO_LOOP_START = 4;
+/** Slow enough to follow the wave front around a cell. */
 export const FEATURED_COMPARE_DEMO_SPEED = 0.5;
 
 /** A lively generation to rest on when reduced-motion disables autoplay. */

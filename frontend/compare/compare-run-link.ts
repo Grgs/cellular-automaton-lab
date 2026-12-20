@@ -9,12 +9,7 @@
  * compare workspace route as its own hash segment.
  */
 
-import {
-    MAX_COMPARE_GRID_SIZE,
-    MAX_WALL_GENERATIONS,
-    MIN_COMPARE_GRID_SIZE,
-    MIN_COMPARE_STEPS,
-} from "./compare-limits.js";
+import { MAX_COMPARE_GRID_SIZE, MIN_COMPARE_GRID_SIZE } from "./compare-limits.js";
 
 export const COMPARE_ROUTE_SLOT = "/compare";
 export const COMPARE_RUN_HASH_KEY = "run";
@@ -28,7 +23,6 @@ export interface CompareRunConfig {
     rule: string;
     traversal: string;
     grid_size: number;
-    frames: number;
     geometries: readonly string[];
     pattern?: string;
 }
@@ -149,7 +143,6 @@ function validateConfig(value: unknown): CompareRunConfig {
             MIN_COMPARE_GRID_SIZE,
             MAX_COMPARE_GRID_SIZE,
         ),
-        frames: validateInteger(value.frames, "frames", MIN_COMPARE_STEPS, MAX_WALL_GENERATIONS),
         geometries: validateGeometries(value.geometries),
     };
     if (value.pattern !== undefined) {

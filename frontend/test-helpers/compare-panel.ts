@@ -174,6 +174,7 @@ export function fakeBackend() {
         }),
         previewTopology: async () => ({
             topology_revision: "t",
+            center: { x: 1, y: 1 },
             neighbors: [[]],
             topology_spec: {
                 tiling_family: "square",

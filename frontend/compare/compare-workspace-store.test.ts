@@ -15,7 +15,6 @@ describe("compare workspace store", () => {
             rule: "conway",
             traversal: "bfs",
             grid_size: 16,
-            frames: 50,
             geometries,
         });
         const listener = vi.fn();
@@ -46,7 +45,6 @@ describe("compare workspace store", () => {
             rule: "conway",
             traversal: "bfs",
             grid_size: 16,
-            frames: 50,
             geometries: ["square"],
         });
         const runGeometries = ["square"];
@@ -78,7 +76,6 @@ describe("compare workspace store", () => {
             rule: "conway",
             traversal: "bfs",
             grid_size: 16,
-            frames: 50,
             geometries: ["square", "hex"],
         });
 

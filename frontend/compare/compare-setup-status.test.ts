@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeCompareSetup, type CompareSetupInputs } from "./compare-setup-strip.js";
+import { describeCompareSetup, type CompareSetupInputs } from "./compare-setup-status.js";
 
 const IDLE: CompareSetupInputs["operation"] = {
     kind: null,

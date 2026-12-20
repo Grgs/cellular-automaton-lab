@@ -337,20 +337,18 @@ describe("comparison wall setup", () => {
         });
 
         await vi.waitFor(() => {
-            expect(
-                document.querySelector<HTMLElement>(".compare-setup-strip")?.textContent,
-            ).toContain("Conway");
+            expect(document.querySelector<HTMLElement>(".compare-dock")?.textContent).toContain(
+                "Conway",
+            );
         });
-        const setupStrip = document.querySelector<HTMLElement>(".compare-setup-strip");
-        expect(setupStrip?.textContent).toContain("Seed");
-        expect(setupStrip?.textContent).toContain("Rule");
-        expect(setupStrip?.textContent).toContain("Tilings");
-        expect(setupStrip?.textContent).toContain("Run comparison");
-        expect(setupStrip?.closest(".compare-wall-workspace")).not.toBeNull();
-        expect(setupStrip?.closest(".compare-setup-sidebar")).toBeNull();
-        expect(setupStrip?.querySelectorAll(".compare-setup-status")).toHaveLength(1);
-        expect(setupStrip?.querySelectorAll(".compare-setup-action")).toHaveLength(2);
-        expect(setupStrip?.querySelector(".compare-setup-state")?.textContent).toBe("Not run");
+        const dock = document.querySelector<HTMLElement>(".compare-dock");
+        for (const name of ["Rule", "Seed", "Tilings", "Share", "More"]) {
+            expect(dock?.textContent).toContain(name);
+        }
+        const commit = document.querySelector<HTMLElement>(".compare-setup-commit");
+        expect(commit?.textContent).toContain("Run comparison");
+        expect(commit?.closest(".compare-setup-sidebar")).not.toBeNull();
+        expect(commit?.querySelector(".compare-setup-state")?.textContent).toBe("Not run");
         const explainer = document.querySelector<HTMLElement>(".compare-explainer");
         expect(explainer?.textContent).toContain("Same seed");
         expect(explainer?.textContent).toContain("Same rule");
@@ -382,7 +380,7 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("keeps Rule canonical in the toolbar and Seed canonical in Setup", async () => {
+    it("keeps rule and seed in the bar, and opens Setup to draw a seed", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend, compareSeed } = fakeBackend();
         const handle = mountComparePanel({
@@ -396,32 +394,31 @@ describe("comparison wall setup", () => {
                 1,
             ),
         );
-        const seedSummary = document.querySelector<HTMLButtonElement>(".compare-seed-summary");
         const seedSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison seed"]',
         );
         const ruleSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison rule"]',
         );
-        if (!seedSummary || !seedSelect || !ruleSelect) {
+        if (!seedSelect || !ruleSelect) {
             throw new Error("missing canonical setup controls");
         }
 
-        expect(seedSelect.closest(".compare-config-panel-setup")).not.toBeNull();
-        expect(ruleSelect.closest(".compare-setup-strip")).not.toBeNull();
-        expect(seedSummary.textContent).toContain("Bits");
-        seedSummary.click();
-        expect(document.querySelector(".compare-config-sheet")?.classList.contains("is-open")).toBe(
-            true,
-        );
+        expect(seedSelect.closest(".compare-dock")).not.toBeNull();
+        expect(ruleSelect.closest(".compare-dock")).not.toBeNull();
+        const sheet = document.querySelector(".compare-config-sheet");
+        seedSelect.value = "acorn";
+        seedSelect.dispatchEvent(new Event("change"));
+        expect(sheet?.classList.contains("is-open")).toBe(false);
+        seedSelect.value = "";
+        seedSelect.dispatchEvent(new Event("change"));
+        expect(sheet?.classList.contains("is-open")).toBe(true);
         expect(document.querySelector<HTMLElement>("#compare-config-panel-setup")?.hidden).toBe(
             false,
         );
-        expect(document.activeElement).toBe(seedSelect);
 
         seedSelect.value = "glider";
         seedSelect.dispatchEvent(new Event("change"));
-        expect(seedSummary.textContent).toContain("glider");
         ruleSelect.value = "wireworld";
         ruleSelect.dispatchEvent(new Event("change"));
 
@@ -438,7 +435,7 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("restores a valid bit seed when the setup strip leaves an empty named shape", async () => {
+    it("restores a valid bit seed when the seed leaves an empty named shape", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
@@ -451,7 +448,6 @@ describe("comparison wall setup", () => {
             seed: "",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex"],
             pattern: "r-pentomino",
@@ -488,9 +484,9 @@ describe("comparison wall setup", () => {
             bootstrapData: bootstrapData(),
         });
         await vi.waitFor(() => {
-            expect(
-                document.querySelector<HTMLElement>(".compare-setup-strip")?.textContent,
-            ).toContain("Conway");
+            expect(document.querySelector<HTMLElement>(".compare-dock")?.textContent).toContain(
+                "Conway",
+            );
         });
 
         // The config sheet now opens on demand rather than on mount.
@@ -502,10 +498,7 @@ describe("comparison wall setup", () => {
         expect(document.querySelector<HTMLElement>("#compare-config-panel-setup")?.hidden).toBe(
             false,
         );
-        expect(sheet?.textContent).not.toContain("Run comparison");
-        expect(
-            document.querySelector(".compare-setup-strip")?.closest(".compare-wall-workspace"),
-        ).not.toBeNull();
+        expect(sheet?.textContent).toContain("Run comparison");
 
         // The sheet's remaining tabs still work; analysis is no longer among them.
         document.querySelector<HTMLButtonElement>("#compare-config-tab-help")?.click();
@@ -587,9 +580,9 @@ describe("comparison wall setup", () => {
             bootstrapData: bootstrapData(),
         });
         await vi.waitFor(() => {
-            expect(
-                document.querySelectorAll(".compare-setup-select option").length,
-            ).toBeGreaterThan(0);
+            expect(document.querySelectorAll(".compare-dock-select option").length).toBeGreaterThan(
+                0,
+            );
         });
         const ruleValues = [...document.querySelectorAll<HTMLOptionElement>("select option")].map(
             (option) => option.value,
@@ -619,7 +612,6 @@ describe("comparison wall setup", () => {
             seed: "",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square", "hex"],
             pattern: "r-pentomino",
@@ -639,7 +631,7 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("keeps wall-generation and analysis-step limits truthful", async () => {
+    it("keeps grid-size and analysis-step limits truthful", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend, compareSeed } = fakeBackend();
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
@@ -656,7 +648,6 @@ describe("comparison wall setup", () => {
             if (!input) throw new Error(`missing ${label} field`);
             return input;
         };
-        const wallGenerations = field("Wall generations");
         const analysisSteps = field("Analysis steps");
         const gridSize = field("Grid size");
         const bitSeed = document.querySelector<HTMLInputElement>(
@@ -668,19 +659,10 @@ describe("comparison wall setup", () => {
         );
         if (!bitSeed || !wallRun || !analysisRun) throw new Error("missing compare controls");
 
-        expect(wallGenerations.max).toBe("240");
         expect(analysisSteps.max).toBe("500");
         expect(gridSize.max).toBe("64");
         expect(bitSeed.maxLength).toBe(4096);
 
-        wallGenerations.value = "241";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
-        expect(wallRun.disabled).toBe(true);
-        expect(wallRun.title).toContain("1 to 240");
-        expect(analysisRun.disabled).toBe(false);
-
-        wallGenerations.value = "240";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
         analysisSteps.value = "501";
         analysisSteps.dispatchEvent(new Event("input", { bubbles: true }));
         expect(wallRun.disabled).toBe(false);
@@ -704,7 +686,7 @@ describe("comparison wall setup", () => {
                 "Filmstrip ready",
             ),
         );
-        expect(requestFilmstrip.mock.calls[0]?.[0]).toMatchObject({ frames: 240, grid_size: 64 });
+        expect(requestFilmstrip.mock.calls[0]?.[0]).toMatchObject({ grid_size: 64 });
 
         analysisRun.click();
         await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
@@ -751,7 +733,7 @@ describe("comparison wall setup", () => {
         });
 
         const shapeSelect = [
-            ...document.querySelectorAll<HTMLSelectElement>("select.compare-field"),
+            ...document.querySelectorAll<HTMLSelectElement>("select.compare-dock-select"),
         ].find((select) => [...select.options].some((option) => option.value === "glider"));
         if (!shapeSelect) {
             throw new Error("missing shape select");
@@ -903,8 +885,6 @@ describe("comparison wall setup", () => {
         expect(panel("tilings")?.hidden).toBe(false);
 
         handle.executeMenuCommand({ type: "focus-rule" });
-        expect(sheet?.classList.contains("is-open")).toBe(true);
-        expect(panel("setup")?.hidden).toBe(false);
         expect(document.activeElement).toBe(
             document.querySelector<HTMLSelectElement>('[aria-label="Comparison rule"]'),
         );
@@ -1014,31 +994,6 @@ describe("comparison wall setup", () => {
                 .querySelector<HTMLButtonElement>("#compare-config-tab-tilings")
                 ?.classList.contains("is-active"),
         ).toBe(true);
-        expect(document.activeElement?.className).toContain("compare-tilings-search");
-        handle.dispose();
-    });
-
-    it("opens the tiling tab from the setup strip Tilings item", async () => {
-        const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend } = fakeBackend();
-        const handle = mountComparePanel({
-            backend,
-            bootstrapData: bootstrapData(),
-        });
-        handle.open();
-
-        document
-            .querySelector<HTMLButtonElement>(
-                '.compare-setup-action[aria-label="Choose tilings on the wall"]',
-            )
-            ?.click();
-
-        expect(document.querySelector(".compare-config-sheet")?.classList.contains("is-open")).toBe(
-            true,
-        );
-        expect(document.querySelector<HTMLElement>("#compare-config-panel-tilings")?.hidden).toBe(
-            false,
-        );
         expect(document.activeElement?.className).toContain("compare-tilings-search");
         handle.dispose();
     });

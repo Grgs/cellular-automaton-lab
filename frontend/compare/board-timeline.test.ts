@@ -8,6 +8,7 @@ function lifePreview(): TopologyPreview {
     const places = Array.from({ length: 25 }, (_, index) => [index % 5, Math.floor(index / 5)]);
     return {
         topology_revision: "t",
+        center: { x: 1, y: 1 },
         topology_spec: {} as TopologyPreview["topology_spec"],
         cells: places.map(([x, y]) => ({
             id: `${x}:${y}`,
@@ -43,6 +44,18 @@ describe("board timeline", () => {
         expect(grid.toSparse(shared.cellsAt(0))).toEqual(ACROSS);
         expect(grid.toSparse(shared.cellsAt(7))).toEqual(DOWN);
         expect(grid.toSparse(shared.cellsAt(8))).toEqual(ACROSS);
+    });
+
+    it("settles when a board repeats, freezes, or dies out", () => {
+        const grid = lifeGrid();
+        const blinker = BoardTimeline.shared(grid, [ACROSS]);
+        expect([0, 1, 2].map((generation) => blinker.isSettledAt(generation))).toEqual([
+            false,
+            false,
+            true,
+        ]);
+        const lone = BoardTimeline.shared(grid, [{ "2:2": 1 }]);
+        expect([1, 2].map((generation) => lone.isSettledAt(generation))).toEqual([false, true]);
     });
 
     it("runs from a painting and keeps what came before it", () => {
