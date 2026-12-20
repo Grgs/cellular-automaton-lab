@@ -1408,27 +1408,12 @@ export function createComparePanelContent(
     }
 
     /**
-     * Fork a board live at a given frame, or -- if it's already forked --
-     * apply `initialPaint` straight to that live pane instead of a second
-     * fork attempt (the pane's own chip, Discard, is the way to undo a fork).
-     * `initialPaint` carries over the paint stroke that triggered an
-     * auto-fork from a mid-timeline edit; the explicit hero fork button calls
-     * this with no paint.
+     * Fork a board live at a given frame. An already-forked board is left
+     * alone: the pane's own chip, Discard, is the way to undo a fork.
      */
-    async function forkBoardLive(
-        geometry: string,
-        frameIndex: number,
-        initialPaint?: { cellId: string; state: number },
-    ): Promise<void> {
+    async function forkBoardLive(geometry: string, frameIndex: number): Promise<void> {
         const filmstrip = workspaceStore.getState().results.filmstrip;
-        if (!filmstripView || !filmstrip) {
-            return;
-        }
-        const existing = forkedBoards.get(geometry);
-        if (existing) {
-            if (initialPaint) {
-                await existing.applyCellEdit(initialPaint.cellId, initialPaint.state);
-            }
+        if (!filmstripView || !filmstrip || forkedBoards.has(geometry)) {
             return;
         }
         const tiling = filmstrip.tilings.find((candidate) => candidate.geometry === geometry);
@@ -1443,17 +1428,7 @@ export function createComparePanelContent(
         const services = options.focusPaneServices;
         const liveForks = services?.liveForks;
         if (!liveForks || liveForks.kind === "fallback") {
-            void openResultPattern(
-                initialPaint
-                    ? {
-                          ...pattern,
-                          cells_by_id: {
-                              ...pattern.cells_by_id,
-                              [initialPaint.cellId]: initialPaint.state,
-                          },
-                      }
-                    : pattern,
-            );
+            void openResultPattern(pattern);
             return;
         }
         if (liveForks.maxConcurrent !== undefined && forkedBoards.size >= liveForks.maxConcurrent) {
@@ -1491,7 +1466,6 @@ export function createComparePanelContent(
                 createGridView: services.createGridView,
                 buildEditorToolCells: services.buildEditorToolCells,
                 ...(services.resolveCellSize ? { resolveCellSize: services.resolveCellSize } : {}),
-                ...(initialPaint ? { initialPaint } : {}),
                 onRunWallFromHere: (cellsById) => adoptForkStateAsSeed(geometry, cellsById),
                 onDiscard: () => {
                     if (forkedBoards.get(geometry) === nextPane) {
