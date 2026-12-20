@@ -6,15 +6,15 @@ import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
 const INDEX: WallIndex = {
-    version: 1,
-    grid_size: 3,
-    geometries: ["square"],
+    version: 2,
+    grid_sizes: [2, 64],
+    geometries: ["square", "hex"],
     rules: [],
 };
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
 const BOARD: WallBoard = {
-    version: 1,
+    version: 2,
     geometry: "square",
     tiling_family: "square",
     family: "regular",
@@ -25,9 +25,10 @@ const BOARD: WallBoard = {
         adjacency_mode: "edge",
         sizing_mode: "grid",
         width: 3,
-        height: 1,
+        height: 3,
         patch_depth: 0,
     },
+    dimensions: [3, 64],
     kinds: ["cell"],
     cells: [
         ["a", 0, 0.5, 0.5, 0, 0, 1, 0, 1, 1],
@@ -88,7 +89,7 @@ describe("wall backend", () => {
         const preview = await backend.previewTopology({
             geometry: "square",
             width: 3,
-            height: 1,
+            height: 3,
             patch_depth: 0,
         });
         expect(preview.cells.map((cell) => cell.id)).toEqual(["a", "b", "c"]);
@@ -104,7 +105,7 @@ describe("wall backend", () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
         const python = pythonBackend();
         const backend = createWallBackend(python, "https://wall.test/");
-        const request = { ...REQUEST, geometries: ["square", "hex"] };
+        const request = { ...REQUEST, geometries: ["square", "triangle"] };
         const options = { signal: new AbortController().signal };
 
         expect(await backend.requestFilmstrip(request, options)).toBe(PYTHON_FILMSTRIP);
@@ -113,7 +114,7 @@ describe("wall backend", () => {
 
     it.each([
         ["is missing", {}],
-        ["has another version", { "index.json": { ...INDEX, version: 2 }, "square.json": BOARD }],
+        ["has another version", { "index.json": { ...INDEX, version: 1 }, "square.json": BOARD }],
     ])("uses Python when the export %s", async (_case, files) => {
         serve(files);
         const python = pythonBackend();
@@ -123,7 +124,56 @@ describe("wall backend", () => {
         expect(await backend.requestFilmstrip(REQUEST)).toBe(PYTHON_FILMSTRIP);
     });
 
-    it("retries a board that failed to download", async () => {
+    it("lays out a repeating tiling at the requested size", async () => {
+        const unit = {
+            version: 2,
+            geometry: "hex",
+            tiling_family: "hex",
+            family: "regular",
+            label: "Hex",
+            topology_spec: BOARD.topology_spec,
+            dimensions: [3, 5],
+            topology_revisions: ["three", "four", "five"],
+            unit: [1, 1],
+            odd_row_shift: 0.5,
+            row_skew: null,
+            checkerboard: false,
+            faces: [
+                {
+                    id: "c:{x}:{y}",
+                    kind: "hexagon",
+                    center: [0, 0],
+                    vertices: [[0, -0.5]],
+                    extra: [0, 0],
+                    neighbors: [[[0, 1, 0]], [[0, 1, 0]]],
+                },
+            ],
+            patterns: { single: [[0, 0]] },
+        };
+        const fetchMock = serve({ "index.json": INDEX, "hex.json": unit });
+        const python = pythonBackend();
+        const backend = createWallBackend(python, "https://wall.test/");
+        const sizes: [number, number, string][] = [];
+        for (const grid_size of [2, 4, 64]) {
+            const preview = await backend.previewTopology({ geometry: "hex", grid_size });
+            sizes.push([
+                preview.cells.length,
+                preview.topology_spec.width,
+                preview.topology_revision,
+            ]);
+        }
+
+        // Sizes outside the tiling's own range are clamped to it.
+        expect(sizes).toEqual([
+            [9, 3, "three"],
+            [16, 4, "four"],
+            [25, 5, "five"],
+        ]);
+        expect(python.previewTopology).not.toHaveBeenCalled();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("retries a tiling that failed to download", async () => {
         const files: Record<string, unknown> = { "index.json": INDEX };
         serve(files);
         const python = pythonBackend();

@@ -287,7 +287,7 @@ the rationale.
 | # | Durable decision | Practical implication |
 |---|---|---|
 | 1 | Topology is a first-class model. | Boards use stable cells and explicit adjacency; rules query `RuleContext`. |
-| 2 | Python owns simulation semantics in both hosts. | Python builds every topology and defines every rule. The static site's landing wall also steps adjacency rules in TypeScript, held to Python by an every-generation parity test. |
+| 2 | Python owns simulation semantics in both hosts. | Python builds every topology and defines every rule. The static site's wall also lays out repeating tilings and steps adjacency rules in TypeScript, held to Python by a parity test over every tiling and generation. |
 | 3 | Flask is a thin server adapter. | HTTP concerns stay at the edge; domain behavior remains framework-neutral. |
 | 4 | Pyodide runs Python in a Web Worker for static hosting. | Standalone needs no Python server, but pays startup and bundle-size costs. |
 | 5 | The frontend is host-neutral. | Controllers depend on `SimulationBackend`; HTTP and worker details live in adapters. |
@@ -305,9 +305,10 @@ the rationale.
 **Rewrite the standalone simulation in TypeScript.** This would reduce startup
 and bundle weight, but duplicate the most correctness-sensitive part of the
 codebase and turn host parity into permanent work. One part of this is no longer
-rejected: since December 2026 the landing wall steps boards in TypeScript,
-because stepping is small and can be checked exactly against Python. Topology
-construction, the correctness-sensitive part, stays in Python.
+rejected: since December 2026 the static site's wall repeats a periodic unit and
+steps rules in TypeScript, because both are small and can be checked exactly
+against Python. Defining tilings, deriving adjacency, and building patches, the
+correctness-sensitive parts, stay in Python.
 
 **Run Flask inside the browser.** Flask's server-side HTTP and WSGI concepts do
 not add value inside a worker. The standalone runtime reuses behavior below

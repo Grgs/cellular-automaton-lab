@@ -16,7 +16,7 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 
-const WALL_DATA_VERSION = 1;
+const WALL_DATA_VERSION = 2;
 // Bounds and defaults mirror backend/simulation/seeding; requests outside them go to Python.
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
@@ -25,19 +25,25 @@ const MAX_SEED_LENGTH = 4096;
 
 export interface WallIndex {
     version: number;
-    grid_size: number;
+    /** Smallest and largest grid size a comparison accepts. */
+    grid_sizes: [number, number];
     geometries: string[];
     rules: RuleDefinition[];
 }
 
-export interface WallBoard {
+export interface WallTilingHeader {
     version: number;
     geometry: string;
     tiling_family: string;
     family: string;
     label: string;
-    topology_revision: string;
     topology_spec: TopologySpec;
+    /** Smallest and largest board; grid sizes beyond them are clamped. */
+    dimensions: [number, number];
+}
+
+export interface WallBoard extends WallTilingHeader {
+    topology_revision: string;
     kinds: string[];
     /** Per cell: id, kind index, then center and vertices as x, y pairs. */
     cells: [string, number, ...number[]][];
@@ -109,20 +115,31 @@ export function isWallIndex(value: unknown): value is WallIndex {
     const index = value as Partial<WallIndex> | null;
     return (
         index?.version === WALL_DATA_VERSION &&
-        typeof index.grid_size === "number" &&
+        Array.isArray(index.grid_sizes) &&
         Array.isArray(index.geometries) &&
         Array.isArray(index.rules)
     );
 }
 
-export function isWallBoard(value: unknown, geometry: string): value is WallBoard {
-    const board = value as Partial<WallBoard> | null;
+export function isWallTiling(value: unknown, geometry: string): value is WallTilingHeader {
+    const tiling = value as Partial<WallTilingHeader> | null;
+    return tiling?.version === WALL_DATA_VERSION && tiling.geometry === geometry;
+}
+
+function acceptsGridSize(index: WallIndex, gridSize: number | undefined): boolean {
+    const [smallest, largest] = index.grid_sizes;
     return (
-        board?.version === WALL_DATA_VERSION &&
-        board.geometry === geometry &&
-        Array.isArray(board.cells) &&
-        board.neighbors?.length === board.cells.length
+        gridSize !== undefined &&
+        Number.isInteger(gridSize) &&
+        gridSize >= smallest &&
+        gridSize <= largest
     );
+}
+
+/** The board a comparison uses for this tiling at this grid size. */
+export function dimensionFor(tiling: WallTilingHeader, gridSize: number): number {
+    const [smallest, largest] = tiling.dimensions;
+    return Math.min(Math.max(gridSize, smallest), largest);
 }
 
 /** The tilings a request needs, or null when only Python can answer it. */
@@ -133,7 +150,7 @@ export function filmstripGeometries(index: WallIndex, request: FilmstripRequest)
         (Boolean(request.pattern) || request.seed.trim() !== "") &&
         request.seed.length <= MAX_SEED_LENGTH &&
         own(STEPPERS, request.rule ?? "") !== undefined &&
-        request.grid_size === index.grid_size &&
+        acceptsGridSize(index, request.grid_size) &&
         Number.isInteger(frames) &&
         frames >= 1 &&
         frames <= MAX_FRAMES &&
@@ -243,28 +260,37 @@ export function runFilmstrip(
     };
 }
 
-/** Whether a board at the exported size could answer this preview request. */
-export function previewMatchesExport(index: WallIndex, request: TopologyPreviewRequest): boolean {
+/** Whether the export covers this tiling and, when given, this grid size. */
+export function previewIsExported(index: WallIndex, request: TopologyPreviewRequest): boolean {
     return (
         index.geometries.includes(request.geometry) &&
-        (request.grid_size === undefined || request.grid_size === index.grid_size)
+        (request.grid_size === undefined || acceptsGridSize(index, request.grid_size))
     );
 }
 
-/** Build a preview payload; null when this board is not the one requested. */
+/** The board a preview asks for; null when only Python can build it. */
+export function previewDimension(
+    tiling: WallTilingHeader,
+    request: TopologyPreviewRequest,
+): number | null {
+    const { grid_size, width, height, patch_depth } = request;
+    if (grid_size !== undefined) {
+        return dimensionFor(tiling, grid_size);
+    }
+    const exported =
+        width !== undefined &&
+        Number.isInteger(width) &&
+        width === height &&
+        patch_depth === tiling.topology_spec.patch_depth &&
+        dimensionFor(tiling, width) === width;
+    return exported ? width : null;
+}
+
+/** Build a preview payload; null when its seed is unknown. */
 export function previewFromBoard(
     board: WallBoard,
     request: TopologyPreviewRequest,
 ): TopologyPreview | null {
-    const spec = board.topology_spec;
-    if (
-        request.grid_size === undefined &&
-        (request.width !== spec.width ||
-            request.height !== spec.height ||
-            request.patch_depth !== spec.patch_depth)
-    ) {
-        return null;
-    }
     const order = request.traversal === undefined ? [] : own(board.orders, request.traversal);
     const shape = request.pattern ? own(board.shapes, request.pattern) : [];
     if (!order || !shape) {
@@ -272,7 +298,7 @@ export function previewFromBoard(
     }
     return {
         topology_revision: board.topology_revision,
-        topology_spec: spec,
+        topology_spec: board.topology_spec,
         cells: board.cells.map(([id, kind, ...points]) => {
             const pairs: { x: number; y: number }[] = [];
             for (let index = 0; index + 1 < points.length; index += 2) {

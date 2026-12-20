@@ -1,19 +1,26 @@
 /**
- * Answers comparison-wall requests from exported boards when it can, and hands
+ * Answers comparison-wall requests from exported tilings when it can, and hands
  * everything else to the Python runtime.
  */
 
 import type { SimulationBackend } from "../types/controller.js";
+import { boardAt } from "./wall-boards.js";
 import {
+    dimensionFor,
     filmstripGeometries,
-    isWallBoard,
     isWallIndex,
+    isWallTiling,
+    previewDimension,
     previewFromBoard,
-    previewMatchesExport,
+    previewIsExported,
     runFilmstrip,
     type WallBoard,
     type WallIndex,
+    type WallTilingHeader,
 } from "./wall-engine.js";
+
+// Two full walls, so replays and previews reuse their boards.
+const MAX_CACHED_BOARDS = 12;
 
 async function fetchJson(url: string): Promise<unknown> {
     const response = await fetch(url);
@@ -28,21 +35,35 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
     const indexPromise: Promise<WallIndex | null> = fetchJson(`${dataUrl}index.json`)
         .then((index) => (isWallIndex(index) ? index : null))
         .catch(() => null);
-    const boards = new Map<string, Promise<WallBoard | null>>();
+    const tilings = new Map<string, Promise<WallTilingHeader | null>>();
+    const boards = new Map<string, WallBoard>();
 
-    function loadBoard(geometry: string): Promise<WallBoard | null> {
-        let pending = boards.get(geometry);
+    function loadTiling(geometry: string): Promise<WallTilingHeader | null> {
+        let pending = tilings.get(geometry);
         if (!pending) {
             pending = fetchJson(`${dataUrl}${geometry}.json`)
-                .then((board) => (isWallBoard(board, geometry) ? board : null))
+                .then((tiling) => (isWallTiling(tiling, geometry) ? tiling : null))
                 .catch(() => {
                     // Let a later request retry a failed download.
-                    boards.delete(geometry);
+                    tilings.delete(geometry);
                     return null;
                 });
-            boards.set(geometry, pending);
+            tilings.set(geometry, pending);
         }
         return pending;
+    }
+
+    function buildBoard(tiling: WallTilingHeader, dimension: number): WallBoard {
+        const key = `${tiling.geometry}:${dimension}`;
+        const board = boards.get(key) ?? boardAt(tiling, dimension);
+        // Re-adding moves the board to the end, so the first key is the oldest.
+        boards.delete(key);
+        boards.set(key, board);
+        const [oldest] = boards.keys();
+        if (boards.size > MAX_CACHED_BOARDS && oldest !== undefined) {
+            boards.delete(oldest);
+        }
+        return board;
     }
 
     return {
@@ -55,20 +76,30 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
             const index = await indexPromise;
             const geometries = index && filmstripGeometries(index, request);
             if (geometries) {
-                const loaded = await Promise.all(geometries.map(loadBoard));
-                const ready = loaded.filter((board) => board !== null);
-                const result = ready.length === loaded.length ? runFilmstrip(ready, request) : null;
-                if (result) {
-                    return result;
+                const loaded = await Promise.all(geometries.map(loadTiling));
+                const ready = loaded.filter((tiling) => tiling !== null);
+                if (ready.length === loaded.length) {
+                    const gridSize = request.grid_size ?? 0;
+                    const result = runFilmstrip(
+                        ready.map((tiling) => buildBoard(tiling, dimensionFor(tiling, gridSize))),
+                        request,
+                    );
+                    if (result) {
+                        return result;
+                    }
                 }
             }
             return python.requestFilmstrip(request, options);
         },
         async previewTopology(request) {
             const index = await indexPromise;
-            if (index && previewMatchesExport(index, request)) {
-                const board = await loadBoard(request.geometry);
-                const preview = board && previewFromBoard(board, request);
+            const tiling =
+                index && previewIsExported(index, request)
+                    ? await loadTiling(request.geometry)
+                    : null;
+            const dimension = tiling && previewDimension(tiling, request);
+            if (tiling && dimension !== null) {
+                const preview = previewFromBoard(buildBoard(tiling, dimension), request);
                 if (preview) {
                     return preview;
                 }
