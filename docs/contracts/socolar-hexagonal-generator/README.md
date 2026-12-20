@@ -48,6 +48,15 @@ undecorated parent-to-children rule table therefore cannot deterministically
 generate the canonical tiling; the cut-and-project windows encode the same
 information exactly.
 
+## Why not a multigrid dual
+
+A six-family multigrid dual can produce hexagons, squares, and 30° rhombs with
+the correct vertex stars and tile frequencies, yet it is a different tiling: none
+of its radius-3 neighborhoods matched the published patch. Vertex statistics
+cannot tell the two apart. If the generator changes, compare larger
+neighborhoods or the vendored sample, not just vertex counts. Do not perturb
+the window boundaries either; the published member sits exactly on them.
+
 ## Provenance and verification
 
 The window data was extracted from the Tilings Encyclopedia's published

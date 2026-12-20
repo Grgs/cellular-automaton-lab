@@ -2,7 +2,7 @@
 
 The comparison wall is the app's landing view. It projects one shared seed and rule onto several tilings, then plays every result on one clock so differences in local neighborhood are easy to see.
 
-Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or visit the bare URL of a local server. On a first visit, the wall loads a curated four-tiling demo and rests on a lively frame when reduced motion is enabled.
+Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or visit the bare URL of a local server. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits load the same demo paused.
 
 ## Configure a run
 
@@ -19,25 +19,17 @@ Every selected board starts from the same seed, rule, traversal, frame count, an
 
 **Gallery** shows every selected board at once. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. Add, replace, or remove tilings without losing the ordering of the survivors.
 
-Click a board to enter **speaker view**. The selected board becomes the hero while the others move into a thumbnail strip. From the hero you can:
-
-- return to the wall
-- open that exact generation in the Lab
-- replace or remove the selected tiling
-- fork the current generation into a live editable board
+Click a board to enter **speaker view**. The selected board becomes the hero while the others move into a thumbnail strip. From the hero you can return to the wall, open that exact generation in the Lab, or choose **Edit live** to fork it into an editable board. **Replace selected** and **Remove selected** are in the Inspector. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z.
 
 Press Escape to peel back from an open sheet or analysis overlay, then from speaker view to the gallery.
 
 ## Edit and fork
 
-Use the dock's edit control to make wall cells clickable.
+Use the dock's edit control to make wall cells clickable. Painting always edits the shared seed, so turning it on returns the wall to generation 0. Each change appears on every board immediately, followed by a delayed rerun. Painting over a named shape first converts it to a custom bit pattern, which can change how the seed looks on the other boards.
 
-- At generation 0, painting edits the shared seed. The new bits are projected onto every board immediately, followed by a debounced rerun.
-- At a later generation, painting automatically forks that board from the visible frame and carries the stroke into the new live session.
+To change one board at a later generation, use **Edit live** instead. A live fork can be painted with brush sizes 1–3, stepped, run, undone, and redone while the rest of the wall keeps looping. **Discard** restores the synchronized filmstrip board. **Run wall from here** turns the fork's current cells into the shared generation-0 seed and reruns all selected tilings.
 
-A live fork can be painted with brush sizes 1–3, stepped, run, undone, and redone while the rest of the wall keeps looping. **Discard** restores the synchronized filmstrip board. **Run wall from here** turns the fork's current cells into the shared generation-0 seed and reruns all selected tilings.
-
-Multiple forks can remain alive across gallery and speaker view. The standalone demo caps concurrent forks at two because every fork boots its own Python runtime; the server build uses ordinary backend sessions.
+Multiple forks can remain alive across gallery and speaker view. Rerunning the wall, loading another run, or switching to the Lab closes them. The standalone demo caps concurrent forks at two because every fork boots its own Python runtime; the server build uses ordinary backend sessions.
 
 ## Analyze a comparison
 
@@ -52,7 +44,7 @@ Analysis is calculated on demand and does not disturb the synchronized wall play
 
 ## Save and share
 
-**Copy run link** creates a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup without automatically starting work or playback.
+**Copy run link** creates a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused.
 
 Saved runs and saved tiling sets use browser `localStorage`, so they work in both the Flask app and standalone demo but remain local to the current browser and device. Run links are the portable format.
 
@@ -64,4 +56,4 @@ Saved runs and saved tiling sets use browser `localStorage`, so they work in bot
 - The legacy `#/compare` route still opens the wall.
 - `&focus=<geometry>` deep-links to a selected board in speaker view.
 
-Filmstrips intentionally cap the number of tilings, frame count, and per-board work to keep interaction responsive. The wall compares one shared seed/rule configuration; use live forks or the Lab when boards need independent state.
+A wall holds two to six tilings, or at most four on narrow screens and low-core devices. Filmstrips also cap the frame count and per-board work to keep interaction responsive. The wall compares one shared seed/rule configuration; use live forks or the Lab when boards need independent state.

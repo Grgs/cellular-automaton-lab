@@ -26,6 +26,7 @@ preview releases or the published standalone demo.
 ## Next
 
 - Replace the comparison wall's coarse viewport/CPU board-capacity heuristic (currently six boards on capable/wide devices and four on narrow or low-core devices) with an evidence-based capacity signal. Evaluate measured render/simulation cost, tiling density, and backend-advertised limits; keep the hard safety ceiling and visible explanation, and never auto-remove existing boards when a resize or capability change lowers the recommended capacity.
+- Investigate `test_running_does_not_reopen_an_auto_hidden_overlay_drawer` if it fails again. It failed once locally in December 2026, then passed eight repeated runs on each host.
 - Complete and record the independent manual visual review of `socolar-hexagonal`, then decide whether to promote it out of `Experimental`.
 
 ## Later
@@ -36,7 +37,7 @@ preview releases or the published standalone demo.
 
 ## Maybe
 
-- Comparison wall: allow more than one live fork at a time, make the demo's prominence depend on visit history, and code-split the analytics charts.
+- Comparison wall: load the analysis charts separately from the rest of the wall.
 - Extend direct canonical patch fixtures to `chair` and `hat-monotile` only if there is a concrete need for more exactness than their metadata and local-reference coverage provides.
 - Extend browser-visible rendering-bounds verification from geometry-level sanity into richer layout regression checks.
 - Revisit polygon/regular geometry sharing only if square, hex, and triangle adapters start duplicating overlay or hit-test policy; keep their local math unless a shared path is clearly simpler.

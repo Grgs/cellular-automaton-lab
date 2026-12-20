@@ -667,22 +667,30 @@ python -m pre_commit run --hook-stage pre-push --all-files
 
 ## CI Strategy
 
-CI runs in two stages:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs these jobs on every
+pull request and on direct pushes to `main`:
 
-### Frontend, Backend, And Tooling Job
+| Job | Waits for | Covers |
+| --- | --- | --- |
+| Build Frontend Artifacts | — | Server and standalone builds, bundle-size budget |
+| Frontend, Backend, And Tooling | — | Pre-push hooks, typed-source rules, typecheck, Vitest coverage, mypy, dead code, tiling validate/verify, generated-file freshness, Playwright suite integrity, doc links |
+| Backend Unit Coverage | — | Python unit tests |
+| Backend Unit Tests (Windows) | — | Python unit tests on Windows (not a required check) |
+| Backend API Coverage | frontend artifacts | API tests |
+| Backend Coverage Report | unit and API coverage | Combined coverage threshold |
+| Playwright Server | frontend artifacts | Browser suite against Flask |
+| Playwright Standalone Browser | frontend artifacts | Standalone smoke test, throttled startup budget, browser suite |
+| Build / Deploy GitHub Pages Demo | quality gates | `main` and manual runs only |
 
-This job runs first and blocks the browser matrix. It covers:
+[`supply-chain-audit.yml`](../.github/workflows/supply-chain-audit.yml) adds the required
+`Dependency Lock Consistency` and `Dependency Vulnerability Audit` checks and also runs daily.
+[`main-ci-catch-up.yml`](../.github/workflows/main-ci-catch-up.yml) starts CI once a day when the
+current `main` commit has no run, which happens after a Dependabot auto-merge.
 
-- typed frontend source invariants
-- frontend typecheck
-- frontend build
-- frontend Vitest suites with coverage thresholds
-- mypy
-- tiling validation
-- Python unit and API tests with coverage
-- Playwright suite integrity guard
-
-The point of this job is to reject obvious or structural failures before spending time on browser subsets.
+The browser jobs wait only for the built artifacts, not for the unit, API, or tiling
+checks, so one broken change can fail several jobs at once. Read the cheapest failing job
+first. For merge problems and recurring dependency failures, see
+[Routine Upkeep](MAINTENANCE.md#routine-upkeep).
 
 Coverage is gated on every run, including pull requests. The combined backend
 unit + API report must stay at or above 75% line coverage. The frontend Vitest
@@ -691,12 +699,6 @@ deliberately lower because Vitest only measures unit-testable code; the
 Playwright suites own the browser-driven paths that this measurement cannot
 see. Raise the thresholds when coverage grows; do not lower them to admit a
 regression.
-
-### Playwright Subset Matrix
-
-The Playwright workload is then split across multiple subsets. This keeps end-to-end coverage broad without making a single browser job overly slow or brittle.
-
-The browser subset stage is intentionally downstream from the cheaper checks. If unit, API, typing, or topology validation fails, the matrix does not run.
 
 ## Where New Tests Should Go
 

@@ -124,6 +124,42 @@ npm run check:bundle-size:fresh
 npm run test:e2e:playwright:server
 ```
 
+## If You Change The Comparison Wall
+
+Run the Vitest files beside the module you touched, then the whole browser
+suite on both hosts. Status text and DOM changes on the wall regularly break
+journeys in unrelated suites, so a focused subset is not enough before a pull
+request:
+
+```powershell
+npm run test:frontend -- frontend/compare frontend/pane
+npm run test:e2e:playwright:compare-workbench
+npm run test:e2e:playwright
+```
+
+Keep these behaviors intact. Each has been broken before or is easy to break:
+
+- **Enforce limits against the pending selection**, not the boards on screen.
+  Setup changes are coalesced into a delayed rebuild, so the DOM lags behind
+  what the user asked for. Test rapid bursts in one JavaScript task, as
+  `test_wall_rapid_board_removal_holds_the_two_board_minimum` does.
+- **Route changes must be intentional.** The wall and Lab share the URL hash.
+  Board state is mirrored to `share=` only while the Lab route is active;
+  otherwise a reload of the wall opens the Lab. `replaceState` fires no
+  `hashchange`, so code that uses it must resynchronize the route itself.
+- **Setting a `<select>` from code fires no `change` event.** Refresh any
+  dependent preview explicitly.
+- **Update pane undo state before writing cells.** The undo and redo buttons
+  refresh during that write, so a later update leaves them stale.
+- **Size a live fork from its board slot, never from its canvas.** Its
+  `ResizeObserver` otherwise feeds back into itself and the layout never settles.
+- **Dispose every mounted panel in tests.** Tests in one Vitest file share a `window`,
+  so a leaked `hashchange` listener can fail a later, unrelated test.
+
+Playwright modules run directly through `unittest` use the standalone bundle
+that is already built. Run `npm run build:frontend:standalone` first or use the
+npm scripts, which check freshness.
+
 ## If You Change Backend HTTP Or Persistence
 
 Run or update:
@@ -162,7 +198,7 @@ npm run test:e2e:playwright:standalone
 
 ## If You Change Dependencies Or Runtime Versions
 
-Use native WSL/Linux runtimes matching `.python-version` and `.node-version`. Run the
+Use Python and Node versions matching `.python-version` and `.node-version`. Run the
 focused dependency PR gate; CI owns the clean Linux/Windows matrix and should be allowed
 to run in parallel rather than duplicating every platform suite locally.
 
@@ -175,6 +211,9 @@ If a bundler update moves bytes between chunks, compare with a `main` bundle man
 and use the guarded explicit-category recalibration described in [TESTING.md](TESTING.md).
 Do not raise a category ceiling until stable total size and the moved-out category explain
 the change.
+
+For failing Dependabot pull requests, see
+[Routine Upkeep](MAINTENANCE.md#routine-upkeep).
 
 ## Updating Tests
 

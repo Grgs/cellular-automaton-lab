@@ -15,6 +15,7 @@ want to do; follow the link.
 | **Understand the architecture** | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
 | **Find a specific file** | [`docs/CODE_MAP.md`](CODE_MAP.md) |
 | **Run / debug tests** | [`docs/TESTING.md`](TESTING.md) |
+| **Fix a stuck or failing dependency PR** | [`docs/MAINTENANCE.md` § Routine Upkeep](MAINTENANCE.md#routine-upkeep) |
 | **Maintain the repo (releases, fixtures, CI)** | [`docs/MAINTENANCE.md`](MAINTENANCE.md) |
 
 The rest of this document gives the shortest possible path through each of
@@ -25,22 +26,29 @@ the most common scenarios.
 ## Run locally
 
 Use the exact Python and Node releases recorded in [`.python-version`](../.python-version)
-and [`.node-version`](../.node-version) (mirrored in [`.nvmrc`](../.nvmrc)). In WSL,
-install both runtimes inside WSL; do not
-point `.venv` or `PYTHON` at a Windows interpreter. From the repo root:
+and [`.node-version`](../.node-version) (mirrored in [`.nvmrc`](../.nvmrc)). A Node version
+manager helps, because the dependency tools reject any other Node version. Windows, Linux,
+and WSL all work, but do not mix them: in WSL, install both runtimes inside WSL. From the
+repo root:
 
 ```
 # one-time setup
 python -m venv .venv
-.venv/Scripts/activate                       # Windows: .venv\Scripts\activate.bat
+.venv\Scripts\Activate.ps1                   # Windows PowerShell
 # WSL/Linux, use: source .venv/bin/activate
 pip install -r requirements-dev.txt
-npm install
+npm ci
+git config core.hooksPath .githooks          # enable the commit and push hooks
 
 # every time
 npm run build:frontend                       # build the Vite bundle
 python app.py                                # start Flask on http://127.0.0.1:5000
 ```
+
+Keep the virtual environment active when running checks; `npm run check:python`
+otherwise reports that `vulture` is not installed. Each extra git worktree needs its
+own `npm ci`: the standalone build and bundle-size check fail with
+`MODULE_NOT_FOUND` without it.
 
 For active frontend work, run `npm run dev:frontend` in a second terminal --
 it rebuilds the bundle on change while `python app.py` serves the latest
@@ -96,7 +104,7 @@ python -m tools fixtures reference --mode canonical --geometry <name> --depth 1
 python -m tools fixtures reference --mode canonical --geometry <name> --depth 3
 python -m tools fixtures frontend --fixture <name>-depth-3
 python -m tools bootstrap export frontend/test-fixtures/bootstrap-data.json
-python -m tools tilings preview --aperiodic --geometry <name>  # paste into tiling-preview-data.ts
+python -m tools tilings preview --aperiodic --geometry <name> --write
 ```
 
 Final check: `python -m tools tilings validate` and `python -m tools tilings verify`.
