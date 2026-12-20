@@ -45,7 +45,7 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
-import { type FocusPaneServices } from "../pane/pane-core.js";
+import type { FocusPaneServices } from "../pane/pane-core.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
 // while letting Vite's CSS minifier strip the comments and whitespace.
