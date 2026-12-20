@@ -272,6 +272,10 @@ Wall content and state:
   `mountComparePanel(...)`: the page surface, open/close lifecycle, and layered Escape handling.
 - [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts)
   `createComparePanelContent(...)`: builds and connects setup, boards, forks, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
+- Parts of the wall panel with their own modules in `frontend/compare/`:
+  - Setup: [compare-tiling-picker.ts](../frontend/compare/compare-tiling-picker.ts), [compare-tiling-selection.ts](../frontend/compare/compare-tiling-selection.ts), [compare-run-config-form.ts](../frontend/compare/compare-run-config-form.ts), [compare-seed-bits.ts](../frontend/compare/compare-seed-bits.ts), [compare-setup-strip.ts](../frontend/compare/compare-setup-strip.ts), and [compare-config-tabs.ts](../frontend/compare/compare-config-tabs.ts).
+  - Boards: [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-wall-forks.ts](../frontend/compare/compare-wall-forks.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
+  - Overlay and help text: [compare-analysis-overlay.ts](../frontend/compare/compare-analysis-overlay.ts) and [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
 - [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
   Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
 - [frontend/compare/latest-config-scheduler.ts](../frontend/compare/latest-config-scheduler.ts) and [frontend/compare/compare-operation-coordinator.ts](../frontend/compare/compare-operation-coordinator.ts)
