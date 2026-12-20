@@ -2,7 +2,6 @@ import json
 import sys
 import tempfile
 import unittest
-from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar
 
@@ -21,6 +20,7 @@ except ModuleNotFoundError:
     from backend.simulation.models import SimulationSnapshot
     from backend.simulation.persistence import SNAPSHOT_VERSION, SimulationStateStore
     from tests.unit.board_test_support import regular_grid_from_board
+from tests.unit.fake_timers import FakeTimerFactory
 
 
 class RecordingStateStore(SimulationStateStore):
@@ -31,41 +31,6 @@ class RecordingStateStore(SimulationStateStore):
     def save(self, snapshot: SimulationSnapshot) -> None:
         self.save_count += 1
         super().save(snapshot)
-
-
-class FakeTimer:
-    def __init__(self, delay_seconds: float, callback: Callable[[], None]) -> None:
-        self.delay_seconds = delay_seconds
-        self.callback = callback
-        self.started = False
-        self.cancelled = False
-
-    def start(self) -> None:
-        self.started = True
-
-    def cancel(self) -> None:
-        self.cancelled = True
-
-    def fire(self) -> None:
-        if not self.cancelled:
-            self.callback()
-
-
-class FakeTimerFactory:
-    def __init__(self) -> None:
-        self.timers: list[FakeTimer] = []
-
-    def __call__(self, delay_seconds: float, callback: Callable[[], None]) -> FakeTimer:
-        timer = FakeTimer(delay_seconds, callback)
-        self.timers.append(timer)
-        return timer
-
-    def fire_latest(self) -> None:
-        for timer in reversed(self.timers):
-            if not timer.cancelled:
-                timer.fire()
-                return
-        raise AssertionError("No active timer was scheduled.")
 
 
 class SimulationPersistenceTests(unittest.TestCase):
