@@ -79,7 +79,6 @@ describe("compare filmstrip presentation", () => {
             pattern: "glider",
             rule: "conway",
             traversal: "bfs",
-            frames: 20,
             grid_size: 16,
             geometries: ["square", "hex"],
         });

@@ -9,7 +9,6 @@ import {
     MAX_ANALYSIS_STEPS,
     MAX_COMPARE_GRID_SIZE,
     MAX_COMPARE_SEED_LENGTH,
-    MAX_WALL_GENERATIONS,
     MIN_COMPARE_GRID_SIZE,
     MIN_COMPARE_STEPS,
 } from "./compare-limits.js";
@@ -24,7 +23,6 @@ export interface CompareRunConfigForm {
     /** "" = bit-string seed; otherwise a named shape (Policy A). */
     shapeSelect: HTMLSelectElement;
     traversalSelect: HTMLSelectElement;
-    wallGenerationsInput: HTMLInputElement;
     analysisStepsInput: HTMLInputElement;
     gridInput: HTMLInputElement;
     isShapeMode(): boolean;
@@ -99,7 +97,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             el("option", { value: option.value, textContent: option.label }),
         ),
     );
-    const wallGenerationsInput = numberField(50, MIN_COMPARE_STEPS, MAX_WALL_GENERATIONS);
     const analysisStepsInput = numberField(50, MIN_COMPARE_STEPS, MAX_ANALYSIS_STEPS);
     const gridInput = numberField(16, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE);
 
@@ -124,7 +121,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
         seedInput,
         shapeSelect,
         traversalSelect,
-        wallGenerationsInput,
         analysisStepsInput,
         gridInput,
         isShapeMode,
@@ -133,12 +129,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             seed: seedInput.value,
             rule,
             traversal: traversalSelect.value,
-            frames: clampNumber(
-                wallGenerationsInput.value,
-                MIN_COMPARE_STEPS,
-                MAX_WALL_GENERATIONS,
-                50,
-            ),
             grid_size: gridSize(),
             geometries,
             ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
@@ -161,13 +151,11 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             if (selectHasValue(traversalSelect, config.traversal)) {
                 traversalSelect.value = config.traversal;
             }
-            wallGenerationsInput.value = String(config.frames);
             gridInput.value = String(config.grid_size);
             shapeSelect.value =
                 config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
         },
-        wallProblem: () =>
-            sharedProblem() ?? integerRangeProblem(wallGenerationsInput, "Wall generations"),
+        wallProblem: sharedProblem,
         analysisProblem: () =>
             sharedProblem() ?? integerRangeProblem(analysisStepsInput, "Analysis steps"),
     };

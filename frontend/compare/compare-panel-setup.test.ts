@@ -451,7 +451,6 @@ describe("comparison wall setup", () => {
             seed: "",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex"],
             pattern: "r-pentomino",
@@ -619,7 +618,6 @@ describe("comparison wall setup", () => {
             seed: "",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square", "hex"],
             pattern: "r-pentomino",
@@ -639,7 +637,7 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("keeps wall-generation and analysis-step limits truthful", async () => {
+    it("keeps grid-size and analysis-step limits truthful", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend, compareSeed } = fakeBackend();
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
@@ -656,7 +654,6 @@ describe("comparison wall setup", () => {
             if (!input) throw new Error(`missing ${label} field`);
             return input;
         };
-        const wallGenerations = field("Wall generations");
         const analysisSteps = field("Analysis steps");
         const gridSize = field("Grid size");
         const bitSeed = document.querySelector<HTMLInputElement>(
@@ -668,19 +665,10 @@ describe("comparison wall setup", () => {
         );
         if (!bitSeed || !wallRun || !analysisRun) throw new Error("missing compare controls");
 
-        expect(wallGenerations.max).toBe("240");
         expect(analysisSteps.max).toBe("500");
         expect(gridSize.max).toBe("64");
         expect(bitSeed.maxLength).toBe(4096);
 
-        wallGenerations.value = "241";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
-        expect(wallRun.disabled).toBe(true);
-        expect(wallRun.title).toContain("1 to 240");
-        expect(analysisRun.disabled).toBe(false);
-
-        wallGenerations.value = "240";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
         analysisSteps.value = "501";
         analysisSteps.dispatchEvent(new Event("input", { bubbles: true }));
         expect(wallRun.disabled).toBe(false);
@@ -704,7 +692,7 @@ describe("comparison wall setup", () => {
                 "Filmstrip ready",
             ),
         );
-        expect(requestFilmstrip.mock.calls[0]?.[0]).toMatchObject({ frames: 240, grid_size: 64 });
+        expect(requestFilmstrip.mock.calls[0]?.[0]).toMatchObject({ grid_size: 64 });
 
         analysisRun.click();
         await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));

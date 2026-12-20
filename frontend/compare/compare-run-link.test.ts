@@ -9,7 +9,6 @@ function runConfig(overrides: Partial<CompareRunConfig> = {}): CompareRunConfig 
         rule: "conway",
         traversal: "bfs",
         grid_size: 16,
-        frames: 50,
         geometries: ["square", "hex"],
         ...overrides,
     };
@@ -32,7 +31,6 @@ describe("compare-run-link", () => {
             rule: "conway",
             traversal: "bfs",
             grid_size: 16,
-            frames: 50,
             geometries: ["square", "hex"],
             pattern: "glider",
         });
@@ -60,9 +58,19 @@ describe("compare-run-link", () => {
             CompareRunLinkDecodeError,
         );
 
-        const tooManyFrames = encodeCompareRunFragment(runConfig({ frames: 241 }));
-        expect(() => decodeCompareRunFragment(`#/compare&${tooManyFrames}`)).toThrow(
-            /frames must be an integer from 1 to 240/,
+        const tooBig = encodeCompareRunFragment(runConfig({ grid_size: 65 }));
+        expect(() => decodeCompareRunFragment(`#/compare&${tooBig}`)).toThrow(
+            /grid_size must be an integer from 2 to 64/,
+        );
+    });
+
+    it("ignores the fixed run length that older links carry", async () => {
+        const { decodeCompareRunFragment, encodeCompareRunFragment } =
+            await import("./compare-run-link.js");
+        const older = { ...runConfig(), frames: 60 };
+
+        expect(decodeCompareRunFragment(`#/compare&${encodeCompareRunFragment(older)}`)).toEqual(
+            runConfig(),
         );
     });
 

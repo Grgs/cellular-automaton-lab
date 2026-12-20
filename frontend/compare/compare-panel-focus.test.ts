@@ -170,7 +170,7 @@ describe("comparison wall focus", () => {
             );
             return row?.querySelector(".compare-explainer-copy")?.textContent ?? undefined;
         };
-        expect(generationCopy()).toBe("0 of 1");
+        expect(generationCopy()).toBe("0");
 
         // The summary's run button reflects the settled wall; capture it so we
         // can confirm a frame tick leaves the summary untouched.
@@ -188,7 +188,7 @@ describe("comparison wall focus", () => {
             )
             ?.click();
 
-        expect(generationCopy()).toBe("1 of 1");
+        expect(generationCopy()).toBe("1");
         expect(setupRun()).toBe(summaryBefore);
         expect(document.querySelector(".compare-selected-chip")).toBe(selectedChipBefore);
         handle.dispose();
@@ -377,7 +377,6 @@ describe("comparison wall focus", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: wallGeometries,
         });

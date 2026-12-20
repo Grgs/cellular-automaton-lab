@@ -27,7 +27,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -91,7 +90,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -105,7 +103,7 @@ describe("comparison wall membership and undo", () => {
                 '.compare-filmstrip-btn[aria-label="Step forward one generation"]',
             )
             ?.click();
-        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1 / 3");
+        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1");
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
 
@@ -128,7 +126,7 @@ describe("comparison wall membership and undo", () => {
         await vi.waitFor(() => expect(labels()).toEqual(["square", "hex", "kagome"]));
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Redo"));
         expect(requestFilmstrip).toHaveBeenCalledTimes(1);
-        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1 / 3");
+        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1");
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
@@ -139,7 +137,7 @@ describe("comparison wall membership and undo", () => {
         historyAction()?.click();
         await vi.waitFor(() => expect(labels()).toEqual(["hex", "kagome"]));
         await vi.waitFor(() => expect(historyAction()?.textContent).toBe("Undo"));
-        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1 / 3");
+        expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe("gen 1");
         expect(
             document.querySelector(".compare-filmstrip-board.is-selected .compare-filmstrip-label")
                 ?.textContent,
@@ -167,7 +165,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -222,7 +219,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -296,7 +292,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -312,12 +307,12 @@ describe("comparison wall membership and undo", () => {
             ).toBe(false);
         });
 
-        const wallGenerations = [...document.querySelectorAll<HTMLLabelElement>("label")]
-            .find((label) => label.textContent?.includes("Wall generations"))
+        const gridSize = [...document.querySelectorAll<HTMLLabelElement>("label")]
+            .find((label) => label.textContent?.includes("Grid size"))
             ?.querySelector<HTMLInputElement>('input[type="number"]');
-        if (!wallGenerations) throw new Error("missing wall generations input");
-        wallGenerations.value = "13";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
+        if (!gridSize) throw new Error("missing grid size input");
+        gridSize.value = "13";
+        gridSize.dispatchEvent(new Event("input", { bubbles: true }));
         document.querySelector<HTMLButtonElement>(".compare-inspector-remove")?.click();
 
         expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
@@ -325,7 +320,7 @@ describe("comparison wall membership and undo", () => {
             timeout: 1_500,
         });
         expect(requestFilmstrip.mock.calls[1]?.[0]).toMatchObject({
-            frames: 13,
+            grid_size: 13,
             geometries: ["hex", "kagome"],
         });
         await vi.waitFor(() => {
@@ -349,7 +344,7 @@ describe("comparison wall membership and undo", () => {
             }),
         );
         expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2);
-        expect(wallGenerations.value).toBe("13");
+        expect(gridSize.value).toBe("13");
         handle.dispose();
     });
 
@@ -368,7 +363,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -417,7 +411,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -545,7 +538,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex"],
         });
@@ -705,7 +697,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex"],
         });
@@ -755,7 +746,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex"],
         });
@@ -807,7 +797,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -856,7 +845,6 @@ describe("comparison wall membership and undo", () => {
             seed: "111",
             rule: "conway",
             traversal: "bfs",
-            frames: 4,
             grid_size: 16,
             geometries: ["square", "hex", "kagome"],
         });
@@ -874,7 +862,6 @@ describe("comparison wall membership and undo", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 5,
             grid_size: 16,
             geometries: ["square", "hex"],
         });

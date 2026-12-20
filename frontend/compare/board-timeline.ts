@@ -11,6 +11,9 @@ import type { TopologyPreview } from "../types/domain.js";
 
 export type SparseCells = Record<string, number>;
 
+/** Cycles up to this long count as settled; longer ones are still worth watching. */
+const LONGEST_SETTLED_PERIOD = 12;
+
 /** A tiling's cells and adjacency, ready to step under one rule. */
 export interface BoardGrid {
     readonly neighbors: readonly (readonly number[])[];
@@ -100,6 +103,19 @@ export class BoardTimeline {
             this.frames.push(latest);
         }
         return this.frames[offset] ?? latest;
+    }
+
+    /** Whether the board has died out, frozen, or started repeating by `generation`. */
+    isSettledAt(generation: number): boolean {
+        const cells = this.cellsAt(generation);
+        const oldest = Math.max(0, generation - LONGEST_SETTLED_PERIOD);
+        for (let earlier = generation - 1; earlier >= oldest; earlier -= 1) {
+            const before = this.cellsAt(earlier);
+            if (cells.every((state, index) => state === before[index])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The same board with `cells` drawn on it at `generation`. */

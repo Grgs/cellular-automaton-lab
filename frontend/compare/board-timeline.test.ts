@@ -45,6 +45,18 @@ describe("board timeline", () => {
         expect(grid.toSparse(shared.cellsAt(8))).toEqual(ACROSS);
     });
 
+    it("settles when a board repeats, freezes, or dies out", () => {
+        const grid = lifeGrid();
+        const blinker = BoardTimeline.shared(grid, [ACROSS]);
+        expect([0, 1, 2].map((generation) => blinker.isSettledAt(generation))).toEqual([
+            false,
+            false,
+            true,
+        ]);
+        const lone = BoardTimeline.shared(grid, [{ "2:2": 1 }]);
+        expect([1, 2].map((generation) => lone.isSettledAt(generation))).toEqual([false, true]);
+    });
+
     it("runs from a painting and keeps what came before it", () => {
         const grid = lifeGrid();
         const shared = BoardTimeline.shared(grid, [ACROSS, DOWN]);

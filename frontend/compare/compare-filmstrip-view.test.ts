@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createFilmstripView, type FilmstripViewController } from "./compare-filmstrip-view.js";
+import { SETTLED_TICKS } from "./filmstrip-player.js";
 import {
     createFilmstripTransport,
     type FilmstripTransportController,
@@ -152,7 +153,6 @@ interface Harness {
 /** Build a view wired to a real transport (both mounted so controls are queryable). */
 function mountView(
     options: {
-        loop?: boolean;
         canAddBoard?: () => boolean;
         addBoardDisabledReason?: () => string;
         isTilingAvailable?: (geometry: string) => boolean;
@@ -171,7 +171,6 @@ function mountView(
     const view = createFilmstripView({
         backend,
         transport,
-        ...(options.loop === undefined ? {} : { loop: options.loop }),
         ...(options.canAddBoard ? { canAddBoard: options.canAddBoard } : {}),
         ...(options.addBoardDisabledReason
             ? { addBoardDisabledReason: options.addBoardDisabledReason }
@@ -255,7 +254,7 @@ describe("createFilmstripView", () => {
 
         expect(view.element.querySelectorAll(".compare-filmstrip-board")).toHaveLength(1);
         expect(liveCount(view)).toBe(2); // frame 0: a, b
-        expect(counterText()).toBe("gen 0 / 2");
+        expect(counterText()).toBe("gen 0");
     });
 
     it("labels the transport and board list for assistive technology", async () => {
@@ -638,28 +637,30 @@ describe("createFilmstripView", () => {
         clock.tick(); // -> gen 1
         // square: c (1 live); hex: b,c,d (3 live) => 4 total
         expect(liveCount(view)).toBe(4);
-        expect(counterText()).toBe("gen 1 / 2");
+        expect(counterText()).toBe("gen 1");
 
-        clock.tick(); // -> gen 2 (last, all extinct)
-        expect(liveCount(view)).toBe(0);
-        // Non-looping: the next tick stops the clock at the end.
         clock.tick();
-        expect(clock.active()).toBe(0);
+        expect(liveCount(view)).toBe(0);
     });
 
-    it("loops back to the seed frame instead of stopping when loop is set", async () => {
-        const { view, clock } = mountView({ loop: true });
+    it("starts over once every board has settled", async () => {
+        const { view, clock } = mountView();
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }, { c: 1 }])], 2));
-
         transportButton("Play / pause").click();
-        clock.tick(); // -> gen 1
-        clock.tick(); // wraps -> gen 0
-        expect(counterText()).toBe("gen 0 / 1");
+
+        // Extinct from generation 2, so settled from 3.
+        for (let tick = 0; tick < 3 + SETTLED_TICKS - 1; tick += 1) {
+            clock.tick();
+        }
+        expect(counterText()).toBe(`gen ${3 + SETTLED_TICKS - 1}`);
+        clock.tick();
+        expect(counterText()).toBe("gen 0");
+        expect(liveCount(view)).toBe(2);
         expect(clock.active()).toBe(1); // still playing
     });
 
     it("autoplays after load when the autoplay option is set", async () => {
-        const { view, clock } = mountView({ loop: true });
+        const { view, clock } = mountView();
 
         await view.load(filmstrip([tiling("square", [{ a: 1 }, { b: 1 }])], 2), {
             autoplay: true,
@@ -677,7 +678,7 @@ describe("createFilmstripView", () => {
         });
 
         expect(clock.active()).toBe(0); // paused
-        expect(counterText()).toBe("gen 2 / 2");
+        expect(counterText()).toBe("gen 2");
     });
 
     it("does not apply playback options from a superseded async load", async () => {
@@ -694,30 +695,15 @@ describe("createFilmstripView", () => {
         await vi.waitFor(() => expect(previewTopology).toHaveBeenCalledTimes(1));
 
         await view.load(filmstrip([tiling("hex", [{ a: 1 }, { b: 1 }])], 2));
-        expect(counterText()).toBe("gen 0 / 1");
+        expect(counterText()).toBe("gen 0");
         expect(clock.active()).toBe(0);
 
         firstPreview.resolve(squarePreview());
         await staleLoad;
 
-        expect(counterText()).toBe("gen 0 / 1");
+        expect(counterText()).toBe("gen 0");
         expect(clock.active()).toBe(0);
         expect(boardFor(view, "hex")).toBeTruthy();
-    });
-
-    it("loops a sub-window back to loopStart instead of the seed", async () => {
-        const { view, clock } = mountView({ loop: true });
-
-        await view.load(
-            filmstrip([tiling("square", [{ a: 1 }, { b: 1 }, { c: 1 }, { d: 1 }])], 4),
-            { autoplay: true, initialFrame: 1, loopStart: 1 },
-        );
-
-        clock.tick(); // -> gen 2
-        clock.tick(); // -> gen 3 (last)
-        clock.tick(); // wraps to loopStart (gen 1), skipping the seed
-        expect(counterText()).toBe("gen 1 / 3");
-        expect(clock.active()).toBe(1); // still playing
     });
 
     it("supports manual step, seek and reset which pause playback", async () => {
@@ -734,12 +720,16 @@ describe("createFilmstripView", () => {
         if (!scrubber) {
             throw new Error("missing scrubber");
         }
-        scrubber.value = "2";
+        // The run so far can be scrubbed; stepping on extends it.
+        expect(scrubber.max).toBe("1");
+        transportButton("Step forward one generation").click();
+        expect(scrubber.max).toBe("2");
+        scrubber.value = "1";
         scrubber.dispatchEvent(new Event("input"));
-        expect(counterText()).toBe("gen 2 / 2");
+        expect(counterText()).toBe("gen 1");
 
         transportButton("Back to the seed").click();
-        expect(counterText()).toBe("gen 0 / 2");
+        expect(counterText()).toBe("gen 0");
         expect(liveCount(view)).toBe(2);
     });
 
@@ -772,16 +762,6 @@ describe("createFilmstripView", () => {
         expect(clock.active()).toBe(1); // exactly one interval, re-timed
     });
 
-    it("disables playback for a single-frame filmstrip", async () => {
-        const { view, clock } = mountView();
-        await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }])], 1));
-
-        const play = transportButton("Play / pause");
-        expect(play.disabled).toBe(true);
-        play.click();
-        expect(clock.active()).toBe(0);
-    });
-
     it("shows a fallback when a board's geometry fails to load", async () => {
         const { view } = mountView({
             previewTopology: async () => {
@@ -806,17 +786,15 @@ describe("createFilmstripView", () => {
         expect(document.body.contains(view.element)).toBe(false);
     });
 
-    it("re-clamps and rebuilds boards when a shorter filmstrip is loaded", async () => {
+    it("returns to the seed when another filmstrip is loaded", async () => {
         const { view } = mountView();
-        await view.load(filmstrip([tiling("square", [{ a: 1 }, { b: 1 }, { c: 1 }, { d: 1 }])], 4));
-        const scrubber = document.querySelector<HTMLInputElement>(".compare-filmstrip-scrubber");
-        scrubber!.value = "3";
-        scrubber!.dispatchEvent(new Event("input"));
-        expect(counterText()).toBe("gen 3 / 3");
+        await view.load(twoBoardFilmstrip());
+        transportButton("Step forward one generation").click();
+        expect(counterText()).toBe("gen 1");
 
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }])], 1));
         expect(view.element.querySelectorAll(".compare-filmstrip-board")).toHaveLength(1);
-        expect(counterText()).toBe("gen 0 / 0");
+        expect(counterText()).toBe("gen 0");
     });
 
     it("preserves matching board DOM and previews when requested", async () => {
@@ -981,29 +959,30 @@ describe("createFilmstripView", () => {
         expect(liveCells(view, "square")).toEqual(["b", "c"]);
     });
 
-    it("runs on past the last known generation until the board rejoins", async () => {
-        const { view, clock } = mountView({ loop: true });
+    it("keeps running while a board is on its own, settled or not", async () => {
+        const { view, clock } = mountView();
         await view.load(twoBoardFilmstrip());
         drag(view, "square", ["b"]);
         transportButton("Play / pause").click();
-        clock.tick();
-        clock.tick();
-        clock.tick();
-
-        expect(view.currentFrameIndex()).toBe(3);
-        expect(counterText()).toBe("gen 3");
+        const ticks = SETTLED_TICKS * 3;
+        for (let tick = 0; tick < ticks; tick += 1) {
+            clock.tick();
+        }
+        expect(view.currentFrameIndex()).toBe(ticks);
 
         boardFor(view, "square")
             .querySelector<HTMLButtonElement>('[aria-label^="Rejoin"]')!
             .click();
         expect(view.paintings().size).toBe(0);
-        expect(view.currentFrameIndex()).toBe(1);
-        expect(counterText()).toBe("gen 1 / 1");
-        expect(liveCells(view, "square")).toEqual(["b"]);
+        expect(view.currentFrameIndex()).toBe(ticks);
+        for (let tick = 0; tick < SETTLED_TICKS; tick += 1) {
+            clock.tick();
+        }
+        expect(view.currentFrameIndex()).toBe(0);
     });
 
     it("holds the clock while drawing, and lets go when the board leaves", async () => {
-        const { view, clock } = mountView({ loop: true });
+        const { view, clock } = mountView();
         await view.load(twoBoardFilmstrip());
         transportButton("Play / pause").click();
         const slot = boardFor(view, "square").querySelector(".compare-filmstrip-slot")!;

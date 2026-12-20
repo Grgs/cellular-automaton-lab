@@ -71,17 +71,17 @@ describe("comparison wall runs", () => {
             backend: { ...backend, requestFilmstrip },
             bootstrapData: bootstrapData(),
         });
-        const wallGenerations = document.querySelector<HTMLInputElement>(
-            ".compare-form input[type=number]",
-        );
-        if (!wallGenerations) throw new Error("missing wall generations field");
-        wallGenerations.value = "0";
-        wallGenerations.dispatchEvent(new Event("input", { bubbles: true }));
+        const gridSize = [...document.querySelectorAll<HTMLLabelElement>(".compare-form label")]
+            .find((label) => label.textContent?.includes("Grid size"))
+            ?.querySelector("input");
+        if (!gridSize) throw new Error("missing grid size field");
+        gridSize.value = "0";
+        gridSize.dispatchEvent(new Event("input", { bubbles: true }));
 
         await new Promise((resolve) => window.setTimeout(resolve, 500));
         expect(requestFilmstrip).not.toHaveBeenCalled();
         expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
-            "Wall generations must be an integer",
+            "Grid size must be an integer",
         );
         handle.dispose();
     });
@@ -296,7 +296,6 @@ describe("comparison wall runs", () => {
             seed: "101",
             rule: "wireworld",
             traversal: "row-major",
-            frames: 12,
             grid_size: 8,
             geometries: ["kagome"],
             pattern: "glider",
@@ -320,7 +319,6 @@ describe("comparison wall runs", () => {
         expect(fields.map((field) => field.value)).toEqual([
             "glider",
             "row-major",
-            "12",
             "50",
             "8",
             "101",
@@ -346,7 +344,6 @@ describe("comparison wall runs", () => {
             seed: "101",
             rule: "kagome-life",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["kagome"],
         });
@@ -394,7 +391,6 @@ describe("comparison wall runs", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square", "hex"],
         });
@@ -432,7 +428,6 @@ describe("comparison wall runs", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["hex", "square"],
         });
@@ -490,7 +485,6 @@ describe("comparison wall runs", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square", "hex"],
         });
@@ -717,7 +711,7 @@ describe("comparison wall runs", () => {
 
         const counter = () =>
             document.querySelector<HTMLElement>(".compare-filmstrip-counter")?.textContent;
-        expect(counter()).toBe("gen 0 / 1");
+        expect(counter()).toBe("gen 0");
 
         const playPauseButton = () =>
             document.querySelector<HTMLButtonElement>(
@@ -726,9 +720,9 @@ describe("comparison wall runs", () => {
 
         // Arrow keys step the shared clock; Space on the wall toggles play/pause.
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-        expect(counter()).toBe("gen 1 / 1");
+        expect(counter()).toBe("gen 1");
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-        expect(counter()).toBe("gen 0 / 1");
+        expect(counter()).toBe("gen 0");
         document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
         expect(playPauseButton()?.textContent).toBe("⏸ Pause");
         document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));

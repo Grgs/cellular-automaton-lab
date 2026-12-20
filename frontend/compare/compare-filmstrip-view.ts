@@ -44,8 +44,6 @@ export interface FilmstripViewOptions {
     getLiveColor?: () => (state: number) => string;
     /** Rendered board size in px. */
     thumbSize?: number;
-    /** Loop back to the seed frame after the last instead of stopping. */
-    loop?: boolean;
     /** Called when the focused board changes (null = gallery), e.g. to mirror the hash. */
     onFocusChange?: (geometry: string | null) => void;
     /** The current rule's states, for the painting tools. */
@@ -76,8 +74,6 @@ export interface FilmstripLoadOptions {
     autoplay?: boolean;
     /** Seek to this generation after loading (e.g. a lively frame when paused). */
     initialFrame?: number;
-    /** Frame the loop wraps back to, so playback replays only a lively sub-window. */
-    loopStart?: number;
     /** Transport speed multiplier to apply (must match a speed-selector option). */
     speedMultiplier?: number;
     /** Reuse existing board DOM when the incoming tiling set is unchanged. */
@@ -206,7 +202,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     boardsArea.setAttribute("aria-label", "Compared tiling boards");
     root.append(wallActions, boardsArea);
 
-    let player = new FilmstripPlayer(0, { loop: options.loop ?? false });
+    let player = new FilmstripPlayer();
     let unsubscribe: (() => void) | null = null;
     let loadRevision = 0;
     let boards: BoardEntry[] = [];
@@ -225,9 +221,6 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return entry?.preview ? { tiling: entry.tiling, preview: entry.preview } : null;
         },
         onChange(geometry): void {
-            // While a board is on its own the wall runs on: looping would take
-            // the painting away every few seconds.
-            player.setEndless(painting.paintings().size > 0);
             const entry = entryFor(geometry);
             if (entry) {
                 renderBoard(entry, player.index);
@@ -389,11 +382,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             }
         }
         const liveCells = Object.keys(cellsById).length;
-        const extinct =
-            painted || index >= entry.tiling.frames.length
-                ? index > 0 && liveCells === 0
-                : entry.tiling.extinction_step !== null && index >= entry.tiling.extinction_step;
-        entry.countLabel.textContent = extinct ? "extinct" : `${liveCells} live`;
+        entry.countLabel.textContent =
+            index > 0 && liveCells === 0 ? "extinct" : `${liveCells} live`;
     }
 
     function renderAllBoards(index: number): void {
@@ -802,14 +792,15 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         }
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
-        const nextPlayer = new FilmstripPlayer(filmstrip.frame_count, {
-            loop: options.loop ?? false,
-            ...(loadOptions?.loopStart === undefined ? {} : { loopStart: loadOptions.loopStart }),
+        const nextPlayer = new FilmstripPlayer({
+            isSettled: (index) =>
+                boards.every(({ tiling }) => painting.isSettled(tiling.geometry, index)),
+            // Starting over would take a painting away after a few seconds.
+            canRestart: () => painting.paintings().size === 0,
         });
         player = nextPlayer;
         painting.reset(filmstrip.rule_name, loadOptions?.paintings);
         paintTools.reset();
-        nextPlayer.setEndless(painting.paintings().size > 0);
 
         unsubscribe = nextPlayer.subscribe(onPlayerIndex);
         transport.attach(nextPlayer);

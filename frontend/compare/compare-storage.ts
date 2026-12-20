@@ -80,7 +80,6 @@ function isCompareRunConfig(value: unknown): value is CompareRunConfig {
         typeof value.rule === "string" &&
         typeof value.traversal === "string" &&
         typeof value.grid_size === "number" &&
-        typeof value.frames === "number" &&
         Array.isArray(value.geometries) &&
         value.geometries.every((geometry) => typeof geometry === "string") &&
         (value.pattern === undefined || typeof value.pattern === "string")

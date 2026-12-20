@@ -34,7 +34,6 @@ import {
 } from "./compare-tiling-options.js";
 import { hashWithFocus, hashWithoutFocus, readFocusFromHash } from "./compare-route.js";
 import {
-    FEATURED_COMPARE_DEMO_LOOP_START,
     FEATURED_COMPARE_DEMO_SPEED,
     FEATURED_COMPARE_DEMO_STILL_FRAME,
 } from "./compare-options.js";
@@ -50,7 +49,7 @@ import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
 // while letting Vite's CSS minifier strip the comments and whitespace.
 import COMPARE_PANEL_STYLES from "./compare-panel.css?inline";
-import { MAX_ENDLESS_FRAMES } from "./filmstrip-player.js";
+import { LAST_GENERATION } from "./filmstrip-player.js";
 import { ruleSupportsTilingFamily } from "../rule-compatibility.js";
 import { stepperFor } from "../standalone/wall-engine.js";
 import {
@@ -236,7 +235,6 @@ export function createComparePanelContent(
         seedInput,
         shapeSelect,
         traversalSelect,
-        wallGenerationsInput,
         analysisStepsInput,
         gridInput,
         isShapeMode,
@@ -316,7 +314,6 @@ export function createComparePanelContent(
     gridInput.addEventListener("change", () => applySetupEdit(refreshPreview));
     gridInput.addEventListener("input", () => applySetupEdit());
     for (const type of ["input", "change"]) {
-        wallGenerationsInput.addEventListener(type, () => applySetupEdit());
         analysisStepsInput.addEventListener(type, applyAnalysisEdit);
     }
 
@@ -1069,7 +1066,6 @@ export function createComparePanelContent(
             el("div", { class: "compare-form" }, [
                 labeledField("Seed", shapeSelect),
                 labeledField("Traversal", traversalSelect),
-                labeledField("Wall generations", wallGenerationsInput),
                 labeledField("Analysis steps", analysisStepsInput),
                 labeledField("Grid size", gridInput),
             ]),
@@ -1564,14 +1560,11 @@ export function createComparePanelContent(
     async function runFeaturedDemo(config: CompareRunConfig): Promise<void> {
         await ensureRules();
         await applyRunConfig(defaultFilmstripConfig(config));
-        // Reduced motion: rest on a lively frame instead of animating. Otherwise
-        // autoplay and loop only the lively sub-window at a calmer speed.
+        // Reduced motion: rest on a lively generation instead of animating.
         const playback: FilmstripLoadOptions = prefersReducedMotion()
             ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
             : {
                   autoplay: true,
-                  initialFrame: FEATURED_COMPARE_DEMO_LOOP_START,
-                  loopStart: FEATURED_COMPARE_DEMO_LOOP_START,
                   speedMultiplier: FEATURED_COMPARE_DEMO_SPEED,
               };
         await runFilmstrip(playback);
@@ -1661,7 +1654,6 @@ export function createComparePanelContent(
             backend: options.backend,
             transport: filmstripTransport,
             getLiveColor: () => liveColorForRule(selectedRuleName()),
-            loop: true,
             onFocusChange: handleFocusChanged,
             getPaintStates: () => selectedRule()?.states ?? [],
             onPaintingChange: handlePaintingChange,
@@ -1676,7 +1668,7 @@ export function createComparePanelContent(
                         frameIndex,
                     },
                 }));
-                if (frameIndex === MAX_ENDLESS_FRAMES - 1) {
+                if (frameIndex === LAST_GENERATION && filmstripView?.paintings().size) {
                     statusLine.textContent = `Stopped at generation ${frameIndex}, the furthest a painted wall runs.`;
                 }
             },
@@ -1737,8 +1729,8 @@ export function createComparePanelContent(
             seed: runConfig.seed,
             rule: runConfig.rule,
             traversal: runConfig.traversal,
-            // The setup field is validated against the backend's filmstrip ceiling.
-            frames: runConfig.frames,
+            // The wall steps its boards itself; all it needs is where the seed lands.
+            frames: 1,
             grid_size: runConfig.grid_size,
             geometries: runConfig.geometries,
             ...(runConfig.pattern === undefined ? {} : { pattern: runConfig.pattern }),

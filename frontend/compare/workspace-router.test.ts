@@ -371,7 +371,6 @@ describe("mountWorkspaceRouter", () => {
             seed: "101",
             rule: "conway",
             traversal: "row-major",
-            frames: 12,
             grid_size: 8,
             geometries: ["square"],
         })}`;
@@ -447,7 +446,6 @@ describe("mountWorkspaceRouter", () => {
             seed: "101",
             rule: "conway",
             traversal: "bfs",
-            frames: 12,
             grid_size: 8,
             geometries: ["square"],
         })}`;
