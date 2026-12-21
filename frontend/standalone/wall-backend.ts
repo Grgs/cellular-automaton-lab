@@ -22,6 +22,7 @@ import {
     previewSize,
     runFilmstrip,
     summarizeAnalysis,
+    tilingFileFor,
     type WallBoard,
     type WallIndex,
     type WallSize,
@@ -47,24 +48,34 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
     const tilings = new Map<string, Promise<WallTilingHeader | null>>();
     const boards = new Map<string, WallBoard>();
 
-    function loadTiling(geometry: string): Promise<WallTilingHeader | null> {
-        let pending = tilings.get(geometry);
+    function loadFile(name: string, geometry: string): Promise<WallTilingHeader | null> {
+        let pending = tilings.get(name);
         if (!pending) {
-            pending = fetchJson(`${dataUrl}${geometry}.json`)
+            pending = fetchJson(`${dataUrl}${name}.json`)
                 .then((tiling) => (isWallTiling(tiling, geometry) ? tiling : null))
                 .catch(() => {
                     // Let a later request retry a failed download.
-                    tilings.delete(geometry);
+                    tilings.delete(name);
                     return null;
                 });
-            tilings.set(geometry, pending);
+            tilings.set(name, pending);
         }
         return pending;
     }
 
-    function buildBoard(tiling: WallTilingHeader, size: WallSize): WallBoard {
-        const key = `${tiling.geometry}:${size.width}:${size.height}`;
-        const board = boards.get(key) ?? boardAt(tiling, size);
+    function loadTiling(geometry: string): Promise<WallTilingHeader | null> {
+        return loadFile(geometry, geometry);
+    }
+
+    /** The board of this size, from the tiling's own file or one of its other patch depths. */
+    async function buildBoard(tiling: WallTilingHeader, size: WallSize): Promise<WallBoard | null> {
+        const file = tilingFileFor(tiling, size);
+        const source = file === tiling.geometry ? tiling : await loadFile(file, tiling.geometry);
+        if (!source) {
+            return null;
+        }
+        const key = `${file}:${size.width}:${size.height}`;
+        const board = boards.get(key) ?? boardAt(source, size);
         // Re-adding moves the board to the end, so the first key is the oldest.
         boards.delete(key);
         boards.set(key, board);
@@ -90,7 +101,8 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
         for (const tiling of loaded) {
             signal?.throwIfAborted();
             const size = tiling && boardSizeFor(tiling, request);
-            const result = size && analyzeBoard(index, buildBoard(tiling, size), request);
+            const board = size && (await buildBoard(tiling, size));
+            const result = board && analyzeBoard(index, board, request);
             if (!result) {
                 return null;
             }
@@ -111,10 +123,13 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
             const geometries = index && filmstripGeometries(index, request);
             if (geometries) {
                 const loaded = await Promise.all(geometries.map(loadTiling));
-                const ready = loaded.flatMap((tiling) => {
-                    const size = tiling && boardSizeFor(tiling, request);
-                    return size ? [buildBoard(tiling, size)] : [];
-                });
+                const built = await Promise.all(
+                    loaded.map((tiling) => {
+                        const size = tiling && boardSizeFor(tiling, request);
+                        return size ? buildBoard(tiling, size) : null;
+                    }),
+                );
+                const ready = built.filter((board) => board !== null);
                 if (ready.length === loaded.length) {
                     const result = runFilmstrip(index, ready, request);
                     if (result) {
@@ -136,8 +151,9 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                     ? await loadTiling(request.geometry)
                     : null;
             const size = tiling && previewSize(tiling, request);
-            if (size) {
-                const preview = previewFromBoard(buildBoard(tiling, size), request);
+            const board = size && (await buildBoard(tiling, size));
+            if (board) {
+                const preview = previewFromBoard(board, request);
                 if (preview) {
                     return preview;
                 }

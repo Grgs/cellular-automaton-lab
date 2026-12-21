@@ -3496,6 +3496,20 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         self.assertEqual(python_requests, [])
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 
+        # A patch tiling at another depth than the wall's, as an old link may name.
+        shallow = {
+            **run,
+            "geometries": ["penrose-p3-rhombs"],
+            "board_sizes": {"penrose-p3-rhombs": {"width": 3, "height": 3, "patch_depth": 3}},
+        }
+        body = base64.urlsafe_b64encode(json.dumps(shallow).encode()).decode().rstrip("=")
+        self.page.goto("about:blank")
+        self.page.goto(f"{self.host.base_url}/#/compare&run=v1.{body}", wait_until="load")
+        # Penrose P3 has 66 rhombs at depth 3, against 1146 at the wall's depth.
+        cells = self.page.locator(".compare-filmstrip-board polygon[data-cell-id]")
+        cast(Any, expect(cells)).to_have_count(66)
+        self.assertEqual(python_requests, [])
+
         # The Lab is the wall with a board enlarged, so it needs no Python either.
         self.page.evaluate("() => { window.location.hash = '#/lab'; }")
         cast(Any, expect(self.page.locator(".compare-filmstrip-board.is-hero"))).to_have_count(1)

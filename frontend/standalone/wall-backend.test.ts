@@ -6,7 +6,7 @@ import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
 const INDEX: WallIndex = {
-    version: 3,
+    version: 4,
     grid_sizes: [2, 64],
     geometries: ["square", "hex"],
     rules: [],
@@ -15,7 +15,7 @@ const INDEX: WallIndex = {
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
 const BOARD: WallBoard = {
-    version: 3,
+    version: 4,
     geometry: "square",
     tiling_family: "square",
     family: "regular",
@@ -173,7 +173,7 @@ describe("wall backend", () => {
 
     it("lays out a repeating tiling at the requested size", async () => {
         const unit = {
-            version: 3,
+            version: 4,
             geometry: "hex",
             tiling_family: "hex",
             family: "regular",
@@ -218,6 +218,54 @@ describe("wall backend", () => {
         ]);
         expect(python.previewTopology).not.toHaveBeenCalled();
         expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("reads another patch depth from that depth's own file", async () => {
+        const spec = { ...BOARD.topology_spec, sizing_mode: "patch_depth", patch_depth: 3 };
+        const patch: WallBoard = { ...BOARD, topology_spec: spec, patch_depths: [0, 4] };
+        const shallower: WallBoard = {
+            ...patch,
+            topology_spec: { ...spec, patch_depth: 1 },
+            cells: BOARD.cells.slice(0, 2),
+            neighbors: [[1], [0]],
+            orders: { bfs: [0, 1] },
+            shapes: { single: [0] },
+        };
+        const fetchMock = serve({
+            "index.json": INDEX,
+            "square.json": patch,
+            "square.depth-1.json": shallower,
+        });
+        const python = pythonBackend();
+        const backend = createWallBackend(python, "https://wall.test/");
+        const size = { width: 3, height: 3 };
+
+        const usual = await backend.previewTopology({
+            geometry: "square",
+            ...size,
+            patch_depth: 3,
+        });
+        const other = await backend.previewTopology({
+            geometry: "square",
+            ...size,
+            patch_depth: 1,
+        });
+        const run = await backend.requestFilmstrip({
+            ...REQUEST,
+            board_sizes: { square: { ...size, patch_depth: 1 } },
+        });
+
+        expect(usual.cells).toHaveLength(3);
+        expect(other.cells.map((cell) => cell.id)).toEqual(["a", "b"]);
+        expect(other.topology_spec.patch_depth).toBe(1);
+        expect(run.tilings[0]?.frames[0]).toEqual({ a: 1 });
+        expect(python.previewTopology).not.toHaveBeenCalled();
+        expect(python.requestFilmstrip).not.toHaveBeenCalled();
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+
+        // A depth past the export is still Python's.
+        await backend.previewTopology({ geometry: "square", ...size, patch_depth: 5 });
+        expect(python.previewTopology).toHaveBeenCalledTimes(1);
     });
 
     it("retries a tiling that failed to download", async () => {

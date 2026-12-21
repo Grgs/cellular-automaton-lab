@@ -15,7 +15,8 @@ from typing import Any, ClassVar
 
 from backend.rules import RuleRegistry
 from backend.simulation.rule_frame_capabilities import ADJACENCY_FRAME_CAPABILITIES
-from backend.simulation.seeding.comparison import board_size_for
+from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
+from backend.simulation.seeding.patches import comparison_patch_depth
 from backend.simulation.seeding.request import run_compare_request, run_filmstrip_request
 from backend.simulation.seeding.shapes import NAMED_PATTERNS
 from backend.simulation.topology_catalog import (
@@ -25,7 +26,12 @@ from backend.simulation.topology_catalog import (
 )
 from backend.simulation.topology_preview import build_topology_preview
 from tools._common import ROOT_DIR, resolve_node_executable, run_command
-from tools.standalone_wall_data import MAX_GRID_SIZE, MIN_GRID_SIZE, write_wall_data
+from tools.standalone_wall_data import (
+    MAX_GRID_SIZE,
+    MIN_GRID_SIZE,
+    patch_depths,
+    write_wall_data,
+)
 
 MODULE_DIR = ROOT_DIR / "frontend" / "standalone"
 # FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts.
@@ -41,6 +47,7 @@ const load = (name) => import(pathToFileURL(`${moduleDir}/${name}.ts`).href);
 const engine = await load("wall-engine");
 const { boardAt } = await load("wall-boards");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
+const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
 const { filmstrips, previews, analyses } = JSON.parse(readFileSync(requestsPath, "utf8"));
 writeFileSync(outputPath, JSON.stringify({
@@ -50,7 +57,7 @@ writeFileSync(outputPath, JSON.stringify({
         return sizes?.every(Boolean)
             ? engine.runFilmstrip(
                 index,
-                tilings.map((tiling, at) => boardAt(tiling, sizes[at])),
+                tilings.map((tiling, at) => board(tiling, sizes[at])),
                 request,
             )
             : null;
@@ -61,13 +68,13 @@ writeFileSync(outputPath, JSON.stringify({
         }
         const tiling = read(request.geometry);
         const size = engine.previewSize(tiling, request);
-        return size === null ? null : engine.previewFromBoard(boardAt(tiling, size), request);
+        return size === null ? null : engine.previewFromBoard(board(tiling, size), request);
     }),
     analyses: analyses.map((request) => {
         const results = engine.analysisGeometries(index, request)?.map((geometry) => {
             const tiling = read(geometry);
             const size = engine.boardSizeFor(tiling, request);
-            return size && engine.analyzeBoard(index, boardAt(tiling, size), request);
+            return size && engine.analyzeBoard(index, board(tiling, size), request);
         });
         return results?.every(Boolean) ? engine.summarizeAnalysis(request, results) : null;
     }),
@@ -337,6 +344,40 @@ class WallEngineParityTests(unittest.TestCase):
             self._run_engine(analyses=[analysis])["analyses"][0],
         )
 
+    def test_other_patch_depths_match_python(self) -> None:
+        # What an old link may name: any depth whose board a comparison accepts.
+        patches = [g for g in SUPPORTED_GEOMETRIES if geometry_uses_patch_depth(g)]
+        filmstrips: list[dict[str, Any]] = []
+        previews: list[dict[str, Any]] = []
+        for index, geometry in enumerate(patches):
+            depths = patch_depths(geometry)
+            self.assertIn(comparison_patch_depth(geometry), depths, geometry)
+            self.assertEqual(depths, tuple(range(depths[0], depths[-1] + 1)), geometry)
+            width, height, _ = board_size_for(geometry, 16)
+            # The shallowest, and in turn the deepest or one between.
+            for depth in {depths[0], depths[-1] if index % 2 else depths[len(depths) // 2]}:
+                if depth == comparison_patch_depth(geometry):
+                    continue
+                size = {"width": width, "height": height, "patch_depth": depth}
+                previews.append({"geometry": geometry, "traversal": "bfs", **size})
+                filmstrips.append(
+                    _filmstrip(
+                        "life-b2-s23",
+                        seed=DENSE_BITS,
+                        frames=8,
+                        geometries=[geometry],
+                        board_sizes={geometry: size},
+                    )
+                )
+        self.assertGreater(len(filmstrips), len(patches))
+        self._assert_filmstrips_match(filmstrips, lively_boards=len(filmstrips) // 3)
+        results = self._run_engine(previews=previews)["previews"]
+        for request, actual in zip(previews, results, strict=True):
+            with self.subTest(geometry=request["geometry"], depth=request["patch_depth"]):
+                expected = json.loads(json.dumps(build_topology_preview(request)))
+                self.assertLessEqual(len(expected["cells"]), MAX_BOARD_CELLS)
+                self._assert_same(expected, actual)
+
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")
         requests = [
@@ -359,14 +400,16 @@ class WallEngineParityTests(unittest.TestCase):
             {**base, "board_sizes": {"square": {"width": 101, "height": 100}}},
             {
                 **base,
-                "board_sizes": {"hat-monotile": {"width": 9, "height": 9, "patch_depth": 1}},
+                # Past the largest board a comparison accepts.
+                "board_sizes": {"hat-monotile": {"width": 9, "height": 9, "patch_depth": 4}},
             },
         ]
         previews = [
             {"geometry": "unknown", "grid_size": 16},
             {"geometry": "square", "grid_size": MAX_GRID_SIZE + 1},
             {"geometry": "square", "width": 10, "height": 251, "patch_depth": 4},
-            {"geometry": "hat-monotile", "width": 16, "height": 16, "patch_depth": 1},
+            {"geometry": "hat-monotile", "width": 16, "height": 16, "patch_depth": 4},
+            {"geometry": "hat-monotile", "width": 16, "height": 16, "patch_depth": 1.5},
             {"geometry": "square", "grid_size": 16, "pattern": "unknown"},
         ]
         analysis = _analysis("conway", pattern="glider")

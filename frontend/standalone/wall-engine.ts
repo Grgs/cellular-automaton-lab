@@ -20,7 +20,7 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 
-const WALL_DATA_VERSION = 3;
+const WALL_DATA_VERSION = 4;
 // Bounds and defaults mirror backend/simulation/seeding; requests outside them go to Python.
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
@@ -53,6 +53,8 @@ export interface WallTilingHeader {
     topology_spec: TopologySpec;
     /** Smallest and largest board; grid sizes beyond them are clamped. */
     dimensions: [number, number];
+    /** A patch tiling's shallowest and deepest exported patch; see `tilingFileFor`. */
+    patch_depths?: [number, number];
 }
 
 export interface WallBoard extends WallTilingHeader {
@@ -65,10 +67,11 @@ export interface WallBoard extends WallTilingHeader {
     shapes: Record<string, number[]>;
 }
 
-/** A board's size in repeating units. */
+/** A board's size in repeating units, and a patch tiling's depth when not the usual one. */
 export interface WallSize {
     width: number;
     height: number;
+    patch_depth?: number;
 }
 
 /** What a rule reads from a board. */
@@ -216,6 +219,39 @@ function sizeForGrid(tiling: WallTilingHeader, gridSize: number): WallSize {
     return { width: dimension, height: dimension };
 }
 
+/** Whether a patch tiling has a file at this depth. */
+function hasPatchDepth(tiling: WallTilingHeader, depth: number | undefined): boolean {
+    const [shallowest, deepest] = tiling.patch_depths ?? [];
+    return (
+        depth !== undefined &&
+        Number.isInteger(depth) &&
+        shallowest !== undefined &&
+        deepest !== undefined &&
+        depth >= shallowest &&
+        depth <= deepest
+    );
+}
+
+/** Keep a patch depth that is not the one in the tiling's own file. */
+function withDepth(tiling: WallTilingHeader, size: WallSize, depth: number | undefined): WallSize {
+    return tiling.topology_spec.sizing_mode === "patch_depth" &&
+        depth !== undefined &&
+        depth !== tiling.topology_spec.patch_depth
+        ? { ...size, patch_depth: depth }
+        : size;
+}
+
+/**
+ * The export file holding a board of this size. A patch tiling's own file is at
+ * the depth a comparison uses, and each other depth is in a file of its own;
+ * mirrors `patch_file_name` in tools/standalone_wall_data.py.
+ */
+export function tilingFileFor(tiling: WallTilingHeader, size: WallSize): string {
+    return size.patch_depth === undefined
+        ? tiling.geometry
+        : `${tiling.geometry}.depth-${size.patch_depth}`;
+}
+
 /** Whether this tiling's export can give a board of its own size. */
 function fitsOwnSize(tiling: WallTilingHeader, { width, height, patch_depth }: BoardSize): boolean {
     const [smallest, largest] = OWN_SIZES;
@@ -227,7 +263,7 @@ function fitsOwnSize(tiling: WallTilingHeader, { width, height, patch_depth }: B
         return false;
     }
     if (tiling.topology_spec.sizing_mode === "patch_depth") {
-        return patch_depth === tiling.topology_spec.patch_depth;
+        return hasPatchDepth(tiling, patch_depth);
     }
     const faces = "faces" in tiling && Array.isArray(tiling.faces) ? tiling.faces.length : 1;
     const perUnit = "checkerboard" in tiling && tiling.checkerboard === true ? 1 : faces;
@@ -246,7 +282,9 @@ export function boardSizeFor(
     if (!size) {
         return sizeForGrid(tiling, request.grid_size ?? 0);
     }
-    return fitsOwnSize(tiling, size) ? { width: size.width, height: size.height } : null;
+    return fitsOwnSize(tiling, size)
+        ? withDepth(tiling, { width: size.width, height: size.height }, size.patch_depth)
+        : null;
 }
 
 function isCountWithin(value: number, largest: number): boolean {
@@ -574,16 +612,18 @@ export function previewSize(
     // The smallest grid sizes are below what a board of its own size may have.
     const onGrid = width === height && sizeForGrid(tiling, width).width === width;
     const { sizing_mode, patch_depth: exportedDepth } = tiling.topology_spec;
-    // Only patch tilings need their depth named; a grid ignores it.
+    // A patch tiling needs its depth named; a grid takes none or its usual one.
     const exported = onGrid
         ? patch_depth === exportedDepth ||
-          (patch_depth === undefined && sizing_mode !== "patch_depth")
+          (sizing_mode === "patch_depth"
+              ? hasPatchDepth(tiling, patch_depth)
+              : patch_depth === undefined)
         : fitsOwnSize(tiling, {
               width,
               height,
               ...(patch_depth === undefined ? {} : { patch_depth }),
           });
-    return exported ? { width, height } : null;
+    return exported ? withDepth(tiling, { width, height }, patch_depth) : null;
 }
 
 /** Build a preview payload; null when its seed is unknown. */

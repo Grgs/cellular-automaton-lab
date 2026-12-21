@@ -39,11 +39,11 @@
             "raw": 90000,
             "gzip": 27000
         },
-        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 11600000, "gzip": 2350000 },
+        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 19600000, "gzip": 4000000 },
         { "name": "js-async", "patterns": ["assets/*.js"], "raw": 153900, "gzip": 45500 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 46300, "gzip": 9100 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }
     ],
-    "total": { "raw": 29500000, "gzip": 9250000 }
+    "total": { "raw": 37300000, "gzip": 11000000 }
 }

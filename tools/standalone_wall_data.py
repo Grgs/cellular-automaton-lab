@@ -1,9 +1,10 @@
 """Export comparison-wall tilings as data the browser can run without Python.
 
 Python stays the only place a tiling is defined and verified. A patch tiling has
-one board at every grid size, so its file holds that board. A repeating tiling
-has a different board at each size, so its file holds the repeating unit, which
-``frontend/standalone/wall-boards.ts`` lays out. ``wall-engine.ts`` then steps
+one board at every grid size, so its file holds that board; each other depth the
+old editor offered has a file of its own, so links made there still open. A
+repeating tiling has a different board at each size, so its file holds the
+repeating unit, which ``frontend/standalone/wall-boards.ts`` lays out. ``wall-engine.ts`` then steps
 either kind, and ``tests/unit/test_wall_engine_parity.py`` holds both modules to
 the Python engine.
 """
@@ -13,14 +14,15 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any, Final
 
 from backend.rules import RuleRegistry
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_geometry import regular_geometry
-from backend.simulation.seeding.comparison import board_size_for
-from backend.simulation.seeding.patches import seeding_frame_for
+from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
+from backend.simulation.seeding.patches import comparison_patch_depth, seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS
 from backend.simulation.topology import build_topology
@@ -28,12 +30,14 @@ from backend.simulation.topology_catalog import (
     SUPPORTED_GEOMETRIES,
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
+    maximum_patch_depth_for_tiling_family,
+    minimum_patch_depth_for_tiling_family,
 )
 from backend.simulation.topology_family_manifest import TRIANGLE_GEOMETRY
 from backend.simulation.topology_preview import build_topology_preview
 from backend.simulation.topology_types import topology_revision
 
-WALL_DATA_VERSION: Final = 3
+WALL_DATA_VERSION: Final = 4
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
@@ -76,13 +80,40 @@ def _tiling_header(geometry: str) -> dict[str, Any]:
     }
 
 
-def _build_patch(geometry: str) -> dict[str, Any]:
-    """Return the one board of a patch tiling, with cells referenced by index."""
-    preview = build_topology_preview({"geometry": geometry, "grid_size": MAX_GRID_SIZE})
-    frame = seeding_frame_for(build_topology(geometry, *board_size_for(geometry, MAX_GRID_SIZE)))
+@cache
+def patch_depths(geometry: str) -> tuple[int, ...]:
+    """Return the depths the old editor offered whose board a comparison accepts."""
+    family = get_topology_variant_for_geometry(geometry).tiling_family
+    smallest, _, usual = board_size_for(geometry, MIN_GRID_SIZE)
+    deepest = max(maximum_patch_depth_for_tiling_family(family), usual or 0)
+    depths: list[int] = []
+    for depth in range(minimum_patch_depth_for_tiling_family(family), deepest + 1):
+        # Boards only grow with depth.
+        if build_topology(geometry, smallest, smallest, depth).cell_count > MAX_BOARD_CELLS:
+            break
+        depths.append(depth)
+    return tuple(depths)
+
+
+def patch_file_name(geometry: str, depth: int) -> str:
+    """Name the file of one patch depth; mirrors ``tilingFileFor`` in wall-engine.ts."""
+    return geometry if depth == comparison_patch_depth(geometry) else f"{geometry}.depth-{depth}"
+
+
+def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
+    """Return the board of a patch tiling at one depth, with cells referenced by index."""
+    width, height, _ = board_size_for(geometry, MAX_GRID_SIZE)
+    preview = build_topology_preview(
+        {"geometry": geometry, "width": width, "height": height, "patch_depth": depth}
+    )
+    frame = seeding_frame_for(build_topology(geometry, width, height, depth))
     kinds = sorted({cell["kind"] for cell in preview["cells"]})
+    header = _tiling_header(geometry)
+    depths = patch_depths(geometry)
     return {
-        **_tiling_header(geometry),
+        **header,
+        "topology_spec": {**header["topology_spec"], "patch_depth": depth},
+        "patch_depths": [depths[0], depths[-1]],
         "topology_revision": preview["topology_revision"],
         "kinds": kinds,
         # One row per cell: id, kind index, then center and vertices as x, y pairs.
@@ -267,18 +298,28 @@ def _build_lattice(geometry: str) -> dict[str, Any]:
     }
 
 
-def build_wall_tiling(geometry: str) -> dict[str, Any]:
-    """Return everything the browser needs to run one tiling at any grid size."""
+def build_wall_tiling(geometry: str, patch_depth: int | None = None) -> dict[str, Any]:
+    """Return everything the browser needs to run one tiling at any grid size.
+
+    A patch tiling's board is at the depth a comparison uses unless one is named.
+    """
     if geometry_uses_patch_depth(geometry):
-        return _build_patch(geometry)
+        return _build_patch(
+            geometry, comparison_patch_depth(geometry) if patch_depth is None else patch_depth
+        )
     return _build_lattice(geometry)
 
 
 def write_wall_data(output_dir: Path) -> None:
-    """Write ``index.json`` and one file per tiling."""
+    """Write ``index.json``, one file per tiling, and one per other patch depth."""
     output_dir.mkdir(parents=True, exist_ok=True)
     files = {"index": build_wall_index()}
-    files.update({geometry: build_wall_tiling(geometry) for geometry in SUPPORTED_GEOMETRIES})
+    for geometry in SUPPORTED_GEOMETRIES:
+        if not geometry_uses_patch_depth(geometry):
+            files[geometry] = build_wall_tiling(geometry)
+            continue
+        for depth in patch_depths(geometry):
+            files[patch_file_name(geometry, depth)] = build_wall_tiling(geometry, depth)
     for name, payload in files.items():
         (output_dir / f"{name}.json").write_text(
             json.dumps(payload, separators=(",", ":")), encoding="utf-8"
