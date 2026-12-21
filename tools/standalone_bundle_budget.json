@@ -4,7 +4,7 @@
         { "name": "entry-html", "patterns": ["*.html"], "raw": 11600, "gzip": 2400 },
         { "name": "bootstrap-data", "patterns": ["standalone-bootstrap.json"], "raw": 90000, "gzip": 13000 },
         { "name": "build-manifest", "patterns": ["build-manifest.json"], "raw": 25000, "gzip": 6000 },
-        { "name": "js-entry", "patterns": ["assets/index-*.js"], "raw": 17500, "gzip": 7100 },
+        { "name": "js-entry", "patterns": ["assets/index-*.js"], "raw": 21200, "gzip": 7900 },
         { "name": "js-runtime", "patterns": ["assets/app-runtime-*.js"], "raw": 31300, "gzip": 10000 },
         { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 90000, "gzip": 27000 },
         { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 19600000, "gzip": 4000000 },

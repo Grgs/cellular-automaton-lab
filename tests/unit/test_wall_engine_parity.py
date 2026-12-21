@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from backend.rules import RuleRegistry
-from backend.simulation.rule_frame_capabilities import ADJACENCY_FRAME_CAPABILITIES
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
 from backend.simulation.seeding.patches import comparison_patch_depth
 from backend.simulation.seeding.request import run_compare_request, run_filmstrip_request
@@ -113,7 +112,7 @@ def _analysis(rule: str, **overrides: object) -> dict[str, Any]:
 
 
 class WallEngineParityTests(unittest.TestCase):
-    # Every rule that needs only adjacency and cell shapes, with the tilings to run it on.
+    # Every rule, with the tilings to run it on.
     rules: ClassVar[dict[str, list[str]]]
     data_dir: ClassVar[Path]
 
@@ -127,8 +126,6 @@ class WallEngineParityTests(unittest.TestCase):
         registry = RuleRegistry()
         cls.rules = {}
         for rule in (registry.get(item["name"]) for item in registry.describe_rules()):
-            if rule.frame_capabilities != ADJACENCY_FRAME_CAPABILITIES:
-                continue
             families = rule.compatible_tiling_families
             cls.rules[rule.name] = [
                 geometry
@@ -200,7 +197,7 @@ class WallEngineParityTests(unittest.TestCase):
         self.assertGreater(lively, len(requests) if lively_boards is None else lively_boards)
 
     def test_every_rule_matches_python_at_every_generation(self) -> None:
-        self.assertGreaterEqual(len(self.rules), 14)
+        self.assertGreaterEqual(len(self.rules), 15)
         self._assert_filmstrips_match(
             [
                 _filmstrip(rule, geometries=geometries, **seed)
@@ -213,6 +210,44 @@ class WallEngineParityTests(unittest.TestCase):
                     {"seed": STATE_DIGITS},
                 )
             ]
+        )
+
+    def test_whirlpool_matches_python_at_every_generation(self) -> None:
+        # The one rule that reads directions from the middle of the board, so on every
+        # tiling, on square boards of several sizes, and on one of its own size.
+        batches = list(batched(SUPPORTED_GEOMETRIES, 6, strict=False))
+        seeds: tuple[dict[str, Any], ...] = (
+            {"seed": STATE_DIGITS},
+            {"seed": DENSE_BITS},
+            {"pattern": "r-pentomino"},
+        )
+        requests = [
+            _filmstrip(
+                "whirlpool",
+                frames=40,
+                grid_size=16,
+                geometries=list(geometries),
+                **seeds[index % len(seeds)],
+            )
+            for index, geometries in enumerate(batches)
+        ]
+        requests += [
+            _filmstrip("whirlpool", seed=STATE_DIGITS, grid_size=grid_size)
+            for grid_size in (MIN_GRID_SIZE, 9, MAX_GRID_SIZE)
+        ]
+        requests.append(
+            _filmstrip(
+                "whirlpool",
+                seed=STATE_DIGITS,
+                geometries=["square", "hex"],
+                board_sizes={"hex": {"width": 23, "height": 11}},
+            )
+        )
+        self._assert_filmstrips_match(requests, lively_boards=len(requests))
+        analysis = _analysis("whirlpool", seed=STATE_DIGITS, steps=200)
+        self._assert_same(
+            json.loads(json.dumps(run_compare_request(analysis))),
+            self._run_engine(analyses=[analysis])["analyses"][0],
         )
 
     def test_every_tiling_matches_python_at_every_generation(self) -> None:
@@ -381,7 +416,6 @@ class WallEngineParityTests(unittest.TestCase):
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")
         requests = [
-            {**base, "rule": "whirlpool"},
             {**base, "rule": "constructor"},
             # Made for other tilings than the square grid.
             {**base, "rule": "kagome-life"},
@@ -414,7 +448,7 @@ class WallEngineParityTests(unittest.TestCase):
         ]
         analysis = _analysis("conway", pattern="glider")
         analyses = [
-            {**analysis, "rule": "whirlpool"},
+            {**analysis, "rule": "constructor"},
             {**analysis, "steps": 0},
             {**analysis, "steps": 501},
             {**analysis, "geometries": ["square", "unknown"]},
