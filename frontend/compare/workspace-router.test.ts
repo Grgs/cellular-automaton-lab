@@ -5,10 +5,9 @@ import type {
     AppBootstrapData,
     FilmstripRequest,
     SeedFilmstripResult,
-    SimulationSnapshot,
     TopologySpec,
 } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 
 function bootstrapData(): AppBootstrapData {
     const topology = (
@@ -49,15 +48,8 @@ function bootstrapData(): AppBootstrapData {
 }
 
 function fakeBackend(): SimulationBackend {
-    const snapshot = {} as SimulationSnapshot;
     return {
-        getState: async () => snapshot,
         getRules: async () => ({ rules: [] }),
-        dispose: () => {},
-        postControl: async () => snapshot,
-        toggleCell: async () => snapshot,
-        setCell: async () => snapshot,
-        setCells: async () => snapshot,
         compareSeed: async () => ({
             rule_name: "conway",
             seed: "",
@@ -173,8 +165,6 @@ describe("mountWorkspaceRouter", () => {
         options: {
             wallTrigger?: HTMLButtonElement;
             labTrigger?: HTMLButtonElement;
-            editorRoot?: HTMLElement;
-            ensureEditorReady?: () => Promise<void>;
         } = {},
     ): Promise<void> {
         const { mountWorkspaceRouter } = await import("./workspace-router.js");
@@ -184,10 +174,6 @@ describe("mountWorkspaceRouter", () => {
                 bootstrapData: bootstrapData(),
                 ...(options.wallTrigger ? { wallTrigger: options.wallTrigger } : {}),
                 ...(options.labTrigger ? { labTrigger: options.labTrigger } : {}),
-                ...(options.editorRoot ? { editorRoot: options.editorRoot } : {}),
-                ...(options.ensureEditorReady
-                    ? { ensureEditorReady: options.ensureEditorReady }
-                    : {}),
             }),
         );
     }
@@ -251,12 +237,13 @@ describe("mountWorkspaceRouter", () => {
         );
     });
 
-    it("never loads the wall for the old editor", async () => {
+    it("opens the Lab where the earlier editor was", async () => {
         window.location.hash = "#/editor";
         await mount();
 
-        expect(document.querySelector(".wall-page")).toBeNull();
-        expect(document.querySelector<HTMLElement>(".wall-loading-veil")?.hidden).toBe(true);
+        await vi.waitFor(() => expect(enlargedBoard()).toBe("Square"), 5000);
+        expect(window.location.hash).toBe("#/lab&focus=square");
+        expect(document.documentElement.dataset.workspaceRoute).toBe("lab");
     });
 
     it("enlarges a board for a #/lab deep link, without counting as the demo", async () => {
@@ -295,12 +282,10 @@ describe("mountWorkspaceRouter", () => {
     });
 
     it("switches between the whole wall and an enlarged board from the header", async () => {
-        const editorRoot = document.createElement("section");
         const labTrigger = document.createElement("button");
         const wallTrigger = document.createElement("button");
-        document.body.append(editorRoot, labTrigger, wallTrigger);
-        const ensureEditorReady = vi.fn(async () => {});
-        await mount({ editorRoot, labTrigger, wallTrigger, ensureEditorReady });
+        document.body.append(labTrigger, wallTrigger);
+        await mount({ labTrigger, wallTrigger });
         await vi.waitFor(
             () => expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4),
             5000,
@@ -326,43 +311,6 @@ describe("mountWorkspaceRouter", () => {
         // Enlarging from the board itself moves the header too.
         document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
         expect(route()).toBe("lab");
-        expect(editorRoot.hidden).toBe(true);
-        expect(ensureEditorReady).not.toHaveBeenCalled();
-    });
-
-    it("swaps the wall for the old editor and back, booting it once", async () => {
-        const editorRoot = document.createElement("section");
-        const wallTrigger = document.createElement("button");
-        document.body.append(editorRoot, wallTrigger);
-        const ensureEditorReady = vi.fn(async () => {});
-        await mount({ editorRoot, wallTrigger, ensureEditorReady });
-        await vi.waitFor(() => expect(backdrop()?.hidden).toBe(false));
-
-        for (let visit = 0; visit < 2; visit += 1) {
-            window.location.hash = "#/editor";
-            window.dispatchEvent(new Event("hashchange"));
-            expect(backdrop()?.hidden).toBe(true);
-            expect(editorRoot.hidden).toBe(false);
-            wallTrigger.click();
-            await vi.waitFor(() => expect(backdrop()?.hidden).toBe(false));
-            expect(editorRoot.hidden).toBe(true);
-            expect(window.location.hash).toBe("");
-        }
-        expect(ensureEditorReady).toHaveBeenCalledTimes(1);
-    });
-
-    it("leaves an enlarged board for the old editor without losing its address", async () => {
-        const editorRoot = document.createElement("section");
-        document.body.append(editorRoot);
-        window.location.hash = "#/lab";
-        await mount({ editorRoot, ensureEditorReady: async () => {} });
-        await vi.waitFor(() => expect(enlargedBoard()).toBe("Square"), 5000);
-
-        window.location.hash = "#/editor";
-        window.dispatchEvent(new Event("hashchange"));
-        await vi.waitFor(() => expect(editorRoot.hidden).toBe(false));
-        expect(window.location.hash).toBe("#/editor");
-        expect(document.documentElement.dataset.workspaceRoute).toBe("editor");
     });
 
     it("restores a run link without starting the run", async () => {

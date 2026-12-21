@@ -7,13 +7,11 @@ from unittest import mock
 
 try:
     from tests.e2e.support_browser import BrowserAppTestCase
-    from tests.e2e.support_runtime_host import StandaloneRuntimeHost
-    from tests.e2e.support_server import wait_until_ready
+    from tests.e2e.support_runtime_host import StandaloneRuntimeHost, wait_until_ready
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from tests.e2e.support_browser import BrowserAppTestCase
-    from tests.e2e.support_runtime_host import StandaloneRuntimeHost
-    from tests.e2e.support_server import wait_until_ready
+    from tests.e2e.support_runtime_host import StandaloneRuntimeHost, wait_until_ready
 
 
 class DummyProcess:
@@ -45,7 +43,7 @@ class StartupGuardTests(unittest.TestCase):
             host.output_dir = Path(tmpdir)
             with self.assertRaisesRegex(
                 RuntimeError,
-                "Direct Python standalone browser suites now expect prebuilt standalone outputs",
+                "Browser suites run directly expect a built site",
             ):
                 host._ensure_required_output_files()
         host.close()

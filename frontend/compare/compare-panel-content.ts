@@ -20,7 +20,7 @@ import type {
     SeedComparisonResult,
     SeedFilmstripResult,
 } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import { clearShareFragment } from "../share-link.js";
 import { element as el, type ElementAttrs } from "./compare-dom.js";
 import { createCompareMoreMenu, flashStatus } from "./compare-dock-controls.js";
@@ -536,10 +536,6 @@ export function createComparePanelContent(
     function mirrorFocusToHash(geometry: string | null): void {
         workspaceStore.update((state) => ({ ...state, focusedBoard: geometry }));
         const current = window.location.hash;
-        if (resolveShellRoute(current) === "editor") {
-            // The old editor owns the address; the wall closing behind it must not take it back.
-            return;
-        }
         const next = geometry === null ? hashForGallery(current) : hashForBoard(current, geometry);
         if (next === current) {
             return;

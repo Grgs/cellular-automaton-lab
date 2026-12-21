@@ -93,13 +93,12 @@ def _is_docs_path(path: str) -> bool:
 
 
 def _is_frontend_path(path: str) -> bool:
-    return path.startswith(("frontend/", "static/", "templates/")) or path == "vite.config.ts"
+    return path.startswith("frontend/") or path in {"index.html", "vite.config.ts"}
 
 
 def _is_standalone_path(path: str) -> bool:
     return path.startswith(("frontend/standalone/", "tools/standalone_")) or path in {
         "tools/standalone_build.py",
-        "tools/profile_standalone_runtime.py",
         "tools/smoke_test_standalone.py",
         "tools/commands/build.py",
     }
@@ -110,7 +109,6 @@ def _is_tiling_path(path: str) -> bool:
         (
             "backend/simulation/",
             "frontend/geometry/",
-            "frontend/test-fixtures/topologies/",
             "tools/sketch_examples/",
         )
     ) or path in {
@@ -123,12 +121,9 @@ def _is_tiling_path(path: str) -> bool:
 
 def _is_generated_fixture_path(path: str) -> bool:
     return path.startswith("frontend/test-fixtures/") or path in {
-        "backend/application_commands/contracts.py",
         "docs/TOOLS.md",
-        "frontend/application-command-contract.ts",
         "frontend/canvas/family-dead-palette-manifest.json",
         "backend/simulation/topology_family_manifest.py",
-        "tools/application_command_contract.py",
     }
 
 
@@ -184,30 +179,12 @@ def build_validation_plan(paths: list[str] | tuple[str, ...]) -> ValidationPlan:
     if frontend_changed:
         _append_unique(focused, _npm_script("typecheck:frontend"), "frontend contracts")
         _append_unique(focused, _npm_script("test:frontend"), "frontend behavior")
-        _append_unique(focused, _npm_script("build:frontend"), "server frontend build")
-        _append_unique(focused, _e2e_suite("server"), "server browser coverage")
-        if not standalone_changed:
-            _append_unique(
-                focused,
-                _e2e_suite("standalone"),
-                "standalone browser coverage for shared UI",
-            )
+    if frontend_changed or standalone_changed:
+        _append_unique(focused, _npm_script("check:bundle-size:fresh"), "site build and budget")
+        _append_unique(focused, _npm_script("smoke:standalone"), "site startup")
+        _append_unique(focused, _e2e_suite("all"), "browser coverage")
 
-    if standalone_changed:
-        _append_unique(
-            focused, _npm_script("check:bundle-size:fresh"), "standalone build and budget"
-        )
-        _append_unique(focused, _npm_script("smoke:standalone"), "standalone startup")
-        _append_unique(focused, _e2e_suite("standalone"), "standalone browser coverage")
-
-    backend_changed = _has_prefix(changed_paths, "backend/", "app.py")
-    api_changed = _has_prefix(
-        changed_paths,
-        "backend/application_commands/",
-        "backend/web/",
-        "app.py",
-    )
-    if backend_changed:
+    if _has_prefix(changed_paths, "backend/"):
         _append_unique(
             focused,
             "python -m mypy --config-file pyproject.toml",
@@ -216,11 +193,6 @@ def build_validation_plan(paths: list[str] | tuple[str, ...]) -> ValidationPlan:
         _append_unique(
             focused, "python -m pytest -q -rs tests/unit -n auto", "backend unit behavior"
         )
-    if api_changed:
-        _append_unique(
-            focused, "python -m pytest -q -rs tests/api -n auto", "HTTP payload contracts"
-        )
-        _append_unique(focused, _e2e_suite("server"), "server browser coverage for API behavior")
 
     if any(_is_tiling_path(path) for path in changed_paths):
         _append_unique(focused, "python -m tools tilings validate", "catalog geometry sanity")
@@ -228,19 +200,10 @@ def build_validation_plan(paths: list[str] | tuple[str, ...]) -> ValidationPlan:
         _append_unique(focused, _npm_script("fixtures:reference:check"), "reference fixture drift")
         _append_unique(
             focused,
-            "python -m tools fixtures frontend --all --check",
-            "frontend topology fixture drift",
+            "python -m pytest -q tests/unit/test_wall_engine_parity.py",
+            "browser stepping matches Python",
         )
-        _append_unique(
-            focused,
-            _e2e_suite("topology_and_persistence"),
-            "server topology and persistence flow",
-        )
-        _append_unique(
-            focused,
-            _e2e_suite("standalone"),
-            "standalone browser coverage for catalog output",
-        )
+        _append_unique(focused, _e2e_suite("site"), "the exported tilings load in the browser")
 
     if any(_is_generated_fixture_path(path) for path in changed_paths):
         _append_unique(
@@ -279,9 +242,7 @@ def build_validation_plan(paths: list[str] | tuple[str, ...]) -> ValidationPlan:
             "CI: backend unit coverage and 75% combined threshold", "coverage aggregation"
         ),
         PlannedCheck("CI: Windows backend unit suite", "platform-specific behavior"),
-        PlannedCheck(
-            "CI: frontend and standalone artifact packaging", "clean-environment build artifacts"
-        ),
+        PlannedCheck("CI: static site packaging", "clean-environment build artifacts"),
     )
     dependency_only = bool(changed_paths) and all(
         _is_dependency_path(path) for path in changed_paths

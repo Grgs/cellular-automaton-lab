@@ -1,2 +1,5 @@
-Flask==3.1.3
+# The site needs no Python at runtime. The build-time generator (backend/)
+# uses only the standard library; tooling pins live in requirements-dev.in.
+# colorama is a Windows-only dependency of pytest and build. It is pinned
+# here so hash-checked installs of every lock work on Windows.
 colorama==0.4.6

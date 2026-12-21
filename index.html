@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Cellular Automaton Lab</title>
+        <link rel="icon" type="image/svg+xml" href="/frontend/favicon.svg" />
+        <script>
+            // Set the theme before the first paint: a stored choice, else the system's.
+            (function () {
+                try {
+                    var storedTheme = window.localStorage.getItem("cellular-automaton-theme");
+                    if (storedTheme === "light" || storedTheme === "dark") {
+                        document.documentElement.dataset.theme = storedTheme;
+                        return;
+                    }
+                    document.documentElement.dataset.theme = window.matchMedia(
+                        "(prefers-color-scheme: dark)",
+                    ).matches
+                        ? "dark"
+                        : "light";
+                } catch (error) {
+                    void error;
+                }
+            })();
+        </script>
+        <link rel="stylesheet" href="/frontend/styles.css" />
+    </head>
+    <body>
+        <div id="app-startup-error" hidden></div>
+        <main id="app-frame" class="app-frame">
+            <header id="shell-header" class="wall-header">
+                <h1 class="wall-brand">
+                    Cellular Automaton Lab
+                    <span
+                        id="shell-workspace-status"
+                        class="shell-workspace-status"
+                        aria-live="polite"
+                    >
+                        Compare workspace
+                    </span>
+                    <span
+                        id="shell-route-context"
+                        class="shell-route-context"
+                        aria-live="polite"
+                        hidden
+                    ></span>
+                </h1>
+                <nav class="shell-route-switcher" aria-label="Workspace">
+                    <button
+                        id="wall-view-btn"
+                        class="shell-route-tab"
+                        type="button"
+                        title="Watch one seed evolve across many tilings on the comparison wall"
+                    >
+                        Compare
+                    </button>
+                    <button
+                        id="open-lab-btn"
+                        class="shell-route-tab"
+                        type="button"
+                        title="Enlarge one board to draw on it and edit it"
+                    >
+                        Lab
+                    </button>
+                </nav>
+                <div id="shell-menu" class="shell-menu">
+                    <button
+                        id="shell-menu-toggle"
+                        class="shell-menu-toggle"
+                        aria-label="Open app menu"
+                        aria-expanded="false"
+                        aria-controls="shell-menu-panel"
+                        title="Open app menu"
+                        type="button"
+                    >
+                        <span class="shell-menu-glyph" aria-hidden="true">☰</span>
+                        <span>Menu</span>
+                    </button>
+                    <div
+                        id="shell-menu-panel"
+                        class="shell-menu-panel"
+                        role="group"
+                        aria-label="App menu"
+                        hidden
+                    >
+                        <div class="shell-menu-navigation">
+                            <span class="shell-menu-heading">Navigate</span>
+                            <button id="shell-menu-compare" type="button">Compare</button>
+                            <button id="shell-menu-lab" type="button">Lab</button>
+                        </div>
+                        <div id="shell-menu-lab-actions" class="shell-menu-context" hidden>
+                            <span class="shell-menu-heading">Lab</span>
+                            <button id="shell-menu-lab-rule" type="button">Change Rule…</button>
+                            <button id="shell-menu-lab-import" type="button">Import Pattern</button>
+                            <button id="shell-menu-lab-export" type="button">Export Pattern</button>
+                            <button id="shell-menu-lab-copy" type="button">Copy Pattern</button>
+                            <button id="shell-menu-lab-paste" type="button">Paste Pattern</button>
+                            <button id="shell-menu-lab-share" type="button">Copy Board Link</button>
+                        </div>
+                        <div id="shell-menu-compare-actions" class="shell-menu-context" hidden>
+                            <span class="shell-menu-heading">Compare</span>
+                            <button id="shell-menu-compare-wall" type="button">
+                                Choose Tilings…
+                            </button>
+                            <button id="shell-menu-compare-rule" type="button">Change Rule…</button>
+                            <button id="shell-menu-compare-saved" type="button">
+                                Saved Runs &amp; Tiling Sets
+                            </button>
+                            <button id="shell-menu-compare-share" type="button">
+                                Copy Run Link
+                            </button>
+                            <button id="shell-menu-compare-help" type="button">
+                                How Comparison Works
+                            </button>
+                        </div>
+                        <button id="shell-preferences-btn" type="button">Preferences</button>
+                    </div>
+                </div>
+            </header>
+
+            <dialog
+                id="shell-preferences"
+                class="shell-preferences"
+                aria-labelledby="shell-preferences-title"
+            >
+                <form method="dialog" class="shell-preferences-card">
+                    <div class="shell-preferences-heading">
+                        <div>
+                            <span class="shell-menu-heading">App settings</span>
+                            <h2 id="shell-preferences-title">Preferences</h2>
+                        </div>
+                        <button
+                            id="shell-preferences-close"
+                            class="shell-preferences-close"
+                            type="submit"
+                            aria-label="Close preferences"
+                            title="Close preferences"
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <fieldset class="shell-preferences-fieldset">
+                        <legend>Appearance</legend>
+                        <p class="shell-preferences-copy">
+                            Choose how the app looks. Your choice is saved on this device.
+                        </p>
+                        <div class="shell-theme-preferences">
+                            <label class="shell-theme-preference">
+                                <input
+                                    id="shell-preferences-theme-light"
+                                    name="shell-theme-preference"
+                                    type="radio"
+                                    value="light"
+                                />
+                                <span>Light</span>
+                            </label>
+                            <label class="shell-theme-preference">
+                                <input
+                                    id="shell-preferences-theme-dark"
+                                    name="shell-theme-preference"
+                                    type="radio"
+                                    value="dark"
+                                />
+                                <span>Dark</span>
+                            </label>
+                            <label class="shell-theme-preference">
+                                <input
+                                    id="shell-preferences-theme-system"
+                                    name="shell-theme-preference"
+                                    type="radio"
+                                    value="system"
+                                />
+                                <span>Follow System</span>
+                            </label>
+                        </div>
+                        <span
+                            id="shell-preferences-status"
+                            class="shell-preferences-status"
+                            aria-live="polite"
+                        ></span>
+                    </fieldset>
+                    <fieldset class="shell-preferences-fieldset">
+                        <legend>Compare workspace</legend>
+                        <p class="shell-preferences-copy">
+                            Restore the default Setup and Inspector widths and collapse both panels.
+                            Saved runs, tiling sets, and board history are not affected.
+                        </p>
+                        <div class="shell-preferences-reset-row">
+                            <button
+                                id="shell-preferences-reset-compare-layout"
+                                class="soft-action"
+                                type="button"
+                            >
+                                Reset Compare layout
+                            </button>
+                            <span
+                                id="shell-preferences-compare-layout-status"
+                                class="shell-preferences-status"
+                                aria-live="polite"
+                            ></span>
+                        </div>
+                    </fieldset>
+                    <div class="shell-preferences-footer">
+                        <button class="primary-action" type="submit">Done</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <div id="shell-content" class="shell-content">
+                <section id="wall-root" class="wall-root" aria-label="Comparison wall"></section>
+            </div>
+        </main>
+        <script type="module" src="/frontend/main.ts"></script>
+    </body>
+</html>

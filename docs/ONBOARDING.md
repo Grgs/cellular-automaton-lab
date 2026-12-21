@@ -41,26 +41,25 @@ npm ci
 git config core.hooksPath .githooks          # enable the commit and push hooks
 
 # every time
-npm run build:frontend                       # build the Vite bundle
-python app.py                                # start Flask on http://127.0.0.1:5000
+npm run dev                                  # export the tilings if stale, then start Vite
 ```
+
+`npm run dev` prints the local address. It re-exports the tilings only when a
+Python source they come from has changed; `npm run build` builds the whole site
+into `output/standalone/`, and `npm run preview` serves it.
 
 Keep the virtual environment active when running checks; `npm run check:python`
 otherwise reports that `vulture` is not installed. Each extra git worktree needs its
-own `npm ci`: the standalone build and bundle-size check fail with
-`MODULE_NOT_FOUND` without it.
+own `npm ci`: the build and bundle-size check fail with `MODULE_NOT_FOUND`
+without it.
 
-For active frontend work, run `npm run dev:frontend` in a second terminal --
-it rebuilds the bundle on change while `python app.py` serves the latest
-artifact.
-
-Want to skip the local server and just see the app? Open the
+Want to skip the setup and just see the app? Open the
 [live standalone demo](https://grgs.github.io/cellular-automaton-lab/).
 
 ## Use the topology library from Python
 
 The catalog of 68 tilings and the simulation engine work as a plain Python
-library; you don't need Flask or the frontend to drive them.
+library; you don't need the frontend to drive them.
 
 ```python
 from backend.simulation.topology import build_topology, board_from_cells_by_id
@@ -102,26 +101,29 @@ Then regenerate fixtures + bootstrap data:
 ```powershell
 python -m tools fixtures reference --mode canonical --geometry <name> --depth 1
 python -m tools fixtures reference --mode canonical --geometry <name> --depth 3
-python -m tools fixtures frontend --fixture <name>-depth-3
 python -m tools bootstrap export frontend/test-fixtures/bootstrap-data.json
 python -m tools tilings preview --aperiodic --geometry <name> --write
 ```
 
-Final check: `python -m tools tilings validate` and `python -m tools tilings verify`.
+Final check: `python -m tools tilings validate`, `python -m tools tilings verify`, and
+`python -m pytest -q tests/unit/test_wall_engine_parity.py`, which covers the new
+tiling in the browser.
 
 ## Add a new automaton rule
 
 Most rules subclass `backend.rules.base.AutomatonRule` and implement
 `next_state(ctx) -> int`. The walkthrough is in
 [`docs/ADDING_RULES.md`](ADDING_RULES.md); examples in `backend/rules/conway.py`
-and `backend/rules/hexlife.py` are the closest reference.
+and `backend/rules/hexlife.py` are the closest reference. The browser has its own
+copy of each rule in `frontend/standalone/wall-engine.ts`; port the rule there and
+keep `tests/unit/test_wall_engine_parity.py` passing, or the wall will not offer it.
 
 ## Run tests
 
 | | Command |
 |---|---|
 | Backend unit tests | `python -m pytest tests/unit -n auto` |
-| Backend API tests | `python -m pytest tests/api -n auto` |
+| Browser engine parity | `python -m pytest tests/unit/test_wall_engine_parity.py` |
 | Frontend unit tests | `npm run test:frontend` |
 | Frontend lint suite | `npm run lint:frontend` |
 | Local documentation links and anchors | `npm run check:doc-links` |

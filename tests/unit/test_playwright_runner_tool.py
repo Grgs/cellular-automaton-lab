@@ -23,34 +23,8 @@ class PlaywrightRunnerToolTests(unittest.TestCase):
 
         self.assertEqual(
             suite_names,
-            [
-                "all",
-                "server",
-                "standalone",
-                "compare_workbench",
-                "rules_and_picker",
-                "overlays_and_editor",
-                "topology_and_persistence",
-                "pattern_and_showcase",
-                "standalone_runtime",
-            ],
+            ["all", "compare_workbench", "wall", "site"],
         )
-
-    def test_list_suites_marks_standalone_build_requirements(self) -> None:
-        result = subprocess.run(
-            [sys.executable, "-m", "tools", "test", "playwright-suites"],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        payload = {entry["name"]: entry for entry in json.loads(result.stdout)}
-
-        self.assertTrue(payload["all"]["requires_standalone_build"])
-        self.assertTrue(payload["standalone"]["requires_standalone_build"])
-        self.assertTrue(payload["compare_workbench"]["requires_standalone_build"])
-        self.assertTrue(payload["standalone_runtime"]["requires_standalone_build"])
-        self.assertFalse(payload["server"]["requires_standalone_build"])
 
 
 if __name__ == "__main__":

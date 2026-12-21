@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
     hashForBoard,
-    hashForEditor,
     hashForGallery,
     hashForLab,
     readFocusFromHash,
@@ -24,8 +23,9 @@ describe("resolveShellRoute", () => {
         ["#/lab&focus=square", "lab"],
         ["#/compare&focus=square", "lab"],
         ["#share=v1.abc", "lab"],
-        ["#/editor", "editor"],
-        ["#/editor&share=v1.abc", "editor"],
+        // Where the earlier editor was; its links open the Lab.
+        ["#/editor", "lab"],
+        ["#/editor&share=v1.abc", "lab"],
     ])("resolves %s to %s", (hash, route) => {
         expect(resolveShellRoute(hash)).toBe(route);
     });
@@ -51,7 +51,6 @@ describe("addresses", () => {
     it("switches route while keeping the other slots", () => {
         expect(hashForLab("#/editor&share=v1.abc")).toBe("#/lab&share=v1.abc");
         expect(hashForLab("#/compare")).toBe("#/lab");
-        expect(hashForEditor("#/lab&share=v1.abc")).toBe("#/editor&share=v1.abc");
     });
 
     it("reads the focused geometry, or null when absent", () => {

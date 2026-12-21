@@ -42,18 +42,6 @@ class TopologyCellBudgetExceeded(PublicApiError):
             f"({count_label} cell count: {int(count or 0):,})."
         )
 
-    def to_payload(self) -> dict[str, str | int]:
-        payload: dict[str, str | int] = {
-            "error": str(self),
-            "code": self.code,
-            "limit": self.limit,
-        }
-        if self.estimated_cells is not None:
-            payload["estimated_cells"] = self.estimated_cells
-        if self.actual_cells is not None:
-            payload["actual_cells"] = self.actual_cells
-        return payload
-
 
 def _validate_estimated_cell_count(
     geometry: str,

@@ -5,7 +5,6 @@ from functools import lru_cache
 from pathlib import Path
 
 from backend.payload_types import AppDefaultsPayload, RawJsonObject
-from backend.simulation.topology_catalog import resolve_geometry_key
 
 DEFAULTS_PATH = Path(__file__).resolve().parents[1] / "config" / "defaults.json"
 
@@ -91,7 +90,6 @@ DEFAULT_HEIGHT = APP_DEFAULTS["simulation"]["topology_spec"]["height"]
 DEFAULT_SPEED = APP_DEFAULTS["simulation"]["speed"]
 DEFAULT_TILING_FAMILY = APP_DEFAULTS["simulation"]["topology_spec"]["tiling_family"]
 DEFAULT_ADJACENCY_MODE = APP_DEFAULTS["simulation"]["topology_spec"]["adjacency_mode"]
-DEFAULT_GEOMETRY = resolve_geometry_key(DEFAULT_TILING_FAMILY, DEFAULT_ADJACENCY_MODE)
 DEFAULT_RULE_NAME = APP_DEFAULTS["simulation"]["rule"]
 MIN_GRID_SIZE = APP_DEFAULTS["simulation"]["min_grid_size"]
 MAX_GRID_SIZE = APP_DEFAULTS["simulation"]["max_grid_size"]

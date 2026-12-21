@@ -11,7 +11,10 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - A wall may now hold a single board.
 - Links and files made at another patch depth, such as a Penrose board at depth 3, open on the published site without starting Python. Every depth the earlier editor offered is included, up to 10000 cells.
 - Boards may be as large as 10000 cells, and seeds as long. Runs and analyses accept a width and height per board (`board_sizes`).
-- The earlier single-board editor is still at `#/editor` for now, and keeps the Whirlpool rule. Its autosaved board and server sessions will go with it. Removed **Show Controls** and **Preset Seed** from the menu.
+- **The app is now only a static site.** Python builds the tilings ahead of time, and the browser runs every board, with no Python in the page. The Flask server, its HTTP API, the in-browser Python runtime (Pyodide), and the earlier single-board editor are removed. `#/editor` now opens the Lab. The editor's autosaved board and server sessions are gone; run links, `#share=` links, pattern files, saved runs, and saved tiling sets still work. The Whirlpool rule is not offered until the browser engine has it.
+- Removed **Show Controls** and **Preset Seed** from the menu.
+- Running the app locally is `npm run dev`, and `npm run build` builds the site. The site needs no Python packages at runtime.
+- Removed the browser render-review tools (`python -m tools browser review`, `check`, `sweep`, `diff`, and `workbench-samples`), the frontend topology fixtures, and `python -m tools perf latency`, which all drove the earlier editor.
 
 - **The wall is now all boards.** Each tiling fills its board to the edges, at about the same cell size on every tiling, with the seed in the middle. Empty cells are lightly tinted by shape, so a tiling's structure shows before anything moves.
 - One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup, Analysis, and the Inspector are under **More**.

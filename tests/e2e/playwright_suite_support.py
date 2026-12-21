@@ -1,32 +1,17 @@
+"""The browser suites: which tests each one runs, and how to build it."""
+
 import inspect
 import sys
 import unittest
-from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 try:
-    from tests.e2e.playwright_case_suite import (
-        CellularAutomatonUITests,
-        StandaloneCellularAutomatonUITests,
-        StandaloneRuntimeFailureTests,
-    )
+    from tests.e2e.playwright_case_suite import CellularAutomatonUITests, StaticSiteTests
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from tests.e2e.playwright_case_suite import (
-        CellularAutomatonUITests,
-        StandaloneCellularAutomatonUITests,
-        StandaloneRuntimeFailureTests,
-    )
+    from tests.e2e.playwright_case_suite import CellularAutomatonUITests, StaticSiteTests
 
-
-PLAYWRIGHT_FEATURE_NAMES = (
-    "rules_and_picker",
-    "overlays_and_editor",
-    "topology_and_persistence",
-    "pattern_and_showcase",
-    "standalone_runtime",
-)
 
 COMPARE_WORKBENCH_TEST_METHODS = (
     "test_shell_menu_navigates_and_exposes_workspace_actions",
@@ -36,13 +21,12 @@ COMPARE_WORKBENCH_TEST_METHODS = (
     "test_compare_wall_history_restores_membership_playback_and_shortcuts",
 )
 
-PLAYWRIGHT_LOCAL_CASES = (
-    CellularAutomatonUITests,
-    StandaloneCellularAutomatonUITests,
-    StandaloneRuntimeFailureTests,
-)
-
-PLAYWRIGHT_SERVER_CASES = (CellularAutomatonUITests,)
+# Each feature suite runs one test class, and together they run every test.
+PLAYWRIGHT_FEATURE_CASES: dict[str, type[unittest.TestCase]] = {
+    "wall": CellularAutomatonUITests,
+    "site": StaticSiteTests,
+}
+PLAYWRIGHT_FEATURE_NAMES = tuple(PLAYWRIGHT_FEATURE_CASES)
 
 
 @dataclass(frozen=True)
@@ -50,7 +34,6 @@ class PlaywrightSuiteDefinition:
     name: str
     label: str
     module: str
-    requires_standalone_build: bool
     env: tuple[tuple[str, str], ...] = ()
 
     def payload(self) -> dict[str, object]:
@@ -63,163 +46,55 @@ def should_skip_playwright_under_discovery(pattern: str | None) -> bool:
     return pattern is not None
 
 
-def _pattern_and_showcase_match(name: str) -> bool:
-    return any(
-        token in name
-        for token in (
-            "pattern",
-            "clipboard",
-            "copy_",
-            "export_",
-            "import_",
-            "paste_",
-            "showcase",
-        )
-    )
-
-
-def _topology_and_persistence_match(name: str) -> bool:
-    return any(
-        token in name
-        for token in (
-            "switch_",
-            "restart",
-            "reload_",
-            "topology_",
-            "penrose",
-        )
-    )
-
-
-def _overlays_and_editor_match(name: str) -> bool:
-    return any(
-        token in name
-        for token in (
-            "drawer",
-            "overlay",
-            "hud",
-            "edit",
-            "paint",
-            "canvas_",
-            "quick_start",
-            "inspector",
-        )
-    )
-
-
 def _test_id(case_cls: type[unittest.TestCase], name: str) -> str:
     return f"{case_cls.__name__}.{name}"
 
 
-def _available_test_cases() -> dict[str, type[unittest.TestCase]]:
-    return {case_cls.__name__: case_cls for case_cls in PLAYWRIGHT_LOCAL_CASES}
-
-
-def _iter_case_test_names(case_classes: tuple[type[unittest.TestCase], ...]) -> list[str]:
-    names: list[str] = []
-    for case_cls in case_classes:
-        for name, _member in inspect.getmembers(case_cls, predicate=callable):
-            if name.startswith("test_"):
-                names.append(_test_id(case_cls, name))
-    return sorted(names)
-
-
-def iter_local_playwright_test_names() -> list[str]:
-    return _iter_case_test_names(PLAYWRIGHT_LOCAL_CASES)
+def _case_test_names(case_cls: type[unittest.TestCase]) -> list[str]:
+    return sorted(
+        _test_id(case_cls, name)
+        for name, _member in inspect.getmembers(case_cls, predicate=callable)
+        if name.startswith("test_")
+    )
 
 
 def iter_playwright_test_names() -> list[str]:
-    return iter_local_playwright_test_names()
-
-
-def iter_server_playwright_test_names() -> list[str]:
-    return _iter_case_test_names(PLAYWRIGHT_SERVER_CASES)
-
-
-def _playwright_feature_map() -> OrderedDict[str, list[str]]:
-    grouped: OrderedDict[str, list[str]] = OrderedDict(
-        (feature_name, []) for feature_name in PLAYWRIGHT_FEATURE_NAMES
-    )
-
-    for test_id in iter_playwright_test_names():
-        case_name, name = test_id.split(".", 1)
-        if case_name.startswith("Standalone"):
-            grouped["standalone_runtime"].append(test_id)
-            continue
-        if _pattern_and_showcase_match(name):
-            grouped["pattern_and_showcase"].append(test_id)
-            continue
-        if _topology_and_persistence_match(name):
-            grouped["topology_and_persistence"].append(test_id)
-            continue
-        if _overlays_and_editor_match(name):
-            grouped["overlays_and_editor"].append(test_id)
-            continue
-        grouped["rules_and_picker"].append(test_id)
-
-    return grouped
-
-
-def _playwright_feature_modules() -> OrderedDict[str, str]:
-    return OrderedDict(
-        (
-            ("rules_and_picker", "tests.e2e.test_playwright_rules_and_picker"),
-            ("overlays_and_editor", "tests.e2e.test_playwright_overlays_and_editor"),
-            ("topology_and_persistence", "tests.e2e.test_playwright_topology_and_persistence"),
-            ("pattern_and_showcase", "tests.e2e.test_playwright_pattern_and_showcase"),
-            ("standalone_runtime", "tests.e2e.test_playwright_standalone_runtime"),
-        )
+    return sorted(
+        name
+        for case_cls in PLAYWRIGHT_FEATURE_CASES.values()
+        for name in _case_test_names(case_cls)
     )
 
 
-def _playwright_suite_definitions() -> OrderedDict[str, PlaywrightSuiteDefinition]:
-    feature_modules = _playwright_feature_modules()
-    definitions: OrderedDict[str, PlaywrightSuiteDefinition] = OrderedDict(
-        (
-            (
-                "all",
-                PlaywrightSuiteDefinition(
-                    name="all",
-                    label="All browser suites",
-                    module="tests.e2e.test_playwright_all",
-                    requires_standalone_build=True,
-                ),
-            ),
-            (
-                "server",
-                PlaywrightSuiteDefinition(
-                    name="server",
-                    label="Server-host browser suites",
-                    module="tests.e2e.test_playwright_server",
-                    requires_standalone_build=False,
-                ),
-            ),
-            (
-                "standalone",
-                PlaywrightSuiteDefinition(
-                    name="standalone",
-                    label="Standalone browser suite",
-                    module="tests.e2e.test_playwright_standalone_runtime",
-                    requires_standalone_build=True,
-                ),
-            ),
-            (
-                "compare_workbench",
-                PlaywrightSuiteDefinition(
-                    name="compare_workbench",
-                    label="Compare workbench regression gate",
-                    module="tests.e2e.test_playwright_compare_workbench",
-                    requires_standalone_build=True,
-                ),
-            ),
-        )
-    )
+def iter_playwright_feature_test_names(feature_name: str) -> list[str]:
+    if feature_name not in PLAYWRIGHT_FEATURE_CASES:
+        raise ValueError(f"Unknown Playwright feature suite '{feature_name}'.")
+    return _case_test_names(PLAYWRIGHT_FEATURE_CASES[feature_name])
+
+
+def iter_compare_workbench_test_names() -> list[str]:
+    return [
+        _test_id(CellularAutomatonUITests, method_name)
+        for method_name in COMPARE_WORKBENCH_TEST_METHODS
+    ]
+
+
+def _playwright_suite_definitions() -> dict[str, PlaywrightSuiteDefinition]:
+    definitions = {
+        "all": PlaywrightSuiteDefinition(
+            name="all", label="All browser suites", module="tests.e2e.test_playwright_all"
+        ),
+        "compare_workbench": PlaywrightSuiteDefinition(
+            name="compare_workbench",
+            label="Compare workbench regression gate",
+            module="tests.e2e.test_playwright_compare_workbench",
+        ),
+    }
     for feature_name in PLAYWRIGHT_FEATURE_NAMES:
         definitions[feature_name] = PlaywrightSuiteDefinition(
             name=feature_name,
-            label=feature_name.replace("_", " "),
-            module=feature_modules[feature_name],
-            requires_standalone_build=feature_name == "standalone_runtime",
+            label=f"{feature_name} browser suite",
+            module=f"tests.e2e.test_playwright_{feature_name}",
         )
     return definitions
 
@@ -240,7 +115,7 @@ def playwright_suite_manifest_payload() -> list[dict[str, object]]:
 
 
 def build_named_playwright_suite(test_ids: list[str]) -> unittest.TestSuite:
-    cases = _available_test_cases()
+    cases = {case_cls.__name__: case_cls for case_cls in PLAYWRIGHT_FEATURE_CASES.values()}
     suite = unittest.TestSuite()
     for test_id in test_ids:
         case_name, method_name = test_id.split(".", 1)
@@ -249,33 +124,11 @@ def build_named_playwright_suite(test_ids: list[str]) -> unittest.TestSuite:
 
 
 def build_playwright_suite() -> unittest.TestSuite:
-    suite = unittest.TestSuite()
-    for feature_name in PLAYWRIGHT_FEATURE_NAMES:
-        suite.addTests(build_playwright_feature_suite(feature_name))
-    return suite
-
-
-def build_server_playwright_suite() -> unittest.TestSuite:
-    return build_named_playwright_suite(iter_server_playwright_test_names())
-
-
-def iter_compare_workbench_test_names() -> list[str]:
-    return [
-        _test_id(case_cls, method_name)
-        for case_cls in (CellularAutomatonUITests, StandaloneCellularAutomatonUITests)
-        for method_name in COMPARE_WORKBENCH_TEST_METHODS
-    ]
+    return build_named_playwright_suite(iter_playwright_test_names())
 
 
 def build_compare_workbench_playwright_suite() -> unittest.TestSuite:
     return build_named_playwright_suite(iter_compare_workbench_test_names())
-
-
-def iter_playwright_feature_test_names(feature_name: str) -> list[str]:
-    grouped = _playwright_feature_map()
-    if feature_name not in grouped:
-        raise ValueError(f"Unknown Playwright feature suite '{feature_name}'.")
-    return grouped[feature_name][:]
 
 
 def build_playwright_feature_suite(feature_name: str) -> unittest.TestSuite:

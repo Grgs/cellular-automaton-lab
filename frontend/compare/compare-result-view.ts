@@ -1,4 +1,4 @@
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type {
     PatternPayload,
     SeedComparisonResult,

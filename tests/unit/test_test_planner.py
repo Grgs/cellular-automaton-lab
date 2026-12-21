@@ -13,49 +13,42 @@ class TestPlannerTests(unittest.TestCase):
     def test_documentation_paths_plan_link_check(self) -> None:
         self.assertEqual(_commands(["docs/TESTING_CHANGES.md"]), {"npm run check:doc-links"})
 
-    def test_shared_frontend_paths_cover_server_and_standalone_browsers(self) -> None:
-        commands = _commands(["frontend/controls/shell-clicks.ts"])
+    def test_frontend_paths_plan_checks_build_and_browsers(self) -> None:
+        commands = _commands(["frontend/compare/compare-panel.ts"])
 
         self.assertTrue(
             {
                 "npm run typecheck:frontend",
                 "npm run test:frontend",
-                "npm run build:frontend",
-                "python -m tools test e2e --suite server",
-                "python -m tools test e2e --suite standalone",
+                "npm run check:bundle-size:fresh",
+                "npm run smoke:standalone",
+                "python -m tools test e2e --suite all",
             }.issubset(commands)
         )
 
-    def test_backend_api_paths_plan_type_unit_api_and_server_checks(self) -> None:
-        commands = _commands(["backend/web/routes.py"])
-
-        self.assertTrue(
-            {
-                "python -m mypy --config-file pyproject.toml",
-                "python -m pytest -q -rs tests/unit -n auto",
-                "python -m pytest -q -rs tests/api -n auto",
-                "python -m tools test e2e --suite server",
-            }.issubset(commands)
-        )
-
-    def test_standalone_paths_plan_build_smoke_and_browser_coverage(self) -> None:
-        commands = _commands(["frontend/standalone/worker-client.ts"])
+    def test_site_build_paths_plan_build_smoke_and_browser_coverage(self) -> None:
+        commands = _commands(["tools/standalone_wall_data.py"])
 
         self.assertTrue(
             {
                 "npm run check:bundle-size:fresh",
                 "npm run smoke:standalone",
-                "python -m tools test e2e --suite standalone",
+                "python -m tools test e2e --suite all",
+            }.issubset(commands)
+        )
+        self.assertNotIn("npm run typecheck:frontend", commands)
+
+    def test_backend_paths_plan_type_and_unit_checks(self) -> None:
+        commands = _commands(["backend/rules/conway.py"])
+
+        self.assertTrue(
+            {
+                "python -m mypy --config-file pyproject.toml",
+                "python -m pytest -q -rs tests/unit -n auto",
             }.issubset(commands)
         )
 
-    def test_standalone_runtime_profiler_plans_standalone_validation(self) -> None:
-        commands = _commands(["tools/profile_standalone_runtime.py"])
-
-        self.assertIn("npm run smoke:standalone", commands)
-        self.assertIn("python -m tools test e2e --suite standalone", commands)
-
-    def test_tiling_catalog_paths_plan_catalog_fixture_and_runtime_checks(self) -> None:
+    def test_tiling_catalog_paths_plan_catalog_parity_and_browser_checks(self) -> None:
         commands = _commands(["backend/simulation/topology_catalog.py"])
 
         self.assertTrue(
@@ -63,21 +56,14 @@ class TestPlannerTests(unittest.TestCase):
                 "python -m tools tilings validate",
                 "python -m tools tilings verify",
                 "npm run fixtures:reference:check",
-                "python -m tools fixtures frontend --all --check",
-                "python -m tools test e2e --suite topology_and_persistence",
-                "python -m tools test e2e --suite standalone",
+                "python -m pytest -q tests/unit/test_wall_engine_parity.py",
+                "python -m tools test e2e --suite site",
             }.issubset(commands)
         )
 
     def test_generated_fixture_paths_plan_generated_check(self) -> None:
-        commands = _commands(["frontend/test-fixtures/topologies/fixture-manifest.json"])
+        commands = _commands(["frontend/canvas/family-dead-palette-manifest.json"])
 
-        self.assertIn("python -m tools repo generated-check", commands)
-
-    def test_command_registry_plans_api_and_generated_contract_checks(self) -> None:
-        commands = _commands(["backend/application_commands/contracts.py"])
-
-        self.assertIn("python -m pytest -q -rs tests/api -n auto", commands)
         self.assertIn("python -m tools repo generated-check", commands)
 
     def test_test_only_paths_run_changed_python_tests(self) -> None:
@@ -109,7 +95,7 @@ class TestPlannerTests(unittest.TestCase):
         )
 
     def test_mixed_dependency_and_source_changes_keep_the_full_pr_gate(self) -> None:
-        plan = build_validation_plan(["package-lock.json", "frontend/api.ts"])
+        plan = build_validation_plan(["package-lock.json", "frontend/main.ts"])
 
         self.assertEqual(plan.local_pr_gate.command, "npm run check:ci-local")
 

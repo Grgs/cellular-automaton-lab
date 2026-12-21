@@ -1,22 +1,20 @@
 /**
- * Lightweight, eagerly-loaded router for the app's destinations: the comparison
- * wall (the landing view), the Lab (the wall with one board enlarged for editing),
- * and the earlier single-board editor. The wall and the Lab are one view; this
- * router owns whether it or the old editor is visible and which header tab is
- * active.
+ * Lightweight, eagerly-loaded router for the app's two destinations: the
+ * comparison wall (the landing view) and the Lab (the wall with one board
+ * enlarged for editing). They are one view; this router loads it, opens what the
+ * address names, and marks the active header tab.
  *
  * The URL hash is the source of truth. A bare hash resolves to the wall, so a
  * newcomer lands on the synchronized side-by-side; `#/lab` or a board share link
- * opens with a board enlarged. Everything heavy is lazy: the compare panel module
- * is imported the first time it is shown, and the old editor's controller boots
- * (via `ensureEditorReady`) only at `#/editor`.
+ * opens with a board enlarged. The compare panel module is imported the first
+ * time it is shown.
  *
  * On a first visit (no run/share slot, demo not yet seen) the wall autoplays
  * the curated featured comparison so the app opens on something alive.
  */
 
 import type { AppBootstrapData } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import { FEATURED_COMPARE_DEMO } from "./compare-options.js";
 import {
     CompareRunLinkDecodeError,
@@ -36,8 +34,7 @@ import type { CompareMenuCommand } from "./compare-menu-command.js";
 
 const ROUTER_STYLE_ID = "workspace-router-styles";
 
-// Just enough styling for the loading veil shown while a destination gets
-// ready (the wall's panel chunk, or the Lab's first controller boot).
+// Just enough styling for the loading veil shown while the wall's chunk loads.
 const ROUTER_STYLES = `
 .wall-loading-veil {
     position: fixed;
@@ -52,14 +49,6 @@ const ROUTER_STYLES = `
     font-size: 14px;
 }
 .wall-loading-veil[hidden] { display: none; }
-
-/* The old editor's backdrop lives outside #lab-root so its fixed sheet can cover the
-   viewport. Suspend it by route as well as by drawer state: late editor renders
-   must not make it interactive over the comparison wall. */
-:root:not([data-workspace-route="editor"]) #drawer-backdrop {
-    display: none !important;
-    pointer-events: none !important;
-}
 `;
 
 export interface MountWorkspaceRouterOptions {
@@ -67,14 +56,10 @@ export interface MountWorkspaceRouterOptions {
     bootstrapData: AppBootstrapData;
     /** The static shell host the compare panel mounts into. */
     wallHost?: HTMLElement | null;
-    /** The static shell root that contains the old editor. */
-    editorRoot?: HTMLElement | null;
     /** Header button that shows the whole wall. */
     wallTrigger?: HTMLButtonElement | null;
     /** Header button that enlarges a board. */
     labTrigger?: HTMLButtonElement | null;
-    /** Boot the old editor's controller; awaited before it is interactive. */
-    ensureEditorReady?: () => Promise<void>;
 }
 
 export interface WorkspaceRouterHandle {
@@ -98,7 +83,6 @@ function ensureRouterStyles(): void {
 export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): WorkspaceRouterHandle {
     ensureRouterStyles();
     const wallHost = options.wallHost ?? document.body;
-    const editorRoot = options.editorRoot ?? null;
     const previousWorkspaceRoute = document.documentElement.getAttribute("data-workspace-route");
 
     const loadingVeil = document.createElement("div");
@@ -109,7 +93,6 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
 
     let panel: ComparePanelHandle | null = null;
     let panelLoadPromise: Promise<void> | null = null;
-    let editorReadyPromise: Promise<void> | null = null;
     let lastAppliedRunBody: string | null = null;
     let lastOpenedShareBody: string | null = null;
     let demoConsidered = false;
@@ -232,11 +215,7 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         document.documentElement.dataset.workspaceRoute = route;
         const workspaceStatus = document.getElementById("shell-workspace-status");
         if (workspaceStatus) {
-            workspaceStatus.textContent = {
-                wall: "Compare workspace",
-                lab: "Lab editor",
-                editor: "Old editor",
-            }[route];
+            workspaceStatus.textContent = route === "lab" ? "Lab editor" : "Compare workspace";
         }
         const routeContext = document.getElementById("shell-route-context");
         const sharedBoardOpen = route !== "wall" && window.location.hash.includes("share=");
@@ -247,12 +226,6 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         if (routeContext) {
             routeContext.hidden = !sharedBoardOpen;
             routeContext.textContent = sharedBoardOpen ? "Shared board" : "";
-        }
-        if (editorRoot) {
-            editorRoot.hidden = route !== "editor";
-        }
-        if (wallHost !== document.body) {
-            wallHost.hidden = route === "editor";
         }
         markTab(options.labTrigger, route === "lab");
         markTab(options.wallTrigger, route === "wall");
@@ -269,9 +242,6 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         }
         const { hash } = window.location;
         const route = resolveShellRoute(hash);
-        if (route === "editor") {
-            return;
-        }
         demoConsidered = true;
         // A run or share link is an explicit destination; don't play over it.
         if (readCompareRunBodyFromHash(hash) || hash.includes("share=")) {
@@ -322,35 +292,16 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
                     backend: options.backend,
                     bootstrapData: options.bootstrapData,
                     host: wallHost,
-                    // The address may have moved to the old editor while the chunk loaded.
-                    openOnMount: resolveShellRoute(window.location.hash) !== "editor",
+                    openOnMount: true,
                     onRouteChange: () => showRoute(resolveShellRoute(window.location.hash)),
                 });
                 await showAddress();
             } finally {
                 panelLoadPromise = null;
-                if (resolveShellRoute(window.location.hash) !== "editor") {
-                    loadingVeil.hidden = true;
-                }
+                loadingVeil.hidden = true;
             }
         })();
         return panelLoadPromise;
-    }
-
-    /** Boot the old editor (once) behind the veil, then reveal it. */
-    async function openEditor(): Promise<void> {
-        if (!editorReadyPromise && options.ensureEditorReady) {
-            loadingVeil.textContent = "Preparing the old editor…";
-            loadingVeil.hidden = false;
-            editorReadyPromise = options.ensureEditorReady();
-        }
-        try {
-            await editorReadyPromise;
-        } finally {
-            if (!disposed && resolveShellRoute(window.location.hash) === "editor") {
-                loadingVeil.hidden = true;
-            }
-        }
     }
 
     /**
@@ -362,13 +313,8 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         if (disposed) {
             return Promise.resolve();
         }
-        const route = resolveShellRoute(window.location.hash);
-        showRoute(route);
-        if (route !== "editor") {
-            return loadAndOpen();
-        }
-        panel?.close();
-        return openEditor();
+        showRoute(resolveShellRoute(window.location.hash));
+        return loadAndOpen();
     }
 
     function onHashChange(): void {
@@ -390,10 +336,6 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
     async function executeCompareMenuCommand(command: CompareMenuCommand): Promise<void> {
         if (disposed) {
             return;
-        }
-        if (resolveShellRoute(window.location.hash) === "editor") {
-            navigateTo("wall");
-            showRoute("wall");
         }
         await loadAndOpen();
         panel?.executeMenuCommand(command);

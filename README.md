@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/favicon.svg" width="92" alt="Cellular Automaton Lab icon">
+  <img src="frontend/favicon.svg" width="92" alt="Cellular Automaton Lab icon">
 </p>
 
 <h1 align="center">Cellular Automaton Lab</h1>
@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Grgs/cellular-automaton-lab" alt="MIT license"></a>
 </p>
 
-Cellular Automaton Lab is a browser-based playground built around topology-first boards. The same editor, rule protocol, comparison tools, and sparse pattern format work across classic lattices, mixed periodic tilings, and finite aperiodic patches.
+Cellular Automaton Lab is a browser-based playground built around topology-first boards. The same wall, rule protocol, painting tools, and sparse pattern format work across classic lattices, mixed periodic tilings, and finite aperiodic patches.
 
 ![One seed and rule evolving in lockstep across Square, Kagome, Penrose P3, and Hat boards](docs/images/readme-wall-hero.png)
 
@@ -33,9 +33,9 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 - a comparison wall with synchronized playback, speaker view, drawing on any running board, saved runs, and portable run links
 - 68 tiling families: 3 regular grids, 41 periodic mixed tilings, and 24 aperiodic patches
 - 15 built-in Life-like, mixed-tiling, excitable, and signal rules
-- canvas editing with brush, line, rectangle, fill, undo/redo, presets, and pattern import/export
-- sparse pattern persistence keyed by stable topology cell IDs
-- a standalone Pyodide build that runs the Python simulation stack directly in the browser
+- painting on any board with pen, line, box, and fill, with undo/redo, presets, and pattern files
+- sparse patterns keyed by stable topology cell IDs
+- a static site: Python builds the tilings ahead of time, and the browser runs every board
 
 ## Compare more than pictures
 
@@ -45,18 +45,9 @@ The wall can analyze the same starting pattern on every selected topology, produ
 
 ## Explore the Lab
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/images/readme-uniform-2-3-overview.png"><img src="docs/images/readme-uniform-2-3-overview.png" width="100%" alt="An evolved Life pattern on the 2-uniform number 3 square-triangle tiling"></a>
-      <br><sub><strong>Edit and evolve.</strong> Enlarge any board of the wall to draw on it with lines, boxes, fills, and the rule's states, then zoom in, inspect a cell, or share the board.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/images/readme-tiling-picker-thumbnails.png"><img src="docs/images/readme-tiling-picker-thumbnails.png" width="100%" alt="The visual tiling picker over a Pinwheel aperiodic patch"></a>
-      <br><sub><strong>Choose visually.</strong> Searchable thumbnails make a large topology catalog approachable.</sub>
-    </td>
-  </tr>
-</table>
+[![The Lab: the wall with a Square board enlarged and its painting tools out](docs/images/readme-lab.png)](docs/images/readme-lab.png)
+
+Enlarge any board of the wall to draw on it with lines, boxes, fills, and the rule's states, then zoom in, inspect a cell, or share the board. The board picker's searchable thumbnails make the large tiling catalog approachable.
 
 ## Three good first runs
 
@@ -69,10 +60,10 @@ For the Lab, drawing on boards, analysis, saved runs, and routing, see the [comp
 ## How it works
 
 - Rules evaluate cells through a neighbor context rather than direct grid indexing.
-- The backend owns canonical simulation state; the browser renders snapshots and sends explicit mutations.
-- Regular, mixed periodic, and aperiodic boards share the same rule protocol and editing workflow.
+- Python builds every tiling and defines every rule; at build time it exports each tiling's cells and neighbors.
+- The browser downloads the tilings on the wall and steps the boards itself, held to the Python rules by a parity test.
+- Regular, mixed periodic, and aperiodic boards share the same rule protocol and painting tools.
 - Pattern files store sparse `cells_by_id` payloads instead of dense grid-only formats.
-- The static demo runs the same Python simulation model in a browser worker through Pyodide.
 
 Read [Design](docs/DESIGN.md) for the choices and tradeoffs behind the app,
 [Architecture](docs/ARCHITECTURE.md) for current runtime boundaries, or the
@@ -83,13 +74,12 @@ Read [Design](docs/DESIGN.md) for the choices and tradeoffs behind the app,
 You need Python 3.13+ and Node 22+. From the repository root:
 
 ```console
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 npm install
-npm run build:frontend
-python app.py
+npm run dev
 ```
 
-Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). For virtual-environment setup, active frontend development, and test commands, follow [Onboarding](docs/ONBOARDING.md).
+Python exports the tilings, then Vite prints the local address to open. `npm run build` builds the static site into `output/standalone/`. For virtual-environment setup and test commands, follow [Onboarding](docs/ONBOARDING.md).
 
 ## Documentation
 
@@ -110,9 +100,8 @@ for evaluation, local experimentation, and contribution, but it does not promise
 long-term API or feature stability yet.
 
 - Releases ship as tagged source, the GitHub Pages standalone demo, and local source checkout; there is no npm or PyPI package yet.
-- Current standalone builds package the pinned Pyodide runtime and application
-  Python sources with the site. They need an HTTP origin, but no separate
-  Python server or runtime CDN.
+- The site needs an HTTP origin, but no server code or runtime CDN. The wall
+  does not offer the Whirlpool rule yet: the browser engine lacks it.
 - Mathematical and rendering qualifications are tracked in [Tiling known deviations](docs/TILING_KNOWN_DEVIATIONS.md); active follow-up work lives in [TODO.md](TODO.md).
 
 Cellular Automaton Lab is available under the [MIT License](LICENSE).

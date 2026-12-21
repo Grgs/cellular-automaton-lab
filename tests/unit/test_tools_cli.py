@@ -41,6 +41,14 @@ REMOVED_PUBLIC_ENTRYPOINTS = (
     "tools/print_standalone_build_status.py",
     "tools/run_e2e.py",
     "tools/render_standalone_shell.py",
+    "tools/standalone_shell.py",
+    "tools/profile_tiling_latency.py",
+    "tools/profile_standalone_runtime.py",
+    "tools/profile_refactor_baseline.py",
+    "tools/dev_processes.py",
+    "tools/application_command_contract.py",
+    "tools/regenerate_frontend_topology_fixtures.py",
+    "tools/regenerate_decoder_contract_fixtures.py",
 )
 LEGACY_COMMAND_PATTERNS = (
     re.compile(
@@ -115,8 +123,9 @@ class ToolsCliTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         payload = json.loads(result.stdout)
-        self.assertTrue(any(entry["name"] == "server" for entry in payload))
-        self.assertTrue(any(entry["name"] == "standalone" for entry in payload))
+        self.assertEqual(
+            [entry["name"] for entry in payload], ["all", "compare_workbench", "wall", "site"]
+        )
 
     def test_standalone_build_status_summary_command_runs(self) -> None:
         result = subprocess.run(
@@ -162,18 +171,6 @@ class ToolsCliTests(unittest.TestCase):
     def test_perf_bench_propagates_nonzero_exit_code(self) -> None:
         with patch("tools.bench_engine.main", return_value=7):
             self.assertEqual(tools_main(["perf", "bench"]), 7)
-
-    def test_perf_latency_propagates_nonzero_exit_code(self) -> None:
-        with patch("tools.profile_tiling_latency.main", return_value=9):
-            self.assertEqual(tools_main(["perf", "latency"]), 9)
-
-    def test_perf_baseline_propagates_nonzero_exit_code(self) -> None:
-        with patch("tools.profile_refactor_baseline.main", return_value=11):
-            self.assertEqual(tools_main(["perf", "baseline"]), 11)
-
-    def test_perf_standalone_runtime_propagates_nonzero_exit_code(self) -> None:
-        with patch("tools.profile_standalone_runtime.main", return_value=13):
-            self.assertEqual(tools_main(["perf", "standalone-runtime"]), 13)
 
     def test_git_dirty_status_distinguishes_clean_dirty_and_unavailable(self) -> None:
         with patch("tools.provenance.read_git_status_porcelain", return_value=""):

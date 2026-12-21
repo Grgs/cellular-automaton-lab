@@ -10,7 +10,7 @@
  * On `load` it hands the fresh player to the transport via `transport.attach`.
  */
 
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type {
     CellStateDefinition,
     PointPayload,

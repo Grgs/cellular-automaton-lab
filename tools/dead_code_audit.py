@@ -16,7 +16,6 @@ VULTURE_FINDING_PATTERN = re.compile(
     r"'(?P<name>[^']+)' \((?P<confidence>\d+)% confidence\)$"
 )
 PYTHON_TARGETS = (
-    ROOT_DIR / "app.py",
     ROOT_DIR / "backend",
     ROOT_DIR / "examples",
     ROOT_DIR / "tests",
@@ -32,16 +31,6 @@ KNOWN_DYNAMIC_ASSIGNMENTS: dict[tuple[str, str, str], str] = {
         "attribute",
         "prog",
     ): "argparse reads the parser program name while formatting errors and help",
-    (
-        "tools/profile_standalone_runtime.py",
-        "attribute",
-        "daemon_threads",
-    ): "ThreadingHTTPServer reads this class-controlled server setting",
-    (
-        "tools/profile_standalone_runtime.py",
-        "variable",
-        "after_dispose_browser_memory_bytes",
-    ): "RuntimeSample is serialized with dataclasses.asdict for the profiler report",
 }
 
 

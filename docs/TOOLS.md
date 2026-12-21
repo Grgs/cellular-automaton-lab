@@ -8,27 +8,27 @@ For npm convenience aliases, see the `scripts` block in [package.json](../packag
 
 ## Build
 
-Build and inspect standalone frontend artifacts.
+Build and inspect the static site.
 
 ### `python -m tools build standalone`
 
-Build the standalone bundle into `output/standalone/` and write a build manifest.
+Build the static site into `output/standalone/` and write a build manifest.
 
-Python-first replacement for the old standalone build script. It stages the standalone shell, runs Vite, writes bootstrap data, bundles backend/config Python sources, and records source provenance in `build-manifest.json`.
+Exports the data the page reads (see `build data`) when its Python sources have changed, runs `vite build`, and records source provenance in `build-manifest.json`.
 
 ```powershell
 python -m tools build standalone
 ```
 
-### `python -m tools build standalone-shell`
+### `python -m tools build data`
 
-Render the standalone HTML shell to stdout or a file.
+Export the bootstrap catalog and every tiling into `output/app-data/`.
 
-Useful when inspecting the shared standalone wrapper independently from a full build.
+Python builds and verifies the tilings; this writes them as data the browser runs, plus the catalog the page starts from. Vite serves the folder as its public directory, so run this before `npm run dev`. `--if-stale` skips the export when no Python source it depends on has changed.
 
 ```powershell
-python -m tools build standalone-shell
-python -m tools build standalone-shell output/.standalone-build-input/standalone.html
+python -m tools build data
+python -m tools build data --if-stale
 ```
 
 ### `python -m tools build bundle-size`
@@ -191,31 +191,9 @@ python -m tools fixtures reference --all --mode both --check
 python -m tools fixtures reference --mode canonical --geometry pinwheel --depth 3
 ```
 
-### `python -m tools fixtures frontend`
-
-Regenerate or check frontend representative topology fixtures.
-
-Supports `--check`, `--all`, targeted fixture names, and discovery with `--list-fixtures`. `--check` reports content drift and fails when any fixture exceeds the per-file size ceiling (`DEFAULT_MAX_FIXTURE_BYTES`, 4 MB); shrink the fixture's depth/crop or intentionally raise the ceiling. `repo generated-check` runs the same size guard as `frontend-fixture-size`.
-
-```powershell
-python -m tools fixtures frontend --all --check
-python -m tools fixtures frontend --fixture shield-depth-3
-```
-
-### `python -m tools fixtures decoder-contract`
-
-Regenerate or check the standalone decoder contract fixture.
-
-Records verbatim standalone runtime responses (init, state, rules, cell deltas, control, tick, compare, filmstrip, topology preview, errors) with `state_epoch` pinned, into `frontend/test-fixtures/decoder-contract/worker-responses.json`. The frontend contract test decodes every entry, so backend payload changes must regenerate this fixture. Supports `--check`.
-
-```powershell
-python -m tools fixtures decoder-contract
-python -m tools fixtures decoder-contract --check
-```
-
 ## Bootstrap
 
-Export bootstrapped backend metadata for standalone mode.
+Export the bootstrap catalog the page starts from.
 
 ### `python -m tools bootstrap export`
 
@@ -229,61 +207,7 @@ python -m tools bootstrap export frontend/test-fixtures/bootstrap-data.json
 
 ## Browser
 
-Run browser-backed reviews, sweeps, workbenches, and smoke checks.
-
-### `python -m tools browser review`
-
-Render one topology through the real browser canvas path and emit PNG/JSON artifacts.
-
-Supports named profiles, literature review, cached references, and visual metrics. Use `--list-profiles` for discovery.
-
-```powershell
-python -m tools browser review --list-profiles
-python -m tools browser review --profile pinwheel-depth-3
-```
-
-### `python -m tools browser check`
-
-Own browser host startup/cleanup around one render review or targeted unittest.
-
-Managed runner for server or standalone browser checks with artifact manifests and failure bundling.
-
-```powershell
-python -m tools browser check --host standalone --render-review --profile pinwheel-depth-3
-python -m tools browser check --host server --unittest tests.e2e.playwright_case_suite.CellularAutomatonUITests.test_chair_topology_switch_renders_aperiodic_patch
-```
-
-### `python -m tools browser sweep`
-
-Run a small matrix of comparable render-review cases.
-
-Expands a render-review profile across hosts, themes, or sizes and writes one sweep manifest plus case artifacts.
-
-```powershell
-python -m tools browser sweep --profile shield-depth-3 --hosts standalone,server
-```
-
-### `python -m tools browser diff`
-
-Build an HTML/PNG comparison sheet from a sweep or by running a new sweep.
-
-Useful when reviewing host/theme/depth differences side by side.
-
-```powershell
-python -m tools browser diff --profile pinwheel-depth-3 --patch-depths 3,4 --hosts standalone,server
-python -m tools browser diff --sweep-manifest output/render-review-sweeps/<run>/sweep-manifest.json
-```
-
-### `python -m tools browser workbench-samples`
-
-Summarize, and optionally render, one patch-depth sample.
-
-Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.
-
-```powershell
-python -m tools browser workbench-samples --family shield --patch-depth 3
-python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
-```
+Run the smoke check against the built site.
 
 ### `python -m tools browser smoke-standalone`
 
@@ -298,7 +222,7 @@ python -m tools browser smoke-standalone --format json --output output/standalon
 
 ## Tests
 
-Run Playwright suites, backend coverage, and standalone build introspection.
+Run Playwright suites, backend coverage, and build status.
 
 ### `python -m tools test e2e`
 
@@ -308,19 +232,19 @@ Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, o
 
 ```powershell
 python -m tools test e2e --list-suites
-python -m tools test e2e --suite server
-python -m tools test e2e --suite server --jobs 1
+python -m tools test e2e --suite wall
+python -m tools test e2e --suite site --jobs 1
 ```
 
 ### `python -m tools test coverage`
 
-Run backend coverage for the unit suite, API suite, or both.
+Run backend coverage for the unit suite.
 
 Mirrors the CI coverage flow and supports XML/HTML outputs plus `--fail-under`.
 
 ```powershell
 python -m tools test coverage
-python -m tools test coverage --suite unit --fail-under 80
+python -m tools test coverage --fail-under 80
 ```
 
 ### `python -m tools test playwright-suites`
@@ -338,7 +262,7 @@ python -m tools test playwright-suites --format names
 
 Print standalone build freshness and provenance status.
 
-Reports whether `output/standalone/` is current for standalone-backed browser workflows.
+Reports whether `output/standalone/` is current for the browser suites.
 
 ```powershell
 python -m tools test standalone-build-status
@@ -395,65 +319,9 @@ Benchmarks the optimized engine path against a reference-style helper path.
 python -m tools perf bench
 ```
 
-### `python -m tools perf latency`
-
-Profile topology-build, backend-mutation, and browser-roundtrip latency.
-
-Uses a real Playwright browser and server host for end-to-end timing investigations.
-
-```powershell
-python -m tools perf latency
-```
-
-### `python -m tools perf baseline`
-
-Record refactor baselines for topology, mutation, comparison, filmstrip, and bundle size.
-
-Emits a repeatable summary or JSON report for same-process before/after comparisons.
-
-```powershell
-python -m tools perf baseline
-python -m tools perf baseline --format json --output output/refactor-baseline.json
-```
-
-### `python -m tools perf standalone-runtime`
-
-Measure standalone cold start and runtime memory in Chromium.
-
-Runs fresh Chromium processes against a cross-origin-isolated standalone build, applies configurable CPU throttling, and reports aggregate browser-process RSS with runtime and device metadata. Pass `--check-budget` to enforce the checked-in lower-end profile and cold-start limit.
-
-```powershell
-python -m tools perf standalone-runtime
-python -m tools perf standalone-runtime --check-budget --format json --output output/standalone-runtime-profile.json
-```
-
 ## Repo
 
 Run repo-level maintenance commands.
-
-### `python -m tools repo processes`
-
-Inspect or clean up repo-scoped helper processes.
-
-Lists or kills server/standalone/browser helper processes and their ports. On Windows, discovery uses PowerShell process and listening-port data instead of procfs.
-
-```powershell
-python -m tools repo processes list
-python -m tools repo processes kill --stale-browser-hosts
-python -m tools repo processes kill --port 5000
-```
-
-### `python -m tools repo cleanup`
-
-Clean up stale repo-owned local app/browser host processes.
-
-Shortcut for the common localhost-refused case. With no flags it cleans up stale server and standalone hosts; pass `--port` or `--repo` for a more specific or broader cleanup.
-
-```powershell
-python -m tools repo cleanup
-python -m tools repo cleanup --port 5000
-python -m tools repo cleanup --repo
-```
 
 ### `python -m tools repo dead-code`
 
@@ -486,17 +354,6 @@ Use `--check` in tests/CI and `--write` when intentionally refreshing the genera
 ```powershell
 python -m tools repo tools-docs --check
 python -m tools repo tools-docs --write
-```
-
-### `python -m tools repo command-contract`
-
-Generate or check the TypeScript application-command contract.
-
-Renders command ids, request/result types, and transport paths from the executable Python registry.
-
-```powershell
-python -m tools repo command-contract --check
-python -m tools repo command-contract --write
 ```
 
 ### `python -m tools repo generated-check`

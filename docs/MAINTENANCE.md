@@ -97,7 +97,6 @@ npm run check:python
 
 Python linting and formatting now cover the full repo-owned Python surface:
 
-- `app.py`
 - `backend/`
 - `tests/`
 - `tools/`
@@ -123,7 +122,7 @@ Before cutting a public release:
 1. Resolve or explicitly exclude in-flight work from the intended release commit.
 2. Ensure the release candidate lives on a dedicated release branch rather than an actively changing local checkout.
 3. Require a clean git tree before tagging. Do not tag from a dirty working tree.
-4. Rebuild `static/dist/` and `output/standalone/` from the exact release commit so standalone provenance is fresh.
+4. Rebuild `output/standalone/` from the exact release commit so its provenance is fresh.
 5. Run the release-confidence validation sweep on that same commit:
 
 ```powershell
@@ -135,8 +134,8 @@ npm run smoke:standalone
 npm run check:doc-links
 npm run audit:supply-chain
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit tests/api -n auto
-python -m pytest -q -rs tests/e2e
+python -m pytest -q -rs tests/unit -n auto
+python -m tools test e2e --suite all
 python -m tools tilings validate
 python -m tools tilings verify
 python -m pre_commit run --hook-stage pre-push --all-files
@@ -161,7 +160,7 @@ git tag -a vX.Y.Z origin/main -m "vX.Y.Z preview release"
 git push origin vX.Y.Z
 ```
 
-Pushing the tag triggers the [Release workflow](../.github/workflows/release.yml). It validates the release prerequisites (release-notes file, version present in release-facing docs, tag commit contained in `main`), rebuilds `static/dist/` and `output/standalone/` from the tagged commit, checks the bundle-size budget, smoke-tests the standalone bundle in a real browser, and publishes the GitHub Release using `docs/releases/vX.Y.Z.md` as the notes, with the standalone bundle zip attached and the latest-release pointer updated. If the GitHub Release already exists (for example after a manual `gh release create`), the workflow only uploads the bundle asset.
+Pushing the tag triggers the [Release workflow](../.github/workflows/release.yml). It validates the release prerequisites (release-notes file, version present in release-facing docs, tag commit contained in `main`), rebuilds `output/standalone/` from the tagged commit, checks the bundle-size budget, smoke-tests the standalone bundle in a real browser, and publishes the GitHub Release using `docs/releases/vX.Y.Z.md` as the notes, with the standalone bundle zip attached and the latest-release pointer updated. If the GitHub Release already exists (for example after a manual `gh release create`), the workflow only uploads the bundle asset.
 
 After the workflow completes, verify publication:
 
@@ -246,39 +245,22 @@ Edit set:
 
 - **Manifest** — [`backend/simulation/aperiodic_family_manifest.py`](../backend/simulation/aperiodic_family_manifest.py): flip `picker_group`, add or remove `promotion_blocker`, and set `polygon_surface_check=False` if the substitution is non-edge-to-edge (T-junctions split Shapely's polygon union even when the adjacency graph is sound).
 - **Bootstrap fixture** — regenerate, do not hand-edit: `python -m tools bootstrap export frontend/test-fixtures/bootstrap-data.json`.
-- **Backend tests** — [`test_geometry_manifest.py`](../tests/unit/test_geometry_manifest.py) (picker-group grouping), [`test_aperiodic_registry.py`](../tests/unit/test_aperiodic_registry.py) (promotion-blocker presence), [`test_report_tiling_verification_strength_tool.py`](../tests/unit/test_report_tiling_verification_strength_tool.py) (strength tags **and** the per-family `promotion_blocker:` block — easy to miss, since waiving a check also drops its strength tag), and [`test_api_bootstrap.py`](../tests/api/test_api_bootstrap.py).
-- **Frontend tests** — [`aperiodic-family-registry.test.ts`](../frontend/aperiodic-family-registry.test.ts) (`isExperimentalAperiodicFamily`, status tone, blocker text) and [`controls-model/drawer.test.ts`](../frontend/controls-model/drawer.test.ts) (experimental blocker text). Use a still-experimental family as the example so these don't churn on every promotion.
+- **Backend tests** — [`test_geometry_manifest.py`](../tests/unit/test_geometry_manifest.py) (picker-group grouping), [`test_aperiodic_registry.py`](../tests/unit/test_aperiodic_registry.py) (promotion-blocker presence), [`test_report_tiling_verification_strength_tool.py`](../tests/unit/test_report_tiling_verification_strength_tool.py) (strength tags **and** the per-family `promotion_blocker:` block — easy to miss, since waiving a check also drops its strength tag), and [`test_frontend_bootstrap_fixture.py`](../tests/unit/test_frontend_bootstrap_fixture.py).
+- **Frontend tests** — [`aperiodic-family-registry.test.ts`](../frontend/aperiodic-family-registry.test.ts) (`isExperimentalAperiodicFamily`, status tone, blocker text). Use a still-experimental family as the example so it doesn't churn on every promotion.
 - **Docs** — `docs/TILING_VERIFICATION_STATUS.md`, `docs/TILING_KNOWN_DEVIATIONS.md`, `README.md` preview-limitations, `TODO.md`, `docs/CODE_QUALITY_ROADMAP.md`, and `CHANGELOG.md`.
 
-Then run `python -m tools repo generated-check`, `python -m tools tilings validate`, `python -m tools tilings verify`, the backend and frontend test suites, and a live picker check that the family appears in the intended group. The Windows CI job has caught stale fixtures and platform-specific surface-check differences that Linux-only local runs missed — do not treat a green local Linux run as sufficient for a manifest change.
+Then run `python -m tools repo generated-check`, `python -m tools tilings validate`, `python -m tools tilings verify`, the backend and frontend test suites, and a check in the wall's board picker that the family appears in the intended group. The Windows CI job has caught stale fixtures and platform-specific surface-check differences that Linux-only local runs missed — do not treat a green local Linux run as sufficient for a manifest change.
 
 ## Generated File Freshness
 
-Generated repo-owned files should be checked through the umbrella freshness command before review when a change touches CLI metadata, bootstrap data, topology fixtures, or reference fixtures:
+Generated repo-owned files should be checked through the umbrella freshness command before review when a change touches CLI metadata, the periodic catalog, bootstrap data, or reference fixtures:
 
 ```powershell
 python -m tools repo generated-check
 ```
 
-The command combines the focused freshness checks for `docs/TOOLS.md`, `frontend/test-fixtures/bootstrap-data.json`, frontend topology fixtures, the per-fixture frontend size ceiling, and literature reference fixtures. The size guard (`frontend-fixture-size`, also enforced by `python -m tools fixtures frontend --all --check`) fails when any checked-in frontend topology fixture exceeds `DEFAULT_MAX_FIXTURE_BYTES` (4 MB); shrink the fixture's depth/crop or intentionally raise the ceiling. Keep the focused commands available for targeted refresh work, but prefer the umbrella command when preparing maintenance or release-oriented changes.
+The command combines the focused freshness checks for `docs/TOOLS.md`, the generated periodic catalog, `frontend/test-fixtures/bootstrap-data.json`, and literature reference fixtures. Keep the focused commands available for targeted refresh work, but prefer the umbrella command when preparing maintenance or release-oriented changes.
 
 ## Tooling Ownership
 
-Browser diagnosis and workbench implementation now lives under `tools/render_review/`:
-
-- `review.py`
-- `browser_check.py`
-- `sweep.py`
-- `diff_review.py`
-- `family_sample_workbench.py`
-- `profiles.py`
-
-The public tooling surface now lives under the unified Python CLI:
-
-- `python -m tools browser review`
-- `python -m tools browser check`
-- `python -m tools browser sweep`
-- `python -m tools browser diff`
-- `python -m tools browser workbench-samples`
-
-When adding shared render-review or workbench logic, put it in `tools/render_review/`. When adding user-facing command wiring, put it in `tools/commands/browser.py` so the public surface stays centralized under `python -m tools ...`.
+Every public tool is a subcommand of the unified Python CLI, `python -m tools ...`. Put shared logic in a module under `tools/` and the command wiring in the matching group under `tools/commands/`, then regenerate [TOOLS.md](TOOLS.md) with `python -m tools repo tools-docs --write`.

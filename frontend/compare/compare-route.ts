@@ -5,9 +5,9 @@
  * (`run=v1.…`) and board share links (`share=v1.…`). A bare hash is the
  * comparison wall. `/lab&focus=<geometry>` is the wall with that board enlarged
  * for editing, and a board share link opens the same way. Two more segments are
- * only read, never written by the wall: `/compare`, an older name for the wall,
- * and `/editor`, the earlier single-board editor. Using the hash (not the path)
- * keeps all of this working in the standalone, server-less build.
+ * only read, never written: `/compare`, an older name for the wall, and
+ * `/editor`, where the earlier single-board editor was and which now opens the
+ * Lab. Using the hash (not the path) keeps all of this working on a static host.
  */
 
 const COMPARE_ROUTE_SEGMENT = "/compare";
@@ -17,8 +17,8 @@ const ROUTE_SEGMENTS = [COMPARE_ROUTE_SEGMENT, LAB_ROUTE_SEGMENT, EDITOR_ROUTE_S
 const FOCUS_SLOT_PREFIX = "focus=";
 const SHARE_SLOT_PREFIX = "share=";
 
-/** What a hash can resolve to: the wall, the wall with a board enlarged, or the old editor. */
-export type ShellRoute = "wall" | "lab" | "editor";
+/** What a hash can resolve to: the wall, or the wall with a board enlarged. */
+export type ShellRoute = "wall" | "lab";
 
 function splitHash(hash: string): string[] {
     const trimmed = hash.startsWith("#") ? hash.slice(1) : hash;
@@ -85,19 +85,12 @@ export function hashForGallery(hash: string): string {
     return joinHash(slots);
 }
 
-/** The earlier editor, which keeps its own board in the share slot. */
-export function hashForEditor(hash: string): string {
-    return withRoute(hash, EDITOR_ROUTE_SEGMENT);
-}
-
 /** Resolve which destination a hash addresses. The wall is the default. */
 export function resolveShellRoute(hash: string): ShellRoute {
     const segments = splitHash(hash);
-    if (segments.includes(EDITOR_ROUTE_SEGMENT)) {
-        return "editor";
-    }
     if (
         segments.includes(LAB_ROUTE_SEGMENT) ||
+        segments.includes(EDITOR_ROUTE_SEGMENT) ||
         segments.some((segment) => segment.startsWith(FOCUS_SLOT_PREFIX))
     ) {
         return "lab";

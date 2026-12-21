@@ -94,16 +94,16 @@ def test_example_pulse_excites_next_to_excited_neighbor(self) -> None:
 
 - Add direct rule tests when the transition logic is not already covered by a generic engine case.
 - Extend [tests/unit/test_simulation_engine.py](../tests/unit/test_simulation_engine.py) when optimized stepping should be compared with reference context evaluation.
-- Update [tests/api/test_api_state_and_rules.py](../tests/api/test_api_state_and_rules.py) when rule registry metadata, default rules, or reset behavior changes.
+- Port the rule to [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts) and keep [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) passing. The parity test fails for a new rule until it is ported, and the wall offers only rules the browser engine has.
 - Update frontend tests only when the rule changes presets, palette assumptions, UI metadata, or pattern behavior.
-- Add Playwright coverage only for browser-visible flows such as picker behavior, presets, showcase demos, or painting/export behavior.
+- Add Playwright coverage only for browser-visible flows such as the rule menu, presets, or painting.
 
 Useful commands:
 
 ```powershell
 npm run test:frontend
 python -m pytest -q tests/unit/test_simulation_engine.py
-python -m pytest -q tests/api/test_api_state_and_rules.py
+python -m pytest -q tests/unit/test_wall_engine_parity.py
 python -m mypy --config-file pyproject.toml
 ```
 

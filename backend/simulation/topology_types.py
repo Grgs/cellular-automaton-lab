@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from hashlib import sha1
 from typing import Any
@@ -9,11 +8,6 @@ from backend.payload_types import PointPayload, TopologyCellPayload, TopologyPay
 from backend.simulation.topology_catalog import topology_spec_payload
 
 REGULAR_CELL_KIND = "cell"
-
-# Length of the short hex digest returned by ``topology_content_revision``.
-# Eight hex chars = 32 bits of namespace, ample for a per-fixture identifier
-# while staying readable in checked-in JSON.
-CONTENT_REVISION_HASH_LENGTH = 8
 
 
 def regular_cell_id(x: int, y: int) -> str:
@@ -72,37 +66,6 @@ def _normalize_negative_zero(value: Any) -> Any:
     if isinstance(value, list):
         return [_normalize_negative_zero(item) for item in value]
     return value
-
-
-def topology_content_revision(topology_payload: dict[str, Any]) -> str:
-    """Derive a stable revision string from a topology payload's content.
-
-    Hashes every field in the topology payload **except** the
-    ``topology_revision`` field itself, so the result is determined by
-    the cells + spec and is invariant to whatever revision string was
-    previously stamped onto the payload. Use this where the goal is
-    drift detection on a serialized topology (e.g. checked-in fixture
-    JSON), so a builder change that mutates cells without changing
-    inputs is reflected in the revision.
-
-    Distinct from ``topology_revision`` (input-spec hash):
-
-    - ``topology_revision``: cheap, computed at runtime, suitable for
-      cache keys; doesn't move when the cell stream changes for a
-      fixed input spec.
-    - ``topology_content_revision``: scans the full cell stream,
-      suitable for on-disk drift detection; moves when any cell field
-      changes.
-
-    Negative zero is normalized so the digest stays deterministic
-    across libm implementations whose ``sin(pi)`` etc. round to
-    different signs.
-    """
-    content_for_hash = _normalize_negative_zero(
-        {key: value for key, value in topology_payload.items() if key != "topology_revision"}
-    )
-    canonical_json = json.dumps(content_for_hash, sort_keys=True, separators=(",", ":"))
-    return sha1(canonical_json.encode("utf-8")).hexdigest()[:CONTENT_REVISION_HASH_LENGTH]
 
 
 @dataclass(frozen=True)

@@ -5,10 +5,13 @@ from pathlib import Path
 
 from tools._common import ROOT_DIR, collect_files, run_command
 
-SOURCE_FINGERPRINT_DIRS = ("frontend",)
+# What the static site is built from: the page, and the Python its data comes from.
+SOURCE_FINGERPRINT_DIRS = ("frontend", "backend", "config")
 SOURCE_FINGERPRINT_FILES = (
-    "config/defaults.json",
+    "index.html",
+    "vite.config.ts",
     "tools/standalone_build.py",
+    "tools/standalone_wall_data.py",
     "package.json",
     "package-lock.json",
 )
@@ -41,7 +44,9 @@ def iter_source_fingerprint_paths(root: Path = ROOT_DIR) -> tuple[str, ...]:
         absolute_dir = root / relative_dir
         if not absolute_dir.exists():
             continue
-        for absolute_path in collect_files(absolute_dir, lambda _: True):
+        for absolute_path in collect_files(
+            absolute_dir, lambda path: "__pycache__" not in path.parts
+        ):
             relative_paths.append(absolute_path.relative_to(root).as_posix())
     for relative_file in SOURCE_FINGERPRINT_FILES:
         absolute_file = root / relative_file

@@ -12,7 +12,7 @@ import {
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
 import type { SeedComparisonResult } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 
 describe("comparison wall analysis", () => {
     useComparePanelEnvironment();

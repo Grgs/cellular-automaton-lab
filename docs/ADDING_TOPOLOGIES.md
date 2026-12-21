@@ -111,7 +111,6 @@ Notes for the bespoke builders:
 - **Multigrid, odd symmetry:** use one line family per fold. At 7-fold and above, pass `nudge_epsilon=1e-5` to `build_multigrid_cells`; the `1e-3` default produces malformed tiles in dense stars.
 - **Multigrid, even symmetry:** use half as many line directions as folds (six for 12-fold). Using all of them pairs antiparallel families and produces stray octagons and overlaps.
 - **Rep-tiles:** derive each child transform from the transformed polygon, not from integer cell labels. Reflections and rotations shift a cell's lower-left corner, so a label-based solution can look right at depth 0 and overlap at depth 1. Always test depth 1 or deeper.
-- **Unit-cell coordinates:** families drawn at unit scale need a `*_RENDER_COORDINATE_SCALE` in `frontend/geometry/render-constants.ts`, wired up in `aperiodic-prototile-adapter.ts`.
 
 The scaffold runs `ruff` over the Python it generates, so the new files are import-sorted and formatted before you start editing.
 
@@ -136,13 +135,13 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 - [backend/simulation/topology_regular.py](../backend/simulation/topology_regular.py): regular grid cell builders.
 - [backend/simulation/periodic_face_tilings.py](../backend/simulation/periodic_face_tilings.py): descriptor-backed periodic builder and automatic descriptor discovery.
 - [backend/simulation/data/periodic_face_patterns/](../backend/simulation/data/periodic_face_patterns/): one geometry-only face template descriptor per `periodic_face` tiling, named `<geometry-key>.json`.
-- [backend/simulation/data/periodic_face_catalog/](../backend/simulation/data/periodic_face_catalog/): authoritative per-tiling labels, picker order, sizing, rules, citations, palettes, and picker previews. The generated sibling `periodic_face_catalog.json` is consumed by the server.
+- [backend/simulation/data/periodic_face_catalog/](../backend/simulation/data/periodic_face_catalog/): authoritative per-tiling labels, picker order, sizing, rules, citations, palettes, and picker previews. The generated sibling `periodic_face_catalog.json` is what the build reads.
 - [backend/simulation/aperiodic_registry.py](../backend/simulation/aperiodic_registry.py): aperiodic family dispatch.
 - [backend/simulation/aperiodic_support/](../backend/simulation/aperiodic_support/): shared affine, polygon, and patch helpers (split across `affine.py`, `geometry.py`, `neighbors.py`, `patches.py`, and `types.py`).
 - [backend/simulation/reference_specs/](../backend/simulation/reference_specs/): reference family specs: `regular.py` plus one module per family under `periodic/` (discovered automatically) and `aperiodic/` (registered in its `__init__.py`). Add a `ReferenceFamilySpec` here for any tiling with a literature-verifiable cell count, degree histogram, or adjacency signature.
 - [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts): pre-computed polygon thumbnail data for the tiling picker. Without an entry here the tiling falls back to a generic square preview. The module is loaded lazily by [tiling-preview.ts](../frontend/controls/tiling-preview.ts) (dynamic `import()`), so it ships as its own `tiling-preview-data-*.js` async chunk with a dedicated `tiling-preview` bundle-budget category — adding a tiling grows that chunk, not the `app-runtime` runtime bundle.
-- [frontend/geometry/registry.ts](../frontend/geometry/registry.ts): render adapter lookup by `render_kind`.
-- [frontend/geometry/periodic-mixed-adapter.ts](../frontend/geometry/periodic-mixed-adapter.ts) and [frontend/geometry/aperiodic-prototile-adapter.ts](../frontend/geometry/aperiodic-prototile-adapter.ts): main polygon render paths.
+- [tools/standalone_wall_data.py](../tools/standalone_wall_data.py): exports the tiling for the browser. A periodic tiling's adjacency must repeat, or the export fails.
+- [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts): draws every board from the exported polygons.
 
 ## Add A Topology
 
@@ -166,9 +165,9 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
    - Neighbor ids must refer to existing cells.
    - Cell geometry should be overlap-free unless a documented exception exists.
    - Patch-depth families should have explicit caps and sizing behavior.
-6. Confirm frontend rendering.
-   - Reuse an existing `render_kind` when possible.
-   - Add a new geometry adapter only when the existing regular, periodic polygon, or aperiodic polygon adapters cannot represent the family.
+6. Confirm it in the browser.
+   - The wall draws the exported polygons as they are; nothing in the frontend is specific to a family.
+   - Run `python -m pytest -q tests/unit/test_wall_engine_parity.py`, which exports the tiling and checks the browser's boards against Python's, then look at it on the wall.
 7. Add a picker thumbnail.
    - For an aperiodic family, run `python -m tools tilings preview --aperiodic --geometry <key> --write` to update [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts).
    - For a periodic family, `add-periodic` already generated `preview_data` in the catalog metadata. To change it, edit that field and run `regenerate-catalog`; a direct `--write` to the TypeScript file is overwritten by the next regeneration. `python -m tools tilings preview --geometry <key>` prints a fresh value. The tool centers the viewbox on the highest-degree vertex, tiles enough unit cells to fill the `0 0 120 72` viewbox, and auto-detects the number of fill indices from the face kinds.
@@ -192,8 +191,8 @@ Registering a topology opts it into the checks below. Do not create a per-tiling
 | Grid-size variation | Periodic geometries are sampled across widths and heights from 1 through 3 | `tests/unit/test_hypothesis_topology_properties.py` |
 | Reference coverage | Every catalog geometry requires a reference spec and passes its declared signatures and invariants | `python -m tools tilings verify` |
 | Picker preview coverage | Every non-regular picker entry has a thumbnail and no orphaned thumbnail remains | `tests/unit/test_tiling_preview_coverage.py` |
-| Frontend catalog and adapter dispatch | Every bootstrapped topology appears in picker options and resolves its default geometry adapter | `frontend/topology-catalog-bootstrap.test.ts` |
-| Bootstrap freshness | Generated frontend and standalone metadata remains derived from backend manifests | `python -m tools repo generated-check` |
+| Browser parity | Every catalog tiling is exported, and the browser's boards match Python's for every rule | `tests/unit/test_wall_engine_parity.py` |
+| Bootstrap freshness | The generated bootstrap catalog remains derived from backend manifests | `python -m tools repo generated-check` |
 
 The periodic installer wires a geometry into these catalog-driven surfaces and generates only tiling-specific artifacts, such as its descriptor and reference expectations. It generates the initial `preview_data` value from the descriptor; later catalog regeneration preserves that local value so intentional hand-tuning remains stable. It does not generate generic test files.
 
@@ -227,8 +226,8 @@ If a topology cannot be represented by an existing builder kind and `render_kind
 ## Changing Dead-Cell Colors
 
 Periodic dead-cell colors come from `palette` in
-`backend/simulation/data/periodic_face_catalog/<geometry-key>.json`. The canvas
-palette manifest, picker thumbnail, and bootstrap fixture are generated from it,
+`backend/simulation/data/periodic_face_catalog/<geometry-key>.json`. The palette
+manifest, picker thumbnail, and bootstrap fixture are generated from it,
 but the thumbnail takes two passes because regeneration preserves `preview_data`:
 
 1. Edit `palette`, then run `python -m tools tilings regenerate-catalog`.
@@ -241,17 +240,16 @@ Aperiodic families are edited directly in
 `frontend/canvas/family-dead-palette-manifest.json`; refresh their thumbnail with
 `python -m tools tilings preview --aperiodic --geometry <key> --write`.
 
-Three tests pin specific tones: `frontend/canvas/render-style.test.ts`,
-`frontend/controls/view-options.test.ts`, and
-`tests/unit/test_tiling_preview_coverage.py`. The manifest ships in the main
-runtime bundle, so also run `npm run check:bundle-size:fresh`.
+The palette colors the picker thumbnails. Wall boards shade dead cells by cell
+kind on their own, in `frontend/compare/compare-thumbnail.ts`.
+`tests/unit/test_tiling_preview_coverage.py` pins specific tones, and the
+thumbnails ship in their own chunk, so also run `npm run check:bundle-size:fresh`.
 
 ## Tests To Add Or Update
 
 - Add or update topology unit tests in [tests/unit](../tests/unit), especially `test_topology_validation.py`, `test_topology_implementation_registry.py`, and family-contract tests.
-- Update [tests/api/test_api_state_and_rules.py](../tests/api/test_api_state_and_rules.py) when reset behavior, default rules, patch-depth caps, or serialized topology payloads change.
-- Update frontend catalog, geometry, render-bounds, and overlap tests when render metadata or adapters change.
-- Add Playwright coverage for picker/reset/persistence behavior if the family is user-visible.
+- Keep [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) passing; it covers the new tiling with no change.
+- Add Playwright coverage only for behavior unique to the family that the browser must show.
 - Add or update reference verifier coverage when the family has source-backed invariants.
 - Add known-deviation docs when the implementation is intentionally weaker than the strongest target model.
 
@@ -266,12 +264,11 @@ python -m tools tilings preview --list
 python -m tools tilings validate
 python -m tools tilings verify
 npm run fixtures:reference:check
-npm run test:frontend -- frontend/geometry/polygon-overlap.test.ts frontend/geometry/render-bounds.test.ts
 python -m pytest -q tests/unit/test_topology_validation.py
 python -m pytest -q tests/unit/test_periodic_face_tilings.py
 python -m pytest -q tests/unit/test_tiling_preview_coverage.py
-python -m pytest -q tests/api/test_api_state_and_rules.py
-npm run test:e2e:playwright:server
+python -m pytest -q tests/unit/test_wall_engine_parity.py
+python -m tools test e2e --suite site
 ```
 
 ## Periodic Face Tilings With Skewed Or Non-Edge-To-Edge Lattices

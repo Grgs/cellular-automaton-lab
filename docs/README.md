@@ -16,16 +16,15 @@ answers your question, then follow its links into the detailed references.
 | Doc | What it is |
 |---|---|
 | [COMPARISON_WALL.md](COMPARISON_WALL.md) | Configure, play, draw on, analyze, save, and share comparison-wall runs |
-| [standalone-browser-runtime.md](standalone-browser-runtime.md) | Build, run, test, and deploy the Pyodide-in-browser host |
+| [standalone-browser-runtime.md](standalone-browser-runtime.md) | Build, test, and deploy the static site; what the browser downloads and runs |
 
 ## Architecture
 
 | Doc | What it is |
 |---|---|
-| [DESIGN.md](DESIGN.md) | Why the system uses a topology-first Python core, Flask adapter, and Pyodide worker |
+| [DESIGN.md](DESIGN.md) | Why Python builds the tilings and the browser runs every board |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Current runtime boundaries, ownership, and state flow |
 | [CODE_MAP.md](CODE_MAP.md) | File-level navigation; "if you want to change X, look at Y" |
-| [COMMAND_CONTRACTS.md](COMMAND_CONTRACTS.md) | Shared Flask/Pyodide command inventory, host boundaries, and parity rules |
 | [TILING_ARCHITECTURE_NOTES.md](TILING_ARCHITECTURE_NOTES.md) | How the tiling family system is layered (registry, builder, reference spec) |
 
 ## Add new content

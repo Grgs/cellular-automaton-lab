@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 from backend.bootstrap_data import build_bootstrap_payload
-from backend.dev_server import APP_NAME
 from tools._common import write_text_lf
 from tools.command_docs import command_doc
+from tools.standalone_build import APP_NAME
 
 
 def _export_bootstrap(argv: list[str] | None = None) -> int:

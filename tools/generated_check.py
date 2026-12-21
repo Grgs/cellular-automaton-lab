@@ -12,23 +12,15 @@ from tools.tools_docs import TOOLS_DOC_PATH, render_tools_reference
 BOOTSTRAP_FIXTURE_PATH = ROOT_DIR / "frontend" / "test-fixtures" / "bootstrap-data.json"
 CheckName = Literal[
     "tools-docs",
-    "command-contract",
     "periodic-catalog",
     "bootstrap",
-    "frontend-fixtures",
-    "frontend-fixture-size",
     "reference-fixtures",
-    "decoder-contract",
 ]
 ALL_CHECKS: tuple[CheckName, ...] = (
     "tools-docs",
-    "command-contract",
     "periodic-catalog",
     "bootstrap",
-    "frontend-fixtures",
-    "frontend-fixture-size",
     "reference-fixtures",
-    "decoder-contract",
 )
 
 
@@ -58,25 +50,9 @@ def _check_tools_docs() -> GeneratedCheckResult:
     )
 
 
-def _check_application_command_contract() -> GeneratedCheckResult:
-    from tools.application_command_contract import contract_is_current
-
-    current = contract_is_current()
-    return GeneratedCheckResult(
-        "command-contract",
-        current,
-        "frontend/application-command-contract.ts is up to date"
-        if current
-        else (
-            "frontend/application-command-contract.ts is out of date; run "
-            "`python -m tools repo command-contract --write`"
-        ),
-    )
-
-
 def _check_bootstrap_fixture() -> GeneratedCheckResult:
     from backend.bootstrap_data import build_bootstrap_payload
-    from backend.dev_server import APP_NAME
+    from tools.standalone_build import APP_NAME
 
     current = json.loads(BOOTSTRAP_FIXTURE_PATH.read_text(encoding="utf-8"))
     expected = build_bootstrap_payload({"app_name": APP_NAME})
@@ -109,49 +85,6 @@ def _check_periodic_catalog() -> GeneratedCheckResult:
     )
 
 
-def _check_frontend_fixtures() -> GeneratedCheckResult:
-    from tools.regenerate_frontend_topology_fixtures import (
-        discover_fixture_targets,
-        fixture_drift_lines,
-    )
-
-    targets = discover_fixture_targets(all_targets=True, names=())
-    drift = fixture_drift_lines(targets)
-    return GeneratedCheckResult(
-        "frontend-fixtures",
-        not drift,
-        "frontend topology fixtures are up to date"
-        if not drift
-        else (
-            "frontend topology fixture drift: "
-            + ", ".join(drift)
-            + "; run `python -m tools fixtures frontend --all --check` for details"
-        ),
-    )
-
-
-def _check_frontend_fixture_size() -> GeneratedCheckResult:
-    from tools.regenerate_frontend_topology_fixtures import (
-        DEFAULT_MAX_FIXTURE_BYTES,
-        discover_fixture_targets,
-        fixture_size_violation_lines,
-    )
-
-    targets = discover_fixture_targets(all_targets=True, names=())
-    violations = fixture_size_violation_lines(targets)
-    return GeneratedCheckResult(
-        "frontend-fixture-size",
-        not violations,
-        f"frontend topology fixtures are within {DEFAULT_MAX_FIXTURE_BYTES} bytes each"
-        if not violations
-        else (
-            "oversized frontend topology fixtures: "
-            + ", ".join(violations)
-            + "; lower fixture depth/crop or intentionally raise DEFAULT_MAX_FIXTURE_BYTES"
-        ),
-    )
-
-
 def _check_reference_fixtures() -> GeneratedCheckResult:
     from tools.regenerate_reference_fixtures import check_fixture_drift
 
@@ -174,32 +107,12 @@ def _check_reference_fixtures() -> GeneratedCheckResult:
     )
 
 
-def _check_decoder_contract_fixture() -> GeneratedCheckResult:
-    from tools.regenerate_decoder_contract_fixtures import fixture_drift_detail
-
-    drift = fixture_drift_detail()
-    return GeneratedCheckResult(
-        "decoder-contract",
-        drift is None,
-        "decoder contract fixture is up to date"
-        if drift is None
-        else (
-            f"decoder contract fixture drift: {drift}; run "
-            "`python -m tools fixtures decoder-contract`"
-        ),
-    )
-
-
 def run_selected_checks(selected: tuple[CheckName, ...]) -> tuple[GeneratedCheckResult, ...]:
     checks = {
         "tools-docs": _check_tools_docs,
-        "command-contract": _check_application_command_contract,
         "periodic-catalog": _check_periodic_catalog,
         "bootstrap": _check_bootstrap_fixture,
-        "frontend-fixtures": _check_frontend_fixtures,
-        "frontend-fixture-size": _check_frontend_fixture_size,
         "reference-fixtures": _check_reference_fixtures,
-        "decoder-contract": _check_decoder_contract_fixture,
     }
     return tuple(checks[name]() for name in selected)
 

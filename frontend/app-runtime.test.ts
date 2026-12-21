@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppBootstrapData, SimulationSnapshot } from "./types/domain.js";
+import type { AppBootstrapData } from "./types/domain.js";
 
 const bootstrapData: AppBootstrapData = {
     app_defaults: {
@@ -63,40 +63,6 @@ const bootstrapData: AppBootstrapData = {
     snapshot_version: 5,
 };
 
-function snapshot(): SimulationSnapshot {
-    return {
-        topology_spec: bootstrapData.app_defaults.simulation.topology_spec,
-        speed: 5,
-        running: false,
-        generation: 0,
-        state_revision: 0,
-        state_epoch: 1,
-        rule: {
-            name: "life",
-            display_name: "Life",
-            description: "",
-            default_paint_state: 1,
-            supports_randomize: true,
-            states: [
-                { value: 0, label: "Dead", color: "#fff", paintable: true },
-                { value: 1, label: "Live", color: "#000", paintable: true },
-            ],
-            rule_protocol: "binary",
-            supports_all_topologies: true,
-            compatible_tiling_families: null,
-        },
-        topology_revision: "rev",
-        topology: {
-            topology_revision: "rev",
-            topology_spec: bootstrapData.app_defaults.simulation.topology_spec,
-            width: 1,
-            height: 1,
-            cells: [{ id: "c:0:0", kind: "cell", neighbors: [] }],
-        },
-        cell_states: [0],
-    };
-}
-
 function installAppShell(): void {
     document.body.innerHTML = `
         <main id="app-frame">
@@ -104,39 +70,14 @@ function installAppShell(): void {
                 <button id="wall-view-btn" type="button">Compare</button>
                 <button id="open-lab-btn" type="button">Lab</button>
             </header>
-            <section id="lab-root">
-                <section id="main-stage">
-                    <section id="grid-panel">
-                        <canvas id="grid"></canvas>
-                    </section>
-                </section>
-                <div id="lab-dock">
-                    <button id="run-toggle-btn" type="button">Run</button>
-                    <button id="step-btn" type="button">Step</button>
-                    <button id="reset-btn" type="button">Reset</button>
-                    <button id="random-btn" type="button">Random</button>
-                    <select id="tiling-family-select"></select>
-                    <button id="tiling-picker-toggle" type="button"></button>
-                    <div id="tiling-picker-menu"></div>
-                    <span id="tiling-picker-current-label"></span>
-                    <span id="status-text"></span>
-                    <span id="generation-text"></span>
-                </div>
-            </section>
-            <section id="wall-root" hidden></section>
+            <section id="wall-root"></section>
         </main>
     `;
 }
 
 function fakeBackend() {
     return {
-        getState: vi.fn(async () => snapshot()),
-        getRules: vi.fn(async () => ({ rules: [snapshot().rule] })),
-        dispose: vi.fn(),
-        postControl: vi.fn(async () => snapshot()),
-        toggleCell: vi.fn(async () => snapshot()),
-        setCell: vi.fn(async () => snapshot()),
-        setCells: vi.fn(async () => snapshot()),
+        getRules: vi.fn(async () => ({ rules: [] })),
         compareSeed: vi.fn(),
         requestFilmstrip: vi.fn(),
         previewTopology: vi.fn(),
@@ -150,83 +91,40 @@ afterEach(() => {
 });
 
 describe("app runtime", () => {
-    it("mounts the router eagerly and boots the editor controller lazily", async () => {
+    it("mounts the wall and the header, then reports ready", async () => {
         installAppShell();
         const backend = fakeBackend();
-        const controller = {
-            init: vi.fn(async () => {}),
-            dispose: vi.fn(),
-            refreshState: vi.fn(async () => {}),
-            loadRules: vi.fn(async () => {}),
-            applySimulationState: vi.fn(),
-            applyCellSize: vi.fn(),
-            applyPaintState: vi.fn(),
-            loadPattern: vi.fn(),
-            getState: vi.fn(() => ({
-                editorRuleName: "life",
-                activeRule: null,
-            })),
-            getInteractions: vi.fn(),
-            getViewportController: vi.fn(),
-            getConfigSyncController: vi.fn(),
-            getUiSessionController: vi.fn(),
-        };
-        const createAppController = vi.fn(() => controller);
-        const installReviewApi = vi.fn(() => vi.fn());
+        const disposeRouter = vi.fn();
+        let settle = (): void => {};
         const mountWorkspaceRouter = vi.fn((_options: unknown) => ({
-            initialRouteSettled: () => Promise.resolve(),
-            dispose: vi.fn(),
+            initialRouteSettled: () => new Promise<void>((resolve) => (settle = resolve)),
+            executeCompareMenuCommand: vi.fn(),
+            dispose: disposeRouter,
         }));
-
-        vi.doMock("./canvas-view.js", () => ({
-            createCanvasGridView: vi.fn(() => ({})),
-        }));
-        vi.doMock("./api.js", () => ({
-            createHttpSimulationBackend: vi.fn(() => backend),
-        }));
-        vi.doMock("./bootstrap-data.js", () => ({
-            bootstrapDataFromWindow: vi.fn(() => bootstrapData),
-        }));
-        vi.doMock("./editor-operations.js", () => ({
-            buildEditorToolCells: vi.fn(),
-        }));
-        vi.doMock("./app-controller.js", () => ({ createAppController }));
         vi.doMock("./compare/workspace-router.js", () => ({ mountWorkspaceRouter }));
-        vi.doMock("./geometry/registry.js", () => ({
-            getGeometryAdapter: vi.fn(() => ({})),
-        }));
-        vi.doMock("./review-api.js", () => ({ installReviewApi }));
 
-        const { initApp } = await import("./app-runtime.js");
-        await initApp({
-            backend,
-            bootstrapData,
-        });
+        const { disposeApp, initApp } = await import("./app-runtime.js");
+        const started = initApp({ backend, bootstrapData });
+        await vi.waitFor(() => expect(mountWorkspaceRouter).toHaveBeenCalledOnce());
+        // Not ready until the route in the address is on screen.
+        expect(window.__appReady).toBe(false);
+        settle();
+        await started;
 
-        expect(mountWorkspaceRouter).toHaveBeenCalledOnce();
-        const firstCall = mountWorkspaceRouter.mock.calls[0];
-        expect(firstCall).toBeDefined();
-        const routerOptions = firstCall![0] as {
+        const routerOptions = mountWorkspaceRouter.mock.calls[0]![0] as {
+            backend: unknown;
             wallTrigger?: HTMLButtonElement | null;
             labTrigger?: HTMLButtonElement | null;
-            editorRoot?: HTMLElement | null;
             wallHost?: HTMLElement | null;
-            ensureEditorReady?: () => Promise<void>;
         };
+        expect(routerOptions.backend).toBe(backend);
         expect(routerOptions.wallTrigger).toBe(document.getElementById("wall-view-btn"));
         expect(routerOptions.labTrigger).toBe(document.getElementById("open-lab-btn"));
-        expect(routerOptions.editorRoot).toBe(document.getElementById("lab-root"));
         expect(routerOptions.wallHost).toBe(document.getElementById("wall-root"));
         expect(window.__appReady).toBe(true);
 
-        // The editor controller has not booted: the router never asked for it.
-        expect(createAppController).not.toHaveBeenCalled();
-
-        // ensureEditorReady boots the controller exactly once and wires review-api.
-        await routerOptions.ensureEditorReady?.();
-        await routerOptions.ensureEditorReady?.();
-        expect(createAppController).toHaveBeenCalledOnce();
-        expect(controller.init).toHaveBeenCalledOnce();
-        expect(installReviewApi).toHaveBeenCalledOnce();
+        disposeApp();
+        expect(disposeRouter).toHaveBeenCalledOnce();
+        expect(window.__appReady).toBe(false);
     });
 });

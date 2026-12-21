@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import argparse
 
-from tools import check_bundle_size, standalone_shell
+from tools import check_bundle_size
 from tools._common import ROOT_DIR
 from tools.cli_support import add_passthrough_command
 from tools.command_docs import command_doc
+from tools.standalone_build import build_data_main, build_data_parser
 from tools.standalone_build import build_parser as build_standalone_parser
 from tools.standalone_build import main as build_standalone
 
@@ -20,10 +21,10 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     )
     add_passthrough_command(
         subparsers,
-        name="standalone-shell",
-        doc=command_doc("build", "standalone-shell"),
-        target_main=standalone_shell.main,
-        parser_factory=standalone_shell.build_parser,
+        name="data",
+        doc=command_doc("build", "data"),
+        target_main=build_data_main,
+        parser_factory=build_data_parser,
     )
     add_passthrough_command(
         subparsers,

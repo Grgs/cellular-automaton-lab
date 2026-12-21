@@ -1,8 +1,9 @@
 """Parse and run a compare request from an untrusted JSON payload.
 
-Shared by the Flask route and the standalone browser runtime so both surfaces
-validate and bound the request identically. Validation failures raise
-``PublicApiError`` for the host layer to turn into a 4xx response.
+The browser runs the wall itself; this is the Python reference it is checked
+against (``tests/unit/test_wall_engine_parity.py``), and what
+``python -m tools tilings compare`` runs. Validation failures raise
+``PublicApiError`` with a message fit to show.
 """
 
 from __future__ import annotations

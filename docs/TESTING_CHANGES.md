@@ -13,7 +13,6 @@ npm run typecheck:frontend
 npm run test:frontend
 python -m mypy --config-file pyproject.toml
 python -m pytest -q -rs tests/unit -n auto
-python -m pytest -q -rs tests/api -n auto
 ```
 
 Before release-oriented changes, also run the release-confidence commands in [README.md](../README.md) and [MAINTENANCE.md](MAINTENANCE.md).
@@ -24,13 +23,13 @@ Use the smallest test set that proves the changed contract, then broaden when th
 
 ```text
 Change: add a pure rule with no UI preset
-Run:    rule unit tests, simulation engine comparison, API rule metadata tests
+Run:    rule unit tests, simulation engine tests, the browser engine port and parity test
 
-Change: add a topology picker option
-Run:    topology validation, registry tests, catalog/API tests, frontend geometry tests, Playwright picker flow
+Change: add a tiling
+Run:    topology validation and verification, registry tests, the parity test, the site suite
 
-Change: change pattern import validation
-Run:    parser tests, pattern import runtime tests, pattern IO tests, Playwright import/export flow
+Change: change pattern file validation
+Run:    parser and pattern IO tests, the wall's pattern journeys in Playwright
 ```
 
 When adding a test, make the assertion describe the contract that could regress. For example, rule tests should assert transition behavior, not incidental canvas output:
@@ -52,17 +51,16 @@ Run or update:
 
 - direct unit tests for the rule behavior
 - [tests/unit/test_simulation_engine.py](../tests/unit/test_simulation_engine.py)
-- [tests/api/test_api_state_and_rules.py](../tests/api/test_api_state_and_rules.py) when metadata, defaults, randomization, or reset behavior changes
-- frontend preset and pattern tests when presets or exported rule payloads change
-- Playwright rule/picker or showcase tests when the browser flow changes
+- the browser's copy in [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts), held to Python by [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
+- frontend preset and pattern tests when presets or rule metadata change
+- the wall's Playwright journeys when the browser flow changes
 
 Suggested commands:
 
 ```powershell
-python -m pytest -q tests/unit/test_simulation_engine.py
-python -m pytest -q tests/api/test_api_state_and_rules.py
+python -m pytest -q tests/unit/test_simulation_engine.py tests/unit/test_wall_engine_parity.py
 npm run test:frontend
-python -m tools test e2e --suite rules_and_picker
+python -m tools test e2e --suite wall
 ```
 
 ## If You Change A Topology
@@ -71,11 +69,11 @@ Run or update:
 
 - topology construction and validation tests
 - topology implementation registry tests
-- catalog/API tests for default rule, sizing, adjacency, and patch-depth behavior
+- catalog tests for default rule, sizing, adjacency, and patch-depth behavior
 - tiling descriptor validation
 - literature/reference verification when source-backed invariants exist
-- frontend geometry, overlap, render-bounds, and fixture tests
-- Playwright topology/persistence coverage for user-visible families
+- the parity test, which covers every exported tiling
+- the site suite, which runs the wall from the exported files
 
 Suggested commands:
 
@@ -83,10 +81,8 @@ Suggested commands:
 python -m tools tilings validate
 python -m tools tilings verify
 npm run fixtures:reference:check
-npm run test:frontend -- frontend/geometry/polygon-overlap.test.ts frontend/geometry/render-bounds.test.ts
-python -m pytest -q tests/unit/test_topology_validation.py
-python -m pytest -q tests/api/test_api_state_and_rules.py
-python -m tools test e2e --suite topology_and_persistence
+python -m pytest -q tests/unit/test_topology_validation.py tests/unit/test_wall_engine_parity.py
+python -m tools test e2e --suite site
 ```
 
 ## If You Change Presets Or Patterns
@@ -94,15 +90,14 @@ python -m tools test e2e --suite topology_and_persistence
 Run or update:
 
 - preset listing and seed tests
-- pattern parser/import/export tests
-- pattern import runtime tests
-- browser pattern/showcase tests when the visible flow changes
+- pattern parser and IO tests
+- the wall's pattern journeys when the visible flow changes
 
 Suggested commands:
 
 ```powershell
-npm run test:frontend -- frontend/presets.test.ts frontend/pattern-io.test.ts frontend/actions/pattern-import-runtime.test.ts
-python -m tools test e2e --suite pattern_and_showcase
+npm run test:frontend -- frontend/presets.test.ts frontend/pattern-io.test.ts frontend/compare/compare-opened-pattern.test.ts
+python -m tools test e2e --suite wall
 ```
 
 ## If You Change Frontend UI Or Controls
@@ -110,9 +105,9 @@ python -m tools test e2e --suite pattern_and_showcase
 Run or update:
 
 - TypeScript type checking
-- frontend unit tests for control models, bindings, session state, actions, and parsers
+- frontend unit tests beside the modules you touched
 - Playwright tests for rendered workflows that jsdom cannot prove
-- bundle-size checks when shell markup, CSS, or standalone output grows
+- bundle-size checks when markup, CSS, or the built site grows
 
 Suggested commands:
 
@@ -121,13 +116,13 @@ npm run typecheck:frontend
 npm run test:frontend
 npm run build:frontend
 npm run check:bundle-size:fresh
-npm run test:e2e:playwright:server
+npm run test:e2e:playwright
 ```
 
 ## If You Change The Comparison Wall
 
 Run the Vitest files beside the module you touched, then the whole browser
-suite on both hosts. Status text and DOM changes on the wall regularly break
+suite. Status text and DOM changes on the wall regularly break
 journeys in unrelated suites, so a focused subset is not enough before a pull
 request:
 
@@ -144,7 +139,7 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
   what the user asked for. Test rapid bursts in one JavaScript task, as
   `test_wall_rapid_board_removal_holds_the_one_board_minimum` does.
 - **Route changes must be intentional.** The wall, the Lab (the wall with a
-  board enlarged), and the old editor share the URL hash. A `share=` slot is
+  board enlarged), and `share=` links share the URL hash. A `share=` slot is
   opened once and kept only while its board stays enlarged; otherwise a reload
   would replace the wall with it again. `replaceState` fires no `hashchange`,
   so code that uses it must tell the router (`onRouteChange`).
@@ -162,44 +157,26 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
 - **Dispose every mounted panel in tests.** Tests in one Vitest file share a `window`,
   so a leaked `hashchange` listener can fail a later, unrelated test.
 
-Playwright modules run directly through `unittest` use the standalone bundle
-that is already built. Run `npm run build:frontend:standalone` first or use the
-npm scripts, which check freshness.
+Playwright modules run directly through `unittest` use the site that is already
+built. Run `npm run build` first or use the npm scripts, which check freshness.
 
-## If You Change Backend HTTP Or Persistence
-
-Run or update:
-
-- request model and payload contract tests
-- API tests
-- persistence, restore, transition planner, service, and coordinator tests
-- browser tests when the visible workflow depends on the route behavior
-
-Suggested commands:
-
-```powershell
-python -m mypy --config-file pyproject.toml
-python -m pytest -q tests/api/test_command_parity.py tests/unit/test_requests.py
-python -m pytest -q -rs tests/api -n auto
-npm run test:e2e:playwright:server
-```
-
-## If You Change Standalone Runtime Or Build Output
+## If You Change The Export Or The Build
 
 Run or update:
 
-- standalone build
-- standalone smoke test
+- export and build-freshness unit tests
+- the parity test
 - bundle-size check
-- standalone Playwright suite
-- provenance-related tests when build manifests or runtime metadata change
+- smoke test and the browser suite
+- provenance tests when the build manifest changes
 
 Suggested commands:
 
 ```powershell
+python -m pytest -q tests/unit/test_standalone_build.py tests/unit/test_wall_engine_parity.py
 npm run check:bundle-size:fresh
 npm run smoke:standalone
-npm run test:e2e:playwright:standalone
+python -m tools test e2e --suite all
 ```
 
 ## If You Change Dependencies Or Runtime Versions
@@ -224,14 +201,14 @@ For failing Dependabot pull requests, see
 ## Updating Tests
 
 - Prefer the cheapest test layer that proves the behavior.
-- Keep tests close to the boundary they protect: pure logic in unit tests, HTTP contracts in API tests, real interaction flows in Playwright.
+- Keep tests close to the boundary they protect: pure logic in unit tests, browser-to-Python agreement in the parity test, real interaction flows in Playwright.
 - Update expected fixtures only through repo-owned regeneration tools.
 - When changing a test because UI structure moved, confirm the new selector describes the intended user-visible control.
 - If a known limitation changes, update the relevant docs in the same change.
 
 ## Checklist
 
-- The test layer matches the changed contract: unit for pure logic, API for payloads, Playwright for browser workflows.
+- The test layer matches the changed contract: unit for pure logic, parity for anything the browser must compute like Python, Playwright for browser workflows.
 - Expected fixtures were regenerated with repo-owned commands, not edited by hand.
 - Selectors describe stable user-visible controls when browser tests change.
 - Docs for known limitations, release notes, or developer workflows changed with the behavior they describe.
@@ -243,7 +220,7 @@ Use the read-only planner to map changed paths to focused checks, the one local 
 
 ```powershell
 python -m tools test plan --base origin/main
-python -m tools test plan --changed frontend/controls/shell-clicks.ts
+python -m tools test plan --changed frontend/compare/compare-panel.ts
 python -m tools test plan --format json
 ```
 

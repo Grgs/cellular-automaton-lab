@@ -8,31 +8,34 @@ from unittest.mock import patch
 from tools import standalone_build
 
 
-class StandaloneBuildTests(unittest.TestCase):
-    def test_copy_pyodide_runtime_copies_only_required_runtime_files(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="standalone-build-pyodide-") as tmpdir:
-            root = Path(tmpdir)
-            package_dir = root / "package"
-            output_dir = root / "output"
-            package_dir.mkdir()
-            for filename in standalone_build.PYODIDE_RUNTIME_FILES:
-                (package_dir / filename).write_bytes(f"runtime:{filename}".encode())
-            (package_dir / "pyodide.mjs.map").write_text("not deployed", encoding="utf-8")
+class AppDataFreshnessTests(unittest.TestCase):
+    def test_exported_data_is_current_until_a_source_changes(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="app-data-") as tmpdir:
+            output_dir = Path(tmpdir)
+            self.assertFalse(standalone_build.app_data_is_current(output_dir))
 
-            with (
-                patch.object(standalone_build, "PYODIDE_PACKAGE_DIR", package_dir),
-                patch.object(standalone_build, "OUTPUT_DIR", output_dir),
-            ):
-                standalone_build.copy_pyodide_runtime()
+            with patch.object(standalone_build, "_data_fingerprint", return_value="first"):
+                (output_dir / ".source-fingerprint").write_text("first", encoding="utf-8")
+                self.assertTrue(standalone_build.app_data_is_current(output_dir))
+            with patch.object(standalone_build, "_data_fingerprint", return_value="second"):
+                self.assertFalse(standalone_build.app_data_is_current(output_dir))
 
-            copied_files = sorted(
-                path.name for path in (output_dir / "pyodide").iterdir() if path.is_file()
-            )
-            self.assertEqual(copied_files, sorted(standalone_build.PYODIDE_RUNTIME_FILES))
-            self.assertEqual(
-                (output_dir / "pyodide" / "pyodide.mjs").read_bytes(),
-                b"runtime:pyodide.mjs",
-            )
+    def test_data_sources_cover_the_generator_and_not_the_frontend(self) -> None:
+        paths = standalone_build._data_source_paths()
+
+        self.assertIn("tools/standalone_wall_data.py", paths)
+        self.assertIn("backend/bootstrap_data.py", paths)
+        self.assertTrue(any(path.startswith("config/") for path in paths))
+        self.assertFalse(any(path.startswith("frontend/") for path in paths))
+        self.assertFalse(any("__pycache__" in path for path in paths))
+
+    def test_skipping_a_current_export(self) -> None:
+        with (
+            patch.object(standalone_build, "app_data_is_current", return_value=True),
+            patch.object(standalone_build, "write_app_data") as write_app_data,
+        ):
+            self.assertEqual(standalone_build.build_data_main(["--if-stale"]), 0)
+        write_app_data.assert_not_called()
 
 
 if __name__ == "__main__":

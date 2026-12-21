@@ -1,0 +1,830 @@
+:root {
+    color-scheme: light;
+    --bg: #f3efe4;
+    --panel: rgba(255, 251, 245, 0.92);
+    --panel-strong: #fffaf2;
+    --ink: #1f2430;
+    --muted: #6d756f;
+    --accent: #bf5a36;
+    --accent-dark: #8a3d20;
+    --focus: #8a3d20;
+    --line: rgba(31, 36, 48, 0.12);
+    --live: #1f2430;
+    --dead: #fdf8ef;
+    --cell-dead: #fdf8ef;
+    --cell-dead-alt: #e0c68f;
+    --cell-line-soft: rgba(31, 36, 48, 0.1);
+    --cell-line-strong: rgba(31, 36, 48, 0.2);
+    --cell-line-aperiodic: rgba(31, 36, 48, 0.24);
+    /* Tile-tone palette: shared canonical tones for prototile-kind, chirality,
+       and orientation differentiation across families. Used by the canvas
+       family-dead palette and the tiling preview picker. The palette stays
+       warm in both themes: dead cells are the cream end of the canvas
+       regardless of UI chrome theme. Intermediate tones (linen, flax, rose)
+       support kind × chirality nesting in families like tuebingen and the
+       6-variant dodecagonal-square-triangle palette where 6+ distinguishable
+       tones must live in a tight visual range. */
+    --tone-cream: #f8f1e5;
+    --tone-linen: #ead6b6;
+    --tone-sand: #efe4d0;
+    --tone-flax: #e1cdac;
+    --tone-tan: #e5c089;
+    --tone-stone: #d5bb8f;
+    --tone-rose: #dbc1b2;
+    --tone-clay: #c88d4b;
+    --tone-shadow: #b89a6e;
+    --shadow: 0 18px 40px rgba(47, 39, 25, 0.12);
+    --page-bg:
+        radial-gradient(circle at top left, rgba(191, 90, 54, 0.18), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(31, 36, 48, 0.1), transparent 25%),
+        linear-gradient(135deg, #efe7d6 0%, #f8f3ea 48%, #ece4d3 100%);
+    --status-tile-bg: rgba(255, 255, 255, 0.42);
+    --status-tile-line: rgba(31, 36, 48, 0.08);
+    --btn-disabled-bg: rgba(31, 36, 48, 0.08);
+    --btn-disabled-text: #69707b;
+    --btn-disabled-line: rgba(31, 36, 48, 0.12);
+    /* Keep >= 4.5:1 contrast between --btn-primary-text and both bg/hover. */
+    --btn-primary-bg: #b34f2c;
+    --btn-primary-hover: #a44928;
+    --btn-primary-text: #fff8f3;
+    --btn-primary-line: rgba(138, 61, 32, 0.26);
+    --btn-soft-bg: rgba(31, 36, 48, 0.06);
+    --btn-soft-hover: rgba(31, 36, 48, 0.12);
+    --btn-soft-text: var(--ink);
+    --btn-soft-line: rgba(31, 36, 48, 0.12);
+    --btn-secondary-bg: #22324a;
+    --btn-secondary-hover: #162235;
+    --btn-secondary-text: #f6f9ff;
+    --btn-secondary-line: rgba(31, 36, 48, 0.26);
+    --btn-secondary-disabled-bg: rgba(31, 36, 48, 0.08);
+    --btn-secondary-disabled-text: #6e7784;
+    --btn-secondary-disabled-line: rgba(31, 36, 48, 0.12);
+    --btn-synced-bg: rgba(31, 36, 48, 0.08);
+    --btn-synced-text: var(--ink);
+    --btn-synced-line: rgba(31, 36, 48, 0.16);
+    --help-bg: rgba(31, 36, 48, 0.03);
+    --panel-strong-hover: #fffdf8;
+    --field-bg: var(--panel-strong);
+    --field-text: var(--ink);
+    --field-border: var(--line);
+    --palette-button-bg: var(--panel-strong);
+    --palette-button-hover: var(--panel-strong-hover);
+    --swatch-border: rgba(0, 0, 0, 0.1);
+    --grid-panel-bg: rgba(255, 252, 248, 0.96);
+    --radius: 20px;
+    --mono: "IBM Plex Mono", "Consolas", monospace;
+    --sans: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #10151d;
+    --panel: rgba(17, 23, 32, 0.92);
+    --panel-strong: #161d29;
+    --ink: #e7edf8;
+    --muted: #a1aec5;
+    --accent: #d67a4c;
+    --accent-dark: #f1a275;
+    --focus: #f1a275;
+    --line: rgba(231, 237, 248, 0.12);
+    --live: #f2f5ff;
+    --dead: #f8f1e5;
+    --cell-dead: #f8f1e5;
+    --cell-dead-alt: #d5bb8f;
+    --cell-line-soft: rgba(231, 237, 248, 0.07);
+    --cell-line-strong: rgba(231, 237, 248, 0.14);
+    --cell-line-aperiodic: rgba(7, 11, 17, 0.42);
+    /* Tile-tone palette intentionally matches light mode: tile interiors
+       stay warm so prototile differentiation reads consistently regardless
+       of UI chrome. */
+    --tone-cream: #f8f1e5;
+    --tone-linen: #ead6b6;
+    --tone-sand: #efe4d0;
+    --tone-flax: #e1cdac;
+    --tone-tan: #e5c089;
+    --tone-stone: #d5bb8f;
+    --tone-rose: #dbc1b2;
+    --tone-clay: #c88d4b;
+    --tone-shadow: #b89a6e;
+    --shadow: 0 22px 42px rgba(0, 0, 0, 0.38);
+    --page-bg:
+        radial-gradient(circle at top left, rgba(214, 122, 76, 0.18), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(122, 153, 255, 0.12), transparent 24%),
+        linear-gradient(135deg, #0f141d 0%, #151c28 45%, #10161f 100%);
+    --status-tile-bg: rgba(255, 255, 255, 0.03);
+    --status-tile-line: rgba(231, 237, 248, 0.08);
+    --btn-disabled-bg: rgba(231, 237, 248, 0.06);
+    --btn-disabled-text: #b7c3d7;
+    --btn-disabled-line: rgba(231, 237, 248, 0.1);
+    /* Dark ink on the bright accent (same idiom as the wall's coral CTAs);
+       near-white text on this orange lands well below 4.5:1. */
+    --btn-primary-bg: #d67a4c;
+    --btn-primary-hover: #e89468;
+    --btn-primary-text: #16110c;
+    --btn-primary-line: rgba(241, 162, 117, 0.28);
+    --btn-soft-bg: rgba(231, 237, 248, 0.07);
+    --btn-soft-hover: rgba(231, 237, 248, 0.14);
+    --btn-soft-text: #e7edf8;
+    --btn-soft-line: rgba(231, 237, 248, 0.12);
+    --btn-secondary-bg: #4e6788;
+    --btn-secondary-hover: #6280a7;
+    --btn-secondary-text: #f8fbff;
+    --btn-secondary-line: rgba(231, 237, 248, 0.3);
+    --btn-secondary-disabled-bg: rgba(231, 237, 248, 0.08);
+    --btn-secondary-disabled-text: #aab7cc;
+    --btn-secondary-disabled-line: rgba(231, 237, 248, 0.12);
+    --btn-synced-bg: rgba(231, 237, 248, 0.08);
+    --btn-synced-text: #e7edf8;
+    --btn-synced-line: rgba(231, 237, 248, 0.16);
+    --help-bg: rgba(255, 255, 255, 0.03);
+    --panel-strong-hover: #1c2636;
+    --field-bg: #182130;
+    --field-text: #edf3ff;
+    --field-border: rgba(231, 237, 248, 0.16);
+    --palette-button-bg: #242c39;
+    --palette-button-hover: #2c3443;
+    --swatch-border: rgba(255, 255, 255, 0.16);
+    --grid-panel-bg: rgba(15, 20, 30, 0.95);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--sans);
+    color: var(--ink);
+    overflow: hidden;
+    background: var(--page-bg);
+}
+
+#app-startup-error {
+    display: none;
+    margin: 1rem auto 0;
+    width: min(720px, calc(100vw - 24px));
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(191, 67, 54, 0.25);
+    border-radius: 0.75rem;
+    background: rgba(191, 67, 54, 0.08);
+    color: #7a2018;
+    font: 600 0.95rem/1.4 var(--sans);
+}
+
+#app-startup-error.startup-error-visible {
+    display: block;
+}
+
+:root[data-theme="dark"] #app-startup-error {
+    border-color: rgba(255, 156, 137, 0.28);
+    background: rgba(191, 67, 54, 0.18);
+    color: #ffb1a1;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+/* One shell: a slim static header over a content area that hosts either the
+   comparison wall or the Lab, with a shared bottom-dock idiom. The shell fills
+   the viewport; both routes render inside the same skeleton. */
+.app-frame {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    position: relative;
+    background: var(--panel-strong);
+}
+
+.wall-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+    background: var(--panel-strong, #fffaf2);
+    color: var(--ink, #1f2430);
+    /* Above the drawer backdrop, like the old top bar, so navigation stays
+       reachable while the inspector sheet is open. */
+    position: relative;
+    z-index: 50;
+}
+
+h1.wall-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+}
+
+.shell-workspace-status {
+    flex: 0 0 auto;
+    color: var(--muted, #6d756f);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.shell-route-context {
+    flex: 0 0 auto;
+    padding: 3px 6px;
+    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
+    border-radius: 999px;
+    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.05));
+    color: var(--muted, #6d756f);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.shell-route-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
+    border-radius: 9px;
+    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.05));
+}
+
+.shell-menu {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.shell-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
+    border-radius: 8px;
+    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.05));
+    color: var(--btn-soft-text, var(--ink, #1f2430));
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    list-style: none;
+}
+
+.shell-menu-toggle:hover,
+.shell-menu.is-open .shell-menu-toggle {
+    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.1));
+}
+
+.shell-menu-glyph {
+    font-size: 15px;
+    line-height: 1;
+}
+
+.shell-menu-panel {
+    position: absolute;
+    top: calc(100% + 7px);
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    z-index: 70;
+    display: grid;
+    width: max-content;
+    min-width: min(180px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    gap: 3px;
+    padding: 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel-strong);
+    box-shadow: var(--shadow);
+}
+
+.shell-menu-panel[hidden] {
+    display: none;
+}
+
+.shell-menu-navigation {
+    display: none;
+}
+
+.shell-menu-context {
+    display: grid;
+    gap: 3px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+}
+
+.shell-menu-context[hidden] {
+    display: none;
+}
+
+.shell-menu-heading {
+    padding: 3px 8px 2px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.shell-menu-panel button {
+    width: 100%;
+    border: 0;
+    border-radius: 7px;
+    padding: 8px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.shell-menu-panel button:hover,
+.shell-menu-panel button:focus-visible {
+    background: var(--btn-soft-hover);
+}
+
+.shell-preferences {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel-strong);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+
+.shell-preferences::backdrop {
+    background: rgba(7, 11, 17, 0.42);
+}
+
+.shell-preferences-card {
+    display: grid;
+    gap: 18px;
+    padding: 20px;
+}
+
+.shell-preferences-heading,
+.shell-preferences-footer,
+.shell-theme-preferences {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.shell-preferences-heading h2 {
+    margin: 3px 0 0;
+    font-size: 20px;
+}
+
+.shell-preferences-close {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.shell-preferences-fieldset {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.shell-preferences-fieldset legend {
+    padding-inline: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.shell-preferences-copy,
+.shell-preferences-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.shell-theme-preferences {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.shell-preferences-reset-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.shell-preferences-reset-row .soft-action {
+    flex: 0 0 auto;
+}
+
+.shell-theme-preference {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid var(--btn-soft-line);
+    border-radius: 8px;
+    background: var(--btn-soft-bg);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.shell-theme-preference:hover {
+    background: var(--btn-soft-hover);
+}
+
+.shell-theme-preference:has(input:checked) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--panel-strong));
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.shell-theme-preference input {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.shell-route-tab {
+    min-width: 78px;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 10px;
+    background: transparent;
+    color: var(--muted, #6d756f);
+    font-family: var(--sans, sans-serif);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.shell-route-tab:hover {
+    color: var(--ink, #1f2430);
+    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.1));
+}
+
+.shell-route-tab.is-active {
+    color: var(--ink, #1f2430);
+    background: var(--panel-strong, #fff);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.compare-close {
+    border: none;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--muted, #6d756f);
+}
+
+.compare-close:focus-visible {
+    outline: 2px solid var(--focus, #7aa7ff);
+    outline-offset: 2px;
+}
+
+.shell-content {
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+}
+
+.wall-root {
+    grid-area: 1 / 1;
+    min-height: 0;
+    min-width: 0;
+}
+
+/* The shared dock idiom: one bottom bar per route (the wall's transport dock
+   and the Lab's control dock both use it). */
+.compare-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px 10px;
+    flex-wrap: wrap;
+    padding: 10px 18px 12px;
+    background: var(--panel-strong, #fff);
+    border-top: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+}
+
+.compare-dock-icon {
+    flex: 0 0 auto;
+    min-width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 16px;
+    border-radius: 7px;
+    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
+    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
+    color: var(--ink, #1f2430);
+    cursor: pointer;
+}
+
+.compare-dock-glyph {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.compare-dock-label {
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.compare-dock-icon:hover {
+    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.12));
+}
+
+.compare-dock-icon:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.compare-dock-icon:focus-visible {
+    outline: 2px solid var(--focus, #7aa7ff);
+    outline-offset: 2px;
+}
+
+.shell-route-tab:focus-visible {
+    outline: 2px solid var(--focus, #7aa7ff);
+    outline-offset: 2px;
+}
+
+/* The picker menu opens upward from the dock; on narrow screens the mobile
+   full-screen menu rule (below) must win instead. */
+@media (min-width: 861px) {
+    .lab-dock .tiling-picker-menu {
+        top: auto;
+        bottom: calc(100% + 8px);
+        left: auto;
+        right: 12px;
+    }
+}
+
+.tiling-preview-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.tiling-preview-shape {
+    stroke: var(--cell-line-strong);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+}
+
+/*
+ * Picker thumbnails pull from the same tile-tone palette the canvas uses, so
+ * clicking a thumbnail previews the canvas colors you'll see. The 4-fill
+ * rotation deliberately stays inside the warm tone family - cream, tan,
+ * stone, clay - rather than introducing decorative accents (e.g. teal or
+ * terracotta) that the canvas never shows.
+ */
+.tiling-preview-fill-a {
+    fill: var(--tone-cream);
+}
+
+.tiling-preview-fill-b {
+    fill: var(--tone-tan);
+}
+
+.tiling-preview-fill-c {
+    fill: var(--tone-stone);
+}
+
+.tiling-preview-fill-d {
+    fill: var(--tone-clay);
+}
+
+@keyframes limit-cue-pulse {
+    0% {
+        transform: translateX(0);
+    }
+    30% {
+        transform: translateX(-1px);
+    }
+    60% {
+        transform: translateX(1px);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+
+input,
+select {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--field-border);
+    background: var(--field-bg);
+    color: var(--field-text);
+}
+
+input,
+select,
+button {
+    min-height: 36px;
+}
+
+input,
+select {
+    padding: 8px 10px;
+}
+
+button {
+    appearance: none;
+    -webkit-appearance: none;
+    width: auto;
+    padding: 6px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--btn-primary-line);
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    cursor: pointer;
+    font-weight: 700;
+    box-shadow: 0 8px 18px rgba(15, 22, 34, 0.1);
+    transition:
+        transform 140ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        box-shadow 140ms ease,
+        opacity 140ms ease;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(15, 22, 34, 0.14);
+}
+
+button:disabled {
+    background-color: var(--btn-disabled-bg);
+    color: var(--btn-disabled-text);
+    border-color: var(--btn-disabled-line);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+button.soft-action {
+    background-color: var(--btn-soft-bg);
+    color: var(--btn-soft-text);
+    border-color: var(--btn-soft-line);
+    box-shadow: none;
+}
+
+button.soft-action:hover:not(:disabled) {
+    background-color: var(--btn-soft-hover);
+    box-shadow: none;
+}
+
+button.soft-action.is-selected {
+    background-color: var(--panel-strong);
+    border-color: var(--accent);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+button.primary-action {
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    border-color: var(--btn-primary-line);
+}
+
+button.primary-action:hover:not(:disabled) {
+    background-color: var(--btn-primary-hover);
+}
+
+.drawer-toggle {
+    min-width: 102px;
+}
+
+.pattern-status {
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--status-tile-bg);
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.pattern-status[data-tone="success"] {
+    color: var(--accent-dark);
+}
+
+.pattern-status[data-tone="error"] {
+    color: #b13d2e;
+}
+
+:root[data-theme="dark"] .pattern-status[data-tone="error"] {
+    color: #ff9c89;
+}
+
+@keyframes blocking-activity-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 860px) {
+    .wall-header {
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    h1.wall-brand {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .shell-route-context {
+        display: none;
+    }
+
+    .shell-workspace-status {
+        display: none;
+    }
+
+    .shell-route-tab {
+        min-width: 62px;
+        padding-inline: 8px;
+    }
+
+    .compare-dock-icon {
+        width: 34px;
+        min-width: 34px;
+        padding: 0;
+    }
+
+    .compare-dock-label {
+        display: none;
+    }
+}
+
+@media (max-width: 719px) {
+    /* Compact headers move primary workspace navigation into the controlled
+       app menu while desktop keeps the segmented switcher always visible. */
+    .shell-route-switcher {
+        display: none;
+    }
+
+    .shell-menu-navigation {
+        display: grid;
+        gap: 3px;
+        padding-bottom: 4px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid var(--line);
+    }
+}

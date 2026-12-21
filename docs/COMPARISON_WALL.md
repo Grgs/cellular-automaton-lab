@@ -2,14 +2,14 @@
 
 The comparison wall is the app's landing view. It projects one shared seed and rule onto several tilings, then plays every result on one clock so differences in local neighborhood are easy to see.
 
-Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or visit the bare URL of a local server. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits load the same demo paused.
+Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or the address `npm run dev` prints. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits load the same demo paused.
 
 ## Configure a run
 
 The bar under the boards holds the whole run: playback, speed, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
-- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it; it stays in the old editor.
+- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it.
 - **Tilings** opens the searchable visual picker, and **Add tiling** adds one board in place. Unsupported or duplicate choices are disabled.
 - **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
 
@@ -66,7 +66,7 @@ Analysis is calculated on demand and does not disturb the synchronized wall play
 
 **Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused.
 
-Saved runs and saved tiling sets use browser `localStorage`, so they work in both the Flask app and standalone demo but remain local to the current browser and device. Run links are the portable format.
+Saved runs and saved tiling sets use browser `localStorage`, so they remain local to the current browser and device. Run links are the portable format.
 
 ## Routes and limits
 
@@ -74,6 +74,6 @@ Saved runs and saved tiling sets use browser `localStorage`, so they work in bot
 - `#/lab&focus=<geometry>` opens the wall with that board enlarged. `#/lab` alone enlarges the selected or first board, and so does a `focus=` that names no board on the wall.
 - `#share=v1.…` opens a shared board, enlarged, as described above. A link that cannot be read leaves the usual wall and says why.
 - The legacy `#/compare` route still opens the wall.
-- `#/editor` opens the earlier single-board editor, until it is removed.
+- `#/editor`, the address of the earlier single-board editor, opens the Lab.
 
 A wall holds one to six tilings, or at most four on narrow screens and low-core devices. A run stops at generation 2000, and the work per board is capped to keep interaction responsive: at most 10000 cells, and sides of 3 to 250 units for a board of its own size. The wall runs one shared rule, and one shared seed until you draw on a board.

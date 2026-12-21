@@ -14,32 +14,18 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from tests.e2e.browser_support.artifacts import wait_for_page_bootstrapped
 from tests.e2e.support_runtime_host import StandaloneRuntimeHost, ensure_current_standalone_build
-from tools.render_review.browser_support.render_review import (
-    select_tiling_family,
-    set_patch_depth,
-    wait_for_page_bootstrapped,
-    wait_for_patch_render_complete,
-)
 
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "docs" / "images"
 VIEWPORT: ViewportSize = {"width": 1440, "height": 810}
 TIMEOUT_MS = 60_000
 
 
-def _wait_ready(page: Page) -> None:
-    wait_for_page_bootstrapped(page, timeout_ms=TIMEOUT_MS)
-    wait_for_patch_render_complete(page, timeout_ms=TIMEOUT_MS)
-
-
 def _open_fresh_page(host: StandaloneRuntimeHost, page: Page, *, route: str = "") -> None:
     page.goto(f"{host.base_url}/{route}", wait_until="load")
-    if "/editor" in route:
-        # Editor readiness (review-api diagnostics) exists only once the old editor
-        # has booted; wall scenarios wait on their own wall selectors instead.
-        _wait_ready(page)
-    else:
-        page.locator(".wall-page").wait_for(state="visible", timeout=TIMEOUT_MS)
+    wait_for_page_bootstrapped(page, timeout_ms=TIMEOUT_MS)
+    page.locator(".wall-page").wait_for(state="visible", timeout=TIMEOUT_MS)
 
 
 def _save_optimized_png(page: Page, path: Path, *, full_page: bool = False) -> None:
@@ -59,15 +45,15 @@ def _optimize_png(path: Path) -> None:
         image.save(path, optimize=True)
 
 
-def _click(page: Page, selector: str) -> None:
-    page.locator(selector).click(timeout=TIMEOUT_MS)
+def _open_from_more(page: Page, label: str) -> None:
+    """Open Setup or Analysis from the wall bar's More menu."""
+    page.locator(".compare-more-toggle").click(timeout=TIMEOUT_MS)
+    page.locator(f'.compare-more-items [aria-label="{label}"]').click(timeout=TIMEOUT_MS)
 
 
 def _capture_compare_results(page: Page, output_dir: Path) -> None:
-    # The bare URL lands on the wall page; no toggle click is needed.
     page.locator(".wall-page").wait_for(state="visible", timeout=TIMEOUT_MS)
-    # Configuration lives in a bottom sheet the dock gear slides up.
-    page.locator('.compare-dock-icon[aria-label="Configure the run"]').click(timeout=TIMEOUT_MS)
+    _open_from_more(page, "Configure the run")
     page.get_by_label("Comparison seed", exact=True).select_option(
         "r-pentomino", timeout=TIMEOUT_MS
     )
@@ -75,7 +61,7 @@ def _capture_compare_results(page: Page, output_dir: Path) -> None:
         field = page.get_by_label(label)
         field.fill(value, timeout=TIMEOUT_MS)
         field.dispatch_event("change")
-    page.locator('.compare-dock-icon[aria-label="Analyze the tilings"]').click(timeout=TIMEOUT_MS)
+    _open_from_more(page, "Analyze the tilings")
     analysis_overlay = page.locator(".compare-analysis-overlay")
     analysis_overlay.wait_for(state="visible", timeout=TIMEOUT_MS)
     analysis_overlay.get_by_role("button", name="Run analysis", exact=True).click(
@@ -126,33 +112,15 @@ def _capture_wall_hero(page: Page, output_dir: Path) -> None:
     _save_optimized_png(page, output_dir / "readme-wall-hero.png")
 
 
-def _capture_uniform_2_3_workspace(page: Page, output_dir: Path) -> None:
-    select_tiling_family(page, "uniform-2-3-44-33344", timeout_ms=TIMEOUT_MS)
-    _wait_ready(page)
-    _click(page, "#random-btn")
-    _wait_ready(page)
-    for _ in range(12):
-        _click(page, "#step-btn")
-        _wait_ready(page)
-    page.evaluate("window.scrollTo(0, 0)")
-    _save_optimized_png(page, output_dir / "readme-uniform-2-3-overview.png")
-
-
-def _capture_picker_thumbnails(page: Page, output_dir: Path) -> None:
-    select_tiling_family(page, "pinwheel", timeout_ms=TIMEOUT_MS)
-    _wait_ready(page)
-    set_patch_depth(page, 3, timeout_ms=TIMEOUT_MS)
-    _wait_ready(page)
-    _click(page, "#tiling-picker-toggle")
-    page.locator("#tiling-picker-menu").wait_for(state="visible", timeout=TIMEOUT_MS)
-    search = page.locator("#tiling-picker-menu .tiling-picker-search")
-    search.fill("pentagonal", timeout=TIMEOUT_MS)
-    page.locator(".tiling-preview-card[data-tiling-family='type-7-pentagonal']").wait_for(
-        state="visible",
-        timeout=TIMEOUT_MS,
-    )
-    page.evaluate("window.scrollTo(0, 0)")
-    _save_optimized_png(page, output_dir / "readme-tiling-picker-thumbnails.png")
+def _capture_lab(page: Page, output_dir: Path) -> None:
+    # The Lab is the wall with one board enlarged and its painting tools out.
+    hero = page.locator(".compare-filmstrip-board.is-hero")
+    hero.locator(".compare-thumb").wait_for(state="visible", timeout=TIMEOUT_MS)
+    page.locator(".compare-paint-tools").wait_for(state="visible", timeout=TIMEOUT_MS)
+    # The "Filmstrip ready" note shows for four seconds; let it fade first.
+    page.wait_for_timeout(4_500)
+    page.locator(".compare-status.is-shown").wait_for(state="detached", timeout=TIMEOUT_MS)
+    _save_optimized_png(page, output_dir / "readme-lab.png")
 
 
 DEMO_SEEN_INIT_SCRIPT = """
@@ -165,15 +133,13 @@ window.localStorage.setItem(
 
 def capture_readme_screenshots(output_dir: Path, selected_scenarios: set[str]) -> None:
     ensure_current_standalone_build(str(ROOT_DIR))
-    # Each scenario: (capture, route, seed_demo_seen). Editor scenarios open the
-    # old editor route; wall scenarios land on the bare URL. Pre-seeding the demo flag
+    # Each scenario: (capture, route, seed_demo_seen). Pre-seeding the demo flag
     # keeps the featured demo from racing a scripted setup — only the wall hero
     # wants the demo (reduced motion parks it on a lively still frame).
     scenarios: tuple[tuple[str, Callable[[Page, Path], None], str, bool], ...] = (
         ("wall", _capture_wall_hero, "", False),
         ("analysis", _capture_compare_results, "", True),
-        ("uniform", _capture_uniform_2_3_workspace, "#/editor", True),
-        ("picker", _capture_picker_thumbnails, "#/editor", True),
+        ("lab", _capture_lab, "#/lab", True),
     )
     host = StandaloneRuntimeHost()
     host.start()
@@ -216,7 +182,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--scenario",
         action="append",
-        choices=("wall", "analysis", "uniform", "picker"),
+        choices=("wall", "analysis", "lab"),
         default=[],
         help="capture only this named scenario; repeat to select more than one",
     )

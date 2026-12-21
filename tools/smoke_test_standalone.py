@@ -1,16 +1,14 @@
-"""Smoke-test the standalone bundle: headless load, assert no startup errors, exit.
+"""Smoke-test the built site: headless load, assert no startup errors, exit.
 
-The standalone build has its own initialization path (Pyodide worker, bundled
-bootstrap data) that the full Playwright suite covers, but only as part of an
-expensive end-to-end run. This tool is a fast standalone-only gate that:
+The full Playwright suite covers the site, but only as part of an expensive
+end-to-end run. This tool is a fast gate that:
 
 1. Spins up the same `StandaloneRuntimeHost` the e2e suite uses, serving
    `output/standalone/` over a local HTTP server.
 2. Launches headless Chromium, loads the comparison wall and then the Lab, and
-   waits on each for the readiness signal that says it has hydrated.
+   waits on each until its boards are on screen.
 3. Captures every console message and page error and fails the run when any
-   error-level event landed during startup (with a small allowlist for
-   benign favicon-style noise).
+   error-level event landed during startup.
 4. Reports wall-clock startup time.
 
 Examples:
@@ -25,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import time
 from dataclasses import asdict, dataclass, field
@@ -41,22 +38,10 @@ ROOT_DIR: Final[Path] = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from tests.e2e.browser_support.artifacts import wait_for_page_bootstrapped  # noqa: E402
 from tests.e2e.support_runtime_host import (  # noqa: E402
     StandaloneRuntimeHost,
     missing_standalone_output_files,
-)
-from tools.render_review.browser_support.render_review import (  # noqa: E402
-    wait_for_page_bootstrapped,
-)
-
-# Console messages that match any of these patterns are treated as benign.
-# Keep this list very short — the whole point of the smoke test is to catch
-# unexpected startup noise. New entries should reference an issue or a clear
-# justification in the commit message.
-_BENIGN_CONSOLE_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
-    # Pyodide loader warnings about asyncio: it logs an "experimental" notice
-    # under WebAssembly that is not actionable.
-    re.compile(r"experimental asyncio support", re.IGNORECASE),
 )
 
 
@@ -73,10 +58,6 @@ class ConsoleEvent:
             level = self.kind.split(":", 1)[1]
             return level in {"error"}
         return False
-
-    @property
-    def is_benign(self) -> bool:
-        return any(pattern.search(self.text) for pattern in _BENIGN_CONSOLE_PATTERNS)
 
 
 @dataclass
@@ -102,17 +83,11 @@ def _format_summary(result: SmokeResult) -> str:
         lines.append("Notes:")
         for note in result.notes:
             lines.append(f"  - {note}")
-    error_events = [e for e in result.events if e.is_error and not e.is_benign]
-    benign_errors = [e for e in result.events if e.is_error and e.is_benign]
+    error_events = [e for e in result.events if e.is_error]
     if error_events:
         lines.append("")
         lines.append("Error events:")
         for event in error_events:
-            lines.append(f"  {event.kind}: {event.text}")
-    if benign_errors:
-        lines.append("")
-        lines.append(f"Benign error events ({len(benign_errors)} suppressed):")
-        for event in benign_errors:
             lines.append(f"  {event.kind}: {event.text}")
     if result.errors:
         lines.append("")
@@ -146,7 +121,7 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
                 errors=[
                     "standalone bundle is missing required outputs: "
                     + ", ".join(missing)
-                    + " — build it first with `npm run build:frontend:standalone`."
+                    + " — build it first with `npm run build`."
                 ],
             )
 
@@ -178,12 +153,11 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
                     bootstrap_started = time.perf_counter()
                     page.goto(host.base_url + "/", wait_until="load")
                     wait_for_page_bootstrapped(page, timeout_ms=int(timeout_seconds * 1000))
+                    page.wait_for_selector(".compare-filmstrip-board svg")
                     bootstrap_ms = int((time.perf_counter() - bootstrap_started) * 1000)
-                    # The wall runs without Python, so load the Lab as well. Its
-                    # ready flag waits for the Pyodide worker's first board.
                     page.goto("about:blank")
-                    page.goto(host.base_url + "/#/editor", wait_until="load")
-                    page.wait_for_function("() => window.__appReady === true")
+                    page.goto(host.base_url + "/#/lab", wait_until="load")
+                    page.wait_for_selector(".compare-filmstrip-board.is-hero svg")
                 finally:
                     context.close()
             finally:
@@ -195,11 +169,8 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
 
     duration_ms = int((time.perf_counter() - started_at) * 1000)
 
-    error_events = [event for event in events if event.is_error and not event.is_benign]
+    error_events = [event for event in events if event.is_error]
     success = not errors and not error_events
-
-    if not error_events and any(event.is_error and event.is_benign for event in events):
-        notes.append("benign error events were observed but suppressed by the allowlist")
 
     return SmokeResult(
         success=success,
