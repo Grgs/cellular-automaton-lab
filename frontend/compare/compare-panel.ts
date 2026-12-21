@@ -11,7 +11,7 @@
  */
 
 import type { AppBootstrapData } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { CompareMenuCommand } from "./compare-menu-command.js";
 import type { OpenedPattern } from "./compare-opened-pattern.js";

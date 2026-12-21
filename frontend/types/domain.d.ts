@@ -368,18 +368,6 @@ export interface PresetBuildContext {
     presetId: string;
 }
 
-export interface ResolvedPresetSelection {
-    rule: RuleDefinition | null;
-    ruleName: string;
-    geometry: string;
-    width: number;
-    height: number;
-    presetOptions: PresetMetadata[];
-    defaultPresetId: string | null;
-    selectedPresetId: string | null;
-    presetId: string | null;
-}
-
 export interface SimulationStateUpdate {
     topology_spec: TopologySpec;
     speed: number;
@@ -397,22 +385,3 @@ export interface ApiSimulationSnapshot extends SimulationStateUpdate {
 }
 
 export type SimulationSnapshot = ApiSimulationSnapshot;
-
-export interface CellMutationDelta {
-    base_state_revision: number;
-    state_revision: number;
-    state_epoch: number;
-    topology_revision: string;
-    generation: number;
-    cell_updates: CellStateUpdate[];
-}
-
-export interface PersistedSimulationSnapshotV5 {
-    version: 5;
-    topology_spec: TopologySpec;
-    speed: number;
-    running: boolean;
-    generation: number;
-    rule: string;
-    cells_by_id: Record<string, number>;
-}

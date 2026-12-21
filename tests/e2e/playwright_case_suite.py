@@ -4,10 +4,7 @@ import base64
 import json
 import re
 import sys
-import tempfile
-import time
 import unittest
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
@@ -17,33 +14,11 @@ try:
     from backend.rules import RuleRegistry
     from tests.e2e.browser_support.bootstrap import BrowserAppTestCase
     from tests.e2e.playwright_case_helpers import SharedUiFlowHelpers
-    from tools.render_review.browser_support.palette_regression import (
-        PaletteFixtureCase,
-        iter_palette_fixture_cases,
-        palette_fixture_test_suffix,
-    )
-    from tools.render_review.browser_support.render_review import (
-        is_control_reset_response_url,
-        select_tiling_family,
-        set_patch_depth,
-    )
-    from tools.standalone_runtime_budget import load_runtime_budget
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from backend.rules import RuleRegistry
     from tests.e2e.browser_support.bootstrap import BrowserAppTestCase
     from tests.e2e.playwright_case_helpers import SharedUiFlowHelpers
-    from tools.render_review.browser_support.palette_regression import (
-        PaletteFixtureCase,
-        iter_palette_fixture_cases,
-        palette_fixture_test_suffix,
-    )
-    from tools.render_review.browser_support.render_review import (
-        is_control_reset_response_url,
-        select_tiling_family,
-        set_patch_depth,
-    )
-    from tools.standalone_runtime_budget import load_runtime_budget
 
 
 def _encode_compare_run_fragment(config: dict[str, object]) -> str:
@@ -87,11 +62,16 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         assert isinstance(cell_id, str)
         return board.locator(f'[data-cell-id="{cell_id}"]')
 
+    def _open_wall(self, route: str = "") -> None:
+        """Open the app, without the first visit's demo, after the test's own setup."""
+        case = self._case()
+        self._mark_compare_demo_seen()
+        case.goto_page(f"{case.host.base_url}/{route}", wait_until="load")
+
     def _open_wall_at_rest(self) -> None:
         """Show the default wall, paused, so paintings land on a known generation."""
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
         case.page.click('.compare-filmstrip-btn[title="Back to the seed"]')
@@ -127,8 +107,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(remove).to_be_enabled(timeout=60_000)
         remove.click()
 
-    def test_theme_reset_immediately_resumes_following_the_os_scheme(self) -> None:
+    def test_theme_follows_the_os_scheme_until_one_is_chosen(self) -> None:
         case = self._case()
+        self._open_wall()
         storage_key = str(
             case.page.evaluate(
                 """() => window.APP_DEFAULTS?.theme?.storage_key ||
@@ -155,33 +136,19 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         )
         case.page.click("#shell-preferences-close")
 
-        self._ensure_drawer_open()
-        case.page.click('.drawer-nav-pill[href="#advanced-section"]')
-        case.page.click("#reset-all-settings-btn")
-        self._expect("html").to_have_attribute("data-theme", "dark")
-        case.assertEqual(
-            case.page.evaluate("(key) => window.localStorage.getItem(key)", storage_key),
-            None,
-        )
-
-        case.page.emulate_media(color_scheme="light")
+        case.page.emulate_media(color_scheme="dark")
         self._expect("html").to_have_attribute("data-theme", "light")
 
     def test_shell_menu_navigates_and_exposes_workspace_actions(self) -> None:
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
-        storage_key = str(
-            case.page.evaluate(
-                """() => window.APP_DEFAULTS?.theme?.storage_key ||
-                    'cellular-automaton-theme'"""
-            )
-        )
-        case.page.evaluate("(key) => window.localStorage.removeItem(key)", storage_key)
         case.page.emulate_media(color_scheme="light")
-        self._expect("#shell-workspace-status").to_have_text("Old editor")
+        self._open_wall("#/lab")
+        storage_key = "cellular-automaton-theme"
+        self._expect("#shell-workspace-status").to_have_text("Lab editor")
         expect(case.page.locator(".shell-route-switcher")).to_be_visible()
-        self._expect("#open-lab-btn").not_to_have_attribute("aria-current", "page")
+        self._expect("#open-lab-btn").to_have_attribute("aria-current", "page")
 
         menu = case.page.locator("#shell-menu-panel")
         menu_toggle = case.page.get_by_role("button", name="Open app menu")
@@ -191,9 +158,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(menu_toggle).to_have_attribute("aria-expanded", "true")
         expect(menu).to_be_visible()
         expect(case.page.locator(".shell-menu-navigation")).not_to_be_visible()
-        # The old editor has its own controls, so the menu offers none for it.
-        expect(case.page.locator("#shell-menu-lab-actions")).not_to_be_visible()
-        expect(case.page.locator("#shell-menu-compare-actions")).not_to_be_visible()
         expect(case.page.get_by_role("button", name="Preferences", exact=True)).to_be_visible()
 
         menu_toggle.press("Escape")
@@ -357,8 +321,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
     def test_wall_bar_edits_the_run_at_both_widths(self) -> None:
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -482,8 +445,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
         case.page.evaluate("(key) => window.localStorage.removeItem(key)", layout_key)
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -669,8 +631,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -920,8 +881,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         boards = case.page.locator(".compare-filmstrip-board")
         labels = case.page.locator(".compare-filmstrip-label")
@@ -1101,691 +1061,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_rule_picker_updates_rule_ui(self) -> None:
-        case = self._case()
-        self._expect("#tiling-family-select").to_have_value("square")
-        self._expect("#rule-select").to_have_value("conway")
-
-        case.page.select_option("#rule-select", "highlife")
-
-        self._expect("#rule-select").to_have_value("highlife")
-        self._expect("#rule-text").to_contain_text("HighLife")
-        self._expect("#rule-description").to_contain_text("6-neighbor")
-
-    def test_export_pattern_after_painting_includes_cells(self) -> None:
-        case = self._case()
-        self._paint_canvas_center()
-
-        exported_payload = self._export_pattern_payload()
-        case.assertEqual(exported_payload["rule"], "conway")
-        case.assertTrue(exported_payload["cells_by_id"])
-
-    def test_penrose_topology_switch_updates_patch_depth_controls(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "penrose-p3-rhombs")
-
-        self._expect("#tiling-family-select").to_have_value("penrose-p3-rhombs")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._expect("#adjacency-mode-field").to_be_visible()
-
-    def test_spectre_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "spectre")
-
-        self._expect("#tiling-family-select").to_have_value("spectre")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._expect("#patch-depth-input").to_have_value("4")
-        # The one-shell stage is taller than the old top-bar layout, so the
-        # fitted patch's bounding box covers slightly less width (~0.949);
-        # 0.9 matches the other aperiodic patch cases.
-        self._assert_browser_visible_aperiodic_patch(
-            minimum_fill_colors=1,
-            minimum_coverage_width_ratio=0.9,
-            minimum_coverage_height_ratio=0.9,
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        self._assert_browser_visible_aperiodic_patch(
-            minimum_fill_colors=1,
-            minimum_coverage_width_ratio=0.9,
-            minimum_coverage_height_ratio=0.9,
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-
-    def test_taylor_socolar_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "taylor-socolar")
-
-        self._expect("#tiling-family-select").to_have_value("taylor-socolar")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(
-            minimum_fill_colors=1,
-            minimum_coverage_width_ratio=0.9,
-            minimum_coverage_height_ratio=0.9,
-        )
-
-    def test_sphinx_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "sphinx")
-
-        self._expect("#tiling-family-select").to_have_value("sphinx")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(
-            minimum_fill_colors=1,
-            minimum_coverage_width_ratio=0.9,
-            minimum_coverage_height_ratio=0.9,
-        )
-
-    def test_chair_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "chair")
-
-        self._expect("#tiling-family-select").to_have_value("chair")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._wait_for_patch_render_complete()
-
-    def test_chair_topology_switch_renders_browser_visible_multicolor_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "chair")
-
-        self._expect("#tiling-family-select").to_have_value("chair")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=4)
-
-    def test_robinson_triangles_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "robinson-triangles")
-
-        self._expect("#tiling-family-select").to_have_value("robinson-triangles")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=2)
-
-    def test_hat_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "hat-monotile")
-
-        self._expect("#tiling-family-select").to_have_value("hat-monotile")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._expect("#patch-depth-input").to_have_value("3")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=2)
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        self._assert_browser_visible_aperiodic_patch(
-            minimum_fill_colors=2,
-            minimum_coverage_width_ratio=0.9,
-            minimum_coverage_height_ratio=0.9,
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-
-    def test_tuebingen_triangle_topology_switch_renders_aperiodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "tuebingen-triangle")
-
-        self._expect("#tiling-family-select").to_have_value("tuebingen-triangle")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=2)
-
-    def test_dodecagonal_square_triangle_topology_switch_renders_aperiodic_patch(self) -> None:
-        self._select_tiling_family_and_wait_for_reset("dodecagonal-square-triangle")
-
-        self._expect("#tiling-family-select").to_have_value("dodecagonal-square-triangle")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=3)
-
-    def test_dodecagonal_square_triangle_patch_depth_uses_configured_cap(self) -> None:
-        case = self._case()
-        self._select_tiling_family_and_wait_for_reset("dodecagonal-square-triangle")
-
-        self._expect("#tiling-family-select").to_have_value("dodecagonal-square-triangle")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#patch-depth-input").to_have_attribute("max", "6")
-        case.assertEqual(self._patch_depth_input_state()["max"], "6")
-
-        if case.page.locator("#unsafe-sizing-toggle").is_visible():
-            case.page.locator("#unsafe-sizing-toggle").check()
-            self._expect("#unsafe-sizing-toggle").to_be_checked()
-            self._expect("#patch-depth-input").to_have_attribute("max", "60")
-
-        if case.api is not None:
-            with case.page.expect_response(
-                lambda response: (
-                    response.request.method == "POST"
-                    and is_control_reset_response_url(response.url)
-                ),
-                timeout=60_000,
-            ) as response_info:
-                set_patch_depth(case.page, 6, timeout_ms=60_000)
-            case.assertEqual(int(response_info.value.status), 200)
-        else:
-            set_patch_depth(case.page, 6, timeout_ms=60_000)
-        self._expect("#patch-depth-input").to_have_value("6")
-        self._expect("#patch-depth-label").to_have_text("Depth 6")
-        self._expect("#grid-size-text").to_contain_text("Depth 6")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=3)
-
-    def test_shield_topology_switch_renders_aperiodic_patch(self) -> None:
-        self._select_tiling_family_and_wait_for_reset("shield")
-
-        self._expect("#tiling-family-select").to_have_value("shield")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=2)
-
-    def test_pinwheel_topology_switch_renders_aperiodic_patch(self) -> None:
-        self._select_tiling_family_and_wait_for_reset("pinwheel")
-
-        self._expect("#tiling-family-select").to_have_value("pinwheel")
-        self._expect("#patch-depth-field").to_be_visible()
-        self._expect("#grid-size-text").to_contain_text("Depth")
-        self._assert_browser_visible_aperiodic_patch(minimum_fill_colors=2)
-        self._assert_canvas_centered_within_viewport()
-
-    def test_deltoidal_hexagonal_topology_switch_renders_periodic_patch(self) -> None:
-        case = self._case()
-        select_tiling_family(case.page, "deltoidal-hexagonal")
-
-        self._expect("#tiling-family-select").to_have_value("deltoidal-hexagonal")
-        self._expect("#patch-depth-field").not_to_be_visible()
-        self._expect("#grid-size-text").not_to_contain_text("Depth")
-        case.page.wait_for_function(
-            """() => {
-                const value = Number(document.getElementById("grid")?.getAttribute("data-render-cell-size") || "0");
-                return Number.isFinite(value) && value > 0;
-            }""",
-        )
-
-    def test_polygon_incremental_redraw_matches_full_render(self) -> None:
-        case = self._case()
-
-        def render_counts() -> tuple[int, int]:
-            raw_counts = case.page.evaluate(
-                """() => {
-                    const canvas = document.getElementById("grid");
-                    return [
-                        Number(canvas?.getAttribute("data-render-full-count") || "0"),
-                        Number(canvas?.getAttribute("data-render-incremental-count") || "0"),
-                    ];
-                }"""
-            )
-            if not isinstance(raw_counts, list) or len(raw_counts) != 2:
-                raise AssertionError(f"invalid canvas render counters: {raw_counts!r}")
-            return (int(raw_counts[0]), int(raw_counts[1]))
-
-        def canvas_signature() -> str:
-            signature = case.page.evaluate(
-                """() => {
-                    const canvas = document.getElementById("grid");
-                    if (!(canvas instanceof HTMLCanvasElement)) {
-                        throw new Error("grid canvas is missing");
-                    }
-                    return canvas.toDataURL("image/png");
-                }"""
-            )
-            if not isinstance(signature, str):
-                raise AssertionError("canvas signature was invalid")
-            return signature
-
-        for tiling_family in ("deltoidal-hexagonal", "shield"):
-            with case.subTest(tiling_family=tiling_family):
-                self._select_tiling_family_and_wait_for_reset(tiling_family)
-                self._wait_for_patch_render_complete()
-                target = case.page.evaluate(
-                    """() => {
-                        const diagnostics = window.__reviewApi?.getDiagnostics();
-                        const sample = diagnostics?.transformReport?.sampleCells.centerNearest;
-                        const width = diagnostics?.transformReport?.renderMetrics.cssWidth;
-                        const height = diagnostics?.transformReport?.renderMetrics.cssHeight;
-                        return sample && width && height
-                            ? { id: sample.cellId, ...sample.renderedCenter, width, height }
-                            : null;
-                    }"""
-                )
-                if not isinstance(target, dict):
-                    raise AssertionError(f"missing polygon render target for {tiling_family}")
-
-                # The topology switch may finish through a fitted preview before its
-                # stable render key is installed. A no-op review snapshot settles that
-                # key without changing any cells, so the next update isolates the delta.
-                self._apply_review_cell_states({})
-                case.page.wait_for_timeout(75)
-
-                canvas = case.page.locator("#grid")
-                bounding_box = canvas.bounding_box()
-                if bounding_box is None:
-                    raise AssertionError("grid canvas bounding box was unavailable")
-                position = {
-                    "x": float(target["x"]) * bounding_box["width"] / float(target["width"]),
-                    "y": float(target["y"]) * bounding_box["height"] / float(target["height"]),
-                }
-                full_count, incremental_count = render_counts()
-                self._apply_review_cell_states({str(target["id"]): 1})
-                case.page.wait_for_function(
-                    """([previousFullCount, previousIncrementalCount]) => {
-                        const canvas = document.getElementById("grid");
-                        const fullCount = Number(canvas?.getAttribute(
-                            "data-render-full-count"
-                        ) || "0");
-                        const incrementalCount = Number(canvas?.getAttribute(
-                            "data-render-incremental-count"
-                        ) || "0");
-                        return fullCount + incrementalCount >
-                            previousFullCount + previousIncrementalCount;
-                    }""",
-                    arg=[full_count, incremental_count],
-                )
-                case.assertEqual(
-                    render_counts()[1],
-                    incremental_count + 1,
-                    case.page.locator("#grid").evaluate(
-                        "canvas => JSON.stringify({ ...canvas.dataset })"
-                    ),
-                )
-                self._expect("#grid").to_have_attribute("data-render-mode", "incremental")
-                case.page.wait_for_timeout(350)
-                incremental_signature = canvas_signature()
-
-                full_count, _ = render_counts()
-                case.page.evaluate(
-                    """async () => {
-                        if (typeof window.__reviewApi?.forceFullRender !== "function") {
-                            throw new Error("review full-render hook is unavailable");
-                        }
-                        await window.__reviewApi.forceFullRender();
-                    }"""
-                )
-                case.page.wait_for_function(
-                    """(previousCount) =>
-                        Number(document.getElementById("grid")?.getAttribute(
-                            "data-render-full-count"
-                        ) || "0") > previousCount""",
-                    arg=full_count,
-                )
-                self._expect("#grid").to_have_attribute("data-render-mode", "full")
-                case.assertEqual(canvas_signature(), incremental_signature)
-
-                if tiling_family == "deltoidal-hexagonal":
-                    cell_size = case.page.locator("#cell-size-input")
-                    self._expect("#cell-size-input").to_be_visible()
-                    original_size = int(cell_size.input_value())
-                    maximum_size = int(cell_size.get_attribute("max") or original_size)
-                    next_size = (
-                        original_size + 1 if original_size < maximum_size else original_size - 1
-                    )
-                    full_count, _ = render_counts()
-                    cell_size.fill(str(next_size))
-                    case.page.wait_for_function(
-                        """(previousCount) =>
-                            Number(document.getElementById("grid")?.getAttribute(
-                                "data-render-full-count"
-                            ) || "0") > previousCount""",
-                        arg=full_count,
-                    )
-                    full_count, _ = render_counts()
-                    cell_size.fill(str(original_size))
-                    case.page.wait_for_function(
-                        """(previousCount) =>
-                            Number(document.getElementById("grid")?.getAttribute(
-                                "data-render-full-count"
-                            ) || "0") > previousCount""",
-                        arg=full_count,
-                    )
-
-                committed_counts = render_counts()
-                case.page.mouse.move(
-                    bounding_box["x"] + position["x"],
-                    bounding_box["y"] + position["y"],
-                )
-                canvas.click(button="right", position=position)
-                self._expect("#selection-inspector-title").to_contain_text("1 Cell Selected")
-                case.assertEqual(render_counts(), committed_counts)
-                canvas.click(button="right", position=position)
-
-                self._apply_review_cell_states({str(target["id"]): 0})
-                arm_button = case.page.locator("#canvas-toolbar-arm-btn")
-                if arm_button.is_visible() and arm_button.get_attribute("aria-pressed") != "true":
-                    arm_button.click()
-                canvas.click(position=position)
-                self._expect("#canvas-toolbar-undo-btn").to_be_enabled()
-
-                if tiling_family == "deltoidal-hexagonal":
-                    viewport = case.page.viewport_size
-                    if viewport is None:
-                        raise AssertionError("browser viewport size was unavailable")
-                    full_count, _ = render_counts()
-                    case.page.set_viewport_size(
-                        {"width": viewport["width"] - 120, "height": viewport["height"] - 80}
-                    )
-                    case.page.wait_for_function(
-                        """(previousCount) =>
-                            Number(document.getElementById("grid")?.getAttribute(
-                                "data-render-full-count"
-                            ) || "0") > previousCount""",
-                        arg=full_count,
-                    )
-                    case.page.set_viewport_size(viewport)
-
-    def test_run_toggle_advances_generation_and_pauses(self) -> None:
-        case = self._case()
-        self._paint_canvas_center()
-        initial_generation = self._read_generation()
-
-        case.page.click("#run-toggle-btn")
-
-        self._expect("#status-text").to_have_text("Running")
-        case.page.wait_for_function(
-            """(initialGeneration) => {
-                const generation = Number(document.getElementById("generation-text")?.textContent || "0");
-                return generation > initialGeneration;
-            }""",
-            arg=initial_generation,
-        )
-
-        case.page.click("#run-toggle-btn")
-
-        self._expect("#status-text").to_have_text("Paused")
-        case.assertGreater(self._read_generation(), initial_generation)
-
-    def test_running_does_not_reopen_an_auto_hidden_overlay_drawer(self) -> None:
-        case = self._case()
-        case.page.set_viewport_size({"width": 820, "height": 900})
-        case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [820, 900])
-        if case.page.locator("#control-drawer").get_attribute("data-open") == "true":
-            case.page.click("#drawer-toggle-btn")
-            self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        if case.api is not None:
-            with case.page.expect_response(
-                lambda response: (
-                    response.request.method == "POST"
-                    and is_control_reset_response_url(response.url)
-                )
-            ) as response_info:
-                case.page.click("#random-btn")
-            case.assertEqual(response_info.value.status, 200)
-        else:
-            case.page.click("#random-btn")
-        self._expect("#blocking-activity-overlay").to_be_hidden()
-        randomized_pattern = self._export_pattern_payload()
-        # The static host reports no response to wait for, so wait for the cells.
-        deadline = time.monotonic() + 10
-        while not randomized_pattern.get("cells_by_id") and time.monotonic() < deadline:
-            case.page.wait_for_timeout(100)
-            randomized_pattern = self._export_pattern_payload()
-        case.assertTrue(randomized_pattern.get("cells_by_id"))
-        self._ensure_drawer_open()
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-        case.page.evaluate(
-            """() => {
-                const drawer = document.getElementById("control-drawer");
-                if (!drawer) throw new Error("Control drawer is unavailable");
-                const transitions = [];
-                let previous = drawer.dataset.open;
-                new MutationObserver(() => {
-                    const next = drawer.dataset.open;
-                    if (next !== previous) {
-                        transitions.push(next);
-                        previous = next;
-                    }
-                }).observe(drawer, { attributes: true, attributeFilter: ["data-open"] });
-                window.__drawerRunTransitions = transitions;
-            }"""
-        )
-
-        case.page.click("#run-toggle-btn")
-
-        self._expect("#status-text").to_have_text("Running")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        case.page.wait_for_timeout(750)
-        self._expect("#status-text").to_have_text("Running")
-        case.assertEqual(
-            case.page.evaluate("() => window.__drawerRunTransitions"),
-            ["false"],
-        )
-
-    def test_overlay_drawer_toggle_hides_and_restores_inspector(self) -> None:
-        case = self._case()
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-        self._expect("#drawer-toggle-btn").to_have_text("Hide Controls")
-
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-
-    def test_canvas_stays_fixed_when_lab_overlays_change(self) -> None:
-        case = self._case()
-
-        def canvas_metrics() -> dict[str, Any]:
-            return cast(
-                dict[str, Any],
-                case.page.evaluate(
-                    """() => {
-                        const viewport = document.getElementById("grid-viewport");
-                        const canvas = document.getElementById("grid");
-                        if (!viewport || !(canvas instanceof HTMLCanvasElement)) {
-                            throw new Error("Lab canvas is unavailable");
-                        }
-                        const canvasRect = canvas.getBoundingClientRect();
-                        return {
-                            innerWidth: window.innerWidth,
-                            innerHeight: window.innerHeight,
-                            board: document.getElementById("grid-size-text")?.textContent,
-                            viewportWidth: viewport.clientWidth,
-                            viewportHeight: viewport.clientHeight,
-                            scrollWidth: viewport.scrollWidth,
-                            scrollHeight: viewport.scrollHeight,
-                            canvasLeft: canvasRect.left,
-                            canvasTop: canvasRect.top,
-                            canvasWidth: canvasRect.width,
-                            canvasHeight: canvasRect.height,
-                            renderCellSize: Number(canvas.dataset.renderCellSize || "0"),
-                        };
-                    }"""
-                ),
-            )
-
-        def wait_for_fitted_canvas() -> dict[str, Any]:
-            case.page.wait_for_function(
-                """() => {
-                    const viewport = document.getElementById("grid-viewport");
-                    return Boolean(
-                        viewport &&
-                        viewport.scrollWidth <= viewport.clientWidth + 1 &&
-                        viewport.scrollHeight <= viewport.clientHeight + 1
-                    );
-                }"""
-            )
-            metrics = canvas_metrics()
-            case.assertLessEqual(metrics["scrollWidth"], metrics["viewportWidth"] + 1)
-            case.assertLessEqual(metrics["scrollHeight"], metrics["viewportHeight"] + 1)
-            return metrics
-
-        def settled_canvas_metrics() -> dict[str, Any]:
-            # The old resize path was debounced behind a ResizeObserver and the
-            # drawer transition. Wait past both before comparing geometry.
-            case.page.wait_for_timeout(250)
-            return wait_for_fitted_canvas()
-
-        def assert_canvas_geometry_unchanged(
-            expected: dict[str, Any], actual: dict[str, Any], transition: str
-        ) -> None:
-            case.assertEqual(
-                actual["viewportWidth"], expected["viewportWidth"], f"{transition} changed width"
-            )
-            case.assertEqual(
-                actual["viewportHeight"],
-                expected["viewportHeight"],
-                f"{transition} changed height",
-            )
-            for key in (
-                "canvasLeft",
-                "canvasTop",
-                "canvasWidth",
-                "canvasHeight",
-                "renderCellSize",
-            ):
-                case.assertLessEqual(
-                    abs(float(actual[key]) - float(expected[key])),
-                    0.1,
-                    f"{transition} changed {key}",
-                )
-
-        self._ensure_drawer_open()
-        initial = settled_canvas_metrics()
-        initial_board = initial["board"]
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        assert_canvas_geometry_unchanged(
-            initial, settled_canvas_metrics(), "closing the control drawer"
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-        assert_canvas_geometry_unchanged(
-            initial, settled_canvas_metrics(), "opening the control drawer"
-        )
-        case.assertEqual(canvas_metrics()["board"], initial_board)
-
-        case.page.click("#reset-btn")
-        self._wait_for_exported_pattern_payload(expected_rule="conway", expected_cells_by_id={})
-        arm_button = case.page.locator("#canvas-toolbar-arm-btn")
-        idle = settled_canvas_metrics()
-        arm_button.click()
-        self._expect("#canvas-toolbar-controls").to_be_visible()
-        assert_canvas_geometry_unchanged(idle, settled_canvas_metrics(), "arming the canvas editor")
-
-        case.page.click("#canvas-toolbar-dismiss-btn")
-        self._expect("#canvas-toolbar-arm-btn").to_be_visible()
-        assert_canvas_geometry_unchanged(
-            idle, settled_canvas_metrics(), "leaving the canvas editor"
-        )
-
-        arm_button.click()
-        self._expect("#canvas-toolbar-controls").to_be_visible()
-        brush_button = case.page.locator('[data-editor-tool="brush"]')
-        if brush_button.get_attribute("aria-pressed") != "true":
-            brush_button.click()
-        brush_size_button = case.page.locator('[data-brush-size="1"]')
-        if brush_size_button.get_attribute("aria-pressed") != "true":
-            brush_size_button.click()
-        state_button = case.page.locator('[data-state-value="1"]')
-        if state_button.get_attribute("aria-pressed") != "true":
-            state_button.click()
-        self._ensure_drawer_open()
-        before_pointer = settled_canvas_metrics()
-        self._click_canvas_center()
-        self._expect("#canvas-toolbar-undo-btn").to_be_enabled()
-        assert_canvas_geometry_unchanged(
-            before_pointer, settled_canvas_metrics(), "clicking outside the canvas editor controls"
-        )
-        painted_payload = self._export_pattern_payload()
-        painted_cells = painted_payload.get("cells_by_id")
-        if not isinstance(painted_cells, dict):
-            raise AssertionError(f"painted cells payload was invalid: {painted_cells!r}")
-        case.assertEqual(len(painted_cells), 1)
-
-        case.page.click("#run-toggle-btn")
-        self._expect("#status-text").to_have_text("Running")
-        self._expect("#canvas-toolbar").to_be_hidden()
-        assert_canvas_geometry_unchanged(
-            before_pointer, settled_canvas_metrics(), "hiding the canvas editor while running"
-        )
-        case.page.click("#run-toggle-btn")
-        self._expect("#status-text").to_have_text("Paused")
-        self._expect("#canvas-toolbar-arm-btn").to_be_visible()
-        assert_canvas_geometry_unchanged(
-            before_pointer, settled_canvas_metrics(), "restoring the canvas editor after running"
-        )
-
-        case.page.set_viewport_size({"width": 820, "height": 900})
-        case.page.wait_for_function("() => window.innerWidth === 820 && window.innerHeight === 900")
-        self._ensure_drawer_open()
-        narrow_open = settled_canvas_metrics()
-        case.assertEqual(narrow_open["innerWidth"], 820)
-        case.assertEqual(narrow_open["innerHeight"], 900)
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        assert_canvas_geometry_unchanged(
-            narrow_open, settled_canvas_metrics(), "closing the narrow control drawer"
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "true")
-        assert_canvas_geometry_unchanged(
-            narrow_open, settled_canvas_metrics(), "opening the narrow control drawer"
-        )
-        case.page.click("#drawer-toggle-btn")
-        self._expect("#control-drawer").to_have_attribute("data-open", "false")
-        assert_canvas_geometry_unchanged(
-            narrow_open, settled_canvas_metrics(), "closing the narrow control drawer again"
-        )
-        arm_button.click()
-        self._expect("#canvas-toolbar-controls").to_be_visible()
-        assert_canvas_geometry_unchanged(
-            narrow_open, settled_canvas_metrics(), "arming the narrow canvas editor"
-        )
-        case.page.click("#canvas-toolbar-dismiss-btn")
-        self._expect("#canvas-toolbar-arm-btn").to_be_visible()
-        assert_canvas_geometry_unchanged(
-            narrow_open, settled_canvas_metrics(), "leaving the narrow canvas editor"
-        )
-
-    def test_canvas_editor_click_updates_exported_pattern(self) -> None:
-        case = self._case()
-        self._paint_canvas_center()
-
-        exported_payload = self._export_pattern_payload()
-        case.assertTrue(exported_payload["cells_by_id"])
-
-    def test_pattern_import_replaces_board(self) -> None:
-        case = self._case()
-        payload = {
-            "format": "cellular-automaton-lab-pattern",
-            "version": 5,
-            "topology_spec": {
-                "tiling_family": "square",
-                "adjacency_mode": "edge",
-                "width": 8,
-                "height": 5,
-                "patch_depth": 0,
-            },
-            "rule": "highlife",
-            "cells_by_id": {
-                "c:1:1": 1,
-                "c:2:1": 1,
-                "c:3:1": 1,
-            },
-        }
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", suffix=".json", delete=False
-        ) as pattern_file:
-            pattern_file.write(json.dumps(payload))
-            pattern_path = pattern_file.name
-        case.addCleanup(lambda: Path(pattern_path).unlink(missing_ok=True))
-        case.page.locator("#pattern-import-input").set_input_files(pattern_path)
-
-        self._expect("#pattern-status").to_contain_text("Imported pattern")
-        self._expect("#rule-select").to_have_value("highlife")
-        self._expect("#grid-size-text").to_have_text("8 x 5")
-
-        exported_payload = self._export_pattern_payload()
-        case.assertEqual(exported_payload["rule"], "highlife")
-        case.assertEqual(exported_payload["cells_by_id"], payload["cells_by_id"])
-
     def test_wall_playback_controls_preserve_the_shared_clock_contract(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         play_pause = case.page.locator('.compare-filmstrip-btn[aria-label="Play / pause"]')
@@ -1819,8 +1097,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_focused_wall_board_hides_its_expand_affordance(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         first_board = case.page.locator(
@@ -1866,8 +1143,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_rerun_resets_the_focused_explainer_generation(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         case.page.locator(".compare-filmstrip-board-chrome").first.click()
@@ -1905,8 +1181,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # Space is the native activation key for the header route button. The
         # wall's global playback shortcut must not steal it and start the clock.
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -1922,8 +1197,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_real_keyboard_routing_and_layered_escape(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
@@ -2001,8 +1275,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_analysis_modal_contains_focus_and_restores_its_opener(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         opener = case.page.locator(".compare-more-toggle")
@@ -2042,9 +1315,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_analysis_begin_end_round_trips_preserve_the_workspace(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
         case.page.set_viewport_size({"width": 1280, "height": 826})
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2358,8 +1630,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_narrow_workspace_uses_exclusive_accessible_drawers(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2431,9 +1702,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.add_init_script(
             "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
         )
-        case.reload_page(wait_until="load")
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2576,9 +1845,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.add_init_script(
             "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
         )
-        case.reload_page(wait_until="load")
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         labels_before = case.page.locator(".compare-filmstrip-label").all_text_contents()
@@ -2657,9 +1924,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.add_init_script(
             "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
         )
-        case.reload_page(wait_until="load")
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._select_compare_board(0)
@@ -2703,9 +1968,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.add_init_script(
             "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
         )
-        case.reload_page(wait_until="load")
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2744,7 +2007,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # preserved, while the one-past action remains visible and explained.
         case.page.set_viewport_size({"width": 390, "height": 844})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [390, 844])
-        self._expect("#drawer-backdrop").to_be_hidden()
         self._expect(".compare-filmstrip-board").to_have_count(6)
         case.assertEqual(
             case.page.locator(".compare-filmstrip-label").all_text_contents(), desktop_labels
@@ -2809,8 +2071,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # Keep both jobs explicit, block one-past values before dispatch, and prove
         # the accepted maxima reach the rendered wall / analysis result.
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2894,8 +2155,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_applies_wireworld_and_hides_tiling_specific_rules(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2933,8 +2193,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_applies_bits_seed_from_the_bar(self) -> None:
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2988,8 +2247,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # A stale or mistyped #focus= slug must not linger in the URL claiming
         # a speaker view that isn't there; a valid slug still deep-links.
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -3006,8 +2264,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # must be cleared with the old boards, or the replacement wall silently
         # focuses the same geometry as soon as its filmstrip attaches.
         case = self._case()
-        self._mark_compare_demo_seen()
-        case.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -3036,70 +2293,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip--speaker:visible").to_have_count(0)
         case.page.wait_for_function("() => !window.location.hash.includes('focus=')")
 
-    def test_copy_and_paste_pattern_roundtrip(self) -> None:
-        case = self._case()
-        self._paint_canvas_center()
-
-        case.page.locator("#copy-pattern-btn").evaluate("(node) => node.click()")
-        self._expect("#pattern-status").to_have_text("Copied pattern to clipboard.")
-
-        copied_payload = json.loads(self._read_clipboard_text())
-        case.assertEqual(copied_payload["rule"], "conway")
-        case.assertTrue(copied_payload["cells_by_id"])
-
-        case.page.click("#reset-btn")
-        self._expect("#status-text").to_have_text("Paused")
-
-        self._write_clipboard_text(json.dumps(copied_payload))
-        case.page.once("dialog", lambda dialog: dialog.accept())
-        case.page.locator("#paste-pattern-btn").evaluate("(node) => node.click()")
-
-        self._expect("#pattern-status").to_have_text("Pasted pattern from clipboard.")
-        pasted_payload = self._export_pattern_payload()
-        case.assertEqual(pasted_payload["cells_by_id"], copied_payload["cells_by_id"])
-
-
-def _build_palette_alias_regression_test(
-    fixture_case: PaletteFixtureCase,
-) -> Callable[[SharedUiFlowMixin], None]:
-    def test_method(self: SharedUiFlowMixin) -> None:
-        self._assert_fixture_dead_cells_do_not_alias_live_canvas_color(fixture_case)
-
-    return test_method
-
-
-for _palette_fixture_case in iter_palette_fixture_cases():
-    setattr(
-        SharedUiFlowMixin,
-        f"test_{palette_fixture_test_suffix(_palette_fixture_case)}_dead_cells_do_not_alias_live_canvas_color",
-        _build_palette_alias_regression_test(_palette_fixture_case),
-    )
-
 
 class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
-    runtime_host_kind = "server"
     page_viewport: ClassVar[ViewportSize | None] = {"width": 1280, "height": 900}
 
     def setUp(self) -> None:
         super().setUp()
         self.initialize_shared_ui_flow()
-
-    def test_server_restart_preserves_saved_state(self) -> None:
-        if self.api is None:
-            raise AssertionError("server browser tests require an API client")
-
-        with self.page.expect_response(
-            lambda response: response.request.method == "POST" and response.url.endswith("/config")
-        ) as response_info:
-            self.page.select_option("#rule-select", "highlife")
-        self.assertEqual(response_info.value.status, 200)
-        self._expect("#rule-select").to_have_value("highlife")
-
-        self.host.restart()
-        self.goto_page(f"{self.host.base_url}/#/editor", wait_until="load")
-
-        self._expect("#rule-select").to_have_value("highlife")
-        self.assertEqual(self.api.get_state()["rule"]["name"], "highlife")
 
     def test_bare_url_lands_on_wall_and_autoplays_demo_once(self) -> None:
         # The comparison wall is the landing view; a first visit autoplays the
@@ -3129,94 +2329,23 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Play")
 
-    def test_editor_deep_link_shows_the_old_editor_without_the_wall(self) -> None:
-        self.goto_page(f"{self.host.base_url}/#/editor", wait_until="load")
-
-        self._expect("#grid").to_be_visible()
-        self.page.wait_for_function("""() => document.querySelector(".wall-page") === null""")
-
     def test_lab_deep_link_enlarges_a_board_of_the_wall(self) -> None:
         self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")
 
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
         self.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
-        self._expect("#grid").to_be_hidden()
         self._expect(".compare-paint-tools").to_be_visible()
 
     def test_wall_button_navigates_from_lab_to_wall(self) -> None:
-        # setUp landed in the old editor; the top-bar Wall button is the way back.
-        self._mark_compare_demo_seen()
-        self.page.click("#wall-view-btn")
+        self._open_wall("#/lab")
 
         self._expect(".wall-page").to_be_visible()
         # The Lab route tab enlarges a board of the wall.
         self.page.click("#open-lab-btn")
         self.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
 
-    def test_wall_failed_update_keeps_previous_result_and_retries_latest_setup(self) -> None:
-        self._mark_compare_demo_seen()
-        self.page.click("#wall-view-btn")
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-        labels = self.page.locator(".compare-filmstrip-label").all_text_contents()
-        self.page.locator('.compare-filmstrip-btn[aria-label="Play / pause"]').click()
-        self._select_compare_board(0)
-
-        requests: list[dict[str, Any]] = []
-
-        def intercept_filmstrip(route: Any) -> None:
-            payload = route.request.post_data_json
-            requests.append(cast(dict[str, Any], payload))
-            if len(requests) == 1:
-                # A truncated success payload exercises frontend recovery
-                # without Chromium's expected failed-resource console noise.
-                route.fulfill(status=200, content_type="application/json", body="{")
-                return
-            route.continue_()
-
-        self.page.route("**/compare/filmstrip", intercept_filmstrip)
-        self._open_from_more("Configure the run")
-        self.page.select_option('select[aria-label="Comparison rule"]', "wireworld")
-        self._expect(".compare-stale-notice").to_be_visible(timeout=60_000)
-        self._expect(".compare-stale-notice").to_contain_text(
-            "The wall is still showing the previous result."
-        )
-        self._expect('.compare-filmstrip-btn[aria-label="Play / pause"]').to_contain_text("Pause")
-        self._expect(".compare-filmstrip-board").to_have_count(4)
-        for selector in (
-            ".compare-filmstrip-add",
-            ".compare-inspector-replace",
-            ".compare-inspector-remove",
-        ):
-            controls = self.page.locator(selector)
-            for control in controls.all():
-                expect(control).to_be_disabled()
-                expect(control).to_have_attribute(
-                    "title", "Retry the failed update before editing this wall"
-                )
-
-        # Recovery intentionally reads the current controls, not the failed
-        # request snapshot.
-        self.page.select_option('select[aria-label="Comparison seed"]', "glider")
-        self.page.click(".compare-stale-retry")
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-        self._expect(".compare-stale-notice").to_be_hidden()
-        self.assertEqual(len(requests), 2)
-        self.assertEqual(requests[1]["rule"], "wireworld")
-        self.assertEqual(requests[1]["pattern"], "glider")
-        self.assertEqual(self.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-        expect(self.page.locator(".compare-filmstrip-add")).to_be_enabled()
-        self.page.unroute("**/compare/filmstrip", intercept_filmstrip)
-
-        unexpected_console = [
-            message
-            for message in self.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        self.assertEqual(unexpected_console, [])
-
     def test_wall_undo_cancels_a_pending_membership_request(self) -> None:
-        self._mark_compare_demo_seen()
-        self.page.click("#wall-view-btn")
+        self._open_wall()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         initial_labels = self.page.locator(".compare-filmstrip-label").all_text_contents()
         self._remove_selected_compare_board(0)
@@ -3227,9 +2356,16 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         def hold_membership_update(route: Any) -> None:
             held_routes.append(route)
 
-        self.page.route("**/compare/filmstrip", hold_membership_update)
+        # A tiling new to the wall downloads its board, and that download is held.
+        self.page.route("**/wall-data/**", hold_membership_update)
         self.page.locator(".compare-filmstrip-add").click()
-        self.page.locator(".compare-board-tiling-choice:not(:disabled)").first.click()
+        # A tiling that was never on the wall, so its board is not downloaded yet.
+        new_choice = next(
+            choice
+            for choice in self.page.locator(".compare-board-tiling-choice:not(:disabled)").all()
+            if (choice.get_attribute("title") or "").removeprefix("Add ") not in initial_labels
+        )
+        new_choice.click()
         for _ in range(100):
             if held_routes:
                 break
@@ -3258,7 +2394,7 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
             initial_labels,
         )
         expect(self.page.locator(".compare-history-action")).to_have_text("Redo")
-        self.page.unroute("**/compare/filmstrip", hold_membership_update)
+        self.page.unroute("**/wall-data/**", hold_membership_update)
 
         unexpected_console = [
             message
@@ -3267,121 +2403,16 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         ]
         self.assertEqual(unexpected_console, [])
 
-    def test_wall_loaded_run_cannot_be_overwritten_by_a_held_old_response(self) -> None:
-        self._mark_compare_demo_seen()
-        self.page.click("#wall-view-btn")
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-        held_routes: list[Any] = []
-
-        def hold_first_filmstrip(route: Any) -> None:
-            if not held_routes:
-                held_routes.append(route)
-                return
-            route.continue_()
-
-        self.page.route("**/compare/filmstrip", hold_first_filmstrip)
-        self._open_from_more("Configure the run")
-        self.page.select_option('select[aria-label="Comparison rule"]', "wireworld")
-        expect(self.page.locator(".compare-setup-run")).to_be_disabled()
-        for _ in range(100):
-            if held_routes:
-                break
-            self.page.wait_for_timeout(25)
-        self.assertEqual(len(held_routes), 1)
-
-        fragment = _encode_compare_run_fragment(
-            {
-                "seed": "101",
-                "rule": "conway",
-                "traversal": "bfs",
-                "frames": 12,
-                "grid_size": 8,
-                "geometries": ["hex", "square"],
-            }
-        )
-        self.page.evaluate(
-            "fragment => { window.location.hash = '#/compare&' + fragment; }", fragment
-        )
-        self._expect(".compare-status").to_contain_text("Loaded run link")
-        expect(self.page.locator(".compare-filmstrip-board").first).not_to_be_visible()
-        self._expect(".compare-stage-hero").to_be_visible()
-
-        with self.page.expect_response("**/compare/filmstrip", timeout=60_000) as response_info:
-            held_routes[0].continue_()
-        response_info.value.body()
-        self._expect(".compare-status").to_contain_text("Loaded run link")
-        expect(self.page.locator(".compare-filmstrip-board").first).not_to_be_visible()
-        self._expect(".compare-stale-notice").to_be_hidden()
-
-        self.page.click(".compare-setup-run")
-        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
-        self.assertEqual(
-            self.page.locator(".compare-filmstrip-label").all_text_contents(),
-            ["Hexagonal", "Square"],
-        )
-        self.page.unroute("**/compare/filmstrip", hold_first_filmstrip)
-        unexpected_console = [
-            message
-            for message in self.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        self.assertEqual(unexpected_console, [])
-
-
-class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
-    runtime_host_kind = "standalone"
-    page_viewport: ClassVar[ViewportSize | None] = {"width": 1280, "height": 900}
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.initialize_shared_ui_flow()
-
-    def test_cold_start_stays_within_the_explicit_budget(self) -> None:
-        measurement = self.page.evaluate("() => window.__standaloneStartupMs")
+    def test_cold_start_is_quick(self) -> None:
+        self._open_wall()
+        measurement = self.page.evaluate("() => window.__appStartupMs")
         if not isinstance(measurement, (int, float)):
-            raise AssertionError(f"invalid standalone startup measurement: {measurement!r}")
-        self.assertLessEqual(measurement, load_runtime_budget().cold_start_limit_ms)
+            raise AssertionError(f"invalid startup measurement: {measurement!r}")
+        self.assertLessEqual(measurement, 5_000)
 
-    def test_reload_restores_browser_persisted_state(self) -> None:
-        self.page.select_option("#rule-select", "highlife")
-        self._expect("#rule-select").to_have_value("highlife")
-        self._wait_for_standalone_persisted_snapshot(
-            expected_rule="highlife",
-            expected_cells_by_id={},
-        )
-
-        self._paint_canvas_center()
-        persisted_before_reload = self._export_pattern_payload()
-        expected_cells_by_id = persisted_before_reload["cells_by_id"]
-        if not isinstance(expected_cells_by_id, dict):
-            raise AssertionError(
-                f"exported standalone cells_by_id payload was invalid: {expected_cells_by_id!r}"
-            )
-        self._wait_for_standalone_persisted_snapshot(
-            expected_rule="highlife",
-            expected_cells_by_id={
-                str(cell_id): int(cell_state)
-                for cell_id, cell_state in expected_cells_by_id.items()
-            },
-        )
-
-        self.reload_page(wait_until="load")
-
-        self._expect("#rule-select").to_have_value("highlife")
-        persisted_after_reload = self._wait_for_exported_pattern_payload(
-            expected_rule="highlife",
-            expected_cells_by_id={
-                str(cell_id): int(cell_state)
-                for cell_id, cell_state in expected_cells_by_id.items()
-            },
-        )
-        self.assertEqual(
-            persisted_after_reload["cells_by_id"], persisted_before_reload["cells_by_id"]
-        )
-
-    def test_compare_run_link_restores_workspace_in_standalone(self) -> None:
-        # C1 parity: a #/compare&run= deep link opens the full-page workspace in
-        # the Pyodide build and restores the saved setup, here a single board.
+    def test_compare_run_link_restores_the_wall(self) -> None:
+        # A #/compare&run= link restores the run it names, here a single board.
+        self._open_wall()
         fragment = _encode_compare_run_fragment(
             {
                 "seed": "101",
@@ -3399,15 +2430,12 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-board").to_have_count(1, timeout=60_000)
         self._expect(".compare-filmstrip-label").to_have_text("Square")
 
-    def test_saved_compare_run_persists_across_reload_in_standalone(self) -> None:
-        # C3 parity: saving a run writes to localStorage in the Pyodide build and
-        # the run is still listed after a full reload. setUp lands in the Lab;
-        # the top-bar Wall button is the navigation to the wall.
-        self._mark_compare_demo_seen()
-        self.page.click("#wall-view-btn")
+    def test_saved_compare_run_persists_across_reload(self) -> None:
+        # Saving a run writes it to localStorage, so it is still listed after a reload.
+        self._open_wall()
         self._expect(".wall-page").to_be_visible()
 
-        run_name = "Standalone smoke run"
+        run_name = "Smoke run"
         # The config sheet opens on demand, so reach the Saved tab through the
         # More menu whenever the sheet is collapsed.
         saved_tab = self.page.locator("#compare-config-tab-saved")
@@ -3444,28 +2472,10 @@ class StandaloneCellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect('select[aria-label="Saved compare runs"]').to_contain_text(run_name)
 
 
-class StandaloneRuntimeFailureTests(BrowserAppTestCase):
-    runtime_host_kind = "standalone"
+class StaticSiteTests(BrowserAppTestCase):
     page_viewport: ClassVar[ViewportSize | None] = {"width": 1280, "height": 900}
 
-    def test_worker_init_failure_shows_startup_error_banner(self) -> None:
-        self.context.route("**/pyodide.mjs", lambda route: route.abort())
-        self.page.goto(f"{self.host.base_url}/#/editor", wait_until="load")
-
-        cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
-        cast(Any, expect(self.page.locator("#app-startup-error"))).to_contain_text(
-            "Standalone runtime failed to initialize"
-        )
-
-    def test_wall_and_lab_run_without_python_until_the_old_editor_opens(self) -> None:
-        python_requests: list[str] = []
-
-        def block_python(route: Any) -> None:
-            python_requests.append(route.request.url)
-            route.abort()
-
-        self.context.route("**/pyodide/**", block_python)
-        self.context.route("**/standalone-python-bundle.json", block_python)
+    def test_every_route_runs_from_the_downloaded_tilings(self) -> None:
         self.page.goto(f"{self.host.base_url}/", wait_until="load")
 
         status = cast(Any, expect(self.page.locator(".compare-status")))
@@ -3493,7 +2503,6 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         self.page.click(".compare-analysis-open")
         cast(Any, expect(self.page.locator(".compare-grid tbody tr"))).to_have_count(3)
         self.page.click(".compare-analysis-close")
-        self.assertEqual(python_requests, [])
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 
         # A patch tiling at another depth than the wall's, as an old link may name.
@@ -3508,15 +2517,24 @@ class StandaloneRuntimeFailureTests(BrowserAppTestCase):
         # Penrose P3 has 66 rhombs at depth 3, against 1146 at the wall's depth.
         cells = self.page.locator(".compare-filmstrip-board polygon[data-cell-id]")
         cast(Any, expect(cells)).to_have_count(66)
-        self.assertEqual(python_requests, [])
 
-        # The Lab is the wall with a board enlarged, so it needs no Python either.
+        # The Lab is the wall with a board enlarged, and the earlier editor's
+        # address opens it too.
         self.page.evaluate("() => { window.location.hash = '#/lab'; }")
         cast(Any, expect(self.page.locator(".compare-filmstrip-board.is-hero"))).to_have_count(1)
-        self.assertEqual(python_requests, [])
-        self.page.evaluate("() => { window.location.hash = '#/editor'; }")
-        cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_visible()
-        self.assertNotEqual(python_requests, [])
+        self.page.goto("about:blank")
+        self.page.goto(f"{self.host.base_url}/#/editor", wait_until="load")
+        self.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
+        cast(Any, expect(self.page.locator(".compare-filmstrip-board.is-hero"))).to_have_count(1)
+        cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
+
+    def test_a_failed_download_says_so(self) -> None:
+        self.context.route("**/wall-data/index.json", lambda route: route.abort())
+        self.page.goto(f"{self.host.base_url}/", wait_until="load")
+
+        cast(Any, expect(self.page.locator(".wall-page"))).to_contain_text(
+            "The tilings could not be downloaded."
+        )
 
 
 if __name__ == "__main__":

@@ -8,7 +8,6 @@ from unittest import mock
 
 try:
     from tools.smoke_test_standalone import (
-        _BENIGN_CONSOLE_PATTERNS,
         ConsoleEvent,
         SmokeResult,
         _format_summary,
@@ -18,7 +17,6 @@ try:
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from tools.smoke_test_standalone import (
-        _BENIGN_CONSOLE_PATTERNS,
         ConsoleEvent,
         SmokeResult,
         _format_summary,
@@ -31,7 +29,6 @@ class ConsoleEventClassificationTests(unittest.TestCase):
     def test_pageerror_is_always_treated_as_error(self) -> None:
         event = ConsoleEvent(kind="pageerror", text="ReferenceError: x is not defined")
         self.assertTrue(event.is_error)
-        self.assertFalse(event.is_benign)
 
     def test_console_error_is_an_error(self) -> None:
         self.assertTrue(ConsoleEvent(kind="console:error", text="boom").is_error)
@@ -39,16 +36,6 @@ class ConsoleEventClassificationTests(unittest.TestCase):
     def test_console_log_and_warn_are_not_errors(self) -> None:
         self.assertFalse(ConsoleEvent(kind="console:log", text="hi").is_error)
         self.assertFalse(ConsoleEvent(kind="console:warn", text="careful").is_error)
-
-    def test_benign_pattern_suppresses_error_classification_in_summary(self) -> None:
-        # The benign list must contain at least the asyncio notice; if this
-        # changes, the smoke test may surface noisy messages.
-        self.assertTrue(
-            any(
-                pattern.search("experimental asyncio support enabled in WebAssembly")
-                for pattern in _BENIGN_CONSOLE_PATTERNS
-            )
-        )
 
 
 class FormatSummaryTests(unittest.TestCase):
@@ -69,15 +56,13 @@ class FormatSummaryTests(unittest.TestCase):
         self.assertIn("[PASS]", _format_summary(self._result(success=True)))
         self.assertIn("[FAIL]", _format_summary(self._result(success=False)))
 
-    def test_summary_lists_only_non_benign_error_events(self) -> None:
+    def test_summary_lists_only_error_events(self) -> None:
         events = [
             ConsoleEvent(kind="console:error", text="real failure"),
-            ConsoleEvent(kind="console:error", text="experimental asyncio support"),
             ConsoleEvent(kind="console:log", text="status update"),
         ]
         rendered = _format_summary(self._result(events=events))
         self.assertIn("real failure", rendered)
-        self.assertIn("Benign error events (1 suppressed)", rendered)
         # Logs are not errors and should not appear under "Error events".
         self.assertNotIn("status update", rendered)
 
@@ -87,8 +72,8 @@ class FormatSummaryTests(unittest.TestCase):
         self.assertIn("host failed to start", rendered)
 
     def test_summary_includes_notes(self) -> None:
-        rendered = _format_summary(self._result(notes=["benign noise observed"]))
-        self.assertIn("benign noise observed", rendered)
+        rendered = _format_summary(self._result(notes=["slow first load"]))
+        self.assertIn("slow first load", rendered)
 
 
 class SerializationTests(unittest.TestCase):

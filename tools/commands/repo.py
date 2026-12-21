@@ -3,9 +3,7 @@ from __future__ import annotations
 import argparse
 
 from tools import (
-    application_command_contract,
     dead_code_audit,
-    dev_processes,
     generated_check,
     release_check,
     run_python_style,
@@ -17,20 +15,6 @@ from tools.tools_docs import main as tools_docs_main
 
 
 def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    add_passthrough_command(
-        subparsers,
-        name="processes",
-        doc=command_doc("repo", "processes"),
-        target_main=dev_processes.main,
-        parser_factory=dev_processes.build_parser,
-    )
-    add_passthrough_command(
-        subparsers,
-        name="cleanup",
-        doc=command_doc("repo", "cleanup"),
-        target_main=dev_processes.cleanup_main,
-        parser_factory=dev_processes.build_cleanup_parser,
-    )
     add_passthrough_command(
         subparsers,
         name="dead-code",
@@ -51,13 +35,6 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         doc=command_doc("repo", "tools-docs"),
         target_main=tools_docs_main,
         parser_factory=tools_docs_parser,
-    )
-    add_passthrough_command(
-        subparsers,
-        name="command-contract",
-        doc=command_doc("repo", "command-contract"),
-        target_main=application_command_contract.main,
-        parser_factory=application_command_contract.build_parser,
     )
     add_passthrough_command(
         subparsers,

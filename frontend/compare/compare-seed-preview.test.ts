@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createSeedPreview, placeSeedOnOrder } from "./compare-seed-preview.js";
-import type { SimulationBackend } from "../types/controller.js";
-import type { SimulationSnapshot, TopologyPreview, TopologySpec } from "../types/domain.js";
+import type { SimulationBackend } from "../types/backend.js";
+import type { TopologyPreview, TopologySpec } from "../types/domain.js";
 
 function topologySpec(): TopologySpec {
     return {
@@ -40,16 +40,9 @@ function backendReturning(preview: TopologyPreview): {
     backend: SimulationBackend;
     previewTopology: ReturnType<typeof vi.fn>;
 } {
-    const snapshot = {} as SimulationSnapshot;
     const previewTopology = vi.fn(async () => preview);
     const backend: SimulationBackend = {
-        getState: async () => snapshot,
         getRules: async () => ({ rules: [] }),
-        dispose: () => {},
-        postControl: async () => snapshot,
-        toggleCell: async () => snapshot,
-        setCell: async () => snapshot,
-        setCells: async () => snapshot,
         compareSeed: async () => ({
             rule_name: "conway",
             seed: "",

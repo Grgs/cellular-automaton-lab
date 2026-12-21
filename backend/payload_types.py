@@ -1,21 +1,8 @@
 from __future__ import annotations
 
-from typing import Literal, NotRequired, Required, TypedDict
+from typing import NotRequired, Required, TypedDict
 
 type RawJsonObject = dict[str, object]
-type RawJsonArray = list[object]
-type RawJsonDocument = RawJsonObject | RawJsonArray | str | int | float | bool | None
-type SparseCellsByIdPayload = dict[str, int]
-
-
-class FrontendManifestRecord(TypedDict, total=False):
-    file: str
-    src: str
-    isEntry: bool
-    css: list[str]
-
-
-type FrontendManifestPayload = dict[str, FrontendManifestRecord]
 
 
 class TopologySpecPayload(TypedDict):
@@ -91,47 +78,6 @@ class TopologySpecPatch(TypedDict, total=False):
 type TopologySpecInput = TopologySpecPayload | TopologySpecRequestPayload | TopologySpecPatch
 
 
-class ConfigTopologySpecPatchPayload(TypedDict, total=False):
-    width: int
-    height: int
-    unsafe_size_override: bool
-
-
-class ResetTopologySpecPayload(TopologySpecPayload):
-    unsafe_size_override: NotRequired[bool]
-
-
-class ConfigSyncRequestPayload(TypedDict, total=False):
-    topology_spec: ConfigTopologySpecPatchPayload
-    speed: float
-    rule: str | None
-
-
-class PersistedSimulationSnapshotV5(TypedDict):
-    version: Literal[5]
-    topology_spec: TopologySpecPayload
-    speed: float
-    running: bool
-    generation: int
-    rule: str
-    cells_by_id: SparseCellsByIdPayload
-
-
-class PersistedSimulationSnapshotCandidate(TypedDict, total=False):
-    version: object
-    topology_spec: object
-    speed: object
-    running: object
-    generation: object
-    rule: object
-    cells_by_id: object
-
-
-type PersistedSimulationSnapshotInput = (
-    PersistedSimulationSnapshotV5 | PersistedSimulationSnapshotCandidate
-)
-
-
 class ServerMetaPayload(TypedDict):
     app_name: str
 
@@ -153,10 +99,6 @@ class RuleDefinitionPayload(TypedDict):
     rule_protocol: str
     supports_all_topologies: bool
     compatible_tiling_families: list[str] | None
-
-
-class RulesResponsePayload(TypedDict):
-    rules: list[RuleDefinitionPayload]
 
 
 class PointPayload(TypedDict):
@@ -183,10 +125,6 @@ class TopologyPayload(TypedDict):
     cells: list[TopologyCellPayload]
 
 
-class StateGetRequestPayload(TypedDict, total=False):
-    include_topology: bool
-
-
 class SimulationStateUpdatePayload(TypedDict):
     topology_spec: TopologySpecPayload
     speed: float
@@ -201,126 +139,6 @@ class SimulationStateUpdatePayload(TypedDict):
 
 class SimulationStatePayload(SimulationStateUpdatePayload):
     topology: TopologyPayload
-
-
-class ApiErrorPayload(TypedDict):
-    error: str
-    code: NotRequired[str]
-    limit: NotRequired[int]
-    estimated_cells: NotRequired[int]
-    actual_cells: NotRequired[int]
-
-
-class BoardSizePayload(TypedDict, total=False):
-    width: Required[int]
-    height: Required[int]
-    patch_depth: int
-
-
-class CompareRequestPayload(TypedDict, total=False):
-    seed: Required[str]
-    rule: str
-    traversal: str
-    steps: int
-    grid_size: int
-    geometries: list[str]
-    include_states: bool
-    pattern: str
-    board_sizes: dict[str, BoardSizePayload]
-
-
-class TopologyComparisonResultPayload(TypedDict, total=False):
-    geometry: Required[str]
-    tiling_family: Required[str]
-    family: Required[str]
-    cell_count: Required[int]
-    seed_bits: Required[int]
-    seed_cells: Required[int]
-    initial_population: Required[int]
-    final_population: Required[int]
-    normalized_population: Required[float]
-    classification: Required[str]
-    period: Required[int | None]
-    steps_run: Required[int]
-    extinction_step: Required[int | None]
-    note: Required[str | None]
-    population: Required[list[int]]
-    change_rate: Required[list[float]]
-    topology_spec: TopologySpecPayload
-    initial_cells_by_id: SparseCellsByIdPayload
-    final_cells_by_id: SparseCellsByIdPayload
-
-
-class SeedComparisonResultPayload(TypedDict):
-    rule_name: str
-    seed: str
-    seed_bits: int
-    traversal: str
-    steps: int
-    grid_size: int
-    degenerate: bool
-    results: list[TopologyComparisonResultPayload]
-
-
-class FilmstripRequestPayload(TypedDict, total=False):
-    seed: Required[str]
-    rule: str
-    traversal: str
-    frames: int
-    grid_size: int
-    geometries: Required[list[str]]
-    pattern: str
-    board_sizes: dict[str, BoardSizePayload]
-
-
-class TopologyFilmstripPayload(TypedDict, total=False):
-    geometry: Required[str]
-    tiling_family: Required[str]
-    family: Required[str]
-    label: str
-    cell_count: Required[int]
-    topology_spec: Required[TopologySpecPayload]
-    frames: Required[list[SparseCellsByIdPayload]]
-    extinction_step: Required[int | None]
-    period: Required[int | None]
-    note: Required[str | None]
-    seed_order: list[str]
-
-
-class SeedFilmstripResultPayload(TypedDict):
-    rule_name: str
-    seed: str
-    traversal: str
-    frame_count: int
-    grid_size: int
-    tilings: list[TopologyFilmstripPayload]
-
-
-class TopologyPreviewRequestPayload(TypedDict, total=False):
-    geometry: Required[str]
-    width: int
-    height: int
-    patch_depth: int
-    grid_size: int
-    traversal: str
-    pattern: str
-
-
-class TopologyPreviewCellPayload(TypedDict):
-    id: str
-    kind: str
-    center: PointPayload
-    vertices: list[PointPayload]
-
-
-class TopologyPreviewPayload(TypedDict, total=False):
-    topology_revision: Required[str]
-    topology_spec: Required[TopologySpecPayload]
-    cells: Required[list[TopologyPreviewCellPayload]]
-    center: Required[PointPayload]
-    neighbors: Required[list[list[int]]]
-    order: list[str]
-    shape_cells: SparseCellsByIdPayload
 
 
 class PeriodicFaceTilingDescriptorPayload(TypedDict):
@@ -386,42 +204,3 @@ class AppBootstrapPayload(TypedDict):
     aperiodic_families: list[AperiodicFamilyBootstrapPayload]
     server_meta: ServerMetaPayload
     snapshot_version: int
-
-
-class PatternPayload(TypedDict):
-    format: str
-    version: int
-    topology_spec: TopologySpecPayload
-    rule: str
-    cells_by_id: SparseCellsByIdPayload
-
-
-class ResetControlRequestPayload(TypedDict):
-    topology_spec: ResetTopologySpecPayload
-    speed: float
-    rule: str | None
-    randomize: bool
-
-
-class CellTargetPayload(TypedDict):
-    id: str
-
-
-class CellUpdatePayload(CellTargetPayload):
-    state: int
-
-
-type CellUpdatesPayload = list[CellUpdatePayload]
-
-
-class CellMutationDeltaPayload(TypedDict):
-    base_state_revision: int
-    state_revision: int
-    state_epoch: int
-    topology_revision: str
-    generation: int
-    cell_updates: CellUpdatesPayload
-
-
-class CellUpdatesRequestPayload(TypedDict):
-    cells: CellUpdatesPayload

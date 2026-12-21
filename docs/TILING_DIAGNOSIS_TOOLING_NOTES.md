@@ -5,6 +5,10 @@
 > found have since been closed. The full session log is in this file's git
 > history. For current guidance see [TESTING_TILINGS.md](TESTING_TILINGS.md),
 > and for the commands see [TOOLS.md](TOOLS.md).
+>
+> The browser review tools below (`browser review`, `check`, `sweep`, `diff`,
+> and `workbench-samples`) and the frontend topology fixtures drove the earlier
+> single-board editor. They were removed with it in December 2026.
 
 ## What The Sessions Produced
 

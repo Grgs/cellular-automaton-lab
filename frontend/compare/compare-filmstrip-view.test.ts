@@ -7,10 +7,9 @@ import {
     type FilmstripTransportController,
     type IntervalScheduler,
 } from "./compare-transport.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type {
     SeedFilmstripResult,
-    SimulationSnapshot,
     TopologyFilmstrip,
     TopologyOption,
     TopologyPreview,
@@ -121,15 +120,8 @@ function deferred<T>(): {
 }
 
 function stubBackend(previewTopology: SimulationBackend["previewTopology"]): SimulationBackend {
-    const snapshot = {} as SimulationSnapshot;
     return {
-        getState: async () => snapshot,
         getRules: async () => ({ rules: [] }),
-        dispose: () => {},
-        postControl: async () => snapshot,
-        toggleCell: async () => snapshot,
-        setCell: async () => snapshot,
-        setCells: async () => snapshot,
         compareSeed: async () => ({
             rule_name: "conway",
             seed: "",

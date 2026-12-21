@@ -3,17 +3,20 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.request
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from playwright.sync_api import Page
 
-from tests.e2e.support_server import AppServer, HostProcess, JsonApiClient, find_available_port
 from tools.provenance import (
     compute_source_fingerprint as compute_source_fingerprint_value,
 )
@@ -31,15 +34,115 @@ _EXTERNAL_RUNTIME_STDERR_PATH_ENV = "E2E_EXTERNAL_RUNTIME_STDERR_PATH"
 _STANDALONE_REQUIRED_OUTPUTS = (
     "index.html",
     "standalone-bootstrap.json",
-    "standalone-python-bundle.json",
     "wall-data/index.json",
-    "pyodide/pyodide.mjs",
-    "pyodide/pyodide.asm.mjs",
-    "pyodide/pyodide.asm.wasm",
-    "pyodide/pyodide-lock.json",
-    "pyodide/python_stdlib.zip",
 )
 _STANDALONE_BUILD_MANIFEST_NAME = "build-manifest.json"
+
+
+class PollingProcess(Protocol):
+    def poll(self) -> int | None: ...
+
+
+def find_available_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def wait_until_ready(
+    base_url: str,
+    *,
+    timeout_seconds: float = 20,
+    process: PollingProcess | None = None,
+) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        try:
+            with urllib.request.urlopen(f"{base_url}/", timeout=1):
+                return
+        except Exception:
+            exit_code = None if process is None else process.poll()
+            if exit_code is not None:
+                raise RuntimeError(
+                    f"Host exited before becoming ready (exit code {exit_code})."
+                ) from None
+            if time.monotonic() > deadline:
+                raise RuntimeError("Host did not start in time.") from None
+            time.sleep(0.05)
+
+
+def cleanup_temporary_directory(
+    tempdir: tempfile.TemporaryDirectory[str], *, retries: int = 20, delay_seconds: float = 0.1
+) -> None:
+    for attempt in range(retries):
+        try:
+            tempdir.cleanup()
+            return
+        except PermissionError:
+            if attempt == retries - 1:
+                raise
+            time.sleep(delay_seconds)
+
+
+class HostProcess:
+    """A local web host run as a child process, with its output kept in log files."""
+
+    def __init__(self, label: str, log_prefix: str) -> None:
+        self.label = label
+        self.log_dir = tempfile.TemporaryDirectory(prefix=f"cellular-automaton-{log_prefix}-logs-")
+        self.stdout_path = Path(self.log_dir.name) / f"{log_prefix}-stdout.log"
+        self.stderr_path = Path(self.log_dir.name) / f"{log_prefix}-stderr.log"
+        self._process: subprocess.Popen[str] | None = None
+
+    @property
+    def running(self) -> bool:
+        return self._process is not None and self._process.poll() is None
+
+    def start(
+        self,
+        command: list[str],
+        *,
+        base_url: str,
+        cwd: Path,
+        env: dict[str, str] | None = None,
+    ) -> None:
+        # The child keeps its own copies of the log handles, so ours close at once.
+        with (
+            self.stdout_path.open("a", encoding="utf-8") as stdout,
+            self.stderr_path.open("a", encoding="utf-8") as stderr,
+        ):
+            self._process = subprocess.Popen(
+                command, cwd=cwd, env=env, stdout=stdout, stderr=stderr, text=True
+            )
+        try:
+            wait_until_ready(base_url, process=self._process)
+        except Exception as exc:
+            raise RuntimeError(
+                f"{self.label} did not become ready for browser tests.\n{self._log_tail()}"
+            ) from exc
+
+    def stop(self) -> None:
+        if self._process is None:
+            return
+        self._process.terminate()
+        try:
+            self._process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self._process.kill()
+            self._process.wait(timeout=5)
+        self._process = None
+
+    def close(self) -> None:
+        self.stop()
+        cleanup_temporary_directory(self.log_dir)
+
+    def _log_tail(self) -> str:
+        details = [f"stdout_log={self.stdout_path}", f"stderr_log={self.stderr_path}"]
+        for name, path in (("stdout", self.stdout_path), ("stderr", self.stderr_path)):
+            tail = path.read_text(encoding="utf-8").splitlines()[-20:]
+            if tail:
+                details.append(f"{name}_tail:\n" + "\n".join(tail))
+        return "\n".join(details)
 
 
 def compute_source_fingerprint(root: Path) -> tuple[str, tuple[str, ...]]:
@@ -175,7 +278,7 @@ def standalone_build_status(root: Path) -> dict[str, Any]:
         "buildCurrent": build_current,
         "reason": reason,
         "recommendedBuildCommand": "python -m tools build standalone",
-        "preferredStandaloneCommand": "python -m tools test e2e --suite standalone",
+        "preferredBrowserCommand": "python -m tools test e2e",
         "runtimeProvenance": provenance,
     }
 
@@ -217,34 +320,13 @@ def ensure_current_standalone_build(root_path: str) -> None:
     )
 
 
-_READ_STANDALONE_STORAGE_SCRIPT = """async ({ databaseName, objectStoreName, snapshotKey, localStorageKey }) => {
-    const localStorageValue = window.localStorage.getItem(localStorageKey);
-    const indexedDbValue = await new Promise((resolve) => {
-        if (typeof window.indexedDB === "undefined") {
-            resolve(null);
-            return;
-        }
-        const openRequest = window.indexedDB.open(databaseName, 1);
-        openRequest.onerror = () => resolve({ error: String(openRequest.error) });
-        openRequest.onsuccess = () => {
-            const database = openRequest.result;
-            if (!database.objectStoreNames.contains(objectStoreName)) {
-                resolve(null);
-                return;
-            }
-            const transaction = database.transaction(objectStoreName, "readonly");
-            const store = transaction.objectStore(objectStoreName);
-            const getRequest = store.get(snapshotKey);
-            getRequest.onerror = () => resolve({ error: String(getRequest.error) });
-            getRequest.onsuccess = () => resolve(getRequest.result ?? null);
-        };
-    });
-    return {
-        localStorageValue,
-        indexedDbValue,
-        appReady: window.__appReady === true,
-    };
-}"""
+_READ_STORAGE_SCRIPT = """() => ({
+    localStorage: Object.fromEntries(
+        Object.keys(window.localStorage).map((key) => [key, window.localStorage.getItem(key)]),
+    ),
+    appReady: window.__appReady === true,
+    hash: window.location.hash,
+})"""
 
 
 def _write_json_artifact(
@@ -259,26 +341,13 @@ def _write_json_artifact(
         (artifact_dir / f"{name}-error.txt").write_text(str(exc), encoding="utf-8")
 
 
-def _capture_server_artifacts(artifact_dir: Path, client: JsonApiClient) -> None:
-    _write_json_artifact(artifact_dir, "backend-state", client.get_state)
-    _write_json_artifact(artifact_dir, "backend-topology", client.get_topology)
-
-
 def _capture_standalone_artifacts(artifact_dir: Path, page: Page | None) -> None:
     if page is None or page.is_closed():
         return
     _write_json_artifact(
         artifact_dir,
-        "standalone-storage",
-        lambda: page.evaluate(
-            _READ_STANDALONE_STORAGE_SCRIPT,
-            {
-                "databaseName": "cellular-automaton-lab-standalone",
-                "objectStoreName": "runtime",
-                "snapshotKey": "snapshot-v5",
-                "localStorageKey": "cellular-automaton-lab-standalone-state-v5",
-            },
-        ),
+        "storage",
+        lambda: page.evaluate(_READ_STORAGE_SCRIPT),
     )
 
 
@@ -306,9 +375,6 @@ class BrowserRuntimeHost(ABC):
     def base_url(self) -> str:
         raise NotImplementedError
 
-    def client(self) -> JsonApiClient | None:
-        return None
-
     @abstractmethod
     def start(self) -> None:
         raise NotImplementedError
@@ -320,13 +386,6 @@ class BrowserRuntimeHost(ABC):
     def before_test(self) -> None:
         return None
 
-    def restart(self) -> None:
-        raise RuntimeError(f"{self.__class__.__name__} does not support restart().")
-
-    @abstractmethod
-    def runtime_provenance(self) -> dict[str, Any]:
-        raise NotImplementedError
-
     @abstractmethod
     def close(self) -> None:
         raise NotImplementedError
@@ -334,49 +393,6 @@ class BrowserRuntimeHost(ABC):
     @abstractmethod
     def capture_failure_artifacts(self, artifact_dir: Path, page: Page | None) -> None:
         raise NotImplementedError
-
-
-class ServerRuntimeHost(BrowserRuntimeHost):
-    def __init__(self) -> None:
-        super().__init__()
-        self.server = AppServer()
-
-    @property
-    def base_url(self) -> str:
-        return self.server.base_url
-
-    def client(self) -> JsonApiClient:
-        return self.server.client
-
-    def runtime_provenance(self) -> dict[str, Any]:
-        return build_runtime_provenance_report(
-            host_kind="server",
-            current_repo=current_repo_provenance(str(self.root)),
-            standalone_build=None,
-        )
-
-    def start(self) -> None:
-        self.server.start()
-
-    def stop(self) -> None:
-        self.server.stop()
-
-    def before_test(self) -> None:
-        self.server.close()
-        self.server = AppServer()
-        self.server.start()
-
-    def restart(self) -> None:
-        self.server.restart()
-
-    def close(self) -> None:
-        self.server.close()
-
-    def capture_failure_artifacts(self, artifact_dir: Path, page: Page | None) -> None:
-        del page
-        _capture_server_artifacts(artifact_dir, self.server.client)
-        process = self.server.process
-        _capture_host_logs(artifact_dir, "server", process.stdout_path, process.stderr_path)
 
 
 class StandaloneRuntimeHost(BrowserRuntimeHost):
@@ -390,13 +406,6 @@ class StandaloneRuntimeHost(BrowserRuntimeHost):
     def base_url(self) -> str:
         return self._base_url
 
-    def runtime_provenance(self) -> dict[str, Any]:
-        return build_runtime_provenance_report(
-            host_kind="standalone",
-            current_repo=current_repo_provenance(str(self.root)),
-            standalone_build=load_standalone_build_manifest(self.output_dir),
-        )
-
     def _ensure_required_output_files(self) -> None:
         missing_outputs = missing_standalone_output_files(self.output_dir)
         if missing_outputs:
@@ -404,10 +413,10 @@ class StandaloneRuntimeHost(BrowserRuntimeHost):
                 f"- output/standalone/{relative_path}" for relative_path in missing_outputs
             )
             raise RuntimeError(
-                "Standalone build outputs are missing before the static host can start.\n"
+                "The built site is missing files, so the static host cannot start.\n"
                 f"{formatted_outputs}\n"
-                "Direct Python standalone browser suites now expect prebuilt standalone outputs.\n"
-                "Preferred local path: `python -m tools test e2e --suite standalone`\n"
+                "Browser suites run directly expect a built site.\n"
+                "Preferred local path: `python -m tools test e2e`\n"
                 "Build only: `python -m tools build standalone`"
             )
 
@@ -429,10 +438,6 @@ class StandaloneRuntimeHost(BrowserRuntimeHost):
     def before_test(self) -> None:
         # The host only serves static files, and each test has its own browser
         # context, so a running host carries nothing from one test to the next.
-        self.start()
-
-    def restart(self) -> None:
-        self.stop()
         self.start()
 
     def close(self) -> None:
@@ -464,22 +469,6 @@ class ExternalRuntimeHost(BrowserRuntimeHost):
     def base_url(self) -> str:
         return self._base_url
 
-    def client(self) -> JsonApiClient | None:
-        if self.kind == "server":
-            return JsonApiClient(self.base_url)
-        return None
-
-    def runtime_provenance(self) -> dict[str, Any]:
-        return build_runtime_provenance_report(
-            host_kind=self.kind,
-            current_repo=current_repo_provenance(str(self.root)),
-            standalone_build=(
-                load_standalone_build_manifest(_standalone_output_dir(self.root))
-                if self.kind == "standalone"
-                else None
-            ),
-        )
-
     def start(self) -> None:
         return None
 
@@ -493,10 +482,7 @@ class ExternalRuntimeHost(BrowserRuntimeHost):
         return None
 
     def capture_failure_artifacts(self, artifact_dir: Path, page: Page | None) -> None:
-        if self.kind == "server":
-            _capture_server_artifacts(artifact_dir, JsonApiClient(self.base_url))
-        else:
-            _capture_standalone_artifacts(artifact_dir, page)
+        _capture_standalone_artifacts(artifact_dir, page)
         _capture_host_logs(artifact_dir, self.kind, self.stdout_path, self.stderr_path)
 
 
@@ -510,8 +496,6 @@ def create_runtime_host(kind: str) -> BrowserRuntimeHost:
             stdout_path=os.environ.get(_EXTERNAL_RUNTIME_STDOUT_PATH_ENV),
             stderr_path=os.environ.get(_EXTERNAL_RUNTIME_STDERR_PATH_ENV),
         )
-    if kind == "server":
-        return ServerRuntimeHost()
     if kind == "standalone":
         return StandaloneRuntimeHost()
     raise ValueError(f"Unknown browser runtime host kind '{kind}'.")

@@ -19,7 +19,7 @@ Presets should create useful starting states. Pattern import/export should prese
 - [frontend/presets.ts](../frontend/presets.ts): public preset listing and seed construction.
 - [frontend/pattern-io.ts](../frontend/pattern-io.ts): pattern payload serialization, import, export, filenames, and clipboard helpers.
 - [frontend/parsers/pattern.ts](../frontend/parsers/pattern.ts): pattern validation.
-- [frontend/actions/pattern-import-plan.ts](../frontend/actions/pattern-import-plan.ts) and [frontend/actions/pattern-import-runtime.ts](../frontend/actions/pattern-import-runtime.ts): import planning and execution.
+- [frontend/compare/compare-opened-pattern.ts](../frontend/compare/compare-opened-pattern.ts): opening a pattern file on the wall.
 
 ## Add Or Update A Preset
 
@@ -109,14 +109,14 @@ If this shape changes, update parser tests, import/export tests, share-link beha
 
 - Update [frontend/presets.test.ts](../frontend/presets.test.ts) for preset listing, aliases, and seed construction.
 - Update [frontend/pattern-io.test.ts](../frontend/pattern-io.test.ts) and parser tests for payload shape, validation, filenames, import, and export behavior.
-- Update [frontend/actions/pattern-import-runtime.test.ts](../frontend/actions/pattern-import-runtime.test.ts) when import sequencing or validation changes.
-- Update [tests/e2e/playwright_case_suite.py](../tests/e2e/playwright_case_suite.py) for browser-visible import/export, clipboard, or showcase flows.
+- Update [frontend/compare/compare-opened-pattern.test.ts](../frontend/compare/compare-opened-pattern.test.ts) when opening a pattern on the wall changes.
+- Update [tests/e2e/playwright_case_suite.py](../tests/e2e/playwright_case_suite.py) for browser-visible pattern, clipboard, or share flows.
 
 Useful commands:
 
 ```powershell
-npm run test:frontend -- frontend/presets.test.ts frontend/pattern-io.test.ts frontend/actions/pattern-import-runtime.test.ts
-python -m tools test e2e --suite pattern_and_showcase
+npm run test:frontend -- frontend/presets.test.ts frontend/pattern-io.test.ts frontend/compare/compare-opened-pattern.test.ts
+python -m tools test e2e --suite wall
 ```
 
 ## Common Pitfalls

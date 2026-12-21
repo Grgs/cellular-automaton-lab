@@ -35,27 +35,16 @@ function resolveFrontendJsImports() {
     };
 }
 
-export default defineConfig(({ mode }) => {
-    const isStandalone = mode === "standalone";
-    const standaloneHtmlEntry = process.env.STANDALONE_HTML_ENTRY
-        ? path.resolve(process.env.STANDALONE_HTML_ENTRY)
-        : path.resolve(dirname, "output", ".standalone-build-input", "standalone.html");
+export default defineConfig(() => {
     return {
-        base: isStandalone ? "./" : "/static/dist/",
+        // Relative, so the site works from any folder of a static host.
+        base: "./",
+        // What Python exports at build time: `python -m tools build data`.
+        publicDir: path.resolve(dirname, "output", "app-data"),
         plugins: [resolveFrontendJsImports()],
         build: {
-            outDir: isStandalone ? "output/standalone" : "static/dist",
+            outDir: "output/standalone",
             emptyOutDir: true,
-            ...(isStandalone ? {} : { manifest: "manifest.json" }),
-            rollupOptions: {
-                input: isStandalone
-                    ? {
-                          standalone: standaloneHtmlEntry,
-                      }
-                    : {
-                          app: path.resolve(dirname, "frontend/server-entry.ts"),
-                      },
-            },
         },
         test: {
             environment: "jsdom",

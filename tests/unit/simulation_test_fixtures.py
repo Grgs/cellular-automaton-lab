@@ -7,14 +7,6 @@ BLINKER_GRID = [
     [0, 1, 0],
 ]
 
-BLINKER_PADDED_GRID = [
-    [0, 1, 0, 0, 0],
-    [0, 1, 0, 0, 0],
-    [0, 1, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-]
-
 
 class NeighborTrackingRule(AutomatonRule):
     name = "neighbor-tracking"

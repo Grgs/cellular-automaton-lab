@@ -5,7 +5,6 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 LEGACY_SERVER_ENTRY = "/".join(("frontend", "app.ts"))
-LEGACY_RUNTIME_ENTRY = "/".join(("frontend", "main.ts"))
 SCANNED_SUFFIXES = {
     ".d.ts",
     ".html",
@@ -22,7 +21,6 @@ def _iter_text_files() -> list[Path]:
         ROOT_DIR / "backend",
         ROOT_DIR / "docs",
         ROOT_DIR / "frontend",
-        ROOT_DIR / "templates",
         ROOT_DIR / "tests",
         ROOT_DIR / "tools",
         ROOT_DIR / "vite.config.ts",
@@ -41,13 +39,12 @@ def _iter_text_files() -> list[Path]:
 class FrontendEntrypointContractTests(unittest.TestCase):
     def test_legacy_startup_wrapper_files_are_removed(self) -> None:
         self.assertFalse((ROOT_DIR / "frontend" / "app.ts").exists())
-        self.assertFalse((ROOT_DIR / "frontend" / "main.ts").exists())
 
     def test_repo_no_longer_references_legacy_startup_paths(self) -> None:
         legacy_mentions: list[str] = []
         for candidate in _iter_text_files():
             text = candidate.read_text(encoding="utf-8")
-            if LEGACY_SERVER_ENTRY in text or LEGACY_RUNTIME_ENTRY in text:
+            if LEGACY_SERVER_ENTRY in text:
                 legacy_mentions.append(str(candidate.relative_to(ROOT_DIR)))
 
         self.assertEqual(legacy_mentions, [])

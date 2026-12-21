@@ -1,15 +1,21 @@
+"""Build the static site: Python exports the data, then Vite builds the page.
+
+``python -m tools build data`` writes what the browser reads at run time into
+``output/app-data/``: the bootstrap catalog and one file per tiling. Vite serves
+that folder as its public directory, so ``npm run dev`` and ``vite build`` both
+see it. ``python -m tools build standalone`` does both steps and writes the site
+to ``output/standalone/``.
+"""
+
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
-from backend.app_shell import render_standalone_document
 from backend.bootstrap_data import build_bootstrap_payload
-from backend.dev_server import APP_NAME
 from tools._common import (
     ROOT_DIR,
     collect_files,
@@ -28,25 +34,57 @@ from tools.provenance import (
 )
 from tools.standalone_wall_data import write_wall_data
 
+APP_NAME = "cellular-automaton-lab"
 OUTPUT_DIR = ROOT_DIR / "output" / "standalone"
-STANDALONE_BUILD_INPUT_DIR = ROOT_DIR / "output" / ".standalone-build-input"
-STANDALONE_HTML_INPUT_PATH = STANDALONE_BUILD_INPUT_DIR / "standalone.html"
-PYODIDE_PACKAGE_DIR = ROOT_DIR / "node_modules" / "pyodide"
-PYODIDE_RUNTIME_FILES = (
-    "pyodide.mjs",
-    "pyodide.asm.mjs",
-    "pyodide.asm.wasm",
-    "pyodide-lock.json",
-    "python_stdlib.zip",
-)
+APP_DATA_DIR = ROOT_DIR / "output" / "app-data"
+BOOTSTRAP_FILE_NAME = "standalone-bootstrap.json"
+# The Python sources the exported data is computed from.
+_DATA_SOURCE_DIRS = ("backend", "config")
+_DATA_SOURCE_FILES = ("tools/standalone_build.py", "tools/standalone_wall_data.py")
+_DATA_FINGERPRINT_NAME = ".source-fingerprint"
 
 
 def build_parser(root: Path = ROOT_DIR) -> argparse.ArgumentParser:
     del root
     return argparse.ArgumentParser(
         prog="python -m tools build standalone",
-        description="Build the standalone bundle into output/standalone/ and write a build manifest.",
+        description="Build the static site into output/standalone/ and write a build manifest.",
     )
+
+
+def build_data_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools build data",
+        description="Export the bootstrap catalog and the tilings into output/app-data/.",
+    )
+    parser.add_argument(
+        "--if-stale",
+        action="store_true",
+        help="Skip the export when no Python source it depends on has changed.",
+    )
+    return parser
+
+
+def _data_source_paths() -> tuple[str, ...]:
+    paths = [
+        path.relative_to(ROOT_DIR).as_posix()
+        for directory in _DATA_SOURCE_DIRS
+        for path in collect_files(
+            ROOT_DIR / directory,
+            lambda path: path.suffix in {".py", ".json"} and "__pycache__" not in path.parts,
+        )
+    ]
+    return tuple(sorted({*paths, *_DATA_SOURCE_FILES}))
+
+
+def _data_fingerprint() -> str:
+    return compute_source_fingerprint(ROOT_DIR, _data_source_paths())
+
+
+def app_data_is_current(output_dir: Path = APP_DATA_DIR) -> bool:
+    """Whether ``output_dir`` was exported from the Python sources as they are now."""
+    stamp = output_dir / _DATA_FINGERPRINT_NAME
+    return stamp.is_file() and stamp.read_text(encoding="utf-8") == _data_fingerprint()
 
 
 def export_bootstrap_data(output_path: Path) -> None:
@@ -55,81 +93,23 @@ def export_bootstrap_data(output_path: Path) -> None:
     output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def prepare_standalone_build_input() -> Path:
-    shutil.rmtree(STANDALONE_BUILD_INPUT_DIR, ignore_errors=True)
-    STANDALONE_BUILD_INPUT_DIR.mkdir(parents=True, exist_ok=True)
-    STANDALONE_HTML_INPUT_PATH.write_text(render_standalone_document(), encoding="utf-8")
-    shutil.copy2(
-        ROOT_DIR / "static" / "css" / "styles.css", STANDALONE_BUILD_INPUT_DIR / "styles.css"
-    )
-    shutil.copy2(ROOT_DIR / "static" / "favicon.svg", STANDALONE_BUILD_INPUT_DIR / "favicon.svg")
-    return STANDALONE_HTML_INPUT_PATH
+def write_app_data(output_dir: Path = APP_DATA_DIR) -> None:
+    """Export everything the page reads at run time."""
+    shutil.rmtree(output_dir, ignore_errors=True)
+    export_bootstrap_data(output_dir / BOOTSTRAP_FILE_NAME)
+    write_wall_data(output_dir / "wall-data")
+    (output_dir / _DATA_FINGERPRINT_NAME).write_text(_data_fingerprint(), encoding="utf-8")
 
 
-def build_standalone_frontend(html_entry_path: Path) -> None:
-    node_executable = resolve_node_executable()
+def build_frontend() -> None:
     vite_path = ROOT_DIR / "node_modules" / "vite" / "bin" / "vite.js"
-    env = dict(os.environ, STANDALONE_HTML_ENTRY=str(html_entry_path))
-    result = run_command(
-        [node_executable, str(vite_path), "build", "--mode", "standalone"],
-        env=env,
-    )
+    result = run_command([resolve_node_executable(), str(vite_path), "build"])
     if result.returncode != 0:
         raise SystemExit(result.returncode)
-
-
-def copy_static_assets() -> None:
-    nested_standalone_html_path = (
-        OUTPUT_DIR / "output" / ".standalone-build-input" / "standalone.html"
-    )
-    index_html_path = OUTPUT_DIR / "index.html"
-    standalone_html_path = OUTPUT_DIR / "standalone.html"
-    if standalone_html_path.exists():
-        standalone_html_path.unlink()
-    if nested_standalone_html_path.exists():
-        normalized_html = nested_standalone_html_path.read_text(encoding="utf-8").replace(
-            "../../assets/",
-            "./assets/",
-        )
-        index_html_path.write_text(normalized_html, encoding="utf-8")
-        shutil.rmtree(OUTPUT_DIR / "output", ignore_errors=True)
+    # Vite copies the public directory, stamp included; the site needs no stamp.
+    (OUTPUT_DIR / _DATA_FINGERPRINT_NAME).unlink(missing_ok=True)
+    # Serve files that start with an underscore on GitHub Pages too.
     (OUTPUT_DIR / ".nojekyll").write_text("", encoding="utf-8")
-
-
-def copy_pyodide_runtime() -> None:
-    destination = OUTPUT_DIR / "pyodide"
-    destination.mkdir(parents=True, exist_ok=True)
-    for filename in PYODIDE_RUNTIME_FILES:
-        source = PYODIDE_PACKAGE_DIR / filename
-        if not source.is_file():
-            raise FileNotFoundError(
-                f"Pyodide runtime file is missing: {source}. Run npm install before building."
-            )
-        shutil.copy2(source, destination / filename)
-
-
-def write_python_bundle() -> None:
-    source_roots = (ROOT_DIR / "backend", ROOT_DIR / "config")
-    files = sorted(
-        file_path
-        for source_root in source_roots
-        for file_path in collect_files(
-            source_root,
-            lambda absolute_path: absolute_path.suffix in {".py", ".json"},
-        )
-    )
-    bundle_entries = [
-        {
-            "target_path": f"/app/{absolute_path.relative_to(ROOT_DIR).as_posix()}",
-            "contents": absolute_path.read_text(encoding="utf-8"),
-        }
-        for absolute_path in files
-    ]
-    shutil.rmtree(OUTPUT_DIR / "py-src", ignore_errors=True)
-    (OUTPUT_DIR / "standalone-python-bundle.json").write_text(
-        json.dumps({"version": 1, "files": bundle_entries}),
-        encoding="utf-8",
-    )
 
 
 def write_build_manifest() -> None:
@@ -148,17 +128,10 @@ def write_build_manifest() -> None:
 
 
 def build_standalone() -> int:
-    standalone_html_entry = prepare_standalone_build_input()
-    try:
-        build_standalone_frontend(standalone_html_entry)
-        copy_static_assets()
-        copy_pyodide_runtime()
-        export_bootstrap_data(OUTPUT_DIR / "standalone-bootstrap.json")
-        write_python_bundle()
-        write_wall_data(OUTPUT_DIR / "wall-data")
-        write_build_manifest()
-    finally:
-        shutil.rmtree(STANDALONE_BUILD_INPUT_DIR, ignore_errors=True)
+    if not app_data_is_current():
+        write_app_data()
+    build_frontend()
+    write_build_manifest()
     return 0
 
 
@@ -166,3 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser(ROOT_DIR)
     parser.parse_args(argv)
     return build_standalone()
+
+
+def build_data_main(argv: list[str] | None = None) -> int:
+    args = build_data_parser().parse_args(argv)
+    if args.if_stale and app_data_is_current():
+        print(f"{APP_DATA_DIR.relative_to(ROOT_DIR).as_posix()} is current.")
+        return 0
+    write_app_data()
+    return 0

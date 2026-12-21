@@ -15,12 +15,10 @@ env/
 node_modules/
 .codex/
 .claude/
-static/dist/
 
 playwright-report/
 test-results/
 output/
-instance/
 
 *.log
 

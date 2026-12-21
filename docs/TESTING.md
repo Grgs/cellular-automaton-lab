@@ -5,20 +5,20 @@
 In practice, the test stack is:
 
 1. frontend static checks and unit tests
-2. backend type checks and Python unit/API tests
-3. topology and descriptor validation tools
-4. candidate-sample and visual-diagnosis tooling
-5. browser end-to-end coverage with Playwright
+2. backend type checks and Python unit tests
+3. the parity test that holds the browser engine to Python
+4. topology validation and literature verification
+5. browser end-to-end coverage of the built site with Playwright
 
 The repository does not rely on a single “everything is tested in the browser” approach. Most logic is validated before a real browser is involved.
 
-Generated contract surfaces are part of the cheapest layer. Run `python -m tools repo generated-check` after changing an authoritative registry. In particular, `backend/application_commands/contracts.py` generates the frontend semantic-command and transport-path maps through `python -m tools repo command-contract --write`.
+Generated contract surfaces are part of the cheapest layer. Run `python -m tools repo generated-check` after changing an authoritative registry.
 
 ## Tool Entrypoints
 
 Prefer the repo-owned npm scripts and `python -m tools ...` commands when they exist. The npm scripts in [package.json](../package.json) call the same Python-first tools CLI through `tools/internal/python_tools_entry.mjs`, which keeps local runs aligned with CI and with the documented tool surface in [TOOLS.md](TOOLS.md).
 
-Use direct `python -m pytest ...` commands for Python unit, API, and Python e2e test directories. Those tests are mostly `unittest`-style test classes, but CI and local coverage use pytest as the collector/runner for backend suites.
+Use direct `python -m pytest ...` commands for the Python unit tests. Those tests are mostly `unittest`-style test classes, but CI and local coverage use pytest as the collector/runner for backend suites.
 
 The Playwright browser suites are still Python `unittest` modules internally. Run them through the npm Playwright scripts or `python -m tools test e2e` unless you are debugging the underlying runner itself.
 
@@ -68,12 +68,11 @@ The change-aware `npm run check:ci-local` gate starts with the same full-reposit
 privacy scan. This provides backup coverage when hook setup is missing or broken;
 it does not replace enabling the commit and push hooks.
 
-When changed files can affect the standalone artifact, the pre-push stage
-rebuilds the standalone frontend and enforces its bundle-size budget, so a stale
-`output/standalone/` directory cannot hide a regression. Its inputs are the
-packaged backend/configuration Python and JSON, frontend source, staged shell
-assets, and the package, Vite, and standalone-builder configuration that creates
-the artifact. Documentation-link checking likewise runs only for Markdown in the
+When changed files can affect the built site, the pre-push stage rebuilds it
+and enforces its bundle-size budget, so a stale `output/standalone/` directory
+cannot hide a regression. Its inputs are the backend and configuration Python
+and JSON the export reads, frontend source, `index.html`, and the package, Vite,
+and site-builder configuration. Documentation-link checking likewise runs only for Markdown in the
 repository root, `.github/`, and `docs/`; it validates local paths and
 GitHub-style heading anchors directly from the filesystem without requiring a
 local server or network access. The full-repository privacy and secret scans
@@ -95,15 +94,11 @@ Recalibration applies the repository headroom policy and refuses meaningful tota
 by default. `--allow-total-growth` is an explicit exception for a reviewed total-size
 increase, not a way to silence an unexplained regression.
 
-Standalone cold start has a separate observed-baseline policy in
-`tools/standalone_runtime_budget.json`. CI runs three fresh Chromium processes
-with 4× CPU throttling, fails when the maximum exceeds the checked-in limit, and
-uploads the raw report as `standalone-runtime-profile`. Reproduce that gate with
-`python -m tools perf standalone-runtime --check-budget`; change the observed
-baseline, explicit regression margin, and limit together when recalibrating it.
+Cold start is checked by the browser suite: `test_cold_start_is_quick` fails
+when `window.__appStartupMs` exceeds 5 seconds.
 
 Python type checking runs at both pre-commit and pre-push when the affected paths
-include `app.py`, `pyproject.toml`, or Python files under `backend/`, `tests/`, or
+include `pyproject.toml` or Python files under `backend/`, `tests/`, or
 `tools/`. The hook checks the complete configured mypy project so cross-file
 contracts remain accurate, while frontend-only changes skip it. Mypy reuses its
 incremental cache on subsequent runs.
@@ -127,15 +122,16 @@ Use that sparingly. The intended default is to reject personal information, not 
 The overall strategy is designed to protect these boundaries:
 
 - frontend contracts stay typed, buildable, and free of broad type escapes
-- backend request handling and state transitions stay correct without needing a browser
+- every board the browser steps matches the Python rules
 - topology descriptors and tiling metadata stay internally consistent
-- the real app shell, controls, editor flows, and persistence still work in a browser
+- the built site's wall, Lab, links, and saved runs still work in a browser
 
 This keeps failures localized:
 
 - TypeScript catches frontend contract drift.
 - mypy catches backend and test harness contract drift.
-- Python unit/API tests catch state, persistence, request, and serialization regressions.
+- Python unit tests catch topology, rule, export, and tooling regressions.
+- The parity test catches the browser engine drifting from Python.
 - Playwright catches real integration issues across the rendered UI.
 
 ## Test Layers
@@ -175,19 +171,19 @@ npm run test:frontend
 
 These tests are aimed at browser-independent frontend behavior such as:
 
-- control/view-model logic
-- overlay and disclosure policy
+- wall state, timelines, and run links
+- the wall backend and engine against small fixtures
 - pattern parsing and export behavior
-- preset and snapshot reconciliation behavior
+- presets, share links, and theme
 
-They should validate frontend logic that does not require a real browser or Flask server.
+They should validate frontend logic that does not require a real browser.
 
 Use frontend unit tests when:
 
 - changing typed frontend state logic
 - changing parsers or normalization helpers
-- changing preset, overlay, or pattern behavior
-- changing action/controller logic that can be exercised without full browser interaction
+- changing preset, share-link, or pattern behavior
+- changing wall logic that can be exercised without full browser interaction
 
 ### 3. Python Type Checking
 
@@ -199,12 +195,11 @@ python -m mypy --config-file pyproject.toml
 
 This protects:
 
-- backend request and response contracts
-- persisted snapshot shapes
 - topology and catalog payload types
+- the export's data shapes
 - typed test harness and support utilities
 
-The Python typing rules are intentionally strict, especially around backend code and shared test helpers. The goal is to catch contract drift before it becomes a runtime issue in routes, restore flows, or test infrastructure.
+The Python typing rules are intentionally strict, especially around backend code and shared test helpers. The goal is to catch contract drift before it reaches the export or the test infrastructure.
 
 ### 4. Python Unit Tests
 
@@ -218,49 +213,31 @@ python -m pytest -q -rs tests/unit -n auto
 
 These cover:
 
-- simulation engine behavior
-- transition planning
-- persistence and restore logic
+- simulation engine and rule behavior
 - topology models and validation
-- request parsing and payload validation
-- backend support utilities
+- the bootstrap catalog and the wall export
+- seed comparison
+- the browser engine's parity with Python
 - startup guards and tool-level validation
 
 Use unit tests for:
 
 - pure backend logic
-- service and coordinator behavior
-- topology/model math that does not need HTTP
-- parser/validation logic
+- topology and model math
+- what the export writes
+- parser and validation logic
 
-If a change can be proven without a Flask test client or a browser, it usually belongs here.
+If a change can be proven without a browser, it usually belongs here.
 
-### 5. API Tests
+### 5. Browser Engine Parity
 
-API tests live under [tests/api](../tests/api).
-
-Run them with:
+[tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) runs the TypeScript wall engine in Node and compares it with Python over every exported tiling, generation, and analysis. It needs Node on the PATH.
 
 ```powershell
-python -m pytest -q -rs tests/api -n auto
+python -m pytest -q tests/unit/test_wall_engine_parity.py
 ```
 
-These tests verify:
-
-- HTTP request validation
-- route behavior
-- serialized state, topology, and rule payloads
-- reset/config/cell mutation flows
-- persistence behavior through the HTTP layer
-
-Use API tests when:
-
-- changing route behavior
-- changing payload schemas
-- changing request parsing rules
-- changing how backend mutations are exposed over HTTP
-
-These tests should prove backend behavior without needing a real browser.
+Run it after changing a rule, the export, seed placement, or the browser engine. A new rule the engine should support fails it until it is ported.
 
 ### Parallel Python Runs
 
@@ -272,11 +249,7 @@ Use `-rs` on pytest commands when auditing the suite so skip reasons are visible
 
 ```powershell
 python -m pytest -q -rs tests/unit -n auto
-python -m pytest -q -rs tests/api -n auto
-python -m pytest -q -rs tests/e2e
 ```
-
-The expected local skip is [tests/unit/test_dev_processes_tool.py](../tests/unit/test_dev_processes_tool.py), which requires both a prebuilt standalone output directory and a procfs-backed environment. It usually skips on Windows because that process-kill integration path depends on procfs-style process inspection.
 
 To inspect skip markers directly:
 
@@ -292,291 +265,74 @@ Some correctness checks live in dedicated tooling rather than ordinary unit test
 
 ```powershell
 python -m tools tilings validate
-python -m tools fixtures frontend --all --check
+python -m tools tilings verify
+python -m tools fixtures reference --all --mode both --check
 ```
 
-This validates geometry and tiling descriptors directly. It is part of the normal validation path because topology metadata is foundational to both backend behavior and frontend rendering.
+These validate geometry and tiling descriptors directly and check them against published constructions. They are part of the normal validation path because topology metadata is foundational to the export and to what the browser draws.
 
 Use this tool whenever changing:
 
 - topology catalog definitions
 - periodic-face descriptor data
-- geometry-related bootstrap payloads
-- representative frontend topology fixtures used by browser-visible geometry or palette tests
+- topology builders or patch depths
 
 ### 7. Browser End-To-End Tests
 
 Browser tests live under [tests/e2e](../tests/e2e).
 
-The main Playwright-backed suites cover flows such as:
+The harness serves the built site, `output/standalone/`, from a local static
+HTTP server; there is no other host. The suites are:
 
-- overlays and editor behavior
-- pattern import/export and showcase demos
-- rules and topology picker behavior
-- topology switching and persistence
-- fixture-backed dead/live palette alias regressions for palette-heavy tilings
+- `wall`: the wall and the Lab, from first visit through painting, links, saved
+  runs, the analysis, and undo
+- `site`: every route from the downloaded tilings, a failed download, and cold
+  start
+- `compare_workbench`: the accessibility-first regression journeys for the wall
+  (issues #261 and #267): shell navigation and preferences, theme, run
+  configuration, resizable panels, removal with undo and redo, the Lab, viewport
+  overflow, and console and page errors
+- `all`: every suite
 
-Non-interaction browser checks should prefer the review/test API over synthetic
-canvas clicks. In practice:
-
-- use canvas clicks when hit-testing, brush behavior, or editor interaction is
-  the thing being tested
-- use injected review topology plus cell-state mutation by `cell.id` when the
-  thing being tested is rendered appearance or palette behavior
-
-The palette alias regressions now follow that rule. They no longer click the
-canvas to paint representative cells; they inject topology, set states by
-`cell.id`, and sample the rendered pixels directly.
-
-Useful entrypoints include:
+Useful entrypoints:
 
 ```powershell
 npm run test:e2e:playwright
-npm run test:e2e:playwright:compare-workbench
-npm run test:e2e:playwright:server
-npm run test:e2e:playwright:standalone
-npm run build:frontend:standalone
-npm run build:standalone-and-test
+python -m tools test e2e --suite wall
+python -m tools test e2e --suite site --jobs 1
 python -m tools test playwright-suites
 ```
 
-These npm scripts are the preferred local entrypoints because they forward into the unified Python tools CLI, which owns Playwright suite selection, Linux browser-runtime repair, and standalone-build setup when a suite needs it. The suite list comes from the Python Playwright manifest in `tests/e2e/playwright_suite_support.py`.
+These forward into the unified Python tools CLI, which owns suite selection,
+Linux browser-runtime repair, and build freshness. It reuses `output/standalone/`
+when its build manifest matches the current checkout and rebuilds it otherwise.
+The suite list comes from `tests/e2e/playwright_suite_support.py`.
 
-`npm run test:e2e:playwright:compare-workbench` is the focused regression gate
-for the Compare workbench redesign tracked by issues #261 and #267. It runs the
-same five accessibility-first journeys against both the local server and the
-fresh standalone build. The gate covers shell navigation and preferences,
-theme changes, editable run configuration, resizable desktop and narrow
-panels, tabs and selected-tiling actions, removal with undo/redo, Compare-to-Lab
-handoffs, viewport overflow, and console/page errors.
-
-The runner now reuses `output/standalone/` when the existing build manifest matches the current checkout fingerprint. It only rebuilds the standalone bundle when required outputs are missing, the manifest is missing, or the build fingerprint no longer matches the current source tree.
-
-Direct Python entrypoints are still useful when debugging CI internals, but they are not the preferred local path:
+Direct Python entrypoints expect a built site and are useful when debugging the
+runner itself:
 
 ```powershell
+npm run build
 python -m unittest -q tests.e2e.test_playwright_suite_integrity
-python -m unittest -q tests.e2e.test_playwright_overlays_and_editor
-python -m unittest -q tests.e2e.test_playwright_pattern_and_showcase
-python -m unittest -q tests.e2e.test_playwright_rules_and_picker
-python -m unittest -q tests.e2e.test_playwright_topology_and_persistence
+python -m unittest -q tests.e2e.test_playwright_wall
+python -m unittest -q tests.e2e.test_playwright_site
 ```
 
-The palette alias coverage is generated inside the shared Playwright case suite,
-not maintained as one hand-written test per family. The current browser-backed
-dead/live alias checks cover the fixture-backed palette-heavy families:
-
-- `chair`
-- `dodecagonal-square-triangle`
-- `hat-monotile`
-- `pinwheel`
-- `robinson-triangles`
-- `shield`
-- `tuebingen-triangle`
-- `turtle-monotile`
-
-Those browser checks are intentionally narrower than the unit-level palette
-invariants. Use the browser path when the question is “does the rendered canvas
-still distinguish dead from live?”, not just “does the token resolver return
-the expected color?”
-
-For standalone specifically, direct Python entrypoints now expect prebuilt outputs under `output/standalone/`. Use:
-
-```powershell
-npm run test:e2e:playwright:standalone
-```
-
-or build the artifacts first:
-
-```powershell
-npm run build:frontend:standalone
-python -m unittest -q tests.e2e.test_playwright_standalone_runtime
-```
-
-`python -m tools test e2e` runs up to six browser workers side by side, about half the machine's cores. Each worker has its own browser and runtime host, and each worker's output is printed when it finishes. Use `--jobs` to change the count; `--jobs 1` runs the suite serially with live output.
+`python -m tools test e2e` runs up to six browser workers side by side, about half the machine's cores. Each worker has its own browser and static host, and each worker's output is printed when it finishes. Use `--jobs` to change the count; `--jobs 1` runs the suite serially with live output.
 
 Browser tests are the highest-cost layer. They should validate:
 
 - real DOM wiring
-- real canvas interaction behavior
-- browser storage/session behavior
-- full backend/frontend integration
+- real pointer interaction on boards
+- browser storage and address behavior
+- the built site as a whole
 
-They should not be the first place to test logic that already fits a unit or API test.
+They should not be the first place to test logic that already fits a unit test.
 
-### Browser Diagnosis And Failure Investigation
-
-Use the browser-diagnosis tools when you need a focused local answer instead of a full Playwright suite run.
-
-Preferred paths:
-
-- Full suite or feature suite: use the npm Playwright entrypoints.
-- Structural summary of one patch-depth sample, with an optional render: use `python -m tools browser workbench-samples`.
-- Visual inspection of one rendered topology: use `python -m tools browser review`.
-- Host-owned local debugging with guaranteed startup and cleanup: use `python -m tools browser check`.
-- Small comparison matrix across hosts, themes, or sizes: use `python -m tools browser sweep`.
-- One HTML/PNG comparison artifact from a sweep: use `python -m tools browser diff`.
-
-Family sample workbench examples:
-
-```powershell
-python -m tools browser workbench-samples --family shield --patch-depth 3
-python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone
-python -m tools browser workbench-samples --family pinwheel --patch-depth 3
-```
-
-Use the workbench when:
-
-- measuring count, connectivity, hole behavior, bounds, and overlap diagnostics for one sample
-- checking that the browser draws the exact topology those numbers describe
-
-Direct render review examples:
-
-```powershell
-python -m tools browser review --list-profiles
-python -m tools browser review --profile pinwheel-depth-3
-python -m tools browser review --profile pinwheel-depth-3 --literature-review
-python -m tools browser review --profile pinwheel-depth-3 --literature-review --reference C:\path\to\pinwheel-reference.png
-```
-
-Managed runner examples:
-
-```powershell
-python -m tools browser check --host standalone --render-review --profile pinwheel-depth-3
-python -m tools browser check --host standalone --render-review --profile pinwheel-depth-3 --literature-review
-python -m tools browser check --host server --unittest tests.e2e.playwright_case_suite.CellularAutomatonUITests.test_pinwheel_topology_switch_renders_aperiodic_patch
-python -m tools browser check --host server --success-artifacts --unittest tests.e2e.playwright_case_suite.CellularAutomatonUITests.test_pinwheel_topology_switch_renders_aperiodic_patch
-```
-
-Sweep example:
-
-```powershell
-python -m tools browser sweep --profile pinwheel-depth-3 --patch-depths 3,4 --hosts standalone,server
-python -m tools browser sweep --profile pinwheel-depth-3 --patch-depths 3,4 --hosts standalone,server --literature-review
-```
-
-Diff-review examples:
-
-```powershell
-python -m tools browser diff --profile pinwheel-depth-3 --patch-depths 3,4 --hosts standalone,server
-python -m tools browser diff --sweep-manifest output/render-review-sweeps/<run>/sweep-manifest.json
-```
-
-Literature-review conventions:
-
-- `--literature-review` requires `--profile`.
-- Profiles store citations, source URLs, cache filenames, and review notes; the repo does not store literature images.
-- The default local cache is `output/literature-reference-cache/`.
-- Explicit `--reference` always overrides the cache.
-- If no cached image exists, the render review still succeeds and records a missing-reference warning in the JSON summary and run manifest.
-
-Repo-scoped process inspection and cleanup:
-
-```powershell
-python -m tools repo cleanup
-python -m tools repo processes list
-python -m tools repo processes kill --stale-browser-hosts
-python -m tools repo processes kill --port 5000
-```
-
-Artifact locations:
-
-- Successful direct render-review outputs default to `output/render-review/`.
-- Direct render-review failure artifacts default to `output/render-review-artifacts/`.
-- Literature reference cache defaults to `output/literature-reference-cache/`.
-- Standalone builds now emit `output/standalone/build-manifest.json`.
-- Managed runner `--render-review` runs default the PNG, JSON summary, and optional montage into `output/browser-check/<timestamp-mode-host>/`.
-- Managed runner outputs default to `output/browser-check/<timestamp-mode-host>/`.
-- Managed runner `--unittest` runs place delegated browser-test failure bundles under `output/browser-check/<timestamp-mode-host>/test-artifacts/`.
-- Managed runner `--unittest --success-artifacts` runs also preserve a per-test success bundle under `output/browser-check/<timestamp-mode-host>/test-artifacts/`.
-- Sweep runs default to `output/render-review-sweeps/<timestamp-profile>/`.
-- Diff-review runs write `review-diff.html` and `review-diff.png` next to the sweep manifest, or under `output/render-review-diffs/<timestamp-profile>/` when they run a sweep themselves.
-- Family sample workbench runs default to `output/family-sample-workbench/<timestamp-family-depth>/`, with `sample-topology.json` and `sample-summary.json`.
-
-Shared failure artifact bundle:
-
-- `canvas.png`
-- `page.png`
-- `page.html`
-- `console.txt`
-- `render-summary.json`
-- host logs such as standalone or server stdout and stderr
-- `run-manifest.json`
-
-Managed runner manifests for successful render reviews also record:
-
-- `renderPng`
-- `renderSummary`
-- `renderMontage` when present
-- `runtimeProvenance`
-- `provenanceWarnings`
-- `transformSummary`
-- `literatureReferenceStatus` when literature review was requested or an explicit reference was used
-- `literatureWarnings` when the review ran without a cache hit
-- `consistencyWarnings` when the review summary surfaced any
-
-Render-review JSON summaries now also record:
-
-- `transformReport`
-- `runtimeProvenance`
-- `provenanceWarnings`
-- `settleDiagnostics`
-- `visualMetrics`
-
-Render-review capture now waits for a stable readiness tuple before saving PNGs
-or JSON summaries. A hidden loading overlay is no longer sufficient on its own.
-The settle gate now requires:
-
-- `window.__appReady === true`
-- no active blocking activity message or kind
-- non-placeholder `gridSizeText`
-- non-empty `generationText`
-- stable topology/render summary state across three polls
-
-This change was motivated by a dark-mode standalone `shield` run that captured a
-transient `Building tiling...` frame even though the command itself succeeded.
-
-The standard render-review payload now also includes advisory visual metrics
-such as:
-
-- visible occupied-field aspect ratio
-- edge density
-- boundary dominance
-- gutter score
-- orientation diversity when orientation tokens are present
-- 12-sector occupancy and derived radial-symmetry score when render diagnostics
-  expose the needed aggregate inputs
-
-Named render-review profiles also now carry advisory `profileExpectations`:
-
-- short manual-review checklist items owned by the profile
-- exact expected-warning matching for known host- or family-specific warnings
-- missing vs unexpected warning classification in the JSON summary
-
-These expectations are advisory only. They do not change exit status or fail a
-review command on their own.
-
-Managed runner manifests for successful `--unittest --success-artifacts` runs also record:
-
-- `successArtifactsRequested`
-- `testArtifactsDir`
-
-Defaults:
-
-- `python -m tools browser review` is the preferred visual-inspection entrypoint.
-- `python -m tools browser check` is the preferred direct-debug entrypoint when host lifecycle, logs, and cleanup must be owned by one command.
-- `python -m tools browser sweep` is the preferred entrypoint when a diagnosis loop needs a small matrix comparison rather than one run.
-- npm Playwright entrypoints remain the preferred full-suite path.
-- `python -m tools repo cleanup` is the quick stale-localhost cleanup fallback.
-- `python -m tools repo processes` is the narrow inspection/kill fallback when you need to inspect or terminate repo-owned browser/server helper processes directly.
-
-If a visual-review run depends on standalone provenance being current, rebuild
-the frontend outputs on the current HEAD first:
-
-```powershell
-npm run build:frontend
-npm run build:frontend:standalone
-```
+A failing browser test saves a screenshot, the page, the console, and browser
+storage, in a temporary folder or under `E2E_ARTIFACTS_DIR` when it is set. Set
+`E2E_CAPTURE_SUCCESS_ARTIFACTS=1` to keep them
+for passing tests too.
 
 ## Recommended Local Workflow
 
@@ -593,41 +349,29 @@ For backend-only changes:
 ```powershell
 python -m mypy --config-file pyproject.toml
 python -m pytest -q -rs tests/unit -n auto
-python -m pytest -q -rs tests/api -n auto
 python -m tools tilings validate
 python -m tools tilings report
 python -m tools tilings report --format detail
 python -m tools tilings report --format json
 ```
 
-For changes that affect real UI flows, controls, persistence, or topology switching, add the relevant Playwright suite:
+For changes that affect real UI flows, links, saved runs, or what the browser
+downloads, add the browser suite:
 
 ```powershell
-npm run test:e2e:playwright:server
-npm run test:e2e:playwright:standalone
+npm run smoke:standalone
+python -m tools test e2e --suite all
 ```
-
-Quick failure-class mapping:
-
-- server-host browser failures: `npm run test:e2e:playwright:server`
-- standalone browser failures: `npm run test:e2e:playwright:standalone`
-- full browser sweep: `npm run test:e2e:playwright`
-- one browser at a time, for a failure that needs a quiet machine: `python -m tools test e2e --suite server --jobs 1`
 
 Playwright troubleshooting:
 
-- missing server-host browser behavior:
-  run `npm run test:e2e:playwright:server`
-- missing standalone-only browser behavior:
-  run `npm run test:e2e:playwright:standalone`
-- stale or missing standalone bundle:
-  run `npm run build:frontend:standalone`
-- full browser regression sweep:
-  run `npm run test:e2e:playwright`
+- stale or missing built site: run `npm run build`
+- one browser at a time, for a failure that needs a quiet machine:
+  `python -m tools test e2e --suite wall --jobs 1`
 - Linux browser library failures:
   `python -m tools test e2e` can repair missing Playwright browser libraries only on Debian/Ubuntu-style environments with `apt`, `apt-cache`, and `dpkg-deb`
 - when those packaging tools are unavailable:
-  install the listed shared libraries manually, then rerun the npm Playwright command you actually need
+  install the listed shared libraries manually, then rerun the command you actually need
 
 For broad refactors or release confidence, run the full local sweep:
 
@@ -640,8 +384,8 @@ npm run smoke:standalone
 npm run check:doc-links
 npm run audit:supply-chain
 python -m mypy --config-file pyproject.toml
-python -m pytest -q -rs tests/unit tests/api -n auto
-python -m pytest -q -rs tests/e2e
+python -m pytest -q -rs tests/unit -n auto
+python -m tools test e2e --suite all
 python -m tools tilings validate
 python -m tools tilings verify
 python -m pre_commit run --hook-stage pre-push --all-files
@@ -654,14 +398,11 @@ pull request and on direct pushes to `main`:
 
 | Job | Waits for | Covers |
 | --- | --- | --- |
-| Build Frontend Artifacts | — | Server and standalone builds, bundle-size budget |
+| Build Site | — | Static site build, bundle-size budget |
 | Frontend, Backend, And Tooling | — | Pre-push hooks, typed-source rules, typecheck, Vitest coverage, mypy, dead code, tiling validate/verify, generated-file freshness, Playwright suite integrity, doc links |
-| Backend Unit Coverage | — | Python unit tests |
+| Backend Unit Coverage | — | Python unit tests and the 75% coverage threshold |
 | Backend Unit Tests (Windows) | — | Python unit tests on Windows (not a required check) |
-| Backend API Coverage | frontend artifacts | API tests |
-| Backend Coverage Report | unit and API coverage | Combined coverage threshold |
-| Playwright Server | frontend artifacts | Browser suite against Flask |
-| Playwright Standalone Browser | frontend artifacts | Standalone smoke test, throttled startup budget, browser suite |
+| Playwright Browser | Build Site | Smoke test and browser suite against the built site |
 | Build / Deploy GitHub Pages Demo | quality gates | `main` and manual runs only |
 
 [`supply-chain-audit.yml`](../.github/workflows/supply-chain-audit.yml) adds the required
@@ -669,13 +410,13 @@ pull request and on direct pushes to `main`:
 [`main-ci-catch-up.yml`](../.github/workflows/main-ci-catch-up.yml) starts CI once a day when the
 current `main` commit has no run, which happens after a Dependabot auto-merge.
 
-The browser jobs wait only for the built artifacts, not for the unit, API, or tiling
+The browser job waits only for the built site, not for the unit or tiling
 checks, so one broken change can fail several jobs at once. Read the cheapest failing job
 first. For merge problems and recurring dependency failures, see
 [Routine Upkeep](MAINTENANCE.md#routine-upkeep).
 
-Coverage is gated on every run, including pull requests. The combined backend
-unit + API report must stay at or above 75% line coverage. The frontend Vitest
+Coverage is gated on every run, including pull requests. The backend unit
+report must stay at or above 75% line coverage. The frontend Vitest
 run enforces ratchet thresholds (configured in `vite.config.ts`) that are
 deliberately lower because Vitest only measures unit-testable code; the
 Playwright suites own the browser-driven paths that this measurement cannot
@@ -686,15 +427,14 @@ regression.
 
 Choose the cheapest layer that proves the behavior:
 
-- frontend parser, selector, overlay, preset, or reconciliation logic: Vitest
-- backend planner, service, model, request, or persistence logic: Python unit tests
-- route or payload behavior: API tests
-- real DOM, canvas, storage, or multi-layer browser flow: Playwright
+- frontend parser, wall state, link, or preset logic: Vitest
+- backend topology, rule, export, or tooling logic: Python unit tests
+- a rule or export change the browser must match: the parity test
+- real DOM, pointer, storage, or multi-step browser flow: Playwright
 
 Good rule of thumb:
 
 - if no DOM is needed, do not use Playwright
-- if no HTTP boundary is needed, do not use API tests
 - if the behavior is pure or nearly pure, prefer unit tests
 
 ## What Not To Rely On
@@ -702,7 +442,7 @@ Good rule of thumb:
 The test strategy intentionally avoids a few things:
 
 - no dependency on committed generated frontend runtime files
-- no JavaScript unit-test harness that imports built artifacts from `static/`
+- no JavaScript unit-test harness that imports built artifacts from `output/`
 - no broad “browser tests will catch it later” philosophy
 
 The repo expects correctness to be established first through typed contracts and lower-cost tests, then confirmed in the browser.

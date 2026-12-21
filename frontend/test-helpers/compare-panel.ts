@@ -8,9 +8,8 @@ import type {
     CompareRequest,
     SeedComparisonResult,
     SeedFilmstripResult,
-    SimulationSnapshot,
 } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type { ComparePanelHandle } from "../compare/compare-panel.js";
 
 export function bootstrapData(): AppBootstrapData {
@@ -117,10 +116,8 @@ export function comparisonResult(): SeedComparisonResult {
 }
 
 export function fakeBackend() {
-    const snapshot = {} as SimulationSnapshot;
     const compareSeed = vi.fn(async (_request: CompareRequest) => comparisonResult());
     const backend: SimulationBackend = {
-        getState: async () => snapshot,
         getRules: async () => ({
             rules: [
                 {
@@ -158,11 +155,6 @@ export function fakeBackend() {
                 },
             ],
         }),
-        dispose: () => {},
-        postControl: async () => snapshot,
-        toggleCell: async () => snapshot,
-        setCell: async () => snapshot,
-        setCells: async () => snapshot,
         compareSeed,
         requestFilmstrip: async () => ({
             rule_name: "conway",

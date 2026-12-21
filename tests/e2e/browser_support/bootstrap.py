@@ -27,16 +27,14 @@ from playwright.sync_api import (
     TimeoutError as PlaywrightTimeoutError,
 )
 
-from tests.e2e.support_runtime_host import BrowserRuntimeHost, create_runtime_host
-from tests.e2e.support_server import JsonApiClient
-from tools.render_review.browser_support.artifacts import (
+from tests.e2e.browser_support.artifacts import (
     E2E_ARTIFACTS_DIR_ENV,
     E2E_CAPTURE_SUCCESS_ARTIFACTS_ENV,
     capture_browser_artifacts,
-    capture_browser_failure_artifacts,
     create_artifact_dir,
+    wait_for_page_bootstrapped,
 )
-from tools.render_review.browser_support.render_review import wait_for_page_bootstrapped
+from tests.e2e.support_runtime_host import BrowserRuntimeHost, create_runtime_host
 
 WaitUntilState = Literal["commit", "domcontentloaded", "load", "networkidle"]
 
@@ -44,9 +42,8 @@ WaitUntilState = Literal["commit", "domcontentloaded", "load", "networkidle"]
 class BrowserAppTestCase(unittest.TestCase):
     page_viewport: ClassVar[ViewportSize | None] = None
     startup_timeout_seconds: ClassVar[float] = 45.0
-    runtime_host_kind: ClassVar[str] = "server"
+    runtime_host_kind: ClassVar[str] = "standalone"
     host: ClassVar[BrowserRuntimeHost]
-    api: ClassVar[JsonApiClient | None]
     playwright: ClassVar[Playwright]
     browser: ClassVar[Browser]
     context: BrowserContext
@@ -78,7 +75,6 @@ class BrowserAppTestCase(unittest.TestCase):
         cls.host = create_runtime_host(cls.runtime_host_kind)
         with cls._startup_watchdog(f"{cls.runtime_host_kind} browser runtime host"):
             cls.host.start()
-        cls.api = cls.host.client()
         with cls._startup_watchdog("Playwright runtime"):
             cls.playwright = sync_playwright().start()
         with cls._startup_watchdog("Chromium browser"):
@@ -95,7 +91,6 @@ class BrowserAppTestCase(unittest.TestCase):
         super().setUp()
         with self._startup_watchdog(f"{self.runtime_host_kind} host test setup"):
             self.host.before_test()
-        type(self).api = self.host.client()
         with self._startup_watchdog("Browser test page context"):
             if self.page_viewport is None:
                 self.context = self.browser.new_context(accept_downloads=True)
@@ -174,7 +169,7 @@ class BrowserAppTestCase(unittest.TestCase):
     def _capture_failure_artifacts(self) -> Path | None:
         artifact_dir = self._create_artifact_dir()
         try:
-            capture_browser_failure_artifacts(
+            capture_browser_artifacts(
                 artifact_dir,
                 host=self.host,
                 page=self.page,

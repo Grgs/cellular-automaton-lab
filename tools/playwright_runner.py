@@ -17,7 +17,6 @@ from tests.e2e.playwright_suite_support import (
     resolve_playwright_suite_definition,
 )
 from tests.e2e.support_runtime_host import standalone_build_status
-from tests.e2e.support_server import ensure_current_frontend_server_build
 from tools._common import ROOT_DIR, run_command
 
 MAX_DEFAULT_PLAYWRIGHT_JOBS = 6
@@ -86,9 +85,7 @@ def _linux_repair_message(
     lines.append(
         "Install the required runtime libraries manually or rerun in an environment with those packaging tools available."
     )
-    lines.append(
-        "Preferred browser entrypoints: `python -m tools test e2e`, `npm run test:e2e:playwright:server`, or `npm run test:e2e:playwright:standalone`."
-    )
+    lines.append("Preferred browser entrypoint: `python -m tools test e2e`.")
     lines.append("Troubleshooting reference: docs/TESTING.md (Playwright troubleshooting section).")
     if extra_detail:
         lines.append(extra_detail.strip())
@@ -231,7 +228,7 @@ def _ensure_linux_playwright_runtime(env: dict[str, str]) -> dict[str, str]:
 
 
 def default_playwright_jobs() -> int:
-    """Half the cores: each worker drives a browser and its own runtime host."""
+    """Half the cores: each worker drives a browser and its own static host."""
     return max(1, min(MAX_DEFAULT_PLAYWRIGHT_JOBS, (os.cpu_count() or 2) // 2))
 
 
@@ -249,12 +246,12 @@ def build_e2e_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--skip-standalone-build",
         action="store_true",
-        help="Skip refreshing standalone output before standalone-backed suites.",
+        help="Skip refreshing the built site before the suite runs.",
     )
     parser.add_argument(
         "--force-standalone-build",
         action="store_true",
-        help="Force a standalone rebuild before running standalone-backed suites.",
+        help="Rebuild the site before the suite runs, even when it is current.",
     )
     parser.add_argument(
         "--env",
@@ -312,8 +309,6 @@ def _run_worker(
 def _run_suite_module(module: str, *, jobs: int, env: dict[str, str]) -> int:
     if jobs == 1:
         return run_command([sys.executable, "-m", "unittest", "-q", module], env=env).returncode
-    # Build once up front: workers starting together would otherwise each rebuild.
-    ensure_current_frontend_server_build(str(ROOT_DIR), str(ROOT_DIR / "static"))
     exit_code = 0
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {
@@ -359,12 +354,12 @@ def _run_playwright_suite(
         **env_overrides,
     }
     runtime_env = _ensure_linux_playwright_runtime(runtime_env)
-    if selected_suite.requires_standalone_build:
-        _ensure_current_standalone_build(
-            force=force_standalone_build,
-            skip=skip_standalone_build,
-            env=runtime_env,
-        )
+    # Build once up front: workers starting together would otherwise each rebuild.
+    _ensure_current_standalone_build(
+        force=force_standalone_build,
+        skip=skip_standalone_build,
+        env=runtime_env,
+    )
     return _run_suite_module(selected_suite.module, jobs=jobs, env=runtime_env)
 
 

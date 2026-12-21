@@ -5,7 +5,7 @@
  * same mapping the comparison uses — and renders a begin-state thumbnail.
  */
 
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type { BoardSize, TopologyPreview } from "../types/domain.js";
 import { buildBoardThumbnailSvg } from "./compare-thumbnail.js";
 import { toBits } from "./compare-seed-pad.js";

@@ -10,16 +10,7 @@ class GeneratedCheckToolTests(unittest.TestCase):
     def test_parse_only_defaults_to_all_checks(self) -> None:
         self.assertEqual(
             _parse_only([]),
-            (
-                "tools-docs",
-                "command-contract",
-                "periodic-catalog",
-                "bootstrap",
-                "frontend-fixtures",
-                "frontend-fixture-size",
-                "reference-fixtures",
-                "decoder-contract",
-            ),
+            ("tools-docs", "periodic-catalog", "bootstrap", "reference-fixtures"),
         )
 
     def test_parse_only_deduplicates_selected_checks(self) -> None:

@@ -11,7 +11,7 @@ import {
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
 import type { FilmstripRequest, SeedFilmstripResult } from "../types/domain.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 
 describe("comparison wall runs", () => {
     useComparePanelEnvironment();

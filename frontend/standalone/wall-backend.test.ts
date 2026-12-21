@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { SimulationBackend } from "../types/controller.js";
 import type { CompareRequest, FilmstripRequest } from "../types/domain.js";
 import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
@@ -9,7 +8,19 @@ const INDEX: WallIndex = {
     version: 4,
     grid_sizes: [2, 64],
     geometries: ["square", "hex"],
-    rules: [],
+    rules: [
+        {
+            name: "whirlpool",
+            display_name: "Whirlpool",
+            description: "",
+            default_paint_state: 1,
+            supports_randomize: false,
+            states: [],
+            rule_protocol: "universal-v1",
+            supports_all_topologies: true,
+            compatible_tiling_families: null,
+        },
+    ],
     pattern_sizes: { single: 1 },
 };
 
@@ -61,17 +72,6 @@ const ANALYSIS: CompareRequest = {
     pattern: "single",
 };
 
-const PYTHON_FILMSTRIP = { from: "python" };
-
-function pythonBackend() {
-    return {
-        getRules: vi.fn(async () => ({ rules: [{ name: "from-python" }] })),
-        requestFilmstrip: vi.fn(async () => PYTHON_FILMSTRIP),
-        previewTopology: vi.fn(async () => PYTHON_FILMSTRIP),
-        compareSeed: vi.fn(async () => PYTHON_FILMSTRIP),
-    } as unknown as SimulationBackend;
-}
-
 function serve(files: Record<string, unknown>) {
     const fetchMock = vi.fn(async (url: string) => {
         const body = files[url.replace("https://wall.test/", "")];
@@ -86,12 +86,11 @@ afterEach(() => {
 });
 
 describe("wall backend", () => {
-    it("answers exported boards without calling Python", async () => {
+    it("answers from the exported boards", async () => {
         const fetchMock = serve({ "index.json": INDEX, "square.json": BOARD });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
 
-        expect(await backend.getRules()).toEqual({ rules: [] });
+        expect(await backend.getRules()).toEqual({ rules: INDEX.rules });
         const filmstrip = await backend.requestFilmstrip(REQUEST);
         expect(filmstrip.tilings[0]?.frames).toEqual([
             { b: 1 },
@@ -107,16 +106,13 @@ describe("wall backend", () => {
         expect(preview.cells.map((cell) => cell.id)).toEqual(["a", "b", "c"]);
         expect(preview.cells[1]?.center).toEqual({ x: 1.5, y: 0.5 });
 
-        expect(python.requestFilmstrip).not.toHaveBeenCalled();
-        expect(python.previewTopology).not.toHaveBeenCalled();
         // The index and the board, each downloaded once.
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it("analyzes exported boards without calling Python", async () => {
+    it("analyzes the exported boards", async () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
 
         const analysis = await backend.compareSeed(ANALYSIS);
         // The wave leaves the middle, crosses the ends, and the row rests again.
@@ -129,46 +125,53 @@ describe("wall backend", () => {
             seed_bits: 1,
         });
         expect(analysis.degenerate).toBe(true);
-        expect(python.compareSeed).not.toHaveBeenCalled();
 
-        const options = { signal: new AbortController().signal };
-        const whirlpool = { ...ANALYSIS, rule: "whirlpool" };
-        expect(await backend.compareSeed(whirlpool, options)).toBe(PYTHON_FILMSTRIP);
-        expect(python.compareSeed).toHaveBeenCalledWith(whirlpool, options);
+        // A rule the browser has no stepper for is refused by name.
+        await expect(backend.compareSeed({ ...ANALYSIS, rule: "whirlpool" })).rejects.toThrow(
+            "Whirlpool does not run here.",
+        );
     });
 
     it("stops an analysis that was cancelled", async () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
 
         await expect(
             backend.compareSeed(ANALYSIS, { signal: AbortSignal.abort() }),
         ).rejects.toThrow();
-        expect(python.compareSeed).not.toHaveBeenCalled();
     });
 
-    it("hands other requests to Python with their options", async () => {
+    it("refuses a run outside the export with a reason", async () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
-        const request = { ...REQUEST, geometries: ["square", "triangle"] };
-        const options = { signal: new AbortController().signal };
+        const backend = createWallBackend("https://wall.test/");
 
-        expect(await backend.requestFilmstrip(request, options)).toBe(PYTHON_FILMSTRIP);
-        expect(python.requestFilmstrip).toHaveBeenCalledWith(request, options);
+        await expect(
+            backend.requestFilmstrip({ ...REQUEST, geometries: ["square", "triangle"] }),
+        ).rejects.toThrow("larger or deeper than the wall can run");
+        await expect(
+            backend.previewTopology({ geometry: "square", width: 300, height: 3 }),
+        ).rejects.toThrow("larger than the wall can show");
     });
 
     it.each([
         ["is missing", {}],
         ["has another version", { "index.json": { ...INDEX, version: 1 }, "square.json": BOARD }],
-    ])("uses Python when the export %s", async (_case, files) => {
+    ])("says the tilings could not be downloaded when the export %s", async (_case, files) => {
         serve(files);
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
 
-        expect((await backend.getRules()).rules[0]?.name).toBe("from-python");
-        expect(await backend.requestFilmstrip(REQUEST)).toBe(PYTHON_FILMSTRIP);
+        await expect(backend.getRules()).rejects.toThrow("could not be downloaded");
+        await expect(backend.requestFilmstrip(REQUEST)).rejects.toThrow("could not be downloaded");
+    });
+
+    it("downloads the index again after a failure", async () => {
+        const files: Record<string, unknown> = {};
+        serve(files);
+        const backend = createWallBackend("https://wall.test/");
+
+        await expect(backend.getRules()).rejects.toThrow();
+        files["index.json"] = INDEX;
+        expect(await backend.getRules()).toEqual({ rules: INDEX.rules });
     });
 
     it("lays out a repeating tiling at the requested size", async () => {
@@ -198,8 +201,7 @@ describe("wall backend", () => {
             patterns: { single: [[0, 0]] },
         };
         const fetchMock = serve({ "index.json": INDEX, "hex.json": unit });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
         const sizes: [number, number, string][] = [];
         for (const grid_size of [2, 4, 64]) {
             const preview = await backend.previewTopology({ geometry: "hex", grid_size });
@@ -216,7 +218,6 @@ describe("wall backend", () => {
             [16, 4, "four"],
             [25, 5, "five"],
         ]);
-        expect(python.previewTopology).not.toHaveBeenCalled();
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
@@ -236,8 +237,7 @@ describe("wall backend", () => {
             "square.json": patch,
             "square.depth-1.json": shallower,
         });
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
         const size = { width: 3, height: 3 };
 
         const usual = await backend.previewTopology({
@@ -259,22 +259,19 @@ describe("wall backend", () => {
         expect(other.cells.map((cell) => cell.id)).toEqual(["a", "b"]);
         expect(other.topology_spec.patch_depth).toBe(1);
         expect(run.tilings[0]?.frames[0]).toEqual({ a: 1 });
-        expect(python.previewTopology).not.toHaveBeenCalled();
-        expect(python.requestFilmstrip).not.toHaveBeenCalled();
         expect(fetchMock).toHaveBeenCalledTimes(3);
 
-        // A depth past the export is still Python's.
-        await backend.previewTopology({ geometry: "square", ...size, patch_depth: 5 });
-        expect(python.previewTopology).toHaveBeenCalledTimes(1);
+        await expect(
+            backend.previewTopology({ geometry: "square", ...size, patch_depth: 5 }),
+        ).rejects.toThrow("larger than the wall can show");
     });
 
     it("retries a tiling that failed to download", async () => {
         const files: Record<string, unknown> = { "index.json": INDEX };
         serve(files);
-        const python = pythonBackend();
-        const backend = createWallBackend(python, "https://wall.test/");
+        const backend = createWallBackend("https://wall.test/");
 
-        expect(await backend.requestFilmstrip(REQUEST)).toBe(PYTHON_FILMSTRIP);
+        await expect(backend.requestFilmstrip(REQUEST)).rejects.toThrow();
         files["square.json"] = BOARD;
         expect((await backend.requestFilmstrip(REQUEST)).tilings).toHaveLength(1);
     });

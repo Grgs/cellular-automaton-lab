@@ -15,11 +15,10 @@ py -3 -m playwright install chromium
 2. Build and run the app:
 
 ```powershell
-npm run build:frontend
-py -3 .\app.py
+npm run dev
 ```
 
-3. Open [http://127.0.0.1:5000](http://127.0.0.1:5000), choose Square + Conway, paint a few cells, then step or run the simulation.
+3. Open the address Vite prints, enlarge the Square board, choose Conway's Life, paint a few cells, then step or play.
 
 4. Read the guide that matches your change:
 

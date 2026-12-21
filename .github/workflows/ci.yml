@@ -17,8 +17,8 @@ permissions:
   contents: read
 
 jobs:
-  build-frontend-artifacts:
-    name: Build Frontend Artifacts
+  build-site:
+    name: Build Site
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -47,10 +47,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Build frontend artifacts
-        run: |
-          npm run build:frontend
-          npm run build:frontend:standalone
+      - name: Build the site
+        run: npm run build
 
       - name: Download main bundle-size baseline
         id: bundle-baseline
@@ -106,16 +104,8 @@ jobs:
           path: output/bundle-size
           if-no-files-found: warn
 
-      - name: Package frontend build outputs
-        run: |
-          tar -czf frontend-dist.tgz static/dist
-          tar -czf standalone-output.tgz output/standalone
-
-      - name: Upload frontend dist artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: frontend-dist-tarball
-          path: frontend-dist.tgz
+      - name: Package the site
+        run: tar -czf standalone-output.tgz output/standalone
 
       - name: Upload standalone output artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -193,7 +183,7 @@ jobs:
             echo "raw JSON aliases must use the explicit RawJson* names"
             exit 1
           fi
-          if rg --line-number "RawJsonObject|RawJsonDocument" backend tests tools --glob "!backend/payload_types.py" --glob "!backend/frontend_assets.py" --glob "!backend/defaults.py" --glob "!backend/contract_validation.py" --glob "!backend/web/requests.py" --glob "!backend/web/routes.py" --glob "!backend/web/state_actions.py" --glob "!backend/simulation/persistence.py" --glob "!backend/simulation/periodic_face_tilings.py" --glob "!tests/typed_payloads.py" --glob "!tests/e2e/support_server.py"; then
+          if rg --line-number "RawJsonObject|RawJsonDocument" backend tests tools --glob "!backend/payload_types.py" --glob "!backend/defaults.py" --glob "!backend/contract_validation.py" --glob "!backend/simulation/periodic_face_tilings.py" --glob "!tests/typed_payloads.py"; then
             echo "raw JSON aliases must stay inside dedicated ingress and validation modules"
             exit 1
           fi
@@ -201,7 +191,7 @@ jobs:
             echo "test override builders must use exact field types"
             exit 1
           fi
-          if rg --line-number "dict\[str, object\]" backend/simulation/topology_catalog.py backend/defaults.py backend/frontend_assets.py; then
+          if rg --line-number "dict\[str, object\]" backend/simulation/topology_catalog.py backend/defaults.py; then
             echo "backend bootstrapped export layer must not use dict[str, object]"
             exit 1
           fi
@@ -209,8 +199,8 @@ jobs:
       - name: Type check frontend
         run: npm run typecheck:frontend
 
-      - name: Build frontend
-        run: npm run build:frontend
+      - name: Build the site
+        run: npm run build
 
       - name: Run frontend unit tests with coverage
         run: npm run coverage:frontend
@@ -262,7 +252,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 
       - name: Install Node dependencies
         run: npm ci
@@ -279,16 +269,19 @@ jobs:
             --cov=backend --cov=tools --cov-config=pyproject.toml --cov-context=test --cov-report= | tee -a coverage-unit.txt
           python -m coverage combine --keep --data-file=.coverage.unit \
             .coverage.unit.parallel .coverage.unit.serial
-          python -m coverage report -m --data-file=.coverage.unit | tee -a coverage-unit.txt
+          python -m coverage report -m --fail-under=75 --data-file=.coverage.unit | tee -a coverage-unit.txt
+          python -m coverage xml --data-file=.coverage.unit -o coverage-unit.xml
 
-      - name: Upload backend unit coverage data
+      - name: Upload backend unit coverage
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: backend-coverage-unit
+          name: backend-coverage
           include-hidden-files: true
           path: |
             .coverage.unit
             coverage-unit.txt
+            coverage-unit.xml
 
   backend-unit-windows:
     name: Backend Unit Tests (Windows)
@@ -327,172 +320,11 @@ jobs:
       - name: Run serial pinwheel unit tests
         run: python -m pytest -q -s tests/unit/test_aperiodic_pinwheel_2_1.py
 
-  backend-api-coverage:
-    name: Backend API Coverage
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: build-frontend-artifacts
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: ".python-version"
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt
-
-      - name: Download frontend dist artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: frontend-dist-tarball
-
-      - name: Extract frontend dist artifact
-        run: tar -xzf frontend-dist.tgz -C .
-
-      - name: Run API tests with coverage
-        run: |
-          set -o pipefail
-          COVERAGE_FILE=.coverage.api python -m pytest -q -s tests/api \
-            --cov=backend --cov=tools --cov-config=pyproject.toml --cov-context=test --cov-report=term-missing \
-            -n auto --dist loadfile | tee coverage-api.txt
-
-      - name: Upload backend API coverage data
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: backend-coverage-api
-          include-hidden-files: true
-          path: |
-            .coverage.api
-            coverage-api.txt
-
-  backend-coverage-report:
-    name: Backend Coverage Report
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs:
-      - backend-unit-coverage
-      - backend-api-coverage
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: ".python-version"
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install locked coverage environment
-        run: |
-          python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
-
-      - name: Download backend unit coverage data
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: backend-coverage-unit
-          path: coverage-artifacts/unit
-
-      - name: Download backend API coverage data
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: backend-coverage-api
-          path: coverage-artifacts/api
-
-      - name: Combine backend coverage reports
-        run: |
-          set -o pipefail
-          cp coverage-artifacts/unit/.coverage.unit .coverage.unit
-          cp coverage-artifacts/api/.coverage.api .coverage.api
-          python -m coverage combine .coverage.unit .coverage.api
-          python -m coverage report -m --fail-under=75 | tee coverage-unit-api.txt
-          python -m coverage xml -o coverage-unit-api.xml
-
-      - name: Upload backend coverage artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: backend-coverage
-          path: |
-            coverage-unit-api.txt
-            coverage-unit-api.xml
-
   e2e-playwright:
-    name: Playwright Server
+    name: Playwright Browser
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: build-frontend-artifacts
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: ".python-version"
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt
-
-      - name: Download frontend dist artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: frontend-dist-tarball
-
-      - name: Extract frontend dist artifact
-        run: tar -xzf frontend-dist.tgz -C .
-
-      - name: Install Chromium for Playwright
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: python -m playwright install --with-deps chromium
-
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: python -m playwright install-deps chromium
-
-      - name: Run Playwright server suite
-        env:
-          ALLOW_STALE_FRONTEND_BUILD: "1"
-          E2E_ARTIFACTS_DIR: ${{ github.workspace }}/e2e-artifacts/server-browser
-        run: python -m unittest -q tests.e2e.test_playwright_server
-
-      - name: Upload Playwright server artifacts
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: playwright-server
-          path: ${{ github.workspace }}/e2e-artifacts/server-browser
-          if-no-files-found: ignore
-
-  e2e-playwright-standalone:
-    name: Playwright Standalone Browser
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: build-frontend-artifacts
+    timeout-minutes: 30
+    needs: build-site
 
     steps:
       - name: Check out repository
@@ -549,33 +381,17 @@ jobs:
           path: output/standalone-smoke
           if-no-files-found: warn
 
-      - name: Profile standalone runtime budget
-        run: |
-          mkdir -p output/standalone-runtime-profile
-          python -m tools perf standalone-runtime \
-            --check-budget \
-            --format json \
-            --output output/standalone-runtime-profile/report.json
-
-      - name: Upload standalone runtime profile
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: standalone-runtime-profile
-          path: output/standalone-runtime-profile
-          if-no-files-found: warn
-
-      - name: Run standalone Playwright suite
+      - name: Run the Playwright suite
         env:
-          E2E_ARTIFACTS_DIR: ${{ github.workspace }}/e2e-artifacts/standalone-browser
-        run: python -m unittest -q tests.e2e.test_playwright_standalone_runtime
+          E2E_ARTIFACTS_DIR: ${{ github.workspace }}/e2e-artifacts/browser
+        run: python -m tools test e2e --suite all --skip-standalone-build --jobs 2
 
-      - name: Upload standalone Playwright artifacts
+      - name: Upload Playwright artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-standalone-browser
-          path: ${{ github.workspace }}/e2e-artifacts/standalone-browser
+          name: playwright-browser
+          path: ${{ github.workspace }}/e2e-artifacts/browser
           if-no-files-found: ignore
 
   pages-build:
@@ -584,11 +400,10 @@ jobs:
     timeout-minutes: 20
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs:
-      - build-frontend-artifacts
+      - build-site
       - frontend-backend
-      - backend-coverage-report
+      - backend-unit-coverage
       - e2e-playwright
-      - e2e-playwright-standalone
 
     steps:
       - name: Configure GitHub Pages

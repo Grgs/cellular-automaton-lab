@@ -2,7 +2,7 @@
 
 This is a runtime-focused map of the app. It is meant to answer two questions quickly:
 
-1. Where does the app start in server mode and standalone mode?
+1. How does the static site get built, and where does the page start?
 2. Which files and functions should you follow for a given kind of change?
 
 For the higher-level architecture, see [ARCHITECTURE.md](./ARCHITECTURE.md).
@@ -11,245 +11,48 @@ For maintenance workflows and repo-owned guardrails, see [MAINTENANCE.md](./MAIN
 
 ## Start Here
 
-### Server runtime
+The app is a static site. Python runs only at build time: it generates the tilings and exports what the browser reads. Everything the visitor does runs in the browser.
 
-1. [app.py](../app.py)
-   Entry script for local Flask development. Calls `create_app()` and starts the dev server.
-2. [backend/api.py](../backend/api.py)
-   Flask app factory. `create_app(...)` wires config, frontend assets, topology metadata, simulation extensions, and routes.
-3. [backend/simulation/bootstrap.py](../backend/simulation/bootstrap.py)
-   `register_simulation(app)` creates and stores the rule registry and session registry.
-4. [backend/web/routes.py](../backend/web/routes.py)
-   HTTP entrypoints for state fetches and mutations. Server-mode simulation calls use `/api/sessions/<session_id>/...` and resolve the session coordinator lazily.
-5. [backend/application_commands](../backend/application_commands)
-   Defines semantic commands and shares request decoding and domain dispatch between Flask and Pyodide.
-6. [backend/simulation/sessions.py](../backend/simulation/sessions.py)
-   Owns session-id validation and per-session coordinator lifecycle/persistence paths.
-7. [backend/simulation/coordinator.py](../backend/simulation/coordinator.py)
-   Coordinates runtime, persistence, restore, and simulation service.
-8. [backend/simulation/service.py](../backend/simulation/service.py)
-   Main synchronous simulation API used by the host layers.
-9. [backend/simulation/engine.py](../backend/simulation/engine.py)
-   Pure stepping engine that asks the current rule for each cell's next state.
-
-### Standalone browser runtime
+### Build
 
 1. [tools/standalone_build.py](../tools/standalone_build.py)
-   Python-first standalone packager that stages the transient build input, runs the standalone Vite build, and finalizes the published static output.
-2. [frontend/shell/app-shell-body.html](../frontend/shell/app-shell-body.html)
-   Shared shell source used by both Flask and the standalone wrapper.
-3. [tools/standalone_shell.py](../tools/standalone_shell.py)
-   Shared standalone wrapper renderer used by `python -m tools build standalone-shell` and the standalone build flow.
-4. [frontend/standalone.ts](../frontend/standalone.ts)
-   `startStandaloneApp()` loads bootstrap JSON, then calls `initApp(...)` with a backend that starts Python only when needed. Wall requests go first to [wall-backend.ts](../frontend/standalone/wall-backend.ts), which builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts) and runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts).
-5. [frontend/standalone/worker-client.ts](../frontend/standalone/worker-client.ts)
-   `createStandaloneEnvironment(...)` creates the Web Worker, talks to Pyodide, and exposes a `SimulationBackend`.
-6. [frontend/standalone-worker.ts](../frontend/standalone-worker.ts)
-   Worker entrypoint that loads Python and forwards commands into the browser runtime host.
-7. [backend/browser_runtime.py](../backend/browser_runtime.py)
-   Python runtime host for standalone mode. Exposes `initialize_runtime(...)`, `handle_request(...)`, and `tick_running()`.
+   `python -m tools build data` writes `output/app-data/`: the bootstrap catalog from [backend/bootstrap_data.py](../backend/bootstrap_data.py) and the tilings from [tools/standalone_wall_data.py](../tools/standalone_wall_data.py). `python -m tools build standalone` then runs `vite build`, which serves `output/app-data/` as its public folder and writes the site to `output/standalone/`.
+2. [tools/standalone_wall_data.py](../tools/standalone_wall_data.py)
+   One file per tiling and patch depth, with each cell's neighbors, so the browser can step boards without Python.
+3. [vite.config.ts](../vite.config.ts)
+   Builds the root [index.html](../index.html). `npm run dev` exports the data when it is stale and starts Vite.
 
-### Browser UI startup
+### Page startup
 
-1. [frontend/server-entry.ts](../frontend/server-entry.ts)
-   Canonical server host entrypoint.
-2. [frontend/app-runtime.ts](../frontend/app-runtime.ts)
-   `initApp(...)` mounts the workspace router into the shared shell and marks the app ready once the landing route settles; the old editor's controller boots lazily on first entry to `#/editor`.
-3. [frontend/app-controller.ts](../frontend/app-controller.ts)
-   `createAppController(...)` composes state, view, actions, sync, and interactions.
-4. [frontend/app-controller-startup.ts](../frontend/app-controller-startup.ts)
-   `initializeAppController(...)` orchestrates service construction, interaction wiring, and hydration.
-5. [frontend/app-controller-services.ts](../frontend/app-controller-services.ts)
-   Builds the session/config-sync/simulation-mutation service layer.
-6. [frontend/app-controller-wiring.ts](../frontend/app-controller-wiring.ts)
-   Connects interactions, viewport sync, and the action surface.
-7. [frontend/app-controller-hydration.ts](../frontend/app-controller-hydration.ts)
-   Preserves the async startup order for rules, controls, refresh, and listeners.
-8. [frontend/app-actions.ts](../frontend/app-actions.ts)
-   Creates the action surface used by controls and interaction handlers.
-9. [frontend/app-view.ts](../frontend/app-view.ts)
-   Renders the control shell and canvas-facing UI.
-
-## Request Flow
-
-### Server-backed flow
-
-```text
-Browser UI
-  -> frontend/api.ts
-  -> backend/web/routes.py (/api/sessions/<session_id>/...)
-  -> backend/simulation/sessions.py
-  -> backend/application_commands/dispatcher.py
-  -> backend/simulation/coordinator.py
-  -> backend/simulation/service.py
-  -> backend/simulation/engine.py + backend/rules/*
-  -> snapshot response
-  -> frontend/state/snapshot-reducer.ts
-  -> canvas + controls rerender
-```
-
-### Standalone flow
-
-```text
-Browser UI
-  -> frontend/standalone/worker-client.ts
-  -> frontend/standalone-worker.ts
-  -> backend/browser_runtime.py
-  -> backend/application_commands/dispatcher.py
-  -> backend/simulation/service.py
-  -> backend/simulation/engine.py + backend/rules/*
-  -> worker response
-  -> frontend/state/snapshot-reducer.ts
-  -> canvas + controls rerender
-```
+1. [index.html](../index.html)
+   The header and the wall's root element; the theme script runs before the first paint.
+2. [frontend/main.ts](../frontend/main.ts)
+   Fetches the bootstrap catalog, creates the wall backend, and calls `initApp(...)`.
+3. [frontend/app-runtime.ts](../frontend/app-runtime.ts)
+   `initApp(...)` mounts the workspace router and the app menu and marks the app ready; `disposeApp()` tears both down.
+4. [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts)
+   `createWallBackend(dataUrl)`: the `SimulationBackend` the wall calls. It downloads the tilings it needs, builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts), runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts), and refuses with a message what the export cannot run.
 
 ## Frontend Map
 
-### App composition
+### Shared modules
 
-- [frontend/app-runtime.ts](../frontend/app-runtime.ts)
-  `initApp(...)`, `disposeApp()`
-- [frontend/server-entry.ts](../frontend/server-entry.ts)
-  Server-only host bootstrap.
-- [frontend/app-controller.ts](../frontend/app-controller.ts)
-  `createAppController(...)`
-- [frontend/app-controller-startup.ts](../frontend/app-controller-startup.ts)
-  `initializeAppController(...)`
-- [frontend/app-controller-services.ts](../frontend/app-controller-services.ts)
-  Service-phase startup wiring.
-- [frontend/app-controller-wiring.ts](../frontend/app-controller-wiring.ts)
-  Interaction, viewport, and action wiring.
-- [frontend/app-controller-hydration.ts](../frontend/app-controller-hydration.ts)
-  Async hydration and control-binding order.
-- [frontend/app-controller-sync.ts](../frontend/app-controller-sync.ts)
-  `createAppControllerSync(...)`
-- [frontend/app-controller-bootstrap.ts](../frontend/app-controller-bootstrap.ts)
-  `createAppControllerBootstrap(...)`, `createViewportControllerDependencies(...)`
-- [frontend/config-sync-controller.ts](../frontend/config-sync-controller.ts)
-  `createConfigSyncController(...)`
-- [frontend/ui-session-controller.ts](../frontend/ui-session-controller.ts)
-  `createUiSessionController(...)`
-- [frontend/server-environment.ts](../frontend/server-environment.ts)
-  `createServerEnvironment()`
 - [frontend/bootstrap-data.ts](../frontend/bootstrap-data.ts)
-  `installBootstrapData(...)`, `bootstrapDataFromWindow()`, `fetchBootstrapData(...)`
-
-### App state
-
-- [frontend/state/simulation-state.ts](../frontend/state/simulation-state.ts)
-  Main app state container and mutation helpers.
-  Key functions: `createAppState()`, `setRules(...)`, `setActiveRule(...)`, `setTopology(...)`, `setSpeed(...)`
-- [frontend/state/snapshot-reducer.ts](../frontend/state/snapshot-reducer.ts)
-  `applySimulationSnapshot(...)`
-- [frontend/simulation-reconciler.ts](../frontend/simulation-reconciler.ts)
-  `createSimulationReconciler(...)`
-- [frontend/simulation-snapshot-cache.ts](../frontend/simulation-snapshot-cache.ts)
-  Rehydrates compact state polls with cached topology and guards epoch/revision ordering.
-- [frontend/state/selectors.ts](../frontend/state/selectors.ts)
-  `currentEditorRule(...)`, `currentDimensions(...)`, `topologyRenderPayload(...)`
-- [frontend/state/sizing-state.ts](../frontend/state/sizing-state.ts)
-  Cell-size and patch-depth rules.
-- [frontend/state/overlay-state.ts](../frontend/state/overlay-state.ts)
-  Drawer, inspector, hint, blocking, and edit-mode state.
-- [frontend/state/polling.ts](../frontend/state/polling.ts)
-  `schedulePolling(...)`, `syncPolling(...)`, `stopPolling(...)`
-
-### Actions and control flow
-
-- [frontend/app-actions.ts](../frontend/app-actions.ts)
-  `createAppActions(...)`
-- [frontend/app-action-groups.ts](../frontend/app-action-groups.ts)
-  Groups action composition into simulation/config, pattern/preset/showcase, and editor/UI seams.
-- [frontend/actions/simulation/index.ts](../frontend/actions/simulation/index.ts)
-  `createSimulationActions(...)`
-- [frontend/actions/simulation/topology-selection-plan.ts](../frontend/actions/simulation/topology-selection-plan.ts)
-  Pure topology reset and selection planning.
-- [frontend/actions/simulation/topology-selection-runtime.ts](../frontend/actions/simulation/topology-selection-runtime.ts)
-  Transaction layer for optimistic topology changes, reset dispatch, and rollback.
-- [frontend/actions/simulation/run-actions.ts](../frontend/actions/simulation/run-actions.ts)
-  Start, pause, resume, step actions.
-- [frontend/actions/simulation/rule-actions.ts](../frontend/actions/simulation/rule-actions.ts)
-  Rule changes.
-- [frontend/actions/simulation/topology-actions.ts](../frontend/actions/simulation/topology-actions.ts)
-  Topology changes.
-- [frontend/actions/pattern-import-plan.ts](../frontend/actions/pattern-import-plan.ts)
-  Pure pattern-import confirmation, reset-request, and cell-update helpers.
-- [frontend/actions/pattern-import-runtime.ts](../frontend/actions/pattern-import-runtime.ts)
-  Pattern import parsing, mutation orchestration, validation, and status handling.
-- [frontend/actions/preset-actions.ts](../frontend/actions/preset-actions.ts)
-  Applies built-in seed presets.
-- [frontend/actions/pattern-actions.ts](../frontend/actions/pattern-actions.ts)
-  Thin import/export/copy/paste entrypoints and export serialization.
-- [frontend/actions/ui-actions.ts](../frontend/actions/ui-actions.ts)
-  Theme, drawer, and disclosure UI actions.
-
-### Controls and view
-
-- [frontend/app-view.ts](../frontend/app-view.ts)
-  Top-level UI composition.
-- [frontend/controls-view.ts](../frontend/controls-view.ts)
-  `renderControls(...)`
-- [frontend/controls-model.ts](../frontend/controls-model.ts)
-  `collectConfig(...)`, `buildControlsViewModel(...)`
-- [frontend/controls-model/shared.ts](../frontend/controls-model/shared.ts)
-  Shared view-model builders for run state, blocking state, overlay state, and numeric controls.
-- [frontend/controls-bindings.ts](../frontend/controls-bindings.ts)
-  `bindControls(...)`
-- [frontend/controls](../frontend/controls)
-  Shell, simulation, editor/pattern, chrome, and disclosure render/binding modules.
-
-### Canvas, rendering, and geometry
-
-- [frontend/canvas-view.ts](../frontend/canvas-view.ts)
-  `createCanvasGridView(...)`, hit testing, and cell-center helpers.
-- [frontend/canvas/render-layers.ts](../frontend/canvas/render-layers.ts)
-  `drawCommittedLayer(...)`, `drawPreviewLayer(...)`
-- [frontend/canvas/render-style.ts](../frontend/canvas/render-style.ts)
-  Color and line-style resolution.
-  Key functions: `resolveCanvasRenderStyle(...)`, `resolveDeadCellColor(...)`, `resolveRenderedCellColor(...)`
-- [frontend/canvas/draw.ts](../frontend/canvas/draw.ts)
-  Shared polygon and triangle path/stroke helpers.
-- [frontend/canvas/cache.ts](../frontend/canvas/cache.ts)
-  `resolveGeometryCache(...)`
-- [frontend/geometry/registry.ts](../frontend/geometry/registry.ts)
-  `getGeometryAdapter(...)`
-  Bootstraps geometry adapters from topology `render_kind` metadata instead of hand-maintained geometry lists.
-- [frontend/geometry/square-adapter.ts](../frontend/geometry/square-adapter.ts)
-- [frontend/geometry/hex-adapter.ts](../frontend/geometry/hex-adapter.ts)
-- [frontend/geometry/triangle-adapter.ts](../frontend/geometry/triangle-adapter.ts)
-- [frontend/geometry/periodic-mixed-adapter.ts](../frontend/geometry/periodic-mixed-adapter.ts)
-  Main mixed-tiling adapter.
-- [frontend/geometry/aperiodic-prototile-adapter.ts](../frontend/geometry/aperiodic-prototile-adapter.ts)
-
-### Interaction and editor stack
-
-- [frontend/interactions.ts](../frontend/interactions.ts)
-  `createInteractionController(...)`
-- [frontend/interaction-groups.ts](../frontend/interaction-groups.ts)
-  Splits interaction composition into mutation policy, editor runtime, and surface/command wiring.
-- [frontend/interactions/editor-session.ts](../frontend/interactions/editor-session.ts)
-  Edit-session lifecycle.
-- [frontend/interactions/simulation-mutations.ts](../frontend/interactions/simulation-mutations.ts)
-  Commits UI edit intents to the simulation backend.
-- [frontend/interactions/command-dispatch.ts](../frontend/interactions/command-dispatch.ts)
-  Serialized command dispatch.
-- [frontend/editor-operation-builders.ts](../frontend/editor-operation-builders.ts)
-  Brush, line, rectangle, and fill cell builders.
-- [frontend/editor-history.ts](../frontend/editor-history.ts)
-  Undo/redo stack and edit diff handling.
-
-### Patterns, presets, and topology metadata
-
-- [frontend/pattern-io.ts](../frontend/pattern-io.ts)
-  `buildPatternPayload(...)`, `serializePatternPayload(...)`, `readPatternFile(...)`, clipboard helpers.
-- [frontend/presets.ts](../frontend/presets.ts)
-  `listAvailablePresets(...)`, `buildPresetSeed(...)`
-- [frontend/presets/registry.ts](../frontend/presets/registry.ts)
-  Rule-to-preset registry.
+  `installBootstrapData(...)` and the catalog the page starts from.
 - [frontend/topology-catalog.ts](../frontend/topology-catalog.ts)
-  Frontend topology definition lookup and picker metadata.
-- [frontend/topology.ts](../frontend/topology.ts)
-  Topology helpers like `indexTopology(...)`, `findTopologyCellById(...)`
+  Topology definition lookup and picker metadata.
+- [frontend/controls/tiling-preview.ts](../frontend/controls/tiling-preview.ts)
+  Tiling thumbnails for the board picker.
+- [frontend/pattern-io.ts](../frontend/pattern-io.ts) and [frontend/parsers/pattern.ts](../frontend/parsers/pattern.ts)
+  Pattern files: build, serialize, read, and validate.
+- [frontend/presets.ts](../frontend/presets.ts) and [frontend/presets/registry.ts](../frontend/presets/registry.ts)
+  Built-in seed presets by rule.
+- [frontend/share-link.ts](../frontend/share-link.ts)
+  Encodes and decodes `share=` board links.
+- [frontend/theme.ts](../frontend/theme.ts)
+  Theme choice and the system-scheme listener.
+- [frontend/canvas/geometry-mixed.ts](../frontend/canvas/geometry-mixed.ts) and [frontend/geometry/polygon-spatial-index.ts](../frontend/geometry/polygon-spatial-index.ts)
+  Polygon geometry and hit testing for boards.
 
 ### Comparison wall
 
@@ -258,7 +61,7 @@ The wall is the landing page. It runs one seed and rule on several tilings and p
 Routing and shell:
 
 - [frontend/compare/workspace-router.ts](../frontend/compare/workspace-router.ts)
-  `mountWorkspaceRouter(...)`: shows the wall (the Lab is the wall with a board enlarged) or the old editor, lazy-loads the wall, opens a `share=` board link, and decides whether the first-visit demo autoplays.
+  `mountWorkspaceRouter(...)`: shows the wall (the Lab is the wall with a board enlarged; `#/editor`, the earlier editor's address, opens the Lab), lazy-loads the wall, opens a `share=` board link, and decides whether the first-visit demo autoplays.
 - [frontend/compare/compare-route.ts](../frontend/compare/compare-route.ts)
   `resolveShellRoute(...)` and the `focus=` and `share=` hash slots. The single source of truth for which workspace a URL opens.
 - [frontend/compare/compare-run-link.ts](../frontend/compare/compare-run-link.ts)
@@ -311,55 +114,22 @@ Analysis:
 - [frontend/compare/compare-result-view.ts](../frontend/compare/compare-result-view.ts) and [frontend/compare/compare-charts.ts](../frontend/compare/compare-charts.ts)
   Results table, share actions, population portrait, and end-state classification.
 
-The wall calls the backend through `SimulationBackend`, so the server and standalone hosts share this code. Styles live in [frontend/compare/compare-panel.css](../frontend/compare/compare-panel.css), which is bundled into the lazy wall chunk; header styles live in `static/css/styles.css` because they must apply before that chunk loads.
+The wall calls the browser backend through `SimulationBackend` ([frontend/types/backend.d.ts](../frontend/types/backend.d.ts)), so tests can pass a fake one. Styles live in [frontend/compare/compare-panel.css](../frontend/compare/compare-panel.css), which is bundled into the lazy wall chunk; header styles live in [frontend/styles.css](../frontend/styles.css) because they must apply before that chunk loads.
 
 ## Backend Map
 
-### Flask host and request layer
+The backend is the build-time generator and the reference the browser is checked against. Nothing in it runs in the browser.
 
-- [backend/api.py](../backend/api.py)
-  `create_app(...)`
-- [backend/app_shell.py](../backend/app_shell.py)
-  Shared shell rendering for the Flask wrapper and standalone shell generation.
-- [backend/web/routes.py](../backend/web/routes.py)
-  Thin Flask routes and JSON response helpers.
-  Main endpoints: `get_state()`, `get_rules()`, `get_bootstrap()`, `start()`, `pause()`, `resume()`, `step()`, `reset()`, `update_config()`, `toggle_cell()`, `set_cell()`, `set_cells()`, `compare()` (`POST /api/compare`, runs a seed sweep without mutating simulation state), `topology_preview()` (`POST /api/topology/preview`, builds one tiling with per-cell geometry for thumbnails)
-- [backend/application_commands/dispatcher.py](../backend/application_commands/dispatcher.py)
-  `ApplicationCommandDispatcher`
-- [backend/web/requests.py](../backend/web/requests.py)
-  `get_payload(request)`
+- [backend/bootstrap_data.py](../backend/bootstrap_data.py)
+  `build_bootstrap_payload(...)`: the catalog of rules and tilings the page starts from.
 - [backend/contract_validation.py](../backend/contract_validation.py)
-  Shared payload validation for both Flask and standalone browser runtime.
-
-### Simulation façade and runtime
-
-- [backend/simulation/bootstrap.py](../backend/simulation/bootstrap.py)
-  `register_simulation(app)`
-- [backend/simulation/coordinator.py](../backend/simulation/coordinator.py)
-  `SimulationCoordinator`
-- [backend/simulation/coordinator_persistence.py](../backend/simulation/coordinator_persistence.py)
-  Persistence scheduling and save/load orchestration.
-- [backend/simulation/coordinator_restore.py](../backend/simulation/coordinator_restore.py)
-  Persisted-state restore flow.
-- [backend/simulation/coordinator_mutations.py](../backend/simulation/coordinator_mutations.py)
-  Immediate vs deferred mutation dispatch.
-- [backend/simulation/service.py](../backend/simulation/service.py)
-  `SimulationService`
-  Key methods: `get_state()`, `step()`, `reset(...)`, `update_config(...)`, `toggle_cell_by_id(...)`, `set_cell_state_by_id(...)`, `set_cells_by_id(...)`
-- [backend/simulation/runtime.py](../backend/simulation/runtime.py)
-  `SimulationRuntime`
+  Validation for untrusted values, shared by the export and the Python reference.
 - [backend/simulation/engine.py](../backend/simulation/engine.py)
-  `SimulationEngine.step_board(...)`
-- [backend/simulation/service_transitions.py](../backend/simulation/service_transitions.py)
-  `apply_reset_transition(...)`, `apply_config_transition(...)`
-- [backend/simulation/service_boards.py](../backend/simulation/service_boards.py)
-  Board creation, coercion, and transfer helpers.
-- [backend/simulation/service_cells.py](../backend/simulation/service_cells.py)
-  Cell mutation helpers.
-- [backend/simulation/service_snapshots.py](../backend/simulation/service_snapshots.py)
-  `snapshot_state(...)`
+  `SimulationEngine.step_board(...)`: the Python stepper the browser's is checked against.
+- [backend/simulation/topology_preview.py](../backend/simulation/topology_preview.py)
+  One tiling with per-cell geometry, as the wall export writes it.
 
-### Models, topology, persistence
+### Models and topology
 
 - [backend/simulation/models.py](../backend/simulation/models.py)
   `TopologySpec`, `SimulationConfig`, `RuleSnapshot`, `SimulationSnapshot`, `SimulationStateData`
@@ -385,14 +155,6 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
   `TopologyFrame`, frame cache, and `topology_frame_for(...)`.
 - [backend/simulation/rule_context_queries.py](../backend/simulation/rule_context_queries.py)
   `RuleContext`, `NeighborSelection`, `build_rule_contexts_for_board(...)`.
-- [backend/simulation/persistence.py](../backend/simulation/persistence.py)
-  `SimulationStateStore`
-- [backend/simulation/state_restore.py](../backend/simulation/state_restore.py)
-  `SimulationStateRestorer`
-- [backend/simulation/persistence_coordinator.py](../backend/simulation/persistence_coordinator.py)
-  Debounced save scheduling.
-- [backend/simulation/transition_planner.py](../backend/simulation/transition_planner.py)
-  Pure transition planning for reset, config, and restore.
 
 ### Topology catalog and generated tilings
 
@@ -471,7 +233,7 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
 
 ### Seed comparison
 
-[backend/simulation/seeding](../backend/simulation/seeding) maps one seed onto many topologies so the same rule can be compared across tilings. It is headless and reuses the cached `TopologyFrame`, so it works without Flask.
+[backend/simulation/seeding](../backend/simulation/seeding) maps one seed onto many topologies so the same rule can be compared across tilings. It is headless and reuses the cached `TopologyFrame`. The browser runs the wall itself; this package is the reference [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) checks it against.
 
 - [backend/simulation/seeding/traversal.py](../backend/simulation/seeding/traversal.py)
   Canonical cell-id orderings (`bfs_ring_order`, `row_major_order`) plus `paint_bits`. The seed bit-string is walked in traversal order, preserving live-cell count across tilings.
@@ -486,12 +248,10 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
 
 ### Tests
 
-- [tests/api](../tests/api)
-  API contract and route coverage.
 - [tests/unit](../tests/unit)
-  Backend service, topology, persistence, validation, and frontend-support unit tests.
+  Backend, topology, export, tooling, and browser-parity unit tests.
 - [tests/e2e](../tests/e2e)
-  Playwright-backed browser coverage for both server and standalone runtimes.
+  Playwright tests of the built site, served from `output/standalone` by a local static host.
 
 ### Tooling
 
@@ -500,27 +260,15 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
 - [tools/command_docs.py](../tools/command_docs.py)
   Single source of truth for command metadata, examples, and generated tools documentation.
 - [tools/commands/build.py](../tools/commands/build.py)
-  Public build group wiring for `standalone`, `standalone-shell`, and `bundle-size`.
+  Public build group wiring for `standalone`, `data`, and `bundle-size`.
 - [tools/standalone_build.py](../tools/standalone_build.py)
-  Builds the static standalone site and writes the provenance manifest.
+  Exports the data, builds the static site, and writes the provenance manifest.
 - [tools/standalone_wall_data.py](../tools/standalone_wall_data.py)
-  Exports every tiling for the wall that the static site runs without Python.
-- [tools/standalone_shell.py](../tools/standalone_shell.py)
-  Shared standalone-shell renderer behind `python -m tools build standalone-shell`.
+  Exports every tiling the browser runs.
 - [tools/playwright_runner.py](../tools/playwright_runner.py)
-  Public Playwright runner behind `python -m tools test e2e`. Lists suites, prepares standalone builds, repairs Linux browser libraries when possible, and spreads Python `unittest` classes over parallel [browser workers](../tests/e2e/playwright_worker.py).
-- [tools/commands/browser.py](../tools/commands/browser.py)
-  Public browser-diagnosis command wiring for review, managed checks, sweeps, diffs, workbenches, and standalone smoke tests.
-- [tools/render_review/review.py](../tools/render_review/review.py)
-  Focused browser-backed render-review implementation. Renders one topology through the real canvas path, supports named profiles, profile-owned literature metadata, optional reference montages, and writes PNG plus JSON summary output.
-- [tools/render_review/browser_check.py](../tools/render_review/browser_check.py)
-  Managed browser-diagnosis runner. Owns standalone/server host startup, readiness, logging, cleanup, and run-manifest output for focused render reviews or targeted Python `unittest` browser checks.
-- [tools/render_review/sweep.py](../tools/render_review/sweep.py)
-  Small-matrix render-review orchestrator. Expands one named profile across selected hosts, themes, and sizes, reuses the managed runner for each case, and writes one top-level sweep manifest plus one comparable artifact directory per case.
-- [tools/render_review/diff_review.py](../tools/render_review/diff_review.py)
-  One-command render-review comparison sheet builder. It can run a new sweep or consume an existing `sweep-manifest.json`, then emits one HTML sheet plus one PNG contact sheet for side-by-side review.
-- [tools/dev_processes.py](../tools/dev_processes.py)
-  Repo-scoped process inspection and cleanup helper for known browser/server helper processes, including the quick stale-host cleanup command and Windows listening-port discovery.
+  Public Playwright runner behind `python -m tools test e2e`. Lists suites, refreshes the built site, repairs Linux browser libraries when possible, and spreads Python `unittest` classes over parallel [browser workers](../tests/e2e/playwright_worker.py).
+- [tools/smoke_test_standalone.py](../tools/smoke_test_standalone.py)
+  Backs `python -m tools browser smoke-standalone`: loads the wall and the Lab headless and fails on startup errors.
 - [tools/commands/tilings.py](../tools/commands/tilings.py)
   Public tilings group wiring for validation, verification, reporting, previews, sketching, aperiodic scaffolding, and seed comparison.
 - [tools/compare_seed.py](../tools/compare_seed.py)
@@ -531,8 +279,8 @@ The wall calls the backend through `SimulationBackend`, so the server and standa
   Literature-faithfulness verifier for the full topology catalog.
 - [tools/tools_docs.py](../tools/tools_docs.py)
   Generates and checks `docs/TOOLS.md` from the command registry.
-- [tools/render_review/browser_support/artifacts.py](../tools/render_review/browser_support/artifacts.py)
-  Shared browser-failure artifact writer used by the managed runner, render-review tool, and Playwright harness so local diagnosis and failing tests emit the same core bundle shape.
+- [tests/e2e/browser_support/artifacts.py](../tests/e2e/browser_support/artifacts.py)
+  Saves a failing browser test's screenshot, page, console, and storage.
 - [vite.config.ts](../vite.config.ts)
   Frontend build configuration.
 
@@ -546,21 +294,15 @@ same change.
 
 ## If You Want To Change...
 
-- HTTP endpoint behavior:
-  Start with [backend/web/routes.py](../backend/web/routes.py) and [backend/application_commands](../backend/application_commands)
-- Simulation transitions or board mutation:
-  Start with [backend/simulation/service.py](../backend/simulation/service.py) and [backend/simulation/service_transitions.py](../backend/simulation/service_transitions.py)
+- The wall or the Lab:
+  Start with [COMPARISON_WALL.md](COMPARISON_WALL.md), [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts), and the module for the part you are changing above.
+- How boards step in the browser:
+  Start with [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts), and keep [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) passing against the Python rules.
+- What the browser downloads:
+  Start with [tools/standalone_wall_data.py](../tools/standalone_wall_data.py) and [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts).
 - Rule logic:
-  Start with [backend/rules/base.py](../backend/rules/base.py) and the concrete rule file under [backend/rules](../backend/rules)
+  Start with [backend/rules/base.py](../backend/rules/base.py) and the concrete rule file under [backend/rules](../backend/rules); the browser's copy is in [wall-engine.ts](../frontend/standalone/wall-engine.ts).
 - Topology generation:
   Start with [backend/simulation/topology.py](../backend/simulation/topology.py), [backend/simulation/topology_builders.py](../backend/simulation/topology_builders.py), and [backend/simulation/topology_catalog.py](../backend/simulation/topology_catalog.py)
-- Canvas rendering:
-  Start with [frontend/canvas/render-layers.ts](../frontend/canvas/render-layers.ts), [frontend/canvas/render-style.ts](../frontend/canvas/render-style.ts), and the relevant adapter under [frontend/geometry](../frontend/geometry)
-- Control UI:
-  Start with [frontend/controls-model.ts](../frontend/controls-model.ts), [frontend/controls-view.ts](../frontend/controls-view.ts), and [frontend/controls-bindings.ts](../frontend/controls-bindings.ts)
-- Editor behavior:
-  Start with [frontend/interactions/editor-session.ts](../frontend/interactions/editor-session.ts), [frontend/editor-operation-builders.ts](../frontend/editor-operation-builders.ts), and [frontend/editor-history.ts](../frontend/editor-history.ts)
-- Standalone browser runtime:
-  Start with [frontend/standalone.ts](../frontend/standalone.ts), [frontend/standalone/worker-client.ts](../frontend/standalone/worker-client.ts), and [backend/browser_runtime.py](../backend/browser_runtime.py)
-- Shared shell or startup wrappers:
-  Start with [frontend/shell/app-shell-body.html](../frontend/shell/app-shell-body.html), [backend/app_shell.py](../backend/app_shell.py), and [tools/standalone_shell.py](../tools/standalone_shell.py)
+- The page shell and startup:
+  Start with [index.html](../index.html), [frontend/main.ts](../frontend/main.ts), and [frontend/app-runtime.ts](../frontend/app-runtime.ts)

@@ -3,7 +3,7 @@
  * the board's size, and the seed that puts the pattern's cells there.
  */
 
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type { BoardSize, ParsedPattern, PatternPayload, TopologySpec } from "../types/domain.js";
 import type { SparseCells } from "./board-timeline.js";
 import { reconstructSeedBits } from "./compare-seed-bits.js";

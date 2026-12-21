@@ -6,10 +6,9 @@ This document tracks the current structural work that would most improve long-te
 
 The app now has clear runtime boundaries:
 
-- backend simulation state is authoritative
-- frontend mutations are explicit
-- topology catalog data is bootstrapped into the frontend
-- server and standalone hosts share the same UI shell
+- Python builds the tilings and defines the rules, at build time only
+- the browser runs every board, held to Python by a parity test
+- topology catalog data is exported as the page's bootstrap catalog
 - validation and literature verification are separate concepts
 - interaction behavior is covered by unit tests and browser tests
 
@@ -26,11 +25,11 @@ Recent cleanup also split several former pressure points:
 
 ## Cleanup Principles
 
-- Keep state ownership explicit. Backend simulation state, frontend app state, and view-local canvas state should not blur together.
-- Preserve plan/runtime splits. Pure planning code should remain testable without DOM, canvas, Flask, workers, or timers.
+- Keep state ownership explicit. Wall state, the address, and browser storage should not blur together.
+- Preserve plan/runtime splits. Pure planning code should remain testable without DOM or timers.
 - Prefer small subsystem-owned constants and helpers over global configuration dumps.
 - Do not hide mathematically weak tiling implementations behind stronger UI or verification wording.
-- Browser tests should validate browser behavior only. Logic that can be proven in unit/API tests should stay out of Playwright.
+- Browser tests should validate browser behavior only. Logic that can be proven in unit tests should stay out of Playwright.
 - Every new interaction mode should flow through the gesture-session model.
 
 ## Active Priorities
@@ -55,14 +54,9 @@ Next action:
 - Publish the report as a CI artifact only when there is a reviewer, release, or dashboard workflow that uses it.
 - Until then, keep it as an on-demand maintainer diagnostic.
 
-### 3. Drawer Growth Control (watch only)
+### 3. Wall Panel Growth Control (watch only)
 
-No work is pending here. The drawer composition is currently healthy: `frontend/controls-model/drawer.ts` composes section-owned builders, and right-click metadata lives in `frontend/controls-model/selection-inspector.ts`.
-
-If it grows:
-
-- Split any new large drawer section into its own `frontend/controls-model/drawer-*.ts` builder instead of growing `drawer.ts`.
-- Keep section tests local to the section model when possible.
+`frontend/compare/compare-panel-content.ts` composes the wall from focused modules, but it is the largest module in the frontend. When a feature adds to it, move that feature's state and DOM into a module of its own beside it, as the board actions, paint tools, and saved runs already are.
 
 ## Completed Cleanup
 
@@ -79,11 +73,12 @@ The following roadmap items are considered done and should not be reopened witho
 - same-origin standalone packaging for the pinned Pyodide runtime
 - transport-neutral application commands shared by Flask and Pyodide
 - structured public-error parity across HTTP and worker adapters
-- full Python lint/format coverage for `app.py`, `backend/`, `tests/`, and `tools/`
+- full Python lint/format coverage for `backend/`, `tests/`, and `tools/`
+- static site: Python at build time only; the Flask server, Pyodide, and the old editor removed
 - full frontend oxlint/Prettier coverage for authored frontend sources and frontend build scripts
 
 ## Do Not Do Yet
 
 - Do not centralize all constants into one global config file.
-- Do not rewrite the app controller stack without a concrete ownership problem that the existing splits cannot handle.
-- Do not replace Playwright coverage with unit tests for flows that genuinely require DOM, canvas, browser storage, or standalone worker execution.
+- Do not rewrite the wall panel's composition without a concrete ownership problem that the existing splits cannot handle.
+- Do not replace Playwright coverage with unit tests for flows that genuinely require DOM, pointer input, or browser storage.

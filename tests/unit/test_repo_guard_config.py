@@ -97,12 +97,12 @@ class RepoGuardConfigTests(unittest.TestCase):
         self.assertEqual(upload["if"], "always()")
         self.assertLess(audit_steps.index(scan), audit_steps.index(upload))
 
-    def test_coverage_report_installs_the_hashed_project_requirements(self) -> None:
+    def test_coverage_job_installs_the_hashed_project_requirements(self) -> None:
         workflow = yaml.load(
             (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"),
             Loader=yaml.BaseLoader,
         )
-        steps = workflow["jobs"]["backend-coverage-report"]["steps"]
+        steps = workflow["jobs"]["backend-unit-coverage"]["steps"]
         commands = "\n".join(step.get("run", "") for step in steps)
         self.assertIn(
             "pip install --require-hashes -r requirements.txt -r requirements-dev.txt", commands
@@ -173,22 +173,22 @@ class RepoGuardConfigTests(unittest.TestCase):
         pattern = _hook_files_pattern(_hook_config(config, "standalone-bundle-budget"))
         self.assertEqual(
             pattern,
-            r"^(?:(?:backend|config)/.*\.(?:py|json)|frontend/.*|static/(?:css/styles\.css|favicon\.svg)|(?:package(?:-lock)?\.json|vite\.config\.ts|tools/(?:_common|provenance|standalone_build)\.py))$",
+            r"^(?:(?:backend|config)/.*\.(?:py|json)|frontend/.*|(?:index\.html|package(?:-lock)?\.json|vite\.config\.ts|tools/(?:_common|provenance|standalone_build|standalone_wall_data)\.py))$",
         )
 
-        # Derived from standalone_build.py: its Python bundle, Vite source tree,
-        # staged shell assets, and the builder/configuration helpers it invokes.
+        # Derived from standalone_build.py: the Python data export, the page,
+        # the Vite source tree, and the builder/configuration helpers it invokes.
         for path in (
-            "backend/app_shell.py",
+            "backend/bootstrap_data.py",
             "config/defaults.json",
-            "frontend/standalone.ts",
-            "frontend/shell/app-shell-body.html",
-            "static/css/styles.css",
-            "static/favicon.svg",
+            "frontend/main.ts",
+            "frontend/styles.css",
+            "index.html",
             "package.json",
             "package-lock.json",
             "vite.config.ts",
             "tools/standalone_build.py",
+            "tools/standalone_wall_data.py",
             "tools/provenance.py",
             "tools/_common.py",
         ):
@@ -198,7 +198,7 @@ class RepoGuardConfigTests(unittest.TestCase):
             "README.md",
             "docs/TESTING.md",
             "examples/README.md",
-            "static/images/diagram.svg",
+            "docs/images/readme-wall-hero.png",
             "tools/check_bundle_size.py",
             "tools/standalone_bundle_budget.json",
             "tests/unit/test_repo_guard_config.py",
@@ -221,7 +221,7 @@ class RepoGuardConfigTests(unittest.TestCase):
 
         self.assertIn("entry: npm run typecheck:python", hook)
         self.assertIn(
-            r"files: ^(?:app\.py|pyproject\.toml|(?:backend|tests|tools)/.*\.py)$",
+            r"files: ^(?:pyproject\.toml|(?:backend|tests|tools)/.*\.py)$",
             hook,
         )
         self.assertIn("pass_filenames: false", hook)

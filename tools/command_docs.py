@@ -25,18 +25,16 @@ class GroupDoc:
 
 
 GROUPS: Final[tuple[GroupDoc, ...]] = (
-    GroupDoc("build", "Build", "Build and inspect standalone frontend artifacts."),
+    GroupDoc("build", "Build", "Build and inspect the static site."),
     GroupDoc("rules", "Rules", "Render and inspect automaton rule evolution."),
     GroupDoc("tilings", "Tilings", "Validate, verify, preview, sketch, and scaffold tilings."),
     GroupDoc("fixtures", "Fixtures", "Regenerate or check checked-in fixture files."),
-    GroupDoc("bootstrap", "Bootstrap", "Export bootstrapped backend metadata for standalone mode."),
-    GroupDoc(
-        "browser", "Browser", "Run browser-backed reviews, sweeps, workbenches, and smoke checks."
-    ),
+    GroupDoc("bootstrap", "Bootstrap", "Export the bootstrap catalog the page starts from."),
+    GroupDoc("browser", "Browser", "Run the smoke check against the built site."),
     GroupDoc(
         "test",
         "Tests",
-        "Run Playwright suites, backend coverage, and standalone build introspection.",
+        "Run Playwright suites, backend coverage, and build status.",
     ),
     GroupDoc("security", "Security", "Run privacy, secret-scanning, and supply-chain checks."),
     GroupDoc("perf", "Performance", "Run engine and topology performance investigations."),
@@ -74,19 +72,16 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
     CommandDoc(
         ("build", "standalone"),
         "build",
-        "Build the standalone bundle into `output/standalone/` and write a build manifest.",
-        "Python-first replacement for the old standalone build script. It stages the standalone shell, runs Vite, writes bootstrap data, bundles backend/config Python sources, and records source provenance in `build-manifest.json`.",
+        "Build the static site into `output/standalone/` and write a build manifest.",
+        "Exports the data the page reads (see `build data`) when its Python sources have changed, runs `vite build`, and records source provenance in `build-manifest.json`.",
         ("python -m tools build standalone",),
     ),
     CommandDoc(
-        ("build", "standalone-shell"),
+        ("build", "data"),
         "build",
-        "Render the standalone HTML shell to stdout or a file.",
-        "Useful when inspecting the shared standalone wrapper independently from a full build.",
-        (
-            "python -m tools build standalone-shell",
-            "python -m tools build standalone-shell output/.standalone-build-input/standalone.html",
-        ),
+        "Export the bootstrap catalog and every tiling into `output/app-data/`.",
+        "Python builds and verifies the tilings; this writes them as data the browser runs, plus the catalog the page starts from. Vite serves the folder as its public directory, so run this before `npm run dev`. `--if-stale` skips the export when no Python source it depends on has changed.",
+        ("python -m tools build data", "python -m tools build data --if-stale"),
     ),
     CommandDoc(
         ("build", "bundle-size"),
@@ -222,78 +217,11 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         ),
     ),
     CommandDoc(
-        ("fixtures", "frontend"),
-        "fixtures",
-        "Regenerate or check frontend representative topology fixtures.",
-        "Supports `--check`, `--all`, targeted fixture names, and discovery with `--list-fixtures`. `--check` reports content drift and fails when any fixture exceeds the per-file size ceiling (`DEFAULT_MAX_FIXTURE_BYTES`, 4 MB); shrink the fixture's depth/crop or intentionally raise the ceiling. `repo generated-check` runs the same size guard as `frontend-fixture-size`.",
-        (
-            "python -m tools fixtures frontend --all --check",
-            "python -m tools fixtures frontend --fixture shield-depth-3",
-        ),
-    ),
-    CommandDoc(
-        ("fixtures", "decoder-contract"),
-        "fixtures",
-        "Regenerate or check the standalone decoder contract fixture.",
-        "Records verbatim standalone runtime responses (init, state, rules, cell deltas, control, tick, compare, filmstrip, topology preview, errors) with `state_epoch` pinned, into `frontend/test-fixtures/decoder-contract/worker-responses.json`. The frontend contract test decodes every entry, so backend payload changes must regenerate this fixture. Supports `--check`.",
-        (
-            "python -m tools fixtures decoder-contract",
-            "python -m tools fixtures decoder-contract --check",
-        ),
-    ),
-    CommandDoc(
         ("bootstrap", "export"),
         "bootstrap",
         "Export the backend bootstrap payload to JSON.",
         "Writes topology catalog, rule metadata, and canonical defaults to a file for standalone/runtime consumers.",
         ("python -m tools bootstrap export frontend/test-fixtures/bootstrap-data.json",),
-    ),
-    CommandDoc(
-        ("browser", "review"),
-        "browser",
-        "Render one topology through the real browser canvas path and emit PNG/JSON artifacts.",
-        "Supports named profiles, literature review, cached references, and visual metrics. Use `--list-profiles` for discovery.",
-        (
-            "python -m tools browser review --list-profiles",
-            "python -m tools browser review --profile pinwheel-depth-3",
-        ),
-    ),
-    CommandDoc(
-        ("browser", "check"),
-        "browser",
-        "Own browser host startup/cleanup around one render review or targeted unittest.",
-        "Managed runner for server or standalone browser checks with artifact manifests and failure bundling.",
-        (
-            "python -m tools browser check --host standalone --render-review --profile pinwheel-depth-3",
-            "python -m tools browser check --host server --unittest tests.e2e.playwright_case_suite.CellularAutomatonUITests.test_chair_topology_switch_renders_aperiodic_patch",
-        ),
-    ),
-    CommandDoc(
-        ("browser", "sweep"),
-        "browser",
-        "Run a small matrix of comparable render-review cases.",
-        "Expands a render-review profile across hosts, themes, or sizes and writes one sweep manifest plus case artifacts.",
-        ("python -m tools browser sweep --profile shield-depth-3 --hosts standalone,server",),
-    ),
-    CommandDoc(
-        ("browser", "diff"),
-        "browser",
-        "Build an HTML/PNG comparison sheet from a sweep or by running a new sweep.",
-        "Useful when reviewing host/theme/depth differences side by side.",
-        (
-            "python -m tools browser diff --profile pinwheel-depth-3 --patch-depths 3,4 --hosts standalone,server",
-            "python -m tools browser diff --sweep-manifest output/render-review-sweeps/<run>/sweep-manifest.json",
-        ),
-    ),
-    CommandDoc(
-        ("browser", "workbench-samples"),
-        "browser",
-        "Summarize, and optionally render, one patch-depth sample.",
-        "Writes the sample's topology plus its counts, connectivity, holes, and validation results; `--browser-review` renders that same topology.",
-        (
-            "python -m tools browser workbench-samples --family shield --patch-depth 3",
-            "python -m tools browser workbench-samples --family shield --patch-depth 3 --browser-review --host standalone",
-        ),
     ),
     CommandDoc(
         ("browser", "smoke-standalone"),
@@ -312,18 +240,18 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         "Use `--list-suites` to inspect suite names, `--suite` to run a specific suite, or `--jobs` to set how many browser workers run side by side (`--jobs 1` for a plain serial run).",
         (
             "python -m tools test e2e --list-suites",
-            "python -m tools test e2e --suite server",
-            "python -m tools test e2e --suite server --jobs 1",
+            "python -m tools test e2e --suite wall",
+            "python -m tools test e2e --suite site --jobs 1",
         ),
     ),
     CommandDoc(
         ("test", "coverage"),
         "test",
-        "Run backend coverage for the unit suite, API suite, or both.",
+        "Run backend coverage for the unit suite.",
         "Mirrors the CI coverage flow and supports XML/HTML outputs plus `--fail-under`.",
         (
             "python -m tools test coverage",
-            "python -m tools test coverage --suite unit --fail-under 80",
+            "python -m tools test coverage --fail-under 80",
         ),
     ),
     CommandDoc(
@@ -340,7 +268,7 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         ("test", "standalone-build-status"),
         "test",
         "Print standalone build freshness and provenance status.",
-        "Reports whether `output/standalone/` is current for standalone-backed browser workflows.",
+        "Reports whether `output/standalone/` is current for the browser suites.",
         (
             "python -m tools test standalone-build-status",
             "python -m tools test standalone-build-status --format summary",
@@ -381,55 +309,6 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         ("python -m tools perf bench",),
     ),
     CommandDoc(
-        ("perf", "latency"),
-        "perf",
-        "Profile topology-build, backend-mutation, and browser-roundtrip latency.",
-        "Uses a real Playwright browser and server host for end-to-end timing investigations.",
-        ("python -m tools perf latency",),
-    ),
-    CommandDoc(
-        ("perf", "baseline"),
-        "perf",
-        "Record refactor baselines for topology, mutation, comparison, filmstrip, and bundle size.",
-        "Emits a repeatable summary or JSON report for same-process before/after comparisons.",
-        (
-            "python -m tools perf baseline",
-            "python -m tools perf baseline --format json --output output/refactor-baseline.json",
-        ),
-    ),
-    CommandDoc(
-        ("perf", "standalone-runtime"),
-        "perf",
-        "Measure standalone cold start and runtime memory in Chromium.",
-        "Runs fresh Chromium processes against a cross-origin-isolated standalone build, applies configurable CPU throttling, and reports aggregate browser-process RSS with runtime and device metadata. Pass `--check-budget` to enforce the checked-in lower-end profile and cold-start limit.",
-        (
-            "python -m tools perf standalone-runtime",
-            "python -m tools perf standalone-runtime --check-budget --format json --output output/standalone-runtime-profile.json",
-        ),
-    ),
-    CommandDoc(
-        ("repo", "processes"),
-        "repo",
-        "Inspect or clean up repo-scoped helper processes.",
-        "Lists or kills server/standalone/browser helper processes and their ports. On Windows, discovery uses PowerShell process and listening-port data instead of procfs.",
-        (
-            "python -m tools repo processes list",
-            "python -m tools repo processes kill --stale-browser-hosts",
-            "python -m tools repo processes kill --port 5000",
-        ),
-    ),
-    CommandDoc(
-        ("repo", "cleanup"),
-        "repo",
-        "Clean up stale repo-owned local app/browser host processes.",
-        "Shortcut for the common localhost-refused case. With no flags it cleans up stale server and standalone hosts; pass `--port` or `--repo` for a more specific or broader cleanup.",
-        (
-            "python -m tools repo cleanup",
-            "python -m tools repo cleanup --port 5000",
-            "python -m tools repo cleanup --repo",
-        ),
-    ),
-    CommandDoc(
         ("repo", "dead-code"),
         "repo",
         "Audit Python sources for actionable dead code.",
@@ -457,16 +336,6 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         (
             "python -m tools repo tools-docs --check",
             "python -m tools repo tools-docs --write",
-        ),
-    ),
-    CommandDoc(
-        ("repo", "command-contract"),
-        "repo",
-        "Generate or check the TypeScript application-command contract.",
-        "Renders command ids, request/result types, and transport paths from the executable Python registry.",
-        (
-            "python -m tools repo command-contract --check",
-            "python -m tools repo command-contract --write",
         ),
     ),
     CommandDoc(

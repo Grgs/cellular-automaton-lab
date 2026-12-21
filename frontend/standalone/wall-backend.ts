@@ -1,11 +1,12 @@
 /**
- * Answers comparison-wall requests from exported tilings when it can, and hands
- * everything else to the Python runtime.
+ * Answers the wall's requests from the tilings Python exported at build time.
+ * A request outside the export is refused with a reason the wall shows.
  */
 
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 import type {
     CompareRequest,
+    FilmstripRequest,
     SeedComparisonResult,
     TopologyComparisonResultPayload,
 } from "../types/domain.js";
@@ -21,6 +22,7 @@ import {
     previewIsExported,
     previewSize,
     runFilmstrip,
+    stepperFor,
     summarizeAnalysis,
     tilingFileFor,
     type WallBoard,
@@ -40,11 +42,37 @@ async function fetchJson(url: string): Promise<unknown> {
     return response.json();
 }
 
-export function createWallBackend(python: SimulationBackend, dataUrl: string): SimulationBackend {
-    // A missing or outdated export is not fatal: resolve to null and use Python.
-    const indexPromise: Promise<WallIndex | null> = fetchJson(`${dataUrl}index.json`)
-        .then((index) => (isWallIndex(index) ? index : null))
-        .catch(() => null);
+const UNREADABLE_EXPORT = "The tilings could not be downloaded. Check the connection and reload.";
+
+/** Why the export cannot answer a run or an analysis. */
+function refusal(index: WallIndex | null, request: FilmstripRequest | CompareRequest): Error {
+    if (!index) {
+        return new Error(UNREADABLE_EXPORT);
+    }
+    const rule = index.rules.find(({ name }) => name === request.rule);
+    if (!stepperFor(request.rule ?? "")) {
+        return new Error(`${rule?.display_name ?? request.rule ?? "This rule"} does not run here.`);
+    }
+    return new Error("These boards are larger or deeper than the wall can run.");
+}
+
+export function createWallBackend(dataUrl: string): SimulationBackend {
+    let indexPromise: Promise<WallIndex | null> | null = null;
+    /** The export's index; null, and asked for again next time, when it is missing or outdated. */
+    function wallIndex(): Promise<WallIndex | null> {
+        indexPromise ??= fetchJson(`${dataUrl}index.json`)
+            .then((index) => (isWallIndex(index) ? index : null))
+            .catch(() => null)
+            .then((index) => {
+                if (!index) {
+                    indexPromise = null;
+                }
+                return index;
+            });
+        return indexPromise;
+    }
+    // Start the download before the wall asks.
+    void wallIndex();
     const tilings = new Map<string, Promise<WallTilingHeader | null>>();
     const boards = new Map<string, WallBoard>();
 
@@ -86,7 +114,7 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
         return board;
     }
 
-    /** Analyze tiling by tiling, letting the page draw in between; null if Python must do it. */
+    /** Analyze tiling by tiling, letting the page draw in between; null if the export cannot. */
     async function analyze(
         index: WallIndex,
         request: CompareRequest,
@@ -113,13 +141,15 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
     }
 
     return {
-        ...python,
         async getRules() {
-            const index = await indexPromise;
-            return index ? { rules: index.rules } : python.getRules();
+            const index = await wallIndex();
+            if (!index) {
+                throw new Error(UNREADABLE_EXPORT);
+            }
+            return { rules: index.rules };
         },
-        async requestFilmstrip(request, options) {
-            const index = await indexPromise;
+        async requestFilmstrip(request) {
+            const index = await wallIndex();
             const geometries = index && filmstripGeometries(index, request);
             if (geometries) {
                 const loaded = await Promise.all(geometries.map(loadTiling));
@@ -137,15 +167,18 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                     }
                 }
             }
-            return python.requestFilmstrip(request, options);
+            throw refusal(index, request);
         },
         async compareSeed(request, options) {
-            const index = await indexPromise;
+            const index = await wallIndex();
             const analysis = index && (await analyze(index, request, options?.signal));
-            return analysis ?? python.compareSeed(request, options);
+            if (!analysis) {
+                throw refusal(index, request);
+            }
+            return analysis;
         },
         async previewTopology(request) {
-            const index = await indexPromise;
+            const index = await wallIndex();
             const tiling =
                 index && previewIsExported(index, request)
                     ? await loadTiling(request.geometry)
@@ -158,7 +191,9 @@ export function createWallBackend(python: SimulationBackend, dataUrl: string): S
                     return preview;
                 }
             }
-            return python.previewTopology(request);
+            throw new Error(
+                index ? "This board is larger than the wall can show." : UNREADABLE_EXPORT,
+            );
         },
     };
 }

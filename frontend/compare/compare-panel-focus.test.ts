@@ -6,7 +6,7 @@ import {
     twoBoardFilmstrip,
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
-import type { SimulationBackend } from "../types/controller.js";
+import type { SimulationBackend } from "../types/backend.js";
 
 describe("comparison wall focus", () => {
     useComparePanelEnvironment();

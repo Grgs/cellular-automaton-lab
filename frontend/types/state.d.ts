@@ -1,5 +1,4 @@
 import type { RuleDefinition, TopologyIndex, TopologyPayload, TopologySpec } from "./domain.js";
-import type { BrowserTimerId } from "./controller.js";
 import type { EditorTool } from "../editor-tools.js";
 import type { EditorHistoryEntry } from "./editor.js";
 
@@ -23,7 +22,7 @@ export interface AppState {
     selectedPresetIdsByRule: Record<string, string>;
     undoStack: EditorHistoryEntry[];
     redoStack: EditorHistoryEntry[];
-    pollTimer: BrowserTimerId | null;
+    pollTimer: number | null;
     isRunning: boolean;
     generation: number;
     stateRevision: number | null;
@@ -67,11 +66,4 @@ export interface AppState {
     blockingActivityVisible: boolean;
     blockingActivityStartedAt: number | null;
     patternStatus: PatternStatus;
-}
-
-export interface TopologyRenderPayload {
-    topology: TopologyPayload | null;
-    cellStates: number[];
-    previewCellStatesById: PreviewCellStatesById | null;
-    tileColorsEnabled: boolean;
 }

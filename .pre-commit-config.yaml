@@ -52,7 +52,7 @@ repos:
         name: python typecheck
         entry: npm run typecheck:python
         language: system
-        files: ^(?:app\.py|pyproject\.toml|(?:backend|tests|tools)/.*\.py)$
+        files: ^(?:pyproject\.toml|(?:backend|tests|tools)/.*\.py)$
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]
       - id: frontend-lint
@@ -72,6 +72,6 @@ repos:
         name: standalone bundle budget (fresh build)
         entry: npm run check:bundle-size:fresh
         language: system
-        files: ^(?:(?:backend|config)/.*\.(?:py|json)|frontend/.*|static/(?:css/styles\.css|favicon\.svg)|(?:package(?:-lock)?\.json|vite\.config\.ts|tools/(?:_common|provenance|standalone_build)\.py))$
+        files: ^(?:(?:backend|config)/.*\.(?:py|json)|frontend/.*|(?:index\.html|package(?:-lock)?\.json|vite\.config\.ts|tools/(?:_common|provenance|standalone_build|standalone_wall_data)\.py))$
         pass_filenames: false
         stages: [pre-push, manual]

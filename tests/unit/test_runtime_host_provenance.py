@@ -102,13 +102,7 @@ class RuntimeHostProvenanceTests(unittest.TestCase):
             for relative_path in (
                 "index.html",
                 "standalone-bootstrap.json",
-                "standalone-python-bundle.json",
                 "wall-data/index.json",
-                "pyodide/pyodide.mjs",
-                "pyodide/pyodide.asm.mjs",
-                "pyodide/pyodide.asm.wasm",
-                "pyodide/pyodide-lock.json",
-                "pyodide/python_stdlib.zip",
             ):
                 output_path = output_dir / relative_path
                 output_path.parent.mkdir(parents=True, exist_ok=True)

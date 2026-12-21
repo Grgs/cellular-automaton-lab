@@ -8,7 +8,6 @@ line-length = 100
 exclude = [
     "node_modules",
     "output",
-    "static/dist",
 ]
 
 [tool.ruff.lint]
@@ -18,10 +17,9 @@ select = ["F", "E7", "E9", "I", "B", "UP"]
 cache_dir = "output/.pytest_cache"
 
 [tool.vulture]
-paths = ["app.py", "backend", "examples", "tests", "tools"]
+paths = ["backend", "examples", "tests", "tools"]
 min_confidence = 60
-ignore_decorators = ["@api_bp.*", "@session_api_bp.*", "@page_bp.*"]
-ignore_names = ["load_tests", "log_message"]
+ignore_names = ["load_tests"]
 
 [tool.coverage.run]
 branch = true
@@ -33,7 +31,6 @@ source = [
 [tool.coverage.report]
 omit = [
     "*/__pycache__/*",
-    "tools/bench_canvas.py",
     "tools/bench_engine.py",
 ]
 show_missing = true
@@ -41,7 +38,7 @@ skip_covered = false
 
 [tool.mypy]
 python_version = "3.13"
-files = ["app.py", "backend", "tests", "tools"]
+files = ["backend", "tests", "tools"]
 explicit_package_bases = true
 warn_unused_ignores = true
 warn_redundant_casts = true
@@ -51,8 +48,6 @@ no_implicit_reexport = true
 module = [
     "backend.*",
     "tools.*",
-    "app",
-    "tests.api.*",
     "tests.unit.*",
     "tests.e2e.*",
 ]
@@ -63,7 +58,6 @@ disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
 module = [
-    "tests.e2e.support_server",
     "tests.e2e.support_browser",
     "tests.e2e.browser_support.*",
 ]

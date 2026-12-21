@@ -18,7 +18,6 @@ from backend.defaults import (
     MIN_SPEED,
 )
 from backend.payload_types import (
-    CellMutationDeltaPayload,
     CellStatePayload,
     RuleDefinitionPayload,
     SimulationStatePayload,
@@ -424,28 +423,6 @@ def next_state_epoch() -> int:
         epoch = max(time.time_ns() // 1_000, _last_state_epoch + 1)
         _last_state_epoch = epoch
         return epoch
-
-
-@dataclass(frozen=True)
-class CellMutationDelta:
-    base_state_revision: int
-    state_revision: int
-    state_epoch: int
-    topology_revision: str
-    generation: int
-    cell_updates: tuple[tuple[str, int], ...]
-
-    def to_dict(self) -> CellMutationDeltaPayload:
-        return {
-            "base_state_revision": self.base_state_revision,
-            "state_revision": self.state_revision,
-            "state_epoch": self.state_epoch,
-            "topology_revision": self.topology_revision,
-            "generation": self.generation,
-            "cell_updates": [
-                {"id": cell_id, "state": state} for cell_id, state in self.cell_updates
-            ],
-        }
 
 
 @dataclass(frozen=True)

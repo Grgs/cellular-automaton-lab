@@ -1,13 +1,10 @@
 """Build a single topology and return its cells enriched with geometry.
 
-Stateless helper behind ``POST /api/topology/preview`` (and the standalone
-``/api/topology/preview`` worker command). The compare-mode thumbnails use it to
-draw a tiling's begin/end board: every cell is returned with a polygon
-(``vertices``) so the frontend renders all families uniformly, including regular
-grids whose geometry is otherwise computed client-side.
+The wall export (``tools/standalone_wall_data.py``) writes each tiling's board
+from it: every cell comes with a polygon (``vertices``) so the browser draws all
+families the same way, regular grids included.
 
-Validation failures raise ``PublicApiError`` for the host layer to turn into a 4xx
-response.
+Validation failures raise ``PublicApiError`` with a message fit to show.
 """
 
 from __future__ import annotations
