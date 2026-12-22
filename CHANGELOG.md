@@ -14,6 +14,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - Boards may be as large as 10000 cells, and seeds as long. Runs and analyses accept a width and height per board (`board_sizes`).
 - **The app is now only a static site.** Python builds the tilings ahead of time, and the browser runs every board, with no Python in the page. The Flask server, its HTTP API, the in-browser Python runtime (Pyodide), and the earlier single-board editor are removed. `#/editor` now opens the Lab. The editor's autosaved board and server sessions are gone; run links, `#share=` links, pattern files, saved runs, and saved tiling sets still work.
 - Removed **Show Controls** and **Preset Seed** from the menu.
+- The Inspector says how the selected tiling was built and checked: grown by its published substitution rule, built in one piece by a projection method, or repeated from a checked sample. It replaces an **Open in Lab** note left over from the earlier editor.
 - Running the app locally is `npm run dev`, and `npm run build` builds the site. The site needs no Python packages at runtime.
 - Removed the browser render-review tools (`python -m tools browser review`, `check`, `sweep`, `diff`, and `workbench-samples`), the frontend topology fixtures, and `python -m tools perf latency`, which all drove the earlier editor.
 
