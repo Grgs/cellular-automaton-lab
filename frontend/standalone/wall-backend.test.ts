@@ -10,8 +10,8 @@ const INDEX: WallIndex = {
     geometries: ["square", "hex"],
     rules: [
         {
-            name: "whirlpool",
-            display_name: "Whirlpool",
+            name: "brians-brain",
+            display_name: "Brian's Brain",
             description: "",
             default_paint_state: 1,
             supports_randomize: false,
@@ -127,8 +127,8 @@ describe("wall backend", () => {
         expect(analysis.degenerate).toBe(true);
 
         // A rule the browser has no stepper for is refused by name.
-        await expect(backend.compareSeed({ ...ANALYSIS, rule: "whirlpool" })).rejects.toThrow(
-            "Whirlpool does not run here.",
+        await expect(backend.compareSeed({ ...ANALYSIS, rule: "brians-brain" })).rejects.toThrow(
+            "Brian's Brain does not run here.",
         );
     });
 

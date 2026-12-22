@@ -13,8 +13,6 @@ demo.
 - Keep `socolar-hexagonal` in the `Experimental` picker group until its
   implemented cut-and-project geometry receives independent manual visual
   review.
-- Port Whirlpool to the browser engine with its parity test, so the wall can
-  offer it again.
 - Keep finite-sample verifier boundaries and exact-path render tolerances documented in the known-deviation notes until stronger verification replaces them.
 
 ### Future release follow-up

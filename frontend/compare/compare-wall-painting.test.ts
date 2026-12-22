@@ -9,7 +9,12 @@ function board(geometry: string): PaintableBoard {
     return {
         tiling: { geometry, frames: [{ a: 1 }, {}] } as unknown as TopologyFilmstrip,
         preview: {
-            cells: ids.map((id) => ({ id, kind: "cell", vertices: [] })),
+            cells: ids.map((id, index) => ({
+                id,
+                kind: "cell",
+                center: { x: index, y: 0 },
+                vertices: [],
+            })),
             neighbors: ids.map((_, index) =>
                 [index - 1, index + 1].filter((cell) => cell >= 0 && cell < ids.length),
             ),

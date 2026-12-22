@@ -100,8 +100,7 @@ for evaluation, local experimentation, and contribution, but it does not promise
 long-term API or feature stability yet.
 
 - Releases ship as tagged source, the GitHub Pages standalone demo, and local source checkout; there is no npm or PyPI package yet.
-- The site needs an HTTP origin, but no server code or runtime CDN. The wall
-  does not offer the Whirlpool rule yet: the browser engine lacks it.
+- The site needs an HTTP origin, but no server code or runtime CDN.
 - Mathematical and rendering qualifications are tracked in [Tiling known deviations](docs/TILING_KNOWN_DEVIATIONS.md); active follow-up work lives in [TODO.md](TODO.md).
 
 Cellular Automaton Lab is available under the [MIT License](LICENSE).

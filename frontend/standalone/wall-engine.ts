@@ -144,6 +144,375 @@ const wireworld: Stepper = (cells, { neighbors }) =>
         return heads === 1 || heads === 2 ? 1 : 3;
     });
 
+// Whirlpool, from backend/rules/whirlpool_shared.py: each cell reads which of its
+// neighbors lie inward or outward and clockwise or counterclockwise of it, as seen
+// from the middle of the board. Python's frame (backend/simulation/
+// rule_context_frames.py) is rebuilt here from the cell centers, in the same order
+// of operations, because ties between equal floats decide where a source fires.
+
+const RESTING = 0;
+const EXCITED = 1;
+const TRAILING = 2;
+const REFRACTORY = 3;
+const SOURCE = 4;
+// Zones by distance from the middle, then a neighbor's direction; plain numbers
+// because Node strips types but cannot run enums.
+const EYE = 0;
+const INNER = 1;
+const SHEAR = 2;
+const OUTER = 3;
+const RIM = 4;
+const INWARD = 0;
+const LEVEL = 1;
+const OUTWARD = 2;
+const CLOCKWISE = 0;
+const ALIGNED = 1;
+const COUNTERCLOCKWISE = 2;
+const FRAME_EPSILON = 1e-9;
+
+interface WhirlpoolNeighbor {
+    index: number;
+    radial: number;
+    turn: number;
+    /** Python's selection tier, then the scores it breaks ties with. */
+    tier: number;
+    radialScore: number;
+    turnScore: number;
+}
+
+interface WhirlpoolFrame {
+    zones: number[];
+    /** Whether a cell is one of those nearest the middle. */
+    eye: boolean[];
+    /** Neighbors in clockwise order from straight up. */
+    neighbors: WhirlpoolNeighbor[][];
+}
+
+/** Python's `sum` of floats, which carries a correction term; as in wall-boards.ts. */
+function fsum(values: readonly number[]): number {
+    let total = 0;
+    let correction = 0;
+    for (const value of values) {
+        const next = total + value;
+        correction +=
+            Math.abs(total) >= Math.abs(value) ? total - next + value : value - next + total;
+        total = next;
+    }
+    return total + correction;
+}
+
+function normalizeAngle(angle: number): number {
+    let normalized = angle;
+    while (normalized <= -Math.PI) {
+        normalized += 2 * Math.PI;
+    }
+    while (normalized > Math.PI) {
+        normalized -= 2 * Math.PI;
+    }
+    return normalized;
+}
+
+function clockwiseKey(angle: number): number {
+    const key = (Math.PI / 2 - angle) % (2 * Math.PI);
+    return key < 0 ? key + 2 * Math.PI : key;
+}
+
+function zoneFor(ratio: number): number {
+    if (ratio <= 0.1) {
+        return EYE;
+    }
+    if (ratio <= 0.26) {
+        return INNER;
+    }
+    if (ratio <= 0.56) {
+        return SHEAR;
+    }
+    return ratio <= 0.86 ? OUTER : RIM;
+}
+
+function sourceTier(radial: number, turn: number): number {
+    if (radial === OUTWARD) {
+        return turn === CLOCKWISE ? 0 : 1;
+    }
+    return turn === CLOCKWISE ? 2 : 3;
+}
+
+function whirlpoolFrameOf({ cells, neighbors }: StepBoard): WhirlpoolFrame {
+    const centers = cells.map(([, , x = 0, y = 0]) => [x, y] as const);
+    const count = centers.length;
+    const middleX = count === 0 ? 0 : fsum(centers.map(([x]) => x)) / count;
+    const middleY = count === 0 ? 0 : fsum(centers.map(([, y]) => y)) / count;
+    const radii = centers.map(([x, y]) => ((x - middleX) ** 2 + (y - middleY) ** 2) ** 0.5);
+    const largest = count === 0 ? 0 : Math.max(...radii);
+    const polar = centers.map(([x, y]) => Math.atan2(-(y - middleY), x - middleX));
+
+    const nearest = Math.min(...radii);
+    const shells = radii.map((radius): number =>
+        Math.abs(radius - nearest) <= FRAME_EPSILON ? 0 : -1,
+    );
+    const queue = [...shells.keys()].filter((index) => shells[index] === 0);
+    for (const index of queue) {
+        for (const neighbor of neighbors[index] ?? []) {
+            if (neighbor >= 0 && shells[neighbor] === -1) {
+                shells[neighbor] = (shells[index] ?? 0) + 1;
+                queue.push(neighbor);
+            }
+        }
+    }
+    const shell = (index: number): number => Math.max(shells[index] ?? 0, 0);
+
+    return {
+        zones: radii.map((radius) => zoneFor(largest <= 0 ? 0 : radius / largest)),
+        eye: shells.map((rank) => rank <= 0),
+        neighbors: centers.map(([x, y], index) => {
+            const radius = radii[index] ?? 0;
+            const angle = polar[index] ?? 0;
+            return (neighbors[index] ?? [])
+                .filter((neighbor) => neighbor >= 0)
+                .map((neighbor) => {
+                    const [nx, ny] = centers[neighbor] ?? [0, 0];
+                    return {
+                        neighbor,
+                        key: clockwiseKey(Math.atan2(-(ny - y), nx - x)),
+                        distance: ((nx - x) ** 2 + (ny - y) ** 2) ** 0.5,
+                    };
+                })
+                .sort(
+                    (left, right) =>
+                        left.key - right.key ||
+                        left.distance - right.distance ||
+                        left.neighbor - right.neighbor,
+                )
+                .map(({ neighbor }): WhirlpoolNeighbor => {
+                    const radialDelta =
+                        largest <= 0 ? 0 : ((radii[neighbor] ?? 0) - radius) / largest;
+                    const angleDelta = normalizeAngle((polar[neighbor] ?? 0) - angle);
+                    const radial =
+                        shell(neighbor) < shell(index)
+                            ? INWARD
+                            : shell(neighbor) > shell(index)
+                              ? OUTWARD
+                              : LEVEL;
+                    const turn =
+                        Math.abs(angleDelta) <= FRAME_EPSILON
+                            ? ALIGNED
+                            : angleDelta < 0
+                              ? CLOCKWISE
+                              : COUNTERCLOCKWISE;
+                    return {
+                        index: neighbor,
+                        radial,
+                        turn,
+                        tier: sourceTier(radial, turn),
+                        radialScore: Math.max(0, -radialDelta),
+                        turnScore: turn === CLOCKWISE ? Math.max(0, -angleDelta) : 0,
+                    };
+                });
+        }),
+    };
+}
+
+const whirlpoolFrames = new WeakMap<StepBoard, WhirlpoolFrame>();
+
+function whirlpoolFrameFor(board: StepBoard): WhirlpoolFrame {
+    let frame = whirlpoolFrames.get(board);
+    if (!frame) {
+        frame = whirlpoolFrameOf(board);
+        whirlpoolFrames.set(board, frame);
+    }
+    return frame;
+}
+
+/** What a cell sees around it: excited neighbors by direction, and the wake behind them. */
+interface Surroundings {
+    outward: number;
+    inward: number;
+    clockwise: number;
+    counterclockwise: number;
+    total: number;
+    wakeInward: number;
+    wakeClockwise: number;
+    resistanceOutward: number;
+    resistanceCounterclockwise: number;
+}
+
+function surroundingsOf(cells: Uint8Array, neighbors: readonly WhirlpoolNeighbor[]): Surroundings {
+    const seen: Surroundings = {
+        outward: 0,
+        inward: 0,
+        clockwise: 0,
+        counterclockwise: 0,
+        total: 0,
+        wakeInward: 0,
+        wakeClockwise: 0,
+        resistanceOutward: 0,
+        resistanceCounterclockwise: 0,
+    };
+    for (const { index, radial, turn } of neighbors) {
+        const state = at(cells, index);
+        if (state === EXCITED) {
+            seen.total += 1;
+            seen.outward += radial === OUTWARD ? 1 : 0;
+            seen.inward += radial === INWARD ? 1 : 0;
+            seen.clockwise += turn === CLOCKWISE ? 1 : 0;
+            seen.counterclockwise += turn === COUNTERCLOCKWISE ? 1 : 0;
+        } else if (state === TRAILING) {
+            seen.wakeInward += radial === INWARD ? 1 : 0;
+            seen.wakeClockwise += turn === CLOCKWISE ? 1 : 0;
+        } else if (state === REFRACTORY) {
+            seen.resistanceOutward += radial === OUTWARD ? 1 : 0;
+            seen.resistanceCounterclockwise += turn === COUNTERCLOCKWISE ? 1 : 0;
+        }
+    }
+    return seen;
+}
+
+function outerGuidedRelay(seen: Surroundings): boolean {
+    const support = seen.wakeClockwise + seen.wakeInward;
+    const resistance = seen.resistanceCounterclockwise + seen.resistanceOutward;
+    const guidedClockwise = seen.clockwise + Math.min(1, seen.wakeClockwise);
+    const guidedSwirl = seen.clockwise - seen.counterclockwise + support - resistance;
+    const tangential =
+        seen.wakeClockwise >= 1 &&
+        resistance === 0 &&
+        seen.counterclockwise === 0 &&
+        seen.outward === 0;
+    return (
+        (support >= 2 || tangential) &&
+        resistance === 0 &&
+        guidedClockwise >= 1 &&
+        guidedSwirl >= 1 &&
+        seen.outward <= 1
+    );
+}
+
+function excitesResting(zone: number, seen: Surroundings): boolean {
+    const { outward, inward, clockwise, counterclockwise, total } = seen;
+    const support = seen.wakeClockwise + seen.wakeInward;
+    const resistance = seen.resistanceCounterclockwise + seen.resistanceOutward;
+    const guidedInward = inward + Math.min(1, seen.wakeInward);
+    const guidedClockwise = clockwise + Math.min(1, seen.wakeClockwise);
+    const guidedSwirl = clockwise - counterclockwise + support - resistance;
+    const strongWake = support >= 2;
+    switch (zone) {
+        case EYE:
+            return total >= 1;
+        case INNER:
+            return inward >= 1 && (guidedClockwise >= 1 || total >= 2) && guidedSwirl >= 0;
+        case SHEAR:
+            return (
+                2 * guidedInward +
+                    3 * guidedClockwise +
+                    support -
+                    2 * counterclockwise -
+                    3 * resistance >=
+                    5 &&
+                guidedInward >= 1 &&
+                guidedClockwise >= 1 &&
+                (total >= 1 || strongWake)
+            );
+        case OUTER: {
+            const tangential =
+                seen.wakeClockwise >= 1 &&
+                resistance === 0 &&
+                counterclockwise === 0 &&
+                outward === 0;
+            return (
+                (guidedInward >= 2 || strongWake || tangential) &&
+                guidedSwirl >= 1 &&
+                (guidedClockwise >= 1 || total >= 3 || strongWake) &&
+                outward <= 1
+            );
+        }
+        default:
+            return guidedInward >= 2 && guidedClockwise >= 1 && guidedSwirl >= 1;
+    }
+}
+
+/** Whether `left` comes before `right` in Python's tuple order of source candidates. */
+function beats(left: readonly number[], right: readonly number[]): boolean {
+    for (let position = 0; position < left.length; position += 1) {
+        const a = left[position] ?? 0;
+        const b = right[position] ?? 0;
+        if (a !== b) {
+            return a < b;
+        }
+    }
+    return false;
+}
+
+/** The resting cells a source fires into this generation. */
+function sourceTargets(
+    cells: Uint8Array,
+    frame: WhirlpoolFrame,
+    seen: readonly Surroundings[],
+): Set<number> {
+    const targets = new Set<number>();
+    cells.forEach((state, source) => {
+        if (state !== SOURCE) {
+            return;
+        }
+        let best: { rank: number[]; target: number } | null = null;
+        for (const [clockwiseIndex, neighbor] of (frame.neighbors[source] ?? []).entries()) {
+            if (at(cells, neighbor.index) !== RESTING) {
+                continue;
+            }
+            const wake = seen[neighbor.index];
+            const wakeScore = wake
+                ? wake.wakeClockwise +
+                  wake.wakeInward -
+                  (wake.resistanceCounterclockwise + wake.resistanceOutward)
+                : 0;
+            const rank = [
+                neighbor.tier,
+                -wakeScore,
+                -neighbor.radialScore,
+                -neighbor.turnScore,
+                // Unique per neighbor, so two candidates never tie.
+                clockwiseIndex,
+            ];
+            if (best === null || beats(rank, best.rank)) {
+                best = { rank, target: neighbor.index };
+            }
+        }
+        if (best !== null) {
+            targets.add(best.target);
+        }
+    });
+    return targets;
+}
+
+const whirlpool: Stepper = (cells, board) => {
+    const frame = whirlpoolFrameFor(board);
+    const seen = frame.neighbors.map((neighbors) => surroundingsOf(cells, neighbors));
+    const fired = sourceTargets(cells, frame, seen);
+    return cells.map((state, index) => {
+        const around = seen[index];
+        if (state === SOURCE) {
+            return SOURCE;
+        }
+        if (state === EXCITED || state === TRAILING) {
+            return state + 1;
+        }
+        if (!around) {
+            return RESTING;
+        }
+        const zone = frame.zones[index] ?? RIM;
+        const eyeFires = frame.eye[index] === true && around.total >= 1;
+        if (state === REFRACTORY) {
+            const outerFires =
+                zone === OUTER &&
+                ((around.inward >= 1 && (around.clockwise >= 1 || around.total >= 2)) ||
+                    outerGuidedRelay(around));
+            return eyeFires || outerFires ? EXCITED : RESTING;
+        }
+        if (state !== RESTING) {
+            return RESTING;
+        }
+        return fired.has(index) || eyeFires || excitesResting(zone, around) ? EXCITED : RESTING;
+    });
+};
+
 const B2: Thresholds = [[2], [2, 3]];
 const B3: Thresholds = [[3], [2, 3]];
 const B34: Thresholds = [
@@ -159,7 +528,7 @@ const B234: Thresholds = [
     [2, 3],
 ];
 
-/** The rules that need only adjacency and cell shapes. Every other rule runs in Python. */
+/** The rules the browser runs; Python has the others. */
 const STEPPERS: Readonly<Record<string, Stepper>> = {
     "archlife-3-12-12": mixedLife(B34, { triangle: B2 }),
     "archlife-3-3-3-4-4": mixedLife(B23, { triangle: B2 }),
@@ -178,6 +547,7 @@ const STEPPERS: Readonly<Record<string, Stepper>> = {
     "life-b2-s23": lifeLike([2], [2, 3]),
     "penrose-greenberg-hastings": greenbergHastings,
     trilife: lifeLike([4], [3, 4, 5]),
+    whirlpool,
     wireworld,
 };
 

@@ -3,7 +3,7 @@
  *
  * Boards are stepped on demand, so there is no last frame. The run keeps going
  * until every board has settled, rests there briefly, and starts over; with nothing
- * left on screen it skips the rest. This model owns only the generation and the
+ * left on screen it skips the rest. `findEnd()` looks ahead for that ending. This model owns only the generation and the
  * play/pause state: it does not render or own a timer. The transport calls `advance()` on each clock tick.
  */
 
@@ -125,6 +125,24 @@ export class FilmstripPlayer {
             return;
         }
         this.update(this.indexValue + 1, true);
+    }
+
+    /**
+     * Look ahead for the generation where the run ends: the first of
+     * `SETTLED_TICKS` settled ones, or the last generation. Each step checks one
+     * generation, so a caller can spread the work over several frames.
+     */
+    *findEnd(): Generator<void, number, void> {
+        let streakStart = this.indexValue;
+        for (let index = this.indexValue; index < LAST_GENERATION; index += 1) {
+            if (!(this.options.isSettled?.(index) ?? false)) {
+                streakStart = index + 1;
+            } else if (index - streakStart + 1 >= SETTLED_TICKS) {
+                return streakStart;
+            }
+            yield;
+        }
+        return LAST_GENERATION;
     }
 
     /** Ignore the clock for a moment, e.g. while a stroke is being drawn. */

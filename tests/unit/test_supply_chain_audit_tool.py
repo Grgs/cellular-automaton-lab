@@ -7,6 +7,7 @@ from unittest import mock
 
 try:
     from tools.run_supply_chain_audit import (
+        WAIVED_PIP_VULNS,
         EcosystemResult,
         Finding,
         _format_summary,
@@ -19,6 +20,7 @@ try:
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from tools.run_supply_chain_audit import (
+        WAIVED_PIP_VULNS,
         EcosystemResult,
         Finding,
         _format_summary,
@@ -219,6 +221,26 @@ class MainEntrypointTests(unittest.TestCase):
             redirect_stdout(buffer),
         ):
             return main(argv)
+
+    def test_main_skips_waived_advisories_and_names_them(self) -> None:
+        buffer = io.StringIO()
+        with (
+            mock.patch(
+                "tools.run_supply_chain_audit._run_pip_audit",
+                return_value=EcosystemResult("python"),
+            ) as pip_audit,
+            mock.patch(
+                "tools.run_supply_chain_audit._run_npm_audit",
+                return_value=EcosystemResult("npm"),
+            ),
+            redirect_stdout(buffer),
+        ):
+            self.assertEqual(main(["--ignore-pip-vuln", "X-9"]), 0)
+        ignored = pip_audit.call_args.args[0]
+        self.assertIn("X-9", ignored)
+        self.assertLessEqual(set(WAIVED_PIP_VULNS), ignored)
+        for vuln_id in WAIVED_PIP_VULNS:
+            self.assertIn(f"waived  {vuln_id}", buffer.getvalue())
 
     def test_main_returns_zero_when_no_findings(self) -> None:
         self.assertEqual(

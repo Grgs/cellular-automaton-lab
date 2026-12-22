@@ -1,5 +1,6 @@
 /** The inspector's explainer, plus the general help text it shares with Setup. */
 
+import { describeTilingEvidence } from "../aperiodic-family-registry.js";
 import type { SeedFilmstripResult } from "../types/domain.js";
 import { element as el } from "./compare-dom.js";
 import type { CompareTilingOption as TilingOption } from "./compare-tiling-options.js";
@@ -77,7 +78,8 @@ export function createCompareExplainer({
                 return;
             }
             const liveCells = Object.keys(cells).length;
-            const family = tilings.find((option) => option.geometry === tiling.geometry)?.family;
+            const option = tilings.find((entry) => entry.geometry === tiling.geometry);
+            const family = option?.family;
             show("Focused board", [
                 explainerItem("Board", tiling.label || tiling.geometry),
                 explainerItem("Generation", `${frameIndex}`),
@@ -86,10 +88,9 @@ export function createCompareExplainer({
                     "Current tiling",
                     `${family ? family.replace(/-/g, " ") : "tiling"} · ${tiling.geometry}`,
                 ),
-                explainerItem(
-                    "Open in Lab",
-                    "Loads this exact generation into the single-board editor.",
-                ),
+                ...(option
+                    ? [explainerItem("Evidence", describeTilingEvidence(option.tilingFamily))]
+                    : []),
                 explainerItem(
                     "Drawing",
                     "Changes only this board. Rejoin drops it; Apply to all restarts every board from it.",
