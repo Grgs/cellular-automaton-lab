@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- Each board's caption draws its live cells over the run so far, with a dot at the generation on screen. **⇥** in the bar, or the End key, fast-forwards to where the run ends and pauses there; the page keeps answering while it looks ahead.
 - **The Lab is now the wall with one board enlarged.** Click a board's name, or **Lab** in the header, and that board gets the full editor: pen, line, box, fill, eraser, brush sizes, the rule's states, undo, redo, clear, random, and ready-made patterns, with keys for each. Zoom with the wheel or −/+, move the view with **Move** or the middle mouse button, and **Inspect** a cell to see its state and live neighbors. The other boards keep running beside it. `#/lab` now opens this view.
 - While a board is enlarged, the rule menu also offers that tiling's own rules, such as Kagome Life. Choosing one leaves that board alone on the wall, and Ctrl/Cmd+Z brings the others back. A drawing now survives a change of rule.
 - Board links (`#share=`), pattern files, and pasted patterns open on an enlarged board at their own width and height. A board larger than 10000 cells is cropped around the pattern. A link the wall cannot run says why and leaves the wall as it was. **Open** in Analysis shows a beginning or ending state the same way. The enlarged board's **Pattern** menu copies its link, copies or pastes a pattern, and imports or exports a file.

@@ -2226,6 +2226,10 @@ export function createComparePanelContent(
                 filmstripTransport.step(1);
                 return true;
             }
+            if (event.key === "End") {
+                filmstripTransport.fastForward();
+                return true;
+            }
             return false;
         },
         dispose(): void {

@@ -1500,7 +1500,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.wait_for_function("() => window.location.hash.startsWith('#/lab&focus=')")
         hero = case.page.locator(".compare-filmstrip-board.is-hero")
         tools = case.page.locator(".compare-hero-tools")
-        svg = hero.locator("svg")
+        svg = hero.locator(".compare-filmstrip-slot svg")
         shared = sorted(self._board_cells(0))
         box = hero.locator(".compare-filmstrip-slot").bounding_box()
         assert box is not None
@@ -2480,7 +2480,7 @@ class StaticSiteTests(BrowserAppTestCase):
 
         status = cast(Any, expect(self.page.locator(".compare-status")))
         status.to_contain_text("Playing 4 tilings")
-        cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(4)
+        cast(Any, expect(self.page.locator(".compare-filmstrip-slot svg"))).to_have_count(4)
 
         # So is another wall: other tilings, size, and rule, from a shared link.
         run = {
@@ -2495,7 +2495,7 @@ class StaticSiteTests(BrowserAppTestCase):
         body = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
         self.page.goto("about:blank")
         self.page.goto(f"{self.host.base_url}/#/compare&run=v1.{body}", wait_until="load")
-        cast(Any, expect(self.page.locator(".compare-filmstrip-board svg"))).to_have_count(3)
+        cast(Any, expect(self.page.locator(".compare-filmstrip-slot svg"))).to_have_count(3)
         status.to_contain_text("3 tilings")
 
         # And so is their analysis.

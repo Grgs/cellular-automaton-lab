@@ -137,4 +137,37 @@ describe("FilmstripPlayer", () => {
         player.advance();
         expect(listener).not.toHaveBeenCalled();
     });
+
+    it("finds where the run ends without moving", () => {
+        const player = new FilmstripPlayer({ isSettled: (index) => index >= 30 });
+        player.seek(5);
+        const scan = player.findEnd();
+        let next = scan.next();
+        while (!next.done) {
+            next = scan.next();
+        }
+        expect(next.value).toBe(30);
+        expect(player.index).toBe(5);
+    });
+
+    it("ends a run that never settles at the last generation", () => {
+        const scan = new FilmstripPlayer().findEnd();
+        let next = scan.next();
+        while (!next.done) {
+            next = scan.next();
+        }
+        expect(next.value).toBe(LAST_GENERATION);
+    });
+
+    it("ignores a settled stretch too short to rest on", () => {
+        const player = new FilmstripPlayer({
+            isSettled: (index) => (index >= 10 && index < 12) || index >= 50,
+        });
+        const scan = player.findEnd();
+        let next = scan.next();
+        while (!next.done) {
+            next = scan.next();
+        }
+        expect(next.value).toBe(50);
+    });
 });

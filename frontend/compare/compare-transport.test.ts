@@ -222,4 +222,44 @@ describe("createFilmstripTransport", () => {
         play.click();
         expect(clock.active()).toBe(1);
     });
+
+    it("fast-forwards to the end of the run in slices, paused", () => {
+        const clock = manualScheduler();
+        let time = 0;
+        // Each look at the clock costs 5 ms, so a slice checks a few generations.
+        const transport = createFilmstripTransport({
+            scheduler: clock.scheduler,
+            now: () => (time += 5),
+        });
+        const player = new FilmstripPlayer({ isSettled: (index) => index >= 40 });
+        transport.attach(player);
+        player.play();
+
+        control(transport, "Fast-forward to the end of the run").click();
+        expect(player.playing).toBe(false);
+        expect(player.index).toBe(0);
+        expect(clock.active()).toBe(1);
+        for (let tick = 0; tick < 100 && clock.active() > 0; tick += 1) {
+            clock.tick();
+        }
+        expect(clock.active()).toBe(0);
+        expect(player.state).toEqual({ index: 40, playing: false, furthest: 40 });
+        expect(counterText(transport)).toBe("gen 40");
+    });
+
+    it("drops a fast-forward when another control is used", () => {
+        const clock = manualScheduler();
+        let time = 0;
+        const transport = createFilmstripTransport({
+            scheduler: clock.scheduler,
+            now: () => (time += 5),
+        });
+        const player = new FilmstripPlayer({ isSettled: (index) => index >= 40 });
+        transport.attach(player);
+
+        transport.fastForward();
+        transport.step(1);
+        expect(clock.active()).toBe(0);
+        expect(player.index).toBe(1);
+    });
 });
