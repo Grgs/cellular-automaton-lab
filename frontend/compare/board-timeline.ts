@@ -79,6 +79,8 @@ export class BoardTimeline {
     private readonly frames: Uint8Array[];
     /** What the board showed before `start`. */
     private readonly earlier: BoardTimeline | null;
+    /** Live cells in `frames`, by the same offset; filled as they are asked for. */
+    private readonly populations: number[] = [];
 
     private constructor(
         grid: BoardGrid,
@@ -109,6 +111,25 @@ export class BoardTimeline {
             this.frames.push(latest);
         }
         return this.frames[offset] ?? latest;
+    }
+
+    /** How many cells are not dead at `generation`. */
+    populationAt(generation: number): number {
+        if (generation < this.start && this.earlier) {
+            return this.earlier.populationAt(generation);
+        }
+        const offset = Math.max(0, generation - this.start);
+        let count = this.populations[offset];
+        if (count === undefined) {
+            count = 0;
+            for (const state of this.cellsAt(generation)) {
+                if (state !== 0) {
+                    count += 1;
+                }
+            }
+            this.populations[offset] = count;
+        }
+        return count;
     }
 
     /** Whether the board has died out, frozen, or started repeating by `generation`. */

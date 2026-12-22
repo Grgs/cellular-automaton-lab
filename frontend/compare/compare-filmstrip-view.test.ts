@@ -804,6 +804,26 @@ describe("createFilmstripView", () => {
         expect(liveCount(view)).toBe(2);
     });
 
+    it("draws each board's population over the run so far, marking the generation shown", async () => {
+        const { view } = mountView();
+        await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }, { c: 1 }, { d: 1 }])], 3));
+        const line = boardFor(view, "square").querySelector<SVGSVGElement>(
+            ".compare-filmstrip-population",
+        );
+        expect(line?.style.visibility).toBe("hidden"); // nothing played yet
+
+        transportButton("Step forward one generation").click();
+        transportButton("Step forward one generation").click();
+        expect(line?.style.visibility).toBe("");
+        expect(line?.querySelector("polyline")?.getAttribute("points")).toBe(
+            "0.0,0.0 24.0,7.0 48.0,7.0",
+        );
+        expect(line?.querySelector("circle")?.getAttribute("cx")).toBe("48.0");
+
+        transportButton("Step back one generation").click();
+        expect(line?.querySelector("circle")?.getAttribute("cx")).toBe("24.0");
+    });
+
     it("shows the caption as a board's only control until it is painted", async () => {
         const { view } = mountView();
         await view.load(filmstrip([tiling("square", [{ a: 1, b: 1 }, { c: 1 }])], 2));

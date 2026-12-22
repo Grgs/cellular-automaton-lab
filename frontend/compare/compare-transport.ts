@@ -12,6 +12,8 @@
 import type { FilmstripPlayer, FilmstripPlayerState } from "./filmstrip-player.js";
 
 const DEFAULT_FPS = 8;
+/** How long one slice of a fast-forward may hold the page, in milliseconds. */
+const FAST_FORWARD_SLICE_MS = 12;
 
 /** Playback speed multipliers offered in the transport bar. */
 const SPEED_OPTIONS: readonly { label: string; value: number }[] = [
@@ -37,6 +39,8 @@ export interface FilmstripTransportOptions {
     fps?: number;
     /** Overridable clock; defaults to `window.setInterval`. */
     scheduler?: IntervalScheduler;
+    /** Overridable time source in milliseconds; defaults to `performance.now`. */
+    now?: () => number;
     /**
      * Before any run is attached, the play button doubles as the primary
      * "Run comparison" action so the dock carries a single control instead of
@@ -67,6 +71,8 @@ export interface FilmstripTransportController {
     step(delta: number): void;
     /** Return to generation 0 and pause playback. */
     reset(): void;
+    /** Look ahead to where the run ends and show that generation, paused. */
+    fastForward(): void;
     /** Enable/disable the idle "Run comparison" action (needs `onRun`). */
     setIdleRunEnabled(enabled: boolean): void;
     /**
@@ -103,6 +109,7 @@ export function createFilmstripTransport(
     const fps = options.fps ?? DEFAULT_FPS;
     const scheduler = options.scheduler ?? WINDOW_SCHEDULER;
     const onRun = options.onRun;
+    const now = options.now ?? (() => performance.now());
 
     let currentPlayer: FilmstripPlayer | null = null;
     let unsubscribe: (() => void) | null = null;
@@ -110,6 +117,8 @@ export function createFilmstripTransport(
     let idleRunEnabled = false;
     let busy = false;
     let lastReportedPlaying = false;
+    /** The interval running a fast-forward's slices, while one is under way. */
+    let fastForwardHandle: number | null = null;
 
     function reportPlaying(playing: boolean): void {
         if (playing === lastReportedPlaying) {
@@ -126,17 +135,19 @@ export function createFilmstripTransport(
     // Idle (no attached player) the play button runs the comparison; once a
     // player attaches the same button toggles playback.
     const playButton = button("▶ Play", "Play / pause", () => {
+        cancelFastForward();
         if (currentPlayer) {
             currentPlayer.toggle();
         } else if (onRun && idleRunEnabled) {
             onRun();
         }
     });
-    const stepBackButton = button("⏮", "Step back one generation", () => currentPlayer?.step(-1));
-    const stepForwardButton = button("⏭", "Step forward one generation", () =>
-        currentPlayer?.step(1),
+    const stepBackButton = button("⏮", "Step back one generation", () => step(-1));
+    const stepForwardButton = button("⏭", "Step forward one generation", () => step(1));
+    const resetButton = button("↺", "Back to the seed", () => reset());
+    const fastForwardButton = button("⇥", "Fast-forward to the end of the run", () =>
+        fastForward(),
     );
-    const resetButton = button("↺", "Back to the seed", () => currentPlayer?.reset());
     const scrubber = document.createElement("input");
     scrubber.type = "range";
     scrubber.className = "compare-filmstrip-scrubber";
@@ -144,7 +155,10 @@ export function createFilmstripTransport(
     scrubber.max = "0";
     scrubber.value = "0";
     scrubber.setAttribute("aria-label", "Generation");
-    scrubber.addEventListener("input", () => currentPlayer?.seek(Number(scrubber.value)));
+    scrubber.addEventListener("input", () => {
+        cancelFastForward();
+        currentPlayer?.seek(Number(scrubber.value));
+    });
     const counter = el("span", "compare-filmstrip-counter", "—");
     counter.setAttribute("aria-live", "polite");
 
@@ -173,10 +187,61 @@ export function createFilmstripTransport(
         stepBackButton,
         playButton,
         stepForwardButton,
+        fastForwardButton,
         scrubber,
         counter,
         speedSelect,
     );
+
+    function step(delta: number): void {
+        cancelFastForward();
+        currentPlayer?.step(delta);
+    }
+
+    function reset(): void {
+        cancelFastForward();
+        currentPlayer?.reset();
+    }
+
+    function cancelFastForward(): void {
+        if (fastForwardHandle !== null) {
+            scheduler.clearInterval(fastForwardHandle);
+            fastForwardHandle = null;
+            fastForwardButton.removeAttribute("aria-busy");
+        }
+    }
+
+    /** Scan in short slices, so the page keeps answering, then jump to the end. */
+    function fastForward(): void {
+        const player = currentPlayer;
+        if (!player || busy || fastForwardHandle !== null) {
+            return;
+        }
+        player.pause();
+        const scan = player.findEnd();
+        fastForwardButton.setAttribute("aria-busy", "true");
+        const slice = (): void => {
+            const deadline = now() + FAST_FORWARD_SLICE_MS;
+            do {
+                const next = scan.next();
+                if (next.done) {
+                    cancelFastForward();
+                    player.seek(next.value);
+                    return;
+                }
+            } while (now() < deadline);
+        };
+        fastForwardHandle = scheduler.setInterval(slice, 0);
+        slice();
+    }
+
+    const PLAYER_CONTROLS = [
+        playButton,
+        stepBackButton,
+        stepForwardButton,
+        fastForwardButton,
+        resetButton,
+    ];
 
     function intervalMs(): number {
         const multiplier = Number(speedSelect.value) || 1;
@@ -195,7 +260,7 @@ export function createFilmstripTransport(
     }
 
     function disableAllControls(): void {
-        for (const control of [playButton, stepBackButton, stepForwardButton, resetButton]) {
+        for (const control of PLAYER_CONTROLS) {
             control.disabled = true;
         }
         scrubber.disabled = true;
@@ -203,7 +268,7 @@ export function createFilmstripTransport(
     }
 
     function setIdle(): void {
-        for (const control of [stepBackButton, stepForwardButton, resetButton]) {
+        for (const control of [stepBackButton, stepForwardButton, fastForwardButton, resetButton]) {
             control.disabled = true;
         }
         scrubber.disabled = true;
@@ -233,7 +298,7 @@ export function createFilmstripTransport(
         playButton.textContent = state.playing ? "⏸ Pause" : "▶ Play";
         playButton.title = "Play / pause";
         playButton.setAttribute("aria-label", "Play / pause");
-        for (const control of [playButton, stepBackButton, stepForwardButton, resetButton]) {
+        for (const control of PLAYER_CONTROLS) {
             control.disabled = false;
         }
         scrubber.disabled = false;
@@ -261,6 +326,7 @@ export function createFilmstripTransport(
     return {
         element: transport,
         attach(player: FilmstripPlayer): void {
+            cancelFastForward();
             stopTick();
             unsubscribe?.();
             currentPlayer = player;
@@ -268,6 +334,7 @@ export function createFilmstripTransport(
             onState(player.state);
         },
         detach(): void {
+            cancelFastForward();
             stopTick();
             unsubscribe?.();
             unsubscribe = null;
@@ -276,6 +343,7 @@ export function createFilmstripTransport(
             reportPlaying(false);
         },
         pause(): void {
+            cancelFastForward();
             currentPlayer?.pause();
         },
         setSpeed(multiplier: number): void {
@@ -290,19 +358,21 @@ export function createFilmstripTransport(
         },
         toggle(): void {
             if (!busy) {
+                cancelFastForward();
                 currentPlayer?.toggle();
             }
         },
         step(delta: number): void {
             if (!busy) {
-                currentPlayer?.step(delta);
+                step(delta);
             }
         },
         reset(): void {
             if (!busy) {
-                currentPlayer?.reset();
+                reset();
             }
         },
+        fastForward,
         setIdleRunEnabled(enabled: boolean): void {
             idleRunEnabled = enabled;
             // Only the idle state exposes the run action; a live player owns the
@@ -314,6 +384,7 @@ export function createFilmstripTransport(
         setBusy(next: boolean): void {
             busy = next;
             if (busy) {
+                cancelFastForward();
                 disableAllControls();
             } else if (currentPlayer) {
                 onState(currentPlayer.state);

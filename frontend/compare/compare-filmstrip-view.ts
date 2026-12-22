@@ -169,6 +169,8 @@ interface BoardEntry {
     slot: HTMLElement;
     label: HTMLElement;
     countLabel: HTMLElement;
+    /** Live cells over the generations played so far. */
+    population: PopulationLine;
     expandGlyph: HTMLElement;
     /** The caption: names the board and enlarges it. */
     caption: HTMLButtonElement;
@@ -184,6 +186,63 @@ interface BoardEntry {
     shown?: ReadonlySet<string>;
     error?: string;
     svg?: SVGSVGElement;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** The population line's size in viewBox units; one sample per unit of width. */
+const POPULATION_WIDTH = 48;
+const POPULATION_HEIGHT = 14;
+
+interface PopulationLine {
+    svg: SVGSVGElement;
+    line: SVGPolylineElement;
+    now: SVGCircleElement;
+}
+
+function createPopulationLine(): PopulationLine {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "compare-filmstrip-population");
+    svg.setAttribute("viewBox", `-2 -2 ${POPULATION_WIDTH + 4} ${POPULATION_HEIGHT + 4}`);
+    svg.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "polyline");
+    const now = document.createElementNS(SVG_NS, "circle");
+    now.setAttribute("r", "1.8");
+    svg.append(line, now);
+    svg.style.visibility = "hidden";
+    return { svg, line, now };
+}
+
+/** Plot `populationAt` from generation 0 to `furthest`, marking `index`. */
+function drawPopulationLine(
+    { svg, line, now }: PopulationLine,
+    populationAt: (generation: number) => number,
+    index: number,
+    furthest: number,
+): void {
+    if (furthest < 1) {
+        svg.style.visibility = "hidden";
+        return;
+    }
+    const samples = Math.min(furthest, POPULATION_WIDTH);
+    const generations = Array.from({ length: samples + 1 }, (_, sample) =>
+        Math.round((sample * furthest) / samples),
+    );
+    const counts = generations.map(populationAt);
+    const peak = Math.max(1, ...counts, populationAt(index));
+    const x = (generation: number): number => (generation / furthest) * POPULATION_WIDTH;
+    const y = (count: number): number => POPULATION_HEIGHT * (1 - count / peak);
+    line.setAttribute(
+        "points",
+        generations
+            .map(
+                (generation, sample) =>
+                    `${x(generation).toFixed(1)},${y(counts[sample] ?? 0).toFixed(1)}`,
+            )
+            .join(" "),
+    );
+    now.setAttribute("cx", x(index).toFixed(1));
+    now.setAttribute("cy", y(populationAt(index)).toFixed(1));
+    svg.style.visibility = "";
 }
 
 function el(tag: string, className: string, text?: string): HTMLElement {
@@ -564,6 +623,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         if (entry.error) {
             entry.slot.textContent = entry.error.includes("limit") ? "too large" : "unavailable";
             entry.countLabel.textContent = "";
+            entry.population.svg.style.visibility = "hidden";
             return;
         }
         const preview = entry.preview;
@@ -596,6 +656,12 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const liveCells = Object.keys(cellsById).length;
         entry.countLabel.textContent =
             index > 0 && liveCells === 0 ? "extinct" : `${liveCells} live`;
+        drawPopulationLine(
+            entry.population,
+            (generation) => painting.populationAt(entry.tiling, generation),
+            index,
+            Math.max(index, player.state.furthest),
+        );
     }
 
     function renderAllBoards(index: number): void {
@@ -980,6 +1046,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const slot = el("div", "compare-filmstrip-slot", "…");
         const label = el("span", "compare-filmstrip-label", boardName(tiling));
         const countLabel = el("span", "compare-filmstrip-count");
+        const population = createPopulationLine();
         const cell = el("div", "compare-filmstrip-board");
         cell.setAttribute("role", "listitem");
         // The caption (name, live count, an expand affordance) stays visible so
@@ -989,7 +1056,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const caption = element(
             "button",
             { class: "compare-filmstrip-board-chrome", type: "button" },
-            [label, countLabel, expandGlyph],
+            [label, countLabel, population.svg, expandGlyph],
         );
         const paintedChip = createPaintedChip(tiling);
         cell.append(paintedChip, slot, caption);
@@ -1010,6 +1077,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             slot,
             label,
             countLabel,
+            population,
             expandGlyph,
             caption,
             paintedChip,

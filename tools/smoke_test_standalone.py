@@ -153,11 +153,13 @@ def run_smoke_test(*, timeout_seconds: float, check_build: bool) -> SmokeResult:
                     bootstrap_started = time.perf_counter()
                     page.goto(host.base_url + "/", wait_until="load")
                     wait_for_page_bootstrapped(page, timeout_ms=int(timeout_seconds * 1000))
-                    page.wait_for_selector(".compare-filmstrip-board svg")
+                    page.wait_for_selector(".compare-filmstrip-slot svg")
                     bootstrap_ms = int((time.perf_counter() - bootstrap_started) * 1000)
                     page.goto("about:blank")
                     page.goto(host.base_url + "/#/lab", wait_until="load")
-                    page.wait_for_selector(".compare-filmstrip-board.is-hero svg")
+                    page.wait_for_selector(
+                        ".compare-filmstrip-board.is-hero .compare-filmstrip-slot svg"
+                    )
                 finally:
                     context.close()
             finally:

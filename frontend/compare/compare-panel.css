@@ -1882,6 +1882,23 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+/* Live cells over the run so far; the dot is the generation on screen. */
+.compare-filmstrip-population {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 18px;
+    color: var(--compare-muted);
+}
+.compare-filmstrip-population polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.compare-filmstrip-population circle {
+    fill: var(--accent);
+}
 @media (max-width: 960px) {
     .compare-explainer {
         flex: 0 0 auto;
@@ -1921,6 +1938,7 @@
     }
     /* Their names need the room. */
     .is-strip .compare-filmstrip-count,
+    .is-strip .compare-filmstrip-population,
     .is-strip .compare-filmstrip-expand {
         display: none;
     }
