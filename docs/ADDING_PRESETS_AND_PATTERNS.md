@@ -6,6 +6,7 @@ Use this guide when adding built-in seed presets, showcase/demo flows, or changi
 
 - A preset is an in-app seed generator tied to a rule or rule alias.
 - A pattern is the portable JSON format exported from the app or imported back into it.
+- A featured wall is a whole ready-made run (rule, seed shape, tilings) in the bar's **Wall** menu. See [Add A Featured Wall](#add-a-featured-wall).
 - Pattern payloads use sparse `cells_by_id` maps keyed by stable topology cell ids.
 
 Presets should create useful starting states. Pattern import/export should preserve user state without depending on viewport position or canvas pixels.
@@ -66,6 +67,15 @@ export const SQUARE_PRESET_REGISTRY: PresetRegistry = Object.freeze({
 ```
 
 For mixed or aperiodic topologies, avoid canvas coordinates. Use helpers that resolve against topology cells or write a focused helper that documents the topology assumption.
+
+## Add A Featured Wall
+
+Featured walls live in [config/featured-walls.json](../config/featured-walls.json). Each one has a `label`, a `description` (the menu tooltip: what to watch for), a playback `speed`, a `config` in the run-link format, and `claims`.
+
+1. Find a wall worth featuring: play candidates in the browser, and keep one that stays lively and shows one idea at a glance. Four boards suit the wall best.
+2. Add it to the JSON. Keep the first entry as it is: it is the landing demo and must match `FEATURED_COMPARE_DEMO` in [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts).
+3. State what it shows in `claims`: the boards in `alive` keep live cells through generation `alive_through`, and those in `settled`, if any, repeat with a period of at most 2 from `settled_by`. Choose claims the wall's description depends on.
+4. Run `python -m pytest -q tests/unit/test_seed_filmstrip.py -k Featured`, which checks the claims against the Python engine, and `npm run test:frontend`. Then check that the change keeps the bundle in budget.
 
 ## Add Or Update Pattern Behavior
 
