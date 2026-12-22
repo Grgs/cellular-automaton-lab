@@ -2012,9 +2012,6 @@
     .compare-filmstrip-expand {
         display: none;
     }
-    .compare-explainer {
-        display: none;
-    }
     .compare-form {
         grid-template-columns: 1fr;
     }
