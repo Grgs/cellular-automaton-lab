@@ -50,6 +50,7 @@ import {
     FEATURED_COMPARE_DEMO_SPEED,
     FEATURED_COMPARE_DEMO_STILL_FRAME,
 } from "./compare-options.js";
+import { FEATURED_WALLS, featuredWallFor } from "./compare-featured-walls.js";
 import { createSeedPad } from "./compare-seed-pad.js";
 import { createSeedPreview } from "./compare-seed-preview.js";
 import {
@@ -1260,8 +1261,44 @@ export function createComparePanelContent(
     const boardWall = el("main", { class: "compare-stage compare-board-wall" }, [stageFrame]);
     const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [boardWall]);
     const moreMenu = createCompareMoreMenu([configButton, analysisButton, inspectorButton]);
+    // Featured walls: ready-made runs. "Your own" stands for any other setup.
+    const ownWallOption = el("option", { value: "", textContent: "Your own" });
+    const wallSelect = el(
+        "select",
+        { class: "compare-dock-select compare-featured-select", "aria-label": "Featured wall" },
+        [
+            ownWallOption,
+            ...FEATURED_WALLS.map((wall, index) =>
+                el("option", {
+                    value: String(index),
+                    textContent: wall.label,
+                    title: wall.description,
+                }),
+            ),
+        ],
+    );
+    wallSelect.addEventListener("change", () => {
+        const wall = FEATURED_WALLS[Number(wallSelect.value)];
+        if (wallSelect.value !== "" && wall) {
+            void runFeaturedDemo(wall.config);
+        }
+    });
+    function showFeaturedWall(config: CompareRunConfig): void {
+        const wall = featuredWallFor(config);
+        wallSelect.value = wall ? String(FEATURED_WALLS.indexOf(wall)) : "";
+        wallSelect.title = wall?.description ?? "Choose a ready-made wall";
+        ownWallOption.hidden = wall !== null;
+    }
+    storeRenderSubscriptions.push(
+        subscribeSelector(workspaceStore, (state) => state.configuration, showFeaturedWall),
+    );
+    showFeaturedWall(workspaceStore.getState().configuration);
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
+        el("label", { class: "compare-dock-field" }, [
+            el("span", { textContent: "Wall" }),
+            wallSelect,
+        ]),
         el("label", { class: "compare-dock-field" }, [
             el("span", { textContent: "Rule" }),
             ruleSelect,
@@ -1729,12 +1766,13 @@ export function createComparePanelContent(
 
     async function runFeaturedDemo(config: CompareRunConfig): Promise<void> {
         await applyRunConfig(config, { keepAddress: true });
+        const wall = featuredWallFor(config);
         // Reduced motion: rest on a lively generation instead of animating.
         const playback: FilmstripLoadOptions = prefersReducedMotion()
             ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
             : {
                   autoplay: true,
-                  speedMultiplier: FEATURED_COMPARE_DEMO_SPEED,
+                  speedMultiplier: wall?.speed ?? FEATURED_COMPARE_DEMO_SPEED,
               };
         await runFilmstrip(playback);
     }
@@ -2224,6 +2262,10 @@ export function createComparePanelContent(
             }
             if (event.key === "ArrowRight") {
                 filmstripTransport.step(1);
+                return true;
+            }
+            if (event.key === "End") {
+                filmstripTransport.fastForward();
                 return true;
             }
             return false;

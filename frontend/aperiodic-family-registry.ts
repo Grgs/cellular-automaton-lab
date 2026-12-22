@@ -60,45 +60,30 @@ export function isExperimentalAperiodicFamily(tilingFamily: string | null | unde
     return getAperiodicFamilyMetadata(tilingFamily)?.experimental === true;
 }
 
-function humanizeImplementationStatus(
-    status: BootstrappedAperiodicFamilyDefinition["implementation_status"],
-): string {
-    switch (status) {
-        case "true_substitution":
-            return "True substitution";
-        case "exact_affine":
-            return "Exact affine";
-        case "canonical_patch":
-            return "Canonical patch";
-        case "known_deviation":
-            return "Known deviation";
-        default:
-            return "Implementation status";
-    }
-}
+const CHECKED = "then checked against reference tile counts and neighbors";
 
-export function describeAperiodicFamilyStatus(tilingFamily: string | null | undefined): {
-    label: string;
-    detail: string;
-    tone: "info" | "warning";
-    experimental: boolean;
-} | null {
+/**
+ * One sentence, for visitors, on how a tiling was built and how far it has
+ * been checked. docs/TILING_VERIFICATION_STATUS.md holds the full record.
+ */
+export function describeTilingEvidence(tilingFamily: string): string {
     const metadata = getAperiodicFamilyMetadata(tilingFamily);
     if (metadata === null) {
-        return null;
+        return "A repeating tiling, checked against a reference sample of its tile counts and neighbors.";
     }
-    if (metadata.experimental) {
-        return {
-            label: `Experimental • ${humanizeImplementationStatus(metadata.implementation_status)}`,
-            detail: metadata.promotion_blocker || "This aperiodic family remains experimental.",
-            tone: "warning",
-            experimental: true,
-        };
-    }
-    return {
-        label: `Aperiodic • ${humanizeImplementationStatus(metadata.implementation_status)}`,
-        detail: "Backend implementation and verification agree on this shipped aperiodic family.",
-        tone: "info",
-        experimental: false,
-    };
+    const built = ((): string => {
+        switch (metadata.implementation_status) {
+            case "true_substitution":
+                return `Grown by its published substitution rule, ${CHECKED}.`;
+            case "exact_affine":
+                return `Grown by its published substitution rule in exact arithmetic, ${CHECKED}.`;
+            case "canonical_patch":
+                return `Built in one piece by a projection method rather than grown by substitution, ${CHECKED}.`;
+            case "known_deviation":
+                return "Differs from the published tiling in documented ways.";
+        }
+    })();
+    return metadata.experimental
+        ? `${built} Experimental until it passes a visual review against published pictures.`
+        : built;
 }

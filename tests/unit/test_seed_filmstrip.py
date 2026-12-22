@@ -150,56 +150,52 @@ class SeedFilmstripEngineTests(unittest.TestCase):
             run_seed_filmstrip(seed="1", geometries=("not-a-real-geometry",))
 
 
-class FeaturedDemoLivenessTests(unittest.TestCase):
-    """Pin the one-click featured demo so it stays alive across its loop window.
+FEATURED_WALLS_PATH = Path(__file__).resolve().parents[2] / "config" / "featured-walls.json"
 
-    The wall's first-visit autoplay loops the sub-window
-    ``[loop_start, frames - 1]`` (see ``FEATURED_COMPARE_DEMO`` /
-    ``FEATURED_COMPARE_DEMO_LOOP_START`` in
-    ``frontend/compare/compare-options.ts``). "Alive in one click" is only true
-    if every board still has live cells across that window, so this asserts it
-    against the real engine rather than trusting a comment. Keep these constants
-    in sync with the frontend demo; changing the demo means re-checking liveness
-    here.
+
+class FeaturedWallTests(unittest.TestCase):
+    """Check what each featured wall in ``config/featured-walls.json`` claims.
+
+    The browser plays these walls; this runs them on the Python engine, which the
+    browser engine is held to by ``test_wall_engine_parity.py``. A wall's boards
+    in ``alive`` must have live cells through generation ``alive_through``, and
+    those in ``settled`` must repeat with a period of at most 2 from
+    ``settled_by``.
     """
 
-    # Mirror of FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts.
-    DEMO_RULE = "penrose-greenberg-hastings"
-    DEMO_PATTERN = "r-pentomino"
-    DEMO_TRAVERSAL = "bfs"
-    DEMO_GRID_SIZE = 22
-    DEMO_FRAMES = 12
-    DEMO_GEOMETRIES = (
-        "square",
-        "trihexagonal-3-6-3-6",
-        "penrose-p3-rhombs",
-        "hat-monotile",
-    )
-    DEMO_LOOP_START = 4  # FEATURED_COMPARE_DEMO_LOOP_START
-
-    def test_every_board_stays_alive_across_the_loop_window(self) -> None:
-        filmstrip = run_seed_filmstrip(
-            seed="",
-            rule_name=self.DEMO_RULE,
-            geometries=self.DEMO_GEOMETRIES,
-            traversal=self.DEMO_TRAVERSAL,
-            frame_count=self.DEMO_FRAMES,
-            grid_size=self.DEMO_GRID_SIZE,
-            pattern=self.DEMO_PATTERN,
-        )
-        self.assertEqual({t.geometry for t in filmstrip.tilings}, set(self.DEMO_GEOMETRIES))
-        for tiling in filmstrip.tilings:
-            window = tiling.frames[self.DEMO_LOOP_START :]
-            live_counts = [len(frame) for frame in window]
-            with self.subTest(geometry=tiling.geometry):
-                self.assertIsNone(
-                    tiling.extinction_step,
-                    f"{tiling.geometry} goes extinct at step {tiling.extinction_step}",
+    def test_every_featured_wall_does_what_it_says(self) -> None:
+        walls = json.loads(FEATURED_WALLS_PATH.read_text(encoding="utf-8"))["walls"]
+        self.assertGreater(len(walls), 1)
+        for wall in walls:
+            config = wall["config"]
+            claims = wall["claims"]
+            last = max(claims["alive_through"], claims.get("settled_by", 0) + 2)
+            filmstrip = run_seed_filmstrip(
+                seed=config["seed"],
+                rule_name=config["rule"],
+                geometries=tuple(config["geometries"]),
+                traversal=config["traversal"],
+                frame_count=last + 1,
+                grid_size=config["grid_size"],
+                pattern=config.get("pattern"),
+            )
+            frames = {tiling.geometry: tiling.frames for tiling in filmstrip.tilings}
+            with self.subTest(wall=wall["label"]):
+                self.assertEqual(list(frames), config["geometries"])
+                self.assertLessEqual(
+                    set(claims["alive"]) | set(claims.get("settled", [])), set(frames)
                 )
-                self.assertTrue(
-                    all(count > 0 for count in live_counts),
-                    f"{tiling.geometry} has a dead frame in the loop window: {live_counts}",
-                )
+            for geometry in claims["alive"]:
+                counts = [len(frame) for frame in frames[geometry][: claims["alive_through"] + 1]]
+                with self.subTest(wall=wall["label"], geometry=geometry):
+                    self.assertTrue(all(counts), f"a generation has no live cell: {counts}")
+            for geometry in claims.get("settled", []):
+                tail = frames[geometry][claims["settled_by"] :]
+                with self.subTest(wall=wall["label"], geometry=geometry, settled=True):
+                    self.assertTrue(
+                        all(tail[index] == tail[index + 2] for index in range(len(tail) - 2)),
+                        f"{geometry} still changes after generation {claims['settled_by']}",
+                    )
 
 
 class FilmstripRequestTests(unittest.TestCase):

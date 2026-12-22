@@ -51,7 +51,7 @@ Enlarge any board of the wall to draw on it with lines, boxes, fills, and the ru
 
 ## Three good first runs
 
-1. **Compare a wave.** Open the [live demo](https://grgs.github.io/cellular-automaton-lab/), press **Play**, and watch the featured R-pentomino bend around four different neighborhoods.
+1. **Compare a wave.** Open the [live demo](https://grgs.github.io/cellular-automaton-lab/), press **Play**, and watch the featured R-pentomino bend around four different neighborhoods. The **Wall** menu in the bar has more ready-made walls, such as rotational symmetry and aperiodic monotiles.
 2. **Edit a mixed tiling.** Add Kagome to the wall, click its name to enlarge it, choose **Kagome Life** as the rule, and draw. **Inspect** names a cell and counts its live neighbors.
 3. **Explore an aperiodic patch.** Put Penrose P3, Pinwheel, Spectre, or Taylor-Socolar on the wall, enlarge it, and zoom in while it runs.
 
@@ -100,8 +100,7 @@ for evaluation, local experimentation, and contribution, but it does not promise
 long-term API or feature stability yet.
 
 - Releases ship as tagged source, the GitHub Pages standalone demo, and local source checkout; there is no npm or PyPI package yet.
-- The site needs an HTTP origin, but no server code or runtime CDN. The wall
-  does not offer the Whirlpool rule yet: the browser engine lacks it.
+- The site needs an HTTP origin, but no server code or runtime CDN.
 - Mathematical and rendering qualifications are tracked in [Tiling known deviations](docs/TILING_KNOWN_DEVIATIONS.md); active follow-up work lives in [TODO.md](TODO.md).
 
 Cellular Automaton Lab is available under the [MIT License](LICENSE).

@@ -190,12 +190,12 @@ describe("the Lab on the wall", () => {
         await runWall(["hex", "square"]);
 
         const problems = [
-            await handle.openSharedPattern(pattern({ rule: "whirlpool" })),
+            await handle.openSharedPattern(pattern({ rule: "brians-brain" })),
             await handle.openSharedPattern(pattern({ topologySpec: spec("Nowhere") })),
             await handle.openSharedPattern(pattern({ rule: "kagome-life" })),
         ];
         expect(problems).toEqual([
-            'The wall cannot run this pattern\'s rule, "whirlpool".',
+            'The wall cannot run this pattern\'s rule, "brians-brain".',
             'There is no "Nowhere" tiling to show this pattern on.',
             "Kagome Life does not run on Square.",
         ]);

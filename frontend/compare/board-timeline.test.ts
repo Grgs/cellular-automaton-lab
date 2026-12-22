@@ -82,4 +82,16 @@ describe("board timeline", () => {
         expect(grid.toSparse(earlier.cellsAt(4))).toEqual(DOWN);
         expect(grid.toSparse(later.cellsAt(4))).toEqual({ "0:0": 1 });
     });
+
+    it("counts live cells, painted ones included", () => {
+        const grid = lifeGrid();
+        const shared = BoardTimeline.shared(grid, [ACROSS]);
+        expect(shared.populationAt(0)).toBe(3);
+        expect(shared.populationAt(9)).toBe(3);
+
+        const painted = shared.paintedAt(4, grid.fromSparse({ "0:0": 1 }));
+        expect(painted.populationAt(3)).toBe(3);
+        expect(painted.populationAt(4)).toBe(1);
+        expect(painted.populationAt(5)).toBe(0);
+    });
 });

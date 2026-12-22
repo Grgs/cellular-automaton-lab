@@ -487,7 +487,8 @@ describe("comparison wall focus", () => {
         expect(explainer?.textContent).toContain("Generation");
         expect(explainer?.textContent).toContain("Live count");
         expect(explainer?.textContent).toContain("Current tiling");
-        expect(explainer?.textContent).toContain("Open in Lab");
+        expect(explainer?.textContent).toContain("Evidence");
+        expect(explainer?.textContent).not.toContain("Open in Lab");
         expect(explainer?.textContent).not.toContain("Same seed");
         handle.dispose();
     });
