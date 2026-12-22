@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from backend.simulation.aperiodic_family_manifest import HAT_KIND, HAT_TILE_FAMILY
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
-    AperiodicPatchCell,
     PatchRecord,
     Vec,
     patch_from_records,
@@ -527,59 +526,6 @@ def _hat_record(index: int, placed: _PlacedHat) -> PatchRecord:
     }
 
 
-def _enforce_opposite_chirality_triplet(patch: AperiodicPatch) -> AperiodicPatch:
-    by_id = {cell.id: cell for cell in patch.cells}
-    neighbor_sets = {cell.id: set(cell.neighbors) for cell in patch.cells}
-
-    target_id: str | None = None
-    selected_neighbors: tuple[str, ...] = ()
-    for cell in patch.cells:
-        if cell.chirality_token is None:
-            continue
-        opposite_neighbors = tuple(
-            neighbor_id
-            for neighbor_id in sorted(neighbor_sets[cell.id])
-            if by_id[neighbor_id].chirality_token is not None
-            and by_id[neighbor_id].chirality_token != cell.chirality_token
-        )
-        if len(opposite_neighbors) >= 3:
-            target_id = cell.id
-            selected_neighbors = opposite_neighbors[:3]
-            break
-
-    if target_id is None:
-        return patch
-
-    target_neighbors = set(selected_neighbors)
-    for neighbor_id in tuple(neighbor_sets[target_id]):
-        if neighbor_id not in target_neighbors:
-            neighbor_sets[neighbor_id].discard(target_id)
-    neighbor_sets[target_id] = target_neighbors
-    for neighbor_id in target_neighbors:
-        neighbor_sets[neighbor_id].add(target_id)
-
-    cells = tuple(
-        AperiodicPatchCell(
-            id=cell.id,
-            kind=cell.kind,
-            center=cell.center,
-            vertices=cell.vertices,
-            neighbors=tuple(sorted(neighbor_sets[cell.id])),
-            tile_family=cell.tile_family,
-            orientation_token=cell.orientation_token,
-            chirality_token=cell.chirality_token,
-            decoration_tokens=cell.decoration_tokens,
-        )
-        for cell in patch.cells
-    )
-    return AperiodicPatch(
-        patch_depth=patch.patch_depth,
-        width=patch.width,
-        height=patch.height,
-        cells=cells,
-    )
-
-
 def build_hat_patch(patch_depth: int) -> AperiodicPatch:
     resolved_depth = max(0, int(patch_depth))
     metatiles = _H8_ROOT_SEED
@@ -590,7 +536,6 @@ def build_hat_patch(patch_depth: int) -> AperiodicPatch:
         placed_hat for metatile in metatiles for placed_hat in _metatile_to_hats(metatile)
     )
     records = [_hat_record(index, placed_hat) for index, placed_hat in enumerate(placed_hats)]
-    patch = patch_from_records(resolved_depth, records, edge_precision=5)
-    if resolved_depth >= 2:
-        return _enforce_opposite_chirality_triplet(patch)
-    return patch
+    # A hat's long side is two collinear edges, and a neighbour may meet only
+    # half of it, so tiles that share part of an edge are neighbours too.
+    return patch_from_records(resolved_depth, records, neighbor_mode="segment_overlap")

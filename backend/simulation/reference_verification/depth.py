@@ -210,6 +210,19 @@ def _expectation_failures(
                     depth=observation.depth,
                 )
             )
+    for pair in expectation.forbidden_chirality_adjacency_pairs:
+        normalized = pair if pair[0] <= pair[1] else (pair[1], pair[0])
+        if normalized in chirality_adjacency_pairs:
+            failures.append(
+                ReferenceCheckFailure(
+                    code="forbidden-chirality-adjacency-pair",
+                    message=(
+                        f"Depth {observation.depth} has forbidden chirality adjacency pair "
+                        f"{normalized[0]}/{normalized[1]}."
+                    ),
+                    depth=observation.depth,
+                )
+            )
     if expectation.expected_degree_histogram is not None and degree_histogram != dict(
         expectation.expected_degree_histogram
     ):
@@ -234,22 +247,6 @@ def _expectation_failures(
                     f"Depth {observation.depth} expected at least "
                     f"{expectation.min_unique_orientation_tokens} unique orientation tokens "
                     f"but saw {observation.unique_orientation_tokens}."
-                ),
-                depth=observation.depth,
-            )
-        )
-    if (
-        expectation.min_three_opposite_chirality_neighbor_cells is not None
-        and observation.three_opposite_chirality_neighbor_cells
-        < expectation.min_three_opposite_chirality_neighbor_cells
-    ):
-        failures.append(
-            ReferenceCheckFailure(
-                code="insufficient-opposite-chirality-triplets",
-                message=(
-                    f"Depth {observation.depth} expected at least "
-                    f"{expectation.min_three_opposite_chirality_neighbor_cells} cells whose three neighbors "
-                    f"all have opposite chirality, but saw {observation.three_opposite_chirality_neighbor_cells}."
                 ),
                 depth=observation.depth,
             )

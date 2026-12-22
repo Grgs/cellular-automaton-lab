@@ -33,7 +33,6 @@ class ReferencePatchObservation:
     unique_orientation_tokens: int
     unique_chirality_tokens: int
     chirality_adjacency_pairs: tuple[tuple[str, str], ...]
-    three_opposite_chirality_neighbor_cells: int
     unique_polygon_areas_by_kind: tuple[tuple[str, int], ...]
     unique_decoration_variants_by_kind: tuple[tuple[str, int], ...]
     adjacency_pairs: tuple[tuple[str, str], ...]
