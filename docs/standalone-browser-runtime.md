@@ -45,14 +45,15 @@ first needs it, and keeps what it downloaded for the rest of the visit.
 
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts)
 steps the rules, for playback, painting, the Lab, and the analysis. It covers
-every rule that needs only adjacency and cell shapes; a tiling-specific rule runs
-only on the tilings it names. A board may have its own width and height
+every rule; a tiling-specific rule runs only on the tilings it names. Whirlpool
+reads which neighbors lie inward and clockwise of each cell, as seen from the
+middle of the board; the engine works that out from the cell centers the way
+Python's rule frame does, so it needs nothing more in the export. A board may have its own width and height
 (`board_sizes`), as an opened pattern does.
 
 What the export cannot answer is refused with a message, never sent elsewhere: a
 rule the engine lacks, a patch deeper than the export goes, or a board larger
-than the cap. The wall does not offer Whirlpool or HexWhirlpool, which need
-direction data the export does not carry yet.
+than the cap.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
 runs the TypeScript modules in Node. It requires every tiling's boards, every

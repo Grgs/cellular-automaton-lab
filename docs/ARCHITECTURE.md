@@ -126,7 +126,7 @@ Rules live under [backend/rules](../backend/rules). Each rule provides:
 
 All shipped rules share the same rule protocol and are exposed through [backend/rules/__init__.py](../backend/rules/__init__.py) and the registry.
 
-The browser has its own copy of each rule in [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts). [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) runs it in Node and checks it against the Python rules, board by board. Whirlpool and HexWhirlpool have no browser stepper yet, so the wall does not offer them.
+The browser has its own copy of each rule in [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts). [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) runs it in Node and checks it against the Python rules, board by board.
 
 ### Seed Comparison
 

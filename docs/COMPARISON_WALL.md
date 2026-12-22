@@ -9,7 +9,7 @@ Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or th
 The bar under the boards holds the whole run: playback, speed, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
-- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it.
+- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably.
 - **Tilings** opens the searchable visual picker, and **Add tiling** adds one board in place. Unsupported or duplicate choices are disabled.
 - **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
 

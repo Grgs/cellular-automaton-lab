@@ -5,13 +5,14 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- The wall offers the Whirlpool rule again, now that the browser runs it. Its boards match Python's at every generation on every tiling.
 - **The Lab is now the wall with one board enlarged.** Click a board's name, or **Lab** in the header, and that board gets the full editor: pen, line, box, fill, eraser, brush sizes, the rule's states, undo, redo, clear, random, and ready-made patterns, with keys for each. Zoom with the wheel or −/+, move the view with **Move** or the middle mouse button, and **Inspect** a cell to see its state and live neighbors. The other boards keep running beside it. `#/lab` now opens this view.
 - While a board is enlarged, the rule menu also offers that tiling's own rules, such as Kagome Life. Choosing one leaves that board alone on the wall, and Ctrl/Cmd+Z brings the others back. A drawing now survives a change of rule.
 - Board links (`#share=`), pattern files, and pasted patterns open on an enlarged board at their own width and height. A board larger than 10000 cells is cropped around the pattern. A link the wall cannot run says why and leaves the wall as it was. **Open** in Analysis shows a beginning or ending state the same way. The enlarged board's **Pattern** menu copies its link, copies or pastes a pattern, and imports or exports a file.
 - A wall may now hold a single board.
 - Links and files made at another patch depth, such as a Penrose board at depth 3, open on the published site without starting Python. Every depth the earlier editor offered is included, up to 10000 cells.
 - Boards may be as large as 10000 cells, and seeds as long. Runs and analyses accept a width and height per board (`board_sizes`).
-- **The app is now only a static site.** Python builds the tilings ahead of time, and the browser runs every board, with no Python in the page. The Flask server, its HTTP API, the in-browser Python runtime (Pyodide), and the earlier single-board editor are removed. `#/editor` now opens the Lab. The editor's autosaved board and server sessions are gone; run links, `#share=` links, pattern files, saved runs, and saved tiling sets still work. The Whirlpool rule is not offered until the browser engine has it.
+- **The app is now only a static site.** Python builds the tilings ahead of time, and the browser runs every board, with no Python in the page. The Flask server, its HTTP API, the in-browser Python runtime (Pyodide), and the earlier single-board editor are removed. `#/editor` now opens the Lab. The editor's autosaved board and server sessions are gone; run links, `#share=` links, pattern files, saved runs, and saved tiling sets still work.
 - Removed **Show Controls** and **Preset Seed** from the menu.
 - The Inspector says how the selected tiling was built and checked: grown by its published substitution rule, built in one piece by a projection method, or repeated from a checked sample. It replaces an **Open in Lab** note left over from the earlier editor.
 - Running the app locally is `npm run dev`, and `npm run build` builds the site. The site needs no Python packages at runtime.
