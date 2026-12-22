@@ -9,7 +9,7 @@ Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or th
 The bar under the boards holds the whole run: playback, speed, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
-- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it.
+- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably.
 - **Tilings** opens the searchable visual picker, and **Add tiling** adds one board in place. Unsupported or duplicate choices are disabled.
 - **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
 
@@ -21,7 +21,7 @@ Every selected board starts from the same seed, rule, traversal, and grid-size p
 
 Each board's caption has a small line of its live cells over the generations played so far, with a dot at the generation on screen; like the live count, it includes cells outside the window. **⇥** (End) fast-forwards: it looks ahead to where the run ends, or to generation 2000, and shows that generation paused, so the lines cover the whole run. Playing on from there starts over as usual. Add, replace, or remove tilings without losing the ordering of the survivors.
 
-Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
+Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Its **Evidence** line says in one sentence how the selected tiling was built and checked; [TILING_VERIFICATION_STATUS.md](TILING_VERIFICATION_STATUS.md) has the full record. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 
 Press Escape to peel back from an open sheet or analysis overlay, then from the enlarged board to the gallery.
 

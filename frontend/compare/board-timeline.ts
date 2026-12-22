@@ -35,7 +35,13 @@ export function createBoardGrid(preview: TopologyPreview, ruleName: string): Boa
     const kinds = [...new Set(preview.cells.map(({ kind }) => kind))];
     const board: StepBoard = {
         kinds,
-        cells: preview.cells.map(({ id, kind }) => [id, kinds.indexOf(kind)]),
+        // Centers for the rules that read directions from the middle of the board.
+        cells: preview.cells.map(({ id, kind, center }) => [
+            id,
+            kinds.indexOf(kind),
+            center.x,
+            center.y,
+        ]),
         neighbors: preview.neighbors,
     };
     return {

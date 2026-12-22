@@ -48,7 +48,7 @@ gh pr checks <number>
 | Frontend build fails with ``Failed to convert builtin plugin ... Missing field`` | The installed Rolldown does not match what Vite needs. | Compare `npm ls rolldown` with `npm view vite@<version> dependencies.rolldown`. Do not add a Rolldown override: a pin outside Vite's range caused this in December 2026, and npm gives no warning. |
 | The bundle-size step fails after an npm update | Bundled or minified output moved slightly. | Compare with `main`, then recalibrate only the affected category; see [TESTING.md](TESTING.md#local-git-guards). |
 | `Dependency Lock Consistency` fails | A direct pin in `package.json` or a `.in` file no longer matches its lockfile. | Run `python -m tools dependencies check --offline` to find it, then bring the pin and lock together. |
-| `Dependency Vulnerability Audit` fails on every open pull request | A new advisory, usually in a transitive package. | Fix it in its own small pull request, merge that first, then update the others. For npm, `npm audit fix` is often a lockfile-only change. |
+| `Dependency Vulnerability Audit` fails on every open pull request | A new advisory, usually in a transitive package. | Fix it in its own small pull request, merge that first, then update the others. For npm, `npm audit fix` is often a lockfile-only change. With no fixed release, the owner may waive a Python advisory in `WAIVED_PIP_VULNS` ([tools/run_supply_chain_audit.py](../tools/run_supply_chain_audit.py)) with the reason; every summary lists it, and it comes out once a fix can be installed. |
 
 ### Getting a pull request merged
 

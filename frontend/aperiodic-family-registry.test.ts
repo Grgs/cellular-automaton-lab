@@ -9,7 +9,7 @@ describe("aperiodic-family-registry", () => {
 
     it("builds a bootstrapped lookup keyed by tiling family", async () => {
         const {
-            describeAperiodicFamilyStatus,
+            describeTilingEvidence,
             getAperiodicFamilyMetadata,
             isExperimentalAperiodicFamily,
             listAperiodicFamilyMetadata,
@@ -27,10 +27,11 @@ describe("aperiodic-family-registry", () => {
         expect(isExperimentalAperiodicFamily("pinwheel-2-1")).toBe(false);
         expect(isExperimentalAperiodicFamily("pinwheel")).toBe(false);
         expect(isExperimentalAperiodicFamily("penrose-p3-rhombs")).toBe(false);
-        expect(describeAperiodicFamilyStatus("dodecagonal-square-triangle")?.tone).toBe("info");
-        expect(describeAperiodicFamilyStatus("pinwheel-2-1")?.tone).toBe("info");
-        expect(describeAperiodicFamilyStatus("pinwheel")?.tone).toBe("info");
-        expect(describeAperiodicFamilyStatus("penrose-p3-rhombs")?.tone).toBe("info");
+        expect(describeTilingEvidence("shield")).toMatch(/^Grown by its published substitution/);
+        expect(describeTilingEvidence("pinwheel")).toContain("exact arithmetic");
+        expect(describeTilingEvidence("penrose-p3-rhombs")).toContain("projection method");
+        expect(describeTilingEvidence("square")).toMatch(/^A repeating tiling/);
+        expect(describeTilingEvidence("penrose-p3-rhombs")).not.toContain("Experimental");
     });
 
     it("surfaces the warning status path for an experimental family", async () => {
@@ -47,13 +48,12 @@ describe("aperiodic-family-registry", () => {
                 public_cell_kinds: ["fixture-cell"],
             },
         ];
-        const { describeAperiodicFamilyStatus, isExperimentalAperiodicFamily } =
+        const { describeTilingEvidence, isExperimentalAperiodicFamily } =
             await import("./aperiodic-family-registry.js");
 
         expect(isExperimentalAperiodicFamily("fixture-experimental")).toBe(true);
-        const status = describeAperiodicFamilyStatus("fixture-experimental");
-        expect(status?.tone).toBe("warning");
-        expect(status?.label).toContain("Experimental");
-        expect(status?.detail).toContain("Experimental until");
+        expect(describeTilingEvidence("fixture-experimental")).toMatch(
+            /projection method.*Experimental until it passes a visual review/,
+        );
     });
 });

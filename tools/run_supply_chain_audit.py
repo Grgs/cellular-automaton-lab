@@ -29,6 +29,16 @@ ROOT_DIR: Final[Path] = Path(__file__).resolve().parents[1]
 PIP_REQUIREMENTS: Final[tuple[str, ...]] = ("requirements.txt", "requirements-dev.txt")
 SEVERITY_ORDER: Final[tuple[str, ...]] = ("info", "low", "moderate", "high", "critical")
 
+# Advisories skipped on every run, with the reason. Each summary lists them, so a
+# waiver stays visible. Remove one as soon as a fixed version can be installed.
+WAIVED_PIP_VULNS: Final[dict[str, str]] = {
+    "CVE-2026-137940": (
+        "Pillow ImageMath divide/modulo crash (GHSA-rr9w-vmjp-9cg9); no fixed release as of "
+        "2026-12-22. Pillow is dev-only (README screenshots, rule review) and never runs "
+        "ImageMath."
+    ),
+}
+
 
 def _is_module_available(module_name: str) -> bool:
     try:
@@ -252,6 +262,8 @@ def _format_summary(results: list[EcosystemResult], threshold: str) -> str:
                 f"  {tag} {finding.severity:>8s}  {finding.package}=={finding.installed_version}"
                 f"  {finding.vuln_id}  fix: {fix}"
             )
+    for vuln_id, reason in sorted(WAIVED_PIP_VULNS.items()):
+        lines.append(f"  waived  {vuln_id}: {reason}")
     lines.append("")
     lines.append(
         f"Totals: {blocking_total} blocking (severity >= {threshold}), "
@@ -334,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    ignore_ids = frozenset(args.ignore_pip_vuln)
+    ignore_ids = frozenset(args.ignore_pip_vuln) | frozenset(WAIVED_PIP_VULNS)
     results: list[EcosystemResult] = []
     if args.ecosystem in ("all", "python"):
         results.append(_run_pip_audit(ignore_ids))
