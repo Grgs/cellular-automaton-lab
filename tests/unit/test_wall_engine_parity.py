@@ -297,7 +297,9 @@ class WallEngineParityTests(unittest.TestCase):
         requests: list[dict[str, Any]] = []
         for index, geometry in enumerate(SUPPORTED_GEOMETRIES):
             # A patch tiling has one board; a repeating one is laid out per size.
-            sizes = (16,) if geometry_uses_patch_depth(geometry) else (MIN_GRID_SIZE, 9, 16)
+            sizes: tuple[int, ...] = (
+                (16,) if geometry_uses_patch_depth(geometry) else (MIN_GRID_SIZE, 9, 16)
+            )
             if index % 4 == 0:
                 sizes = (*sizes, MAX_GRID_SIZE)
             for offset, grid_size in enumerate(sizes):
