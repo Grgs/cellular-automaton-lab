@@ -1909,8 +1909,9 @@
         flex: 1 1 auto;
         min-width: 0;
     }
+    /* Wall, rule and seed share one row. */
     .compare-dock-field {
-        flex: 1 1 40%;
+        flex: 1 1 28%;
     }
     .compare-dock .compare-dock-icon {
         width: auto;

@@ -8,7 +8,7 @@
         { "name": "js-runtime", "patterns": ["assets/app-runtime-*.js"], "raw": 31300, "gzip": 10000 },
         { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 90000, "gzip": 27000 },
         { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 19600000, "gzip": 4000000 },
-        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 178500, "gzip": 55000 },
+        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 180500, "gzip": 55000 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 14100, "gzip": 3800 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }

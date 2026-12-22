@@ -6,7 +6,9 @@ Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or th
 
 ## Configure a run
 
-The bar under the boards holds the whole run: playback, speed, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
+The bar under the boards holds the whole run: playback, speed, wall, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
+
+- **Wall** offers ready-made walls, each showing one idea: waves bending to the tiling (the first-visit demo), rotational symmetry, aperiodic monotiles, one Life rule's texture on four grids, and Conway's Life tuned to the square. Choosing one plays it; its tooltip says what to watch for. Once you change the rule, seed, or tilings, it reads **Your own**. To add one, see [config/featured-walls.json](../config/featured-walls.json).
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
 - **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. The Whirlpool rule is not offered yet, because the browser engine does not have it.

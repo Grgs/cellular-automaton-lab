@@ -94,7 +94,9 @@ Wall content and state:
 - [frontend/compare/compare-storage.ts](../frontend/compare/compare-storage.ts) and [frontend/compare/compare-saved-controls.ts](../frontend/compare/compare-saved-controls.ts)
   Saved runs, saved tiling sets, and the demo-seen flag in `localStorage`.
 - [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts)
-  Seed shapes, traversals, and the featured demo. `FeaturedDemoLivenessTests` in the backend tests mirrors the demo settings, so change them together.
+  Seed shapes, traversals, and the featured demo the landing page plays.
+- [frontend/compare/compare-featured-walls.ts](../frontend/compare/compare-featured-walls.ts) and [config/featured-walls.json](../config/featured-walls.json)
+  The bar's **Wall** menu of ready-made walls. The first must match the featured demo, which a unit test checks. Each wall states what it shows, and `FeaturedWallTests` in [tests/unit/test_seed_filmstrip.py](../tests/unit/test_seed_filmstrip.py) checks that against the Python engine.
 
 Boards and playback:
 

@@ -35,7 +35,7 @@ export const SEED_SHAPE_OPTIONS: readonly SeedShapeOption[] = [
 /**
  * The wall a visitor lands on: an excitable wave on four deliberately different
  * tilings. The wave front bends to each geometry, which is the clearest one-glance
- * statement of what the app does.
+ * statement of what the app does. It is also the first featured wall.
  */
 export const FEATURED_COMPARE_DEMO: CompareRunConfig = {
     seed: "",
