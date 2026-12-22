@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- Hat and Turtle tiles that meet along only part of an edge are now neighbors. A hat's long side is two collinear edges, and nearly half the tiles touch a neighbor along only half of one, so WireWorld signals and other patterns stopped there. Tübingen triangles also gained a few contacts that rounding had hidden. A new test checks every aperiodic tiling's neighbors against its tiles' polygons.
 - The wall offers the Whirlpool rule again, now that the browser runs it. Its boards match Python's at every generation on every tiling.
 - Each board's caption draws its live cells over the run so far, with a dot at the generation on screen. **⇥** in the bar, or the End key, fast-forwards to where the run ends and pauses there; the page keeps answering while it looks ahead.
 - **Featured walls.** The bar's new **Wall** menu plays ready-made walls: waves bending to the tiling, rotational symmetry, aperiodic monotiles, one Life rule's textures, and Conway's Life tuned to the square. They replace the earlier editor's preset seeds as the way into interesting runs; the Lab's **Patterns** still offers each rule's patterns. A backend test checks what each wall claims to show.

@@ -1,7 +1,8 @@
 """Edge-neighbour detection for both float and exact-Fraction records.
 
-Both modes share the same private overlap-test helpers, kept colocated with
-the public builders since they are only consumed here.
+Exact records group edges by their exact supporting line. Float records are
+compared within a tolerance, after bucketing edges spatially, because rounded
+coordinates leave shared edges slightly off one another's line.
 """
 
 from __future__ import annotations
@@ -23,8 +24,6 @@ from .types import (
 )
 
 ExactLineKey = tuple[int, int, Fraction]
-FloatLineKey = tuple[float, float, float]
-FLOAT_LINE_KEY_PRECISION = 6
 
 
 def _normalized_exact_direction(
@@ -58,65 +57,6 @@ def _exact_line_key(
     unit_x, unit_y = direction
     offset = (unit_x * start[1]) - (unit_y * start[0])
     return unit_x, unit_y, offset
-
-
-def _float_line_key(
-    start: tuple[float, float],
-    end: tuple[float, float],
-) -> FloatLineKey | None:
-    delta_x = end[0] - start[0]
-    delta_y = end[1] - start[1]
-    length = math.hypot(delta_x, delta_y)
-    if math.isclose(length, 0.0, abs_tol=1e-12):
-        return None
-    unit_x = delta_x / length
-    unit_y = delta_y / length
-    if unit_x < 0 or (math.isclose(unit_x, 0.0, abs_tol=1e-12) and unit_y < 0):
-        unit_x = -unit_x
-        unit_y = -unit_y
-    offset = (unit_x * start[1]) - (unit_y * start[0])
-    return (
-        round(unit_x, FLOAT_LINE_KEY_PRECISION),
-        round(unit_y, FLOAT_LINE_KEY_PRECISION),
-        round(offset, FLOAT_LINE_KEY_PRECISION),
-    )
-
-
-def _edges_overlap_with_positive_length(
-    first_left: tuple[float, float],
-    first_right: tuple[float, float],
-    second_left: tuple[float, float],
-    second_right: tuple[float, float],
-    *,
-    tolerance: float = 1e-7,
-) -> bool:
-    delta_x = first_right[0] - first_left[0]
-    delta_y = first_right[1] - first_left[1]
-    if math.isclose(delta_x, 0.0, abs_tol=tolerance) and math.isclose(
-        delta_y,
-        0.0,
-        abs_tol=tolerance,
-    ):
-        return False
-
-    def _cross(
-        origin: tuple[float, float],
-        point: tuple[float, float],
-    ) -> float:
-        return (delta_x * (point[1] - origin[1])) - (delta_y * (point[0] - origin[0]))
-
-    if (
-        abs(_cross(first_left, second_left)) > tolerance
-        or abs(_cross(first_left, second_right)) > tolerance
-    ):
-        return False
-
-    axis = 0 if abs(delta_x) >= abs(delta_y) else 1
-    first_start, first_end = sorted((first_left[axis], first_right[axis]))
-    second_start, second_end = sorted((second_left[axis], second_right[axis]))
-    overlap_start = max(first_start, second_start)
-    overlap_end = min(first_end, second_end)
-    return overlap_end - overlap_start > tolerance
 
 
 def _exact_edges_overlap_with_positive_length(
@@ -204,6 +144,89 @@ def _connect_overlapping_segments[P, K](
     return _symmetric_neighbors((cell_id for cell_id, _ in polygons), _pairs())
 
 
+_FloatPoint = tuple[float, float]
+_FloatEdge = tuple[_FloatPoint, _FloatPoint, float]
+
+# Float contacts are judged within a tolerance scaled to the patch's typical
+# edge, with an absolute floor for generators that round vertices to six
+# places: their shared edges sit a few 1e-7 off one another's line.
+_FLOAT_RELATIVE_TOLERANCE = 1e-5
+_FLOAT_ABSOLUTE_TOLERANCE = 2e-6
+
+
+def _float_edges_share_length(
+    first: _FloatEdge,
+    second: _FloatEdge,
+    tolerance: float,
+) -> bool:
+    """Whether ``second`` lies on ``first``'s line and overlaps it by more than ``tolerance``."""
+    (ax, ay), (bx, by), length = first
+    unit_x = (bx - ax) / length
+    unit_y = (by - ay) / length
+    projections = []
+    for px, py in second[:2]:
+        offset_x = px - ax
+        offset_y = py - ay
+        if abs(offset_x * unit_y - offset_y * unit_x) > tolerance:
+            return False
+        projections.append(offset_x * unit_x + offset_y * unit_y)
+    overlap = min(length, max(projections)) - max(0.0, min(projections))
+    return overlap > tolerance
+
+
+def _connect_overlapping_float_segments(
+    polygons: list[tuple[str, tuple[_FloatPoint, ...]]],
+) -> dict[str, tuple[str, ...]]:
+    """Join cells whose edges share a positive length, as at a T-junction.
+
+    Edges are bucketed on a grid of about one typical edge length, by their
+    bounding boxes, so near-identical lines are compared directly rather than
+    through rounded line keys, which split a line that straddles a rounding
+    boundary.
+    """
+    edges: list[tuple[str, _FloatEdge]] = []
+    for cell_id, vertices in polygons:
+        for left, right in _edges(vertices):
+            length = math.hypot(right[0] - left[0], right[1] - left[1])
+            if length > 0.0:
+                edges.append((cell_id, (left, right, length)))
+    if not edges:
+        return _symmetric_neighbors((cell_id for cell_id, _ in polygons), ())
+
+    lengths = sorted(edge[2] for _, edge in edges)
+    cell_size = lengths[len(lengths) // 2]
+    tolerance = max(_FLOAT_RELATIVE_TOLERANCE * cell_size, _FLOAT_ABSOLUTE_TOLERANCE)
+
+    buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for index, (_, (left, right, _)) in enumerate(edges):
+        min_x = math.floor((min(left[0], right[0]) - tolerance) / cell_size)
+        max_x = math.floor((max(left[0], right[0]) + tolerance) / cell_size)
+        min_y = math.floor((min(left[1], right[1]) - tolerance) / cell_size)
+        max_y = math.floor((max(left[1], right[1]) + tolerance) / cell_size)
+        for grid_x in range(min_x, max_x + 1):
+            for grid_y in range(min_y, max_y + 1):
+                buckets[(grid_x, grid_y)].append(index)
+
+    linked: set[tuple[str, str]] = set()
+    for indexes in buckets.values():
+        for first_index, second_index in combinations(indexes, 2):
+            first_id, first = edges[first_index]
+            second_id, second = edges[second_index]
+            if first_id == second_id:
+                continue
+            pair = (first_id, second_id) if first_id < second_id else (second_id, first_id)
+            if pair in linked:
+                continue
+            # Test from the longer edge so a short edge lying inside it projects
+            # onto its span.
+            if first[2] < second[2]:
+                first, second = second, first
+            if _float_edges_share_length(first, second, tolerance):
+                linked.add(pair)
+
+    return _symmetric_neighbors((cell_id for cell_id, _ in polygons), linked)
+
+
 def build_exact_neighbors(
     records: list[ExactPatchRecord],
     *,
@@ -225,7 +248,5 @@ def build_edge_neighbors(
 ) -> dict[str, tuple[str, ...]]:
     polygons = [(record["id"], record["vertices"]) for record in records]
     if neighbor_mode == "segment_overlap":
-        return _connect_overlapping_segments(
-            polygons, _float_line_key, _edges_overlap_with_positive_length
-        )
+        return _connect_overlapping_float_segments(polygons)
     return _connect_full_edges(polygons, partial(canonical_edge, precision=edge_precision))

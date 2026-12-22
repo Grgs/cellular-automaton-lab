@@ -191,7 +191,6 @@ def _observe_reference_topology(
     area_classes_by_kind: dict[str, set[float]] = {}
     decoration_variants_by_kind: dict[str, set[tuple[str, ...]]] = {}
     chirality_adjacency_pairs: set[tuple[str, str]] = set()
-    three_opposite_chirality_neighbor_cells = 0
     by_id = {cell.id: cell for cell in topology.cells}
     for cell in topology.cells:
         if cell.vertices is not None:
@@ -202,7 +201,6 @@ def _observe_reference_topology(
             decoration_variants_by_kind.setdefault(cell.kind, set()).add(
                 tuple(cell.decoration_tokens)
             )
-        neighbor_chiralities = []
         for neighbor_id in cell.neighbors:
             if neighbor_id is None or cell.chirality_token is None:
                 continue
@@ -212,13 +210,6 @@ def _observe_reference_topology(
             left = cell.chirality_token
             right = neighbor.chirality_token
             chirality_adjacency_pairs.add((left, right) if left <= right else (right, left))
-            neighbor_chiralities.append(neighbor.chirality_token)
-        if (
-            cell.chirality_token is not None
-            and len(neighbor_chiralities) == 3
-            and all(chirality != cell.chirality_token for chirality in neighbor_chiralities)
-        ):
-            three_opposite_chirality_neighbor_cells += 1
     degree_histogram = Counter(
         sum(1 for neighbor_id in cell.neighbors if neighbor_id is not None)
         for cell in topology.cells
@@ -262,7 +253,6 @@ def _observe_reference_topology(
         unique_orientation_tokens=unique_orientation_tokens,
         unique_chirality_tokens=unique_chirality_tokens,
         chirality_adjacency_pairs=tuple(sorted(chirality_adjacency_pairs)),
-        three_opposite_chirality_neighbor_cells=three_opposite_chirality_neighbor_cells,
         unique_polygon_areas_by_kind=tuple(
             sorted((kind, len(area_classes)) for kind, area_classes in area_classes_by_kind.items())
         ),

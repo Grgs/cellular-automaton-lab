@@ -117,13 +117,24 @@
             ],
             "kind": "hat",
             "orientation_token": "300"
+          },
+          {
+            "area": 10.730401,
+            "chirality_token": "left",
+            "decoration_tokens": null,
+            "delta": [
+              1.98,
+              1.905256
+            ],
+            "kind": "hat",
+            "orientation_token": "300"
           }
         ],
         "root": {
           "area": 10.730401,
           "chirality_token": "right",
           "decoration_tokens": null,
-          "degree": 3,
+          "degree": 4,
           "kind": "hat",
           "orientation_token": "0"
         }

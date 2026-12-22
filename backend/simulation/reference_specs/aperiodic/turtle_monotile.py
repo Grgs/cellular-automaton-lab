@@ -15,8 +15,8 @@ from ._helpers import _public_cell_kinds, _reference_label
 # The Turtle is the Tile(sqrt(3), 1) member of the hat continuum and is built
 # as the exact per-edge-class deformation of the verified Hat tiling
 # (Tile(1, sqrt(3))). The two tilings are combinatorially identical, so the
-# Turtle inherits the Hat's per-depth cell counts, chirality pairing, and the
-# characteristic three-opposite-chirality-neighbour local pattern.
+# Turtle inherits the Hat's per-depth cell counts and chirality pairing,
+# including the isolation of reflected tiles.
 SPECS = {
     TURTLE_MONOTILE_GEOMETRY: ReferenceFamilySpec(
         geometry=TURTLE_MONOTILE_GEOMETRY,
@@ -44,9 +44,11 @@ SPECS = {
                 min_unique_chirality_tokens=2,
                 required_adjacency_pairs=((TURTLE_KIND, TURTLE_KIND),),
                 required_chirality_adjacency_pairs=(("left", "right"),),
+                forbidden_chirality_adjacency_pairs=(("right", "right"),),
             ),
             2: ReferenceDepthExpectation(
-                min_three_opposite_chirality_neighbor_cells=1,
+                required_chirality_adjacency_pairs=(("left", "right"),),
+                forbidden_chirality_adjacency_pairs=(("right", "right"),),
             ),
         },
         notes=(
@@ -55,8 +57,7 @@ SPECS = {
             "Tile(sqrt(3), 1).",
             "It is built as the exact per-edge-class deformation of the verified "
             "Hat tiling, so it shares the Hat's metatile substitution structure.",
-            "Representative patches include reflected copies that participate in the "
-            "characteristic three-neighbour local pattern of the hat metatiles.",
+            "As in the Hat, reflected copies are isolated: no two reflected turtles are neighbors.",
         ),
     ),
 }

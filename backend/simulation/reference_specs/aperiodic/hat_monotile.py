@@ -39,15 +39,17 @@ SPECS = {
                 min_unique_chirality_tokens=2,
                 required_adjacency_pairs=((HAT_KIND, HAT_KIND),),
                 required_chirality_adjacency_pairs=(("left", "right"),),
+                forbidden_chirality_adjacency_pairs=(("right", "right"),),
             ),
             2: ReferenceDepthExpectation(
-                min_three_opposite_chirality_neighbor_cells=1,
+                required_chirality_adjacency_pairs=(("left", "right"),),
+                forbidden_chirality_adjacency_pairs=(("right", "right"),),
             ),
         },
         notes=(
             "The hat literature describes a metatile substitution rather than a single-tile root seed.",
             "Representative patches should include reflected copies of the monotile.",
-            "The reflected copies should participate in the characteristic three-neighbor local pattern described in the hat-metatiles source.",
+            "Reflected copies are isolated: each touches only unreflected hats, so no two reflected hats are neighbors.",
         ),
     ),
 }

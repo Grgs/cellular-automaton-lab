@@ -68,10 +68,7 @@ class LiteratureReferenceVerificationAperiodicTests(unittest.TestCase):
         self.assertEqual(result.observations[0].total_cells, 8)
         self.assertEqual(result.observations[0].unique_chirality_tokens, 2)
         self.assertIn(("left", "right"), result.observations[1].chirality_adjacency_pairs)
-        self.assertGreaterEqual(
-            result.observations[2].three_opposite_chirality_neighbor_cells,
-            1,
-        )
+        self.assertNotIn(("right", "right"), result.observations[2].chirality_adjacency_pairs)
         self.assertEqual(result.observations[-1].hole_count, 0)
 
     def test_stronger_substitution_families_match_checked_in_local_reference_fixtures(self) -> None:
