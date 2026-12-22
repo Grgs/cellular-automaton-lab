@@ -2166,10 +2166,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expected_wall_rules = {
             rule["name"]
             for rule in RuleRegistry().describe_rules()
-            if rule["supports_all_topologies"]
-            and rule["compatible_tiling_families"] is None
-            # Painted boards run in the browser, which has no Whirlpool yet.
-            and rule["name"] != "whirlpool"
+            if rule["supports_all_topologies"] and rule["compatible_tiling_families"] is None
         }
         case.assertEqual(set(rule_values), expected_wall_rules)
         case.assertTrue("wireworld" in rule_values)
