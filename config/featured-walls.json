@@ -1,0 +1,143 @@
+{
+    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells through generation alive_through, and those in settled repeat with a period of at most 2 from generation settled_by.",
+    "walls": [
+        {
+            "label": "Waves bend to the tiling",
+            "description": "An excitable wave on four very different tilings: its front takes the shape of each.",
+            "speed": 0.5,
+            "config": {
+                "seed": "",
+                "rule": "penrose-greenberg-hastings",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "square",
+                    "trihexagonal-3-6-3-6",
+                    "penrose-p3-rhombs",
+                    "hat-monotile"
+                ],
+                "pattern": "r-pentomino"
+            },
+            "claims": {
+                "alive": [
+                    "square",
+                    "trihexagonal-3-6-3-6",
+                    "penrose-p3-rhombs",
+                    "hat-monotile"
+                ],
+                "alive_through": 15
+            }
+        },
+        {
+            "label": "Rotational symmetry",
+            "description": "A wave from one cell on rhomb tilings with 5-, 7-, 8- and 12-fold symmetry: each ring shows its tiling's order.",
+            "speed": 0.5,
+            "config": {
+                "seed": "",
+                "rule": "penrose-greenberg-hastings",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "penrose-p3-rhombs",
+                    "heptagonal-7-fold",
+                    "ammann-beenker",
+                    "socolar-12-fold"
+                ],
+                "pattern": "single"
+            },
+            "claims": {
+                "alive": [
+                    "penrose-p3-rhombs",
+                    "heptagonal-7-fold",
+                    "ammann-beenker",
+                    "socolar-12-fold"
+                ],
+                "alive_through": 15
+            }
+        },
+        {
+            "label": "Aperiodic monotiles",
+            "description": "The same wave on four single tiles that never repeat: Hat, Spectre, Turtle and Sphinx.",
+            "speed": 0.5,
+            "config": {
+                "seed": "",
+                "rule": "penrose-greenberg-hastings",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "hat-monotile",
+                    "spectre",
+                    "turtle-monotile",
+                    "sphinx"
+                ],
+                "pattern": "r-pentomino"
+            },
+            "claims": {
+                "alive": [
+                    "hat-monotile",
+                    "spectre",
+                    "turtle-monotile",
+                    "sphinx"
+                ],
+                "alive_through": 15
+            }
+        },
+        {
+            "label": "One rule, four textures",
+            "description": "Life B2/S23 from an acorn fills every board, in a texture that belongs to its grid.",
+            "speed": 1,
+            "config": {
+                "seed": "",
+                "rule": "life-b2-s23",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "square",
+                    "hex",
+                    "triangle",
+                    "archimedean-4-8-8"
+                ],
+                "pattern": "acorn"
+            },
+            "claims": {
+                "alive": [
+                    "square",
+                    "hex",
+                    "triangle",
+                    "archimedean-4-8-8"
+                ],
+                "alive_through": 39
+            }
+        },
+        {
+            "label": "Life is tuned to the square",
+            "description": "Conway's R-pentomino keeps going on the square grid, but freezes or dies out on the others.",
+            "speed": 1,
+            "config": {
+                "seed": "",
+                "rule": "conway",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "square",
+                    "hex",
+                    "triangle",
+                    "archimedean-4-8-8"
+                ],
+                "pattern": "r-pentomino"
+            },
+            "claims": {
+                "alive": [
+                    "square"
+                ],
+                "alive_through": 39,
+                "settled": [
+                    "hex",
+                    "triangle",
+                    "archimedean-4-8-8"
+                ],
+                "settled_by": 30
+            }
+        }
+    ]
+}

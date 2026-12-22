@@ -730,4 +730,33 @@ describe("comparison wall runs", () => {
 
         handle.dispose();
     });
+
+    it("plays a featured wall chosen in the bar, and says when the wall is your own", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const wallSelect = document.querySelector<HTMLSelectElement>(".compare-featured-select");
+        if (!wallSelect) throw new Error("missing featured wall select");
+        expect(wallSelect.value).toBe("");
+
+        const lifeWall = [...wallSelect.options].find(
+            (option) => option.textContent === "Life is tuned to the square",
+        );
+        wallSelect.value = lifeWall?.value ?? "";
+        wallSelect.dispatchEvent(new Event("change"));
+
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalled(), { timeout: 1_000 });
+        const request = requestFilmstrip.mock.calls.at(-1)?.[0];
+        expect(request?.rule).toBe("conway");
+        expect(request?.pattern).toBe("r-pentomino");
+        // This catalog lacks two of the wall's tilings, so the wall is not the featured one.
+        expect(request?.geometries).toEqual(["square", "hex"]);
+        expect(wallSelect.value).toBe("");
+        handle.dispose();
+    });
 });
