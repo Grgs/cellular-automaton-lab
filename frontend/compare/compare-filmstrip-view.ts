@@ -45,8 +45,15 @@ const CELL_PX = 13;
 const GALLERY_CELLS = 620;
 const HERO_CELLS = 1200;
 const LINE_PX = 0.8;
-/** The space between boards, as in compare-panel.css. */
+/** The space between boards, and under each for its caption, as in compare-panel.css. */
 const BOARD_GAP = 6;
+const CAPTION_HEIGHT = 40;
+/**
+ * The most cells a board shows along its longer side. The smallest boards a wall
+ * usually has are 34 cells across, so past this some would run out of tiling,
+ * close in, and show fewer cells than the others.
+ */
+const LONGEST_SIDE_CELLS = 32;
 /** Zoom per pixel scrolled; a trackpad pinch reports far smaller distances. */
 const WHEEL_ZOOM = 0.0015;
 const PINCH_ZOOM = 0.01;
@@ -456,7 +463,10 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const home = entry.window.frame(
             width,
             height,
-            Math.min(isHero ? HERO_CELLS : GALLERY_CELLS, (width * height) / CELL_PX ** 2),
+            isHero
+                ? Math.min(HERO_CELLS, (width * height) / CELL_PX ** 2)
+                : (shorterSideCells(width, height) ** 2 * Math.max(width, height)) /
+                      Math.min(width, height),
         );
         const frame = isHero ? camera.frame(home, entry.window.whole) : home;
         entry.frame = frame;
@@ -500,29 +510,49 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         return painting.isSettled(entry.tiling.geometry, index) || isBlank(entry, index);
     }
 
-    /** Pick the column count whose square boards come out largest. */
+    /** How many cells a gallery board shows along its shorter side. */
+    function shorterSideCells(width: number, height: number): number {
+        return Math.min(Math.sqrt(GALLERY_CELLS), Math.min(width, height) / CELL_PX);
+    }
+
+    /** The largest board for a space: as long as every tiling can fill it, never cropped short. */
+    function boardIn(width: number, height: number): { width: number; height: number } {
+        const shorter = Math.min(width, height);
+        const longest = (shorter * LONGEST_SIDE_CELLS) / shorterSideCells(width, height);
+        return { width: Math.min(width, longest), height: Math.min(height, longest) };
+    }
+
+    /**
+     * Pick the column count whose boards have the longest shorter side, which is
+     * how much room a pattern has before it leaves.
+     */
     function arrangeGallery(): void {
         const { clientWidth: width, clientHeight: height } = boardsArea;
         const count = boards.length;
         let best = Math.min(2, Math.max(1, count));
         let bestScore = 0;
-        let side = 0;
+        let board = { width: 0, height: 0 };
         for (let columns = 1; columns <= count; columns += 1) {
             const rows = Math.ceil(count / columns);
-            const fits = Math.min(
-                (width - BOARD_GAP * (columns - 1)) / columns,
-                (height - BOARD_GAP * (rows - 1)) / rows,
-            );
+            const space = {
+                width: (width - BOARD_GAP * (columns - 1)) / columns,
+                height: (height - BOARD_GAP * (rows - 1)) / rows - CAPTION_HEIGHT,
+            };
+            const fits = Math.min(space.width, space.height);
             const score = count % columns === 0 ? fits : fits * 0.93;
             if (score > bestScore) {
                 bestScore = score;
                 best = columns;
-                side = fits;
+                board = boardIn(space.width, space.height);
             }
         }
         boardsArea.style.setProperty("--wall-columns", String(best));
-        if (side > 0) {
-            boardsArea.style.setProperty("--wall-side", `${Math.floor(side)}px`);
+        if (board.height > 0) {
+            boardsArea.style.setProperty("--board-width", `${Math.floor(board.width)}px`);
+            boardsArea.style.setProperty(
+                "--board-height",
+                `${Math.floor(board.height) + CAPTION_HEIGHT}px`,
+            );
         }
         boardsArea.style.setProperty("--wall-others", String(Math.max(1, count - 1)));
         boardsArea.classList.toggle("is-wide", width > height);

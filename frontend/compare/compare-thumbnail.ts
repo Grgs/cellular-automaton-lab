@@ -77,7 +77,7 @@ export function polygonArea(vertices: readonly PointPayload[]): number {
 }
 
 /** The fill for each kind's empty cells. Equal-sized kinds go by how common they are. */
-function kindFills(cells: readonly TopologyPreviewCell[]): Map<string, string> {
+export function kindFills(cells: readonly TopologyPreviewCell[]): Map<string, string> {
     const kinds = new Map<string, { area: number; count: number }>();
     for (const { kind, vertices } of cells) {
         const known = kinds.get(kind);

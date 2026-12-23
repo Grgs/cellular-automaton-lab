@@ -191,7 +191,12 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
     function navigateTo(route: "wall" | "lab"): void {
         const current = window.location.hash;
         if (route === "wall") {
-            writeHash(hashForGallery(current));
+            const gallery = hashForGallery(current);
+            if (gallery === current) {
+                // Already here, unless the atlas covers the wall.
+                panel?.followAddress();
+            }
+            writeHash(gallery);
         } else if (resolveShellRoute(current) !== "lab") {
             writeHash(hashForLab(current));
         }

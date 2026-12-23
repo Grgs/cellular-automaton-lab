@@ -49,8 +49,12 @@ import {
 import {
     FEATURED_COMPARE_DEMO_SPEED,
     FEATURED_COMPARE_DEMO_STILL_FRAME,
+    SEED_SHAPE_OPTIONS,
 } from "./compare-options.js";
-import { FEATURED_WALLS, featuredWallFor } from "./compare-featured-walls.js";
+import { featuredWallFor } from "./compare-featured-walls.js";
+import { createWallCaption } from "./compare-wall-caption.js";
+import { createCompareAtlas } from "./compare-atlas.js";
+import type { FilmstripPlayer } from "./filmstrip-player.js";
 import { createSeedPad } from "./compare-seed-pad.js";
 import { createSeedPreview } from "./compare-seed-preview.js";
 import {
@@ -372,11 +376,11 @@ export function createComparePanelContent(
         "aria-label": "Analyze the tilings",
         class: "compare-analysis-open",
     });
-    // One click from the wall to the searchable tiling checklist: opens the
-    // config sheet with the Tilings disclosure expanded and search focused.
-    const tilingsButton = dockButton("⊞", "Tilings", {
-        title: "Choose the tilings on the wall",
-        "aria-label": "Choose tilings",
+    // One click from the wall to every tiling, running the wall's rule.
+    const tilingsButton = dockButton("⊞", "All tilings", {
+        title: "See this run on every tiling, and choose which to compare",
+        "aria-label": "All tilings",
+        "aria-expanded": "false",
         class: "compare-tilings-open",
     });
     const configSheetCloseButton = el(
@@ -1258,58 +1262,69 @@ export function createComparePanelContent(
             inspectorBody,
         ],
     );
-    const boardWall = el("main", { class: "compare-stage compare-board-wall" }, [stageFrame]);
-    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [boardWall]);
-    const moreMenu = createCompareMoreMenu([configButton, analysisButton, inspectorButton]);
-    // Featured walls: ready-made runs. "Your own" stands for any other setup.
-    const ownWallOption = el("option", { value: "", textContent: "Your own" });
-    const wallSelect = el(
-        "select",
-        { class: "compare-dock-select compare-featured-select", "aria-label": "Featured wall" },
-        [
-            ownWallOption,
-            ...FEATURED_WALLS.map((wall, index) =>
-                el("option", {
-                    value: String(index),
-                    textContent: wall.label,
-                    title: wall.description,
-                }),
-            ),
-        ],
-    );
-    wallSelect.addEventListener("change", () => {
-        const wall = FEATURED_WALLS[Number(wallSelect.value)];
-        if (wallSelect.value !== "" && wall) {
-            void runFeaturedDemo(wall.config);
-        }
+    /** The wall's own clock, which the playback controls return to from the atlas. */
+    let wallPlayer: FilmstripPlayer | null = null;
+    const atlas = createCompareAtlas({
+        backend: options.backend,
+        tilings: allTilings,
+        getConfig: () => (form.wallProblem() === null ? currentRunConfig() : null),
+        describeRun,
+        getLiveColor: () => liveColorForRule(selectedRuleName()),
+        isCompatible: tilingCompatibleWithSelectedRule,
+        isOnWall: (geometry) => selection.has(geometry),
+        whyLocked: () =>
+            workspaceStore.getState().results.filmstrip ? null : "The wall is still loading",
+        whyFull: () => (selection.atCapacity() ? wallCapacityMessage(currentWallCapacity()) : null),
+        onToggle(geometry): void {
+            if (selection.has(geometry)) {
+                removeBoardFromWall(geometry);
+            } else {
+                addBoardToWall(geometry);
+            }
+        },
+        onClose(): void {
+            stageFrame.inert = false;
+            tilingsButton.setAttribute("aria-expanded", "false");
+            if (wallPlayer) {
+                filmstripTransport.attach(wallPlayer);
+            } else {
+                filmstripTransport.detach();
+            }
+            tilingsButton.focus({ preventScroll: true });
+        },
+        prefersStill: prefersReducedMotion,
+        onPlayer: (player) => filmstripTransport.attach(player),
     });
-    function showFeaturedWall(config: CompareRunConfig): void {
-        const wall = featuredWallFor(config);
-        wallSelect.value = wall ? String(FEATURED_WALLS.indexOf(wall)) : "";
-        wallSelect.title = wall?.description ?? "Choose a ready-made wall";
-        ownWallOption.hidden = wall !== null;
+    function openAtlas(): void {
+        filmstripView?.closeTilingPicker();
+        // The boards keep their place, and their clock, behind it.
+        stageFrame.inert = true;
+        tilingsButton.setAttribute("aria-expanded", "true");
+        atlas.open();
     }
+    const boardWall = el("main", { class: "compare-stage compare-board-wall" }, [
+        stageFrame,
+        atlas.element,
+    ]);
+    const moreMenu = createCompareMoreMenu([configButton, analysisButton, inspectorButton]);
+    const caption = createWallCaption({
+        ruleSelect,
+        seedSelect: shapeSelect,
+        actions: [tilingsButton, addTilingHome, copyRunButton],
+        onChooseWall: (wall) => void runFeaturedDemo(wall.config),
+        describeOwnWall,
+    });
+    const showCaption = (): void => caption.show(workspaceStore.getState().configuration);
     storeRenderSubscriptions.push(
-        subscribeSelector(workspaceStore, (state) => state.configuration, showFeaturedWall),
+        subscribeSelector(workspaceStore, (state) => state.configuration, showCaption),
     );
-    showFeaturedWall(workspaceStore.getState().configuration);
+    showCaption();
+    const wallWorkspace = el("div", { class: "compare-wall-workspace" }, [
+        caption.element,
+        boardWall,
+    ]);
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
-        el("label", { class: "compare-dock-field" }, [
-            el("span", { textContent: "Wall" }),
-            wallSelect,
-        ]),
-        el("label", { class: "compare-dock-field" }, [
-            el("span", { textContent: "Rule" }),
-            ruleSelect,
-        ]),
-        el("label", { class: "compare-dock-field" }, [
-            el("span", { textContent: "Seed" }),
-            shapeSelect,
-        ]),
-        tilingsButton,
-        addTilingHome,
-        copyRunButton,
         moreMenu.element,
         statusLine,
         history.element,
@@ -1446,6 +1461,7 @@ export function createComparePanelContent(
         copyRunButton.disabled = running || selection.size === 0 || problem !== null;
         inspectorButton.disabled = filmstrip === null;
         updateAnalysisButton();
+        atlas.refresh();
 
         const inspected = selectedBoardGeometry();
         filmstripView?.setSelectedBoard(inspected);
@@ -1484,6 +1500,20 @@ export function createComparePanelContent(
         runButton.title = executing
             ? WAIT_FOR_WALL_UPDATE
             : (problem ?? "Run the selected tilings as a longer statistical analysis");
+    }
+
+    /** A run in words, without its tilings. */
+    function describeRun({ rule, pattern }: CompareRunConfig): string {
+        const seed = SEED_SHAPE_OPTIONS.find(({ value }) => value !== "" && value === pattern);
+        // "The acorn seed", but "the R-pentomino seed".
+        const name = seed?.label.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+        return `${ruleByName(rule)?.display_name ?? rule} from ${name ? `the ${name} seed` : "a seed of your own"}`;
+    }
+
+    /** The caption of a wall that is not a featured one. */
+    function describeOwnWall(config: CompareRunConfig): string {
+        const count = config.geometries.length;
+        return `${describeRun(config)}, on ${count === 1 ? "one tiling" : `${count} tilings`}.`;
     }
 
     function selectedRuleName(): string {
@@ -1860,7 +1890,22 @@ export function createComparePanelContent(
     function createWallView(): FilmstripViewController {
         const view = createFilmstripView({
             backend: options.backend,
-            transport: filmstripTransport,
+            // While the atlas has the controls, a rebuilt wall waits for its turn.
+            transport: {
+                ...filmstripTransport,
+                attach(player): void {
+                    wallPlayer = player;
+                    if (!atlas.isOpen()) {
+                        filmstripTransport.attach(player);
+                    }
+                },
+                detach(): void {
+                    wallPlayer = null;
+                    if (!atlas.isOpen()) {
+                        filmstripTransport.detach();
+                    }
+                },
+            },
             getLiveColor: () => liveColorForRule(selectedRuleName()),
             addControlHome: addTilingHome,
             onFocusChange: handleFocusChanged,
@@ -2089,7 +2134,8 @@ export function createComparePanelContent(
     }
 
     // Back/forward (or an external hash edit) re-applies the focused board.
-    function onHashChangeFocus(): void {
+    function followAddress(): void {
+        atlas.close();
         applyFocusFromHash();
     }
 
@@ -2174,10 +2220,14 @@ export function createComparePanelContent(
             analysisOverlay.open();
         }
     });
-    tilingsButton.addEventListener("click", openTilingsSheet);
+    tilingsButton.addEventListener("click", () => {
+        if (!atlas.close()) {
+            openAtlas();
+        }
+    });
     configSheetCloseButton.addEventListener("click", workspaceLayout.closeSetup);
     inspectorCloseButton.addEventListener("click", workspaceLayout.closeInspector);
-    window.addEventListener("hashchange", onHashChangeFocus);
+    window.addEventListener("hashchange", followAddress);
     const onWallCapacityChange = (): void => {
         renderTilingChecklist();
         filmstripView?.refreshAddControl();
@@ -2198,7 +2248,7 @@ export function createComparePanelContent(
         },
         applyRunConfig,
         openPattern,
-        followAddress: applyFocusFromHash,
+        followAddress,
         runFeaturedDemo,
         runDefaultFilmstrip,
         reportRunLinkError(message: string): void {
@@ -2213,10 +2263,7 @@ export function createComparePanelContent(
                 return true;
             }
             // Peel the analysis overlay before the config sheet / speaker view.
-            if (analysisOverlay.close()) {
-                return true;
-            }
-            return false;
+            return analysisOverlay.close() || atlas.close();
         },
         closeConfigIfOpen,
         exitFocusIfAny(): boolean {
@@ -2248,7 +2295,11 @@ export function createComparePanelContent(
                 return false;
             }
             // A button just pressed keeps the focus, but has no use for letters.
-            if (!analysisOverlay.isOpen() && filmstripView?.handleToolKey(event)) {
+            if (
+                !analysisOverlay.isOpen() &&
+                !atlas.isOpen() &&
+                filmstripView?.handleToolKey(event)
+            ) {
                 return true;
             }
             if (isInteractiveShortcutTarget(event.target)) {
@@ -2274,6 +2325,7 @@ export function createComparePanelContent(
         },
         dispose(): void {
             disposed = true;
+            atlas.dispose();
             storeRenderSubscriptions.forEach((unsubscribe) => unsubscribe());
             operationCoordinator.dispose();
             workspaceScheduler.dispose();
@@ -2281,7 +2333,7 @@ export function createComparePanelContent(
             moreMenu.dispose();
             boardActions.dispose();
             stopFlashingStatus();
-            window.removeEventListener("hashchange", onHashChangeFocus);
+            window.removeEventListener("hashchange", followAddress);
             window.removeEventListener("resize", onWallCapacityChange);
             seedPad.dispose();
             seedPreview.dispose();
