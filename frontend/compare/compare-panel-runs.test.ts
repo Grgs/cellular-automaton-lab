@@ -786,4 +786,39 @@ describe("comparison wall runs", () => {
         expect(wallSelect.value).toBe("");
         handle.dispose();
     });
+
+    it("runs the WireWorld wall from its wires, and says why a seed shape stops", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        const wallSelect = document.querySelector<HTMLSelectElement>(".compare-featured-select")!;
+        const sparks = [...wallSelect.options].find(
+            (option) => option.textContent === "Sparks in WireWorld",
+        );
+        wallSelect.value = sparks?.value ?? "";
+        wallSelect.dispatchEvent(new Event("change"));
+
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalled(), { timeout: 1_000 });
+        const request = requestFilmstrip.mock.calls.at(-1)?.[0];
+        expect(request?.rule).toBe("wireworld");
+        expect(request?.pattern).toBeUndefined();
+        expect(request?.seed).toMatch(/^123+$/);
+
+        const caption = () => document.querySelector(".compare-caption-description")?.textContent;
+        expect(caption()).not.toContain("needs wires");
+        const seedSelect = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison seed"]',
+        )!;
+        seedSelect.value = "acorn";
+        seedSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        await vi.waitFor(() => expect(caption()).toContain("WireWorld needs wires"));
+        // The wall it sends you to has to exist.
+        expect(caption()).toContain(sparks?.textContent);
+        handle.dispose();
+    });
 });

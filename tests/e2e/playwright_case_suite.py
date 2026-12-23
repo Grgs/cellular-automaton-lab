@@ -2055,6 +2055,30 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.get_by_role("button", name="Step forward one generation").click()
         expect(first_live).to_have_attribute("fill", "#d64e4e")
 
+    def test_wireworld_wall_keeps_sparking(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        case.page.select_option('select[aria-label="Featured wall"]', label="Sparks in WireWorld")
+        self._expect("select[aria-label='Comparison rule']").to_have_value(
+            "wireworld", timeout=60_000
+        )
+        self._expect(".compare-filmstrip-label >> nth=1").to_have_text("Hexagonal", timeout=60_000)
+        self._expect(".compare-status").not_to_contain_text("Error:")
+
+        # Every board still has an electron head long after a wire-less seed stops.
+        self._expect(".compare-filmstrip-counter").to_have_text(
+            re.compile(r"^gen [1-9]\d"), timeout=30_000
+        )
+        boards = case.page.locator(".compare-filmstrip-board")
+        expect(boards).to_have_count(4)
+        for index in range(4):
+            heads = boards.nth(index).locator('polygon.is-live[fill="#2f80ed"]')
+            expect(heads.first).to_be_visible()
+
+        # A seed shape has no wires; the caption says so instead of just stopping.
+        case.page.select_option('select[aria-label="Comparison seed"]', "acorn")
+        self._expect(".compare-caption-description").to_contain_text("WireWorld needs wires")
+
     def test_wall_applies_bits_seed_from_the_bar(self) -> None:
         case = self._case()
         self._open_wall()
@@ -2213,10 +2237,10 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.page.wait_for_timeout(400)
         self.page.locator(page).hover()
         self.page.mouse.wheel(0, 120)
-        position.to_have_text("1 / 6")
+        position.to_have_text("1 / 7")
         self.page.wait_for_timeout(400)
         self.page.mouse.wheel(0, -120)
-        position.to_have_text("6 / 6")
+        position.to_have_text("7 / 7")
         self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
         self._expect_clean_console()
 

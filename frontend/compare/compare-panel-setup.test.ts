@@ -568,7 +568,7 @@ describe("comparison wall setup", () => {
         const ruleValues = [...document.querySelectorAll<HTMLOptionElement>("select option")].map(
             (option) => option.value,
         );
-        // No seed shape has the wires it needs, so the Lab offers it instead.
+        // No seed shape has the wires it needs, so the Lab and its own wall offer it.
         expect(ruleValues).not.toContain("wireworld");
         expect(ruleValues).not.toContain("kagome-life");
         expect(disabledTilingLabels()).toEqual([]);
