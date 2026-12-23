@@ -2128,6 +2128,29 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         super().setUp()
         self.initialize_shared_ui_flow()
 
+    def test_enlarged_board_keeps_its_height_on_a_phone_held_sideways(self) -> None:
+        self._open_wall_at_rest()
+        for width, height in ((844, 390), (667, 375)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.locator(".compare-filmstrip-board-chrome").first.click()
+            hero = self.page.locator(".compare-filmstrip-board.is-hero")
+            tools = self.page.locator(".compare-hero-tools")
+            expect(tools).to_be_visible()
+            board_box, tools_box = hero.bounding_box(), tools.bounding_box()
+            assert board_box is not None and tools_box is not None
+            self.assertGreater(board_box["height"], height / 2)
+            self.assertGreaterEqual(tools_box["x"], board_box["x"] + board_box["width"])
+            self.assertLessEqual(tools_box["x"] + tools_box["width"], width)
+
+            # The tools scroll in their own column, and so does their menu.
+            tools.locator(".compare-pattern-menu-toggle").click()
+            for item in tools.locator(".compare-board-action").all():
+                item.click(trial=True)
+            self.assertEqual(hero.bounding_box(), board_box)
+            tools.get_by_text("Back to wall").click()
+            self._expect(".compare-filmstrip--speaker:visible").to_have_count(0)
+        self._expect_clean_console()
+
     def test_scrolling_turns_from_one_wall_to_the_next(self) -> None:
         self._open_wall_at_rest()
         wall = self._expect('select[aria-label="Featured wall"]')
