@@ -1472,6 +1472,10 @@ export function createComparePanelContent(
 
     /** The caption of a wall that is not a featured one. */
     function describeOwnWall(config: CompareRunConfig): string {
+        const rule = ruleByName(config.rule);
+        if (rule && needsWires(rule) && config.pattern) {
+            return "WireWorld needs wires, and seed shapes have none. Draw some on a board, or choose the wall Sparks in WireWorld.";
+        }
         const count = config.geometries.length;
         return `${describeRun(config)}, on ${count === 1 ? "one tiling" : `${count} tilings`}.`;
     }
@@ -1518,9 +1522,10 @@ export function createComparePanelContent(
 
     /**
      * WireWorld moves only along wires, which no seed shape has: every one stops
-     * after two generations. It is offered where they can be drawn.
+     * after two generations. It is offered where they can be drawn, and its
+     * featured wall brings its own.
      */
-    function needsDrawing(rule: RuleDefinition): boolean {
+    function needsWires(rule: RuleDefinition): boolean {
         return rule.name === "wireworld";
     }
 
@@ -1536,10 +1541,10 @@ export function createComparePanelContent(
         const enlarged = allTilings.find(({ geometry }) => geometry === focusedBoard);
         const drawn = rules.filter(
             (rule) =>
-                needsDrawing(rule) &&
+                needsWires(rule) &&
                 (rule.name === chosen || rule.name === named || enlarged !== undefined),
         );
-        const general = rules.filter((rule) => runsEverywhere(rule) && !needsDrawing(rule));
+        const general = rules.filter((rule) => runsEverywhere(rule) && !needsWires(rule));
         const special = rules.filter(
             (rule) =>
                 !runsEverywhere(rule) &&
@@ -1557,7 +1562,7 @@ export function createComparePanelContent(
         ruleSelect.replaceChildren(
             ...general.map(option),
             ...(drawn.length > 0
-                ? [el("optgroup", { label: "Draw the wires first" }, drawn.map(option))]
+                ? [el("optgroup", { label: "Needs wires" }, drawn.map(option))]
                 : []),
             ...(special.length > 0
                 ? [el("optgroup", { label: "Only some tilings" }, special.map(option))]

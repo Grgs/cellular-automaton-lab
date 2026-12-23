@@ -7,7 +7,8 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 - The undo message no longer covers **Compare these** in All tilings.
 - A damaged run link now shows the usual wall and says why, instead of an empty page. A run link that names a rule or tiling this version does not have still says so once its boards are ready.
-- WireWorld is offered only while a board is enlarged, where its wires can be drawn. No seed shape has any, so on the wall every board stopped after two generations. Links and saved runs that use it still open.
+- **Sparks in WireWorld**, a new featured wall: one electron on the same patch of wire on four tilings. Hexagons and Penrose rhombs soon repeat every three steps and kagome every four, while the square grid keeps changing.
+- Elsewhere on the wall, WireWorld is offered only while a board is enlarged, where its wires can be drawn. No seed shape has any, so every board stopped after two generations; the caption now says so if you choose one. Links and saved runs that use it still open.
 - The **Saved** tab and its controls fit the Setup panel at its usual width.
 - The **Aperiodic monotiles** wall no longer includes Sphinx, which can also tile the plane periodically.
 - The Schlottmann Square-Triangle board is much larger on the wall: 1,245 cells, up from 85. Links that name one of its earlier depths still open at that depth. Its picture in the tiling picker shows 40 tiles instead of five, with the hexagons standing out.

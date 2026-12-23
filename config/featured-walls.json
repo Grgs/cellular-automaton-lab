@@ -1,5 +1,5 @@
 {
-    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells through generation alive_through, and those in settled repeat with a period of at most 2 from generation settled_by.",
+    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells and never repeat through generation alive_through, those in settled repeat with a period of at most 2 from generation settled_by, and those in cycles repeat with exactly the given period from generation cycles_by.",
     "walls": [
         {
             "label": "Waves bend to the tiling",
@@ -135,6 +135,35 @@
                     "archimedean-4-8-8"
                 ],
                 "settled_by": 30
+            }
+        },
+        {
+            "label": "Sparks in WireWorld",
+            "description": "One electron on the same patch of wire. Hexagons and Penrose rhombs soon repeat every 3 steps and kagome every 4, but the square grid keeps changing.",
+            "speed": 0.5,
+            "config": {
+                "seed": "1233333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+                "rule": "wireworld",
+                "traversal": "bfs",
+                "grid_size": 34,
+                "geometries": [
+                    "square",
+                    "hex",
+                    "trihexagonal-3-6-3-6",
+                    "penrose-p3-rhombs"
+                ]
+            },
+            "claims": {
+                "alive": [
+                    "square"
+                ],
+                "alive_through": 119,
+                "cycles": {
+                    "hex": 3,
+                    "trihexagonal-3-6-3-6": 4,
+                    "penrose-p3-rhombs": 3
+                },
+                "cycles_by": 20
             }
         }
     ]

@@ -74,7 +74,7 @@ Featured walls live in [config/featured-walls.json](../config/featured-walls.jso
 
 1. Find a wall worth featuring: play candidates in the browser, and keep one that stays lively and shows one idea at a glance. Four boards suit the wall best.
 2. Add it to the JSON. Keep the first entry as it is: it is the landing demo and must match `FEATURED_COMPARE_DEMO` in [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts).
-3. State what it shows in `claims`: the boards in `alive` keep live cells through generation `alive_through`, and those in `settled`, if any, repeat with a period of at most 2 from `settled_by`. Choose claims the wall's description depends on.
+3. State what it shows in `claims`: the boards in `alive` keep live cells and never repeat through generation `alive_through`; those in `settled`, if any, repeat with a period of at most 2 from `settled_by`; and those in `cycles`, if any, repeat with exactly the period given from `cycles_by`. Choose claims the wall's description depends on.
 4. Run `python -m pytest -q tests/unit/test_seed_filmstrip.py -k Featured`, which checks the claims against the Python engine, and `npm run test:frontend`. Then check that the change keeps the bundle in budget.
 
 ## Add Or Update Pattern Behavior

@@ -175,9 +175,10 @@ class FeaturedWallTests(unittest.TestCase):
 
     The browser plays these walls; this runs them on the Python engine, which the
     browser engine is held to by ``test_wall_engine_parity.py``. A wall's boards
-    in ``alive`` must have live cells through generation ``alive_through``, and
-    those in ``settled`` must repeat with a period of at most 2 from
-    ``settled_by``.
+    in ``alive`` must have live cells and never return to an earlier generation
+    through ``alive_through``, those in ``settled`` must repeat with a period of
+    at most 2 from ``settled_by``, and those in ``cycles`` must repeat with
+    exactly their period from ``cycles_by``.
     """
 
     def test_every_featured_wall_does_what_it_says(self) -> None:
@@ -186,7 +187,12 @@ class FeaturedWallTests(unittest.TestCase):
         for wall in walls:
             config = wall["config"]
             claims = wall["claims"]
-            last = max(claims["alive_through"], claims.get("settled_by", 0) + 2)
+            cycles = claims.get("cycles", {})
+            last = max(
+                claims["alive_through"],
+                claims.get("settled_by", 0) + 2,
+                claims.get("cycles_by", 0) + 2 * max(cycles.values(), default=0),
+            )
             filmstrip = run_seed_filmstrip(
                 seed=config["seed"],
                 rule_name=config["rule"],
@@ -200,18 +206,32 @@ class FeaturedWallTests(unittest.TestCase):
             with self.subTest(wall=wall["label"]):
                 self.assertEqual(list(frames), config["geometries"])
                 self.assertLessEqual(
-                    set(claims["alive"]) | set(claims.get("settled", [])), set(frames)
+                    set(claims["alive"]) | set(claims.get("settled", [])) | set(cycles),
+                    set(frames),
                 )
             for geometry in claims["alive"]:
-                counts = [len(frame) for frame in frames[geometry][: claims["alive_through"] + 1]]
+                run = frames[geometry][: claims["alive_through"] + 1]
+                counts = [len(frame) for frame in run]
                 with self.subTest(wall=wall["label"], geometry=geometry):
                     self.assertTrue(all(counts), f"a generation has no live cell: {counts}")
+                    # Wire counts as live, so a stopped WireWorld board needs this too.
+                    self.assertTrue(
+                        all(frame not in run[:index] for index, frame in enumerate(run)),
+                        f"{geometry} returns to an earlier generation",
+                    )
             for geometry in claims.get("settled", []):
                 tail = frames[geometry][claims["settled_by"] :]
                 with self.subTest(wall=wall["label"], geometry=geometry, settled=True):
                     self.assertTrue(
                         all(tail[index] == tail[index + 2] for index in range(len(tail) - 2)),
                         f"{geometry} still changes after generation {claims['settled_by']}",
+                    )
+            for geometry, period in cycles.items():
+                tail = frames[geometry][claims["cycles_by"] :]
+                with self.subTest(wall=wall["label"], geometry=geometry, period=period):
+                    self.assertEqual(
+                        next((step for step in range(1, len(tail)) if tail[step] == tail[0]), None),
+                        period,
                     )
 
 
