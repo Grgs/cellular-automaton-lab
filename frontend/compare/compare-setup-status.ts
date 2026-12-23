@@ -31,17 +31,15 @@ export interface CompareSetupStatus {
 export function describeCompareSetup(inputs: CompareSetupInputs): CompareSetupStatus {
     const { problem, selectedCount, hasWall, matchesWall, operation } = inputs;
     const running = operation.executing;
-    const ownsOperation = operation.kind === "filmstrip";
     const enoughTilings = selectedCount >= MIN_WALL_TILINGS;
     const current = problem === null && hasWall && matchesWall;
     const stale = hasWall && !current && enoughTilings;
-    const failed = operation.status === "failed" && ownsOperation;
+    const failed = operation.status === "failed";
     // Queued but not yet executing: debouncing, or launched without an open
     // request bracket (cache hits never open one).
-    const queued =
-        ownsOperation &&
-        (operation.status === "pending" || (operation.status === "updating" && !running));
-    const building = running && ownsOperation;
+    const queued = operation.status === "pending" || (operation.status === "updating" && !running);
+    // Undo also holds the bracket open, with nothing scheduled.
+    const building = running && operation.status !== "idle";
     const verb = hasWall ? "Update" : "Run";
 
     const runTitle = running

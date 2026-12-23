@@ -1,5 +1,5 @@
 /**
- * Fits a pattern from a link, a file, or an analysis onto a board of the wall:
+ * Fits a pattern from a link, a file, or the clipboard onto a board of the wall:
  * the board's size, and the seed that puts the pattern's cells there.
  */
 

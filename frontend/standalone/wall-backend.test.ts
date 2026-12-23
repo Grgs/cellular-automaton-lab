@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CompareRequest, FilmstripRequest } from "../types/domain.js";
+import type { FilmstripRequest } from "../types/domain.js";
 import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
@@ -21,7 +21,6 @@ const INDEX: WallIndex = {
             compatible_tiling_families: null,
         },
     ],
-    pattern_sizes: { single: 1 },
 };
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
@@ -57,16 +56,6 @@ const REQUEST: FilmstripRequest = {
     rule: "penrose-greenberg-hastings",
     traversal: "bfs",
     frames: 3,
-    grid_size: 3,
-    geometries: ["square"],
-    pattern: "single",
-};
-
-const ANALYSIS: CompareRequest = {
-    seed: "",
-    rule: "penrose-greenberg-hastings",
-    traversal: "bfs",
-    steps: 20,
     grid_size: 3,
     geometries: ["square"],
     pattern: "single",
@@ -108,37 +97,6 @@ describe("wall backend", () => {
 
         // The index and the board, each downloaded once.
         expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it("analyzes the exported boards", async () => {
-        serve({ "index.json": INDEX, "square.json": BOARD });
-        const backend = createWallBackend("https://wall.test/");
-
-        const analysis = await backend.compareSeed(ANALYSIS);
-        // The wave leaves the middle, crosses the ends, and the row rests again.
-        expect(analysis.results[0]).toMatchObject({
-            population: [1, 3, 3, 2, 0, 0],
-            classification: "extinct",
-            extinction_step: 4,
-            steps_run: 5,
-            period: 1,
-            seed_bits: 1,
-        });
-        expect(analysis.degenerate).toBe(true);
-
-        // A rule the browser has no stepper for is refused by name.
-        await expect(backend.compareSeed({ ...ANALYSIS, rule: "brians-brain" })).rejects.toThrow(
-            "Brian's Brain does not run here.",
-        );
-    });
-
-    it("stops an analysis that was cancelled", async () => {
-        serve({ "index.json": INDEX, "square.json": BOARD });
-        const backend = createWallBackend("https://wall.test/");
-
-        await expect(
-            backend.compareSeed(ANALYSIS, { signal: AbortSignal.abort() }),
-        ).rejects.toThrow();
     });
 
     it("refuses a run outside the export with a reason", async () => {

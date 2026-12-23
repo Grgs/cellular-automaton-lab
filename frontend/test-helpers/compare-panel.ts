@@ -3,12 +3,7 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 
 import { installFrontendGlobals } from "./bootstrap.js";
-import type {
-    AppBootstrapData,
-    CompareRequest,
-    SeedComparisonResult,
-    SeedFilmstripResult,
-} from "../types/domain.js";
+import type { AppBootstrapData, SeedFilmstripResult } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
 import type { ComparePanelHandle } from "../compare/compare-panel.js";
 
@@ -73,50 +68,7 @@ export function bootstrapData(): AppBootstrapData {
     };
 }
 
-export function comparisonResult(): SeedComparisonResult {
-    return {
-        rule_name: "conway",
-        seed: "111",
-        seed_bits: 3,
-        traversal: "bfs",
-        steps: 5,
-        grid_size: 16,
-        degenerate: false,
-        results: [
-            {
-                geometry: "square",
-                tiling_family: "square",
-                family: "regular",
-                cell_count: 100,
-                seed_bits: 3,
-                seed_cells: 3,
-                initial_population: 3,
-                final_population: 4,
-                normalized_population: 1.33,
-                classification: "still-life",
-                period: 1,
-                steps_run: 2,
-                extinction_step: null,
-                note: null,
-                population: [3, 4, 4],
-                change_rate: [0.04, 0],
-                topology_spec: {
-                    tiling_family: "square",
-                    adjacency_mode: "edge",
-                    sizing_mode: "grid",
-                    width: 16,
-                    height: 16,
-                    patch_depth: 0,
-                },
-                initial_cells_by_id: { "c:1:1": 1, "c:2:1": 1, "c:1:2": 1 },
-                final_cells_by_id: { "c:1:1": 1, "c:2:1": 1 },
-            },
-        ],
-    };
-}
-
 export function fakeBackend() {
-    const compareSeed = vi.fn(async (_request: CompareRequest) => comparisonResult());
     const backend: SimulationBackend = {
         getRules: async () => ({
             rules: [
@@ -155,7 +107,6 @@ export function fakeBackend() {
                 },
             ],
         }),
-        compareSeed,
         requestFilmstrip: async () => ({
             rule_name: "conway",
             seed: "",
@@ -191,7 +142,7 @@ export function fakeBackend() {
             ],
         }),
     };
-    return { backend, compareSeed };
+    return { backend };
 }
 
 export function twoBoardFilmstrip(): SeedFilmstripResult {
@@ -300,16 +251,6 @@ export function deferred<T>(): {
     return { promise, resolve, reject };
 }
 
-export function clickRunAnalysis(): void {
-    const button = [...document.querySelectorAll<HTMLButtonElement>(".compare-run")].find(
-        (candidate) => candidate.textContent === "Run analysis",
-    );
-    if (!button) {
-        throw new Error("missing Run analysis button");
-    }
-    button.click();
-}
-
 export function setTilingSearch(query: string): void {
     const search = document.querySelector<HTMLInputElement>(".compare-tilings-search");
     if (!search) {
@@ -389,28 +330,6 @@ export function familyHeaderTexts(): string[] {
         const count = header.querySelector<HTMLElement>(".compare-family-count")?.textContent ?? "";
         return `${family} ${count}`;
     });
-}
-
-export function menuByLabel(label: string): HTMLDetailsElement {
-    const menu = [...document.querySelectorAll<HTMLDetailsElement>(".compare-action-menu")].find(
-        (candidate) => candidate.querySelector("summary")?.textContent === label,
-    );
-    if (!menu) {
-        throw new Error(`missing action menu ${label}`);
-    }
-    return menu;
-}
-
-export function clickMenuItem(menuLabel: string, itemLabel: string): void {
-    const menu = menuByLabel(menuLabel);
-    menu.open = true;
-    const item = [...menu.querySelectorAll<HTMLButtonElement>(".compare-action-menu-item")].find(
-        (candidate) => candidate.textContent === itemLabel,
-    );
-    if (!item) {
-        throw new Error(`missing ${itemLabel} in ${menuLabel} menu`);
-    }
-    item.click();
 }
 
 export async function mountWithLoadedFilmstrip(overrides?: {

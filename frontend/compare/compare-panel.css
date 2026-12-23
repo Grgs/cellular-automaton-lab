@@ -4,8 +4,7 @@
 .compare-seedpad-cell:focus-visible,
 .compare-mini:focus-visible,
 .compare-run:focus-visible,
-.compare-config-tab:focus-visible,
-.compare-link:focus-visible {
+.compare-config-tab:focus-visible {
     outline: 2px solid var(--focus, #7aa7ff);
     outline-offset: 2px;
 }
@@ -31,8 +30,6 @@
     --compare-coral-line: var(--btn-primary-line);
     --compare-teal: var(--accent-dark);
     --chrome-bg: var(--panel-strong);
-    --border-warning: color-mix(in srgb, var(--accent) 56%, transparent);
-    --bg-warning: color-mix(in srgb, var(--accent) 12%, var(--panel));
     height: 100%;
     min-height: 0;
     display: flex;
@@ -60,11 +57,6 @@
     min-height: 0;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
-}
-.compare-intro {
-    color: var(--muted, #6d756f);
-    font-size: 13px;
-    margin: 6px 0 14px;
 }
 /* Stage-first: the synchronized side-by-side fills the first screen. */
 .compare-stage {
@@ -911,9 +903,6 @@
     font-size: 11px;
     line-height: 1.35;
 }
-.compare-analysis {
-    margin-top: 4px;
-}
 .compare-help {
     display: grid;
     gap: 10px;
@@ -945,14 +934,6 @@
     border-color: var(--line);
     box-shadow: none;
     opacity: 0.82;
-}
-.compare-run-secondary {
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
-    color: var(--ink, #1f2430);
-    border-color: var(--btn-soft-line, rgba(0, 0, 0, 0.12));
-}
-.compare-run-secondary:hover:not(:disabled) {
-    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.12));
 }
 /* A message shows over the boards for a moment. It sits on top of the bar,
    whatever its height, so it never covers Play. */
@@ -1050,209 +1031,6 @@
     min-width: 0;
     min-height: 0;
     display: flex;
-}
-.compare-results {
-    margin-top: 16px;
-    padding-bottom: 8px;
-}
-.compare-section-title {
-    font-size: 13px;
-    font-weight: 600;
-    margin: 16px 0 8px;
-}
-.compare-warning {
-    margin-top: 12px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    border: 1px solid var(--border-warning, rgba(255, 122, 89, 0.56));
-    background: var(--bg-warning, rgba(255, 122, 89, 0.12));
-    font-size: 12px;
-}
-.compare-portrait {
-    width: 100%;
-    height: auto;
-    background: var(--field-bg, #fff);
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
-    border-radius: 10px;
-}
-.compare-portrait__frame {
-    fill: none;
-    stroke: var(--line, rgba(0, 0, 0, 0.1));
-}
-.compare-portrait__baseline {
-    stroke: var(--muted, #6d756f);
-    stroke-dasharray: 4 4;
-    stroke-width: 1;
-    opacity: 0.6;
-}
-.compare-portrait__line {
-    stroke-width: 1.6;
-    opacity: 0.85;
-}
-.compare-portrait__line.is-dimmed {
-    opacity: 0.12;
-}
-.compare-portrait__point.is-dimmed {
-    opacity: 0.12;
-}
-.compare-portrait-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    margin: 6px 0 0;
-    font-size: 11px;
-    color: var(--muted, #6d756f);
-}
-.compare-portrait-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-.compare-portrait-legend__swatch {
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--swatch, currentColor);
-}
-.compare-grid-scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
-    border-radius: 8px;
-}
-.compare-grid {
-    width: 100%;
-    min-width: 760px;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-.compare-grid th,
-.compare-grid td {
-    text-align: left;
-    padding: 5px 8px;
-    border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08));
-}
-.compare-grid th {
-    color: var(--muted, #6d756f);
-    font-weight: 600;
-}
-.compare-grid tbody tr:hover {
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.05));
-}
-.compare-grid__name {
-    font-family: var(--mono, monospace);
-}
-.compare-chip {
-    display: inline-block;
-    padding: 1px 8px;
-    border-radius: 999px;
-    color: #fff;
-    background: var(--chip, #6d756f);
-    font-size: 11px;
-}
-.compare-grid__actions {
-    white-space: nowrap;
-}
-.compare-row-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-.compare-link {
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 6px;
-    border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
-    color: var(--ink, #1f2430);
-    cursor: pointer;
-}
-.compare-link:hover {
-    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.12));
-}
-.compare-action-menu {
-    position: relative;
-    display: inline-flex;
-}
-.compare-action-menu > summary.compare-link {
-    display: inline-flex;
-    align-items: center;
-    list-style: none;
-}
-.compare-action-menu > summary.compare-link::-webkit-details-marker {
-    display: none;
-}
-.compare-action-menu > summary.compare-link::after {
-    content: "▾";
-    margin-left: 4px;
-    font-size: 9px;
-    color: var(--muted, #6d756f);
-}
-.compare-action-menu[open] > summary.compare-link {
-    background: var(--btn-soft-hover, rgba(0, 0, 0, 0.12));
-}
-.compare-action-menu-panel {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    z-index: 3;
-    min-width: 92px;
-    padding: 4px;
-    border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
-    border-radius: 8px;
-    background: var(--panel-strong, #fff);
-    box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.2));
-}
-.compare-action-menu-item {
-    display: block;
-    width: 100%;
-    padding: 5px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ink, #1f2430);
-    font-family: var(--sans, sans-serif);
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-}
-.compare-action-menu-item:hover,
-.compare-action-menu-item:focus-visible {
-    background: var(--btn-soft-bg, rgba(0, 0, 0, 0.06));
-    outline: none;
-}
-.compare-row-note {
-    font-size: 11px;
-    padding: 2px 7px;
-    color: var(--muted, #6d756f);
-    font-style: italic;
-    align-self: center;
-    cursor: help;
-}
-.compare-detail > td {
-    background: var(--help-bg, rgba(0, 0, 0, 0.03));
-    padding: 10px 8px;
-}
-.compare-detail-status {
-    font-size: 12px;
-    color: var(--muted, #6d756f);
-}
-.compare-detail-grid {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-}
-.compare-thumb-block {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: center;
-}
-.compare-thumb-label {
-    font-size: 11px;
-    color: var(--muted, #6d756f);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 .compare-thumb-link {
     display: inline-flex;
@@ -2627,65 +2405,6 @@
     width: 100%;
     max-height: none;
     overflow: visible;
-}
-/* Analysis is a stage-wide overlay (a dimmed modal over the wall) so the phase
-   portrait and the wide result table read at full size instead of the 280px
-   inspector tail. */
-.compare-analysis-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-}
-.compare-analysis-overlay[hidden] {
-    display: none;
-}
-.compare-analysis-backdrop {
-    position: absolute;
-    inset: 0;
-    padding: 0;
-    border: 0;
-    background: rgba(0, 0, 0, 0.5);
-    cursor: pointer;
-}
-.compare-analysis-panel {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    width: min(1000px, 100%);
-    max-height: 100%;
-    background: var(--compare-panel);
-    border: 1px solid var(--compare-line);
-    border-radius: 14px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-}
-.compare-analysis-header {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--compare-line);
-}
-.compare-analysis-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--compare-text);
-}
-.compare-analysis-body {
-    min-height: 0;
-    overflow-y: auto;
-    padding: 16px;
-}
-.compare-analysis-body .compare-results {
-    /* Give the table room; the wide overlay means no nested horizontal scroll. */
-    min-width: 0;
 }
 .compare-workspace .compare-dock {
     position: sticky;

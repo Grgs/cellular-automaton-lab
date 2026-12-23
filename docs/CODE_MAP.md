@@ -74,15 +74,15 @@ Wall content and state:
 - [frontend/compare/compare-panel.ts](../frontend/compare/compare-panel.ts)
   `mountComparePanel(...)`: the page surface, open/close lifecycle, and layered Escape handling.
 - [frontend/compare/compare-panel-content.ts](../frontend/compare/compare-panel-content.ts)
-  `createComparePanelContent(...)`: builds and connects setup, boards, paintings, analysis, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
+  `createComparePanelContent(...)`: builds and connects setup, boards, paintings, and status. It is by far the largest wall module; put new self-contained behavior in a neighboring module.
 - Parts of the wall panel with their own modules in `frontend/compare/`:
   - Setup: [compare-tiling-picker.ts](../frontend/compare/compare-tiling-picker.ts), [compare-tiling-selection.ts](../frontend/compare/compare-tiling-selection.ts), [compare-run-config-form.ts](../frontend/compare/compare-run-config-form.ts), [compare-seed-bits.ts](../frontend/compare/compare-seed-bits.ts), [compare-setup-status.ts](../frontend/compare/compare-setup-status.ts), and [compare-config-tabs.ts](../frontend/compare/compare-config-tabs.ts).
   - Bar: [compare-dock-controls.ts](../frontend/compare/compare-dock-controls.ts) (the More menu and brief messages) and [compare-transport.ts](../frontend/compare/compare-transport.ts).
   - Boards: [board-window.ts](../frontend/compare/board-window.ts) (the part of a patch a board shows), [compare-hero-toolbelt.ts](../frontend/compare/compare-hero-toolbelt.ts), [compare-paint-tools.ts](../frontend/compare/compare-paint-tools.ts) (the enlarged board's toolbar and keys), [compare-board-actions.ts](../frontend/compare/compare-board-actions.ts) (share, copy, paste, import, export), [compare-cell-readout.ts](../frontend/compare/compare-cell-readout.ts), and [compare-history-controls.ts](../frontend/compare/compare-history-controls.ts).
   - Caption: [compare-wall-caption.ts](../frontend/compare/compare-wall-caption.ts), the title, description, rule, and seed above the boards; and [wall-paging.ts](../frontend/compare/wall-paging.ts), which turns to the next wall on a scroll or swipe.
   - All tilings: [compare-atlas.ts](../frontend/compare/compare-atlas.ts) (the view) and [atlas-board.ts](../frontend/compare/atlas-board.ts) (one tiling's run and how it ends).
-  - Opening patterns: [compare-opened-pattern.ts](../frontend/compare/compare-opened-pattern.ts) fits a link, file, or analysis state onto a board of its own size, cropping one too large; [compare-board-patterns.ts](../frontend/compare/compare-board-patterns.ts) supplies ready-made patterns and random fills.
-  - Overlay and help text: [compare-analysis-overlay.ts](../frontend/compare/compare-analysis-overlay.ts) and [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
+  - Opening patterns: [compare-opened-pattern.ts](../frontend/compare/compare-opened-pattern.ts) fits a link, file, or pasted pattern onto a board of its own size, cropping one too large; [compare-board-patterns.ts](../frontend/compare/compare-board-patterns.ts) supplies ready-made patterns and random fills.
+  - Help text: [compare-explainer.ts](../frontend/compare/compare-explainer.ts).
 - [frontend/compare/compare-workspace-store.ts](../frontend/compare/compare-workspace-store.ts)
   Immutable wall state. [compare-workspace-subscriptions.ts](../frontend/compare/compare-workspace-subscriptions.ts) updates views from slices of it.
 - [frontend/compare/latest-config-scheduler.ts](../frontend/compare/latest-config-scheduler.ts) and [frontend/compare/compare-operation-coordinator.ts](../frontend/compare/compare-operation-coordinator.ts)
@@ -112,11 +112,6 @@ Boards and playback:
   Seed drawing pad and the strip showing where the seed lands on each tiling.
 - [frontend/compare/compare-wall-painting.ts](../frontend/compare/compare-wall-painting.ts) and [frontend/compare/board-timeline.ts](../frontend/compare/board-timeline.ts)
   Which boards are painted, the stroke in progress, and paint undo; and one board's states over time, stepped in the browser by the rules in [wall-engine.ts](../frontend/standalone/wall-engine.ts).
-
-Analysis:
-
-- [frontend/compare/compare-result-view.ts](../frontend/compare/compare-result-view.ts) and [frontend/compare/compare-charts.ts](../frontend/compare/compare-charts.ts)
-  Results table, share actions, population portrait, and end-state classification.
 
 The wall calls the browser backend through `SimulationBackend` ([frontend/types/backend.d.ts](../frontend/types/backend.d.ts)), so tests can pass a fake one. Styles live in [frontend/compare/compare-panel.css](../frontend/compare/compare-panel.css), which is bundled into the lazy wall chunk; header styles live in [frontend/styles.css](../frontend/styles.css) because they must apply before that chunk loads.
 

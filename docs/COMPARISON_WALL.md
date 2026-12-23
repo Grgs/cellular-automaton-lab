@@ -13,7 +13,7 @@ The caption above the boards says what the wall shows, and holds the wall, rule,
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
 - **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably.
 - **All tilings** runs the wall's rule and seed on every tiling at once, as described below. **+** adds one tiling by name. Unsupported or duplicate choices are disabled.
-- **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
+- **More** opens Setup and the Inspector. Setup contains traversal, grid size, and the seed pad. It also says whether the wall matches the settings.
 
 Every selected board starts from the same seed, rule, traversal, and grid-size policy. The backend rejects incompatible combinations even when a request bypasses the UI.
 
@@ -38,7 +38,7 @@ Each board's caption has a small line of its live cells over the generations pla
 
 Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Its **Evidence** line says in one sentence how the selected tiling was built and checked; [TILING_VERIFICATION_STATUS.md](TILING_VERIFICATION_STATUS.md) has the full record. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 
-Press Escape to peel back from an open sheet or analysis overlay, then from the enlarged board to the gallery.
+Press Escape to peel back from an open sheet or All tilings, then from the enlarged board to the gallery.
 
 ## Draw on a board
 
@@ -66,18 +66,7 @@ Ctrl/Cmd+Z undoes drawing first, then changes to the wall, including **Apply to 
 
 ## Open a pattern
 
-A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an enlarged board, at generation 0. If the wall already has that tiling at that size and rule, the pattern is drawn on it and the other boards stay. Otherwise the board appears alone, at the pattern's own width and height, and Ctrl/Cmd+Z brings back the wall it replaced. A board too large for the wall (more than 10000 cells) is cropped around the pattern, and the status line says so. A pattern whose rule or tiling the wall cannot run is refused with the reason, and the wall stays as it was. From **Analysis**, **Open** shows the beginning or ending state the same way.
-
-## Analyze a comparison
-
-Open **Analysis** from **More** to run the same seed to a fixed horizon. The result includes:
-
-- a normalized population portrait, `live(t) / live(0)`, grouped by tiling family
-- cell count and initial/final population for every tiling
-- end-state classification
-- actions to open or copy the beginning and ending board states as normal share links
-
-Analysis is calculated on demand and does not disturb the synchronized wall playback.
+A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an enlarged board, at generation 0. If the wall already has that tiling at that size and rule, the pattern is drawn on it and the other boards stay. Otherwise the board appears alone, at the pattern's own width and height, and Ctrl/Cmd+Z brings back the wall it replaced. A board too large for the wall (more than 10000 cells) is cropped around the pattern, and the status line says so. A pattern whose rule or tiling the wall cannot run is refused with the reason, and the wall stays as it was.
 
 ## Save and share
 

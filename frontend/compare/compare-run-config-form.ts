@@ -3,14 +3,12 @@
  * and saying what is wrong with them. The panel owns what an edit triggers.
  */
 
-import type { BoardSize, CompareRequest } from "../types/domain.js";
+import type { BoardSize } from "../types/domain.js";
 import { element as el } from "./compare-dom.js";
 import {
-    MAX_ANALYSIS_STEPS,
     MAX_COMPARE_GRID_SIZE,
     MAX_COMPARE_SEED_LENGTH,
     MIN_COMPARE_GRID_SIZE,
-    MIN_COMPARE_STEPS,
 } from "./compare-limits.js";
 import { SEED_SHAPE_OPTIONS, TRAVERSAL_OPTIONS } from "./compare-options.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
@@ -23,18 +21,15 @@ export interface CompareRunConfigForm {
     /** "" = bit-string seed; otherwise a named shape (Policy A). */
     shapeSelect: HTMLSelectElement;
     traversalSelect: HTMLSelectElement;
-    analysisStepsInput: HTMLInputElement;
     gridInput: HTMLInputElement;
     isShapeMode(): boolean;
     gridSize(): number;
     /** The board size an opened pattern brought for this tiling, if any. */
     boardSize(geometry: string): BoardSize | undefined;
     runConfig(rule: string, geometries: readonly string[]): CompareRunConfig;
-    analysisRequest(rule: string, geometries: readonly string[]): CompareRequest;
     /** Show a saved or linked config; values a select does not offer are skipped. */
     write(config: CompareRunConfig): void;
     wallProblem(): string | null;
-    analysisProblem(): string | null;
 }
 
 export function selectHasValue(select: HTMLSelectElement, value: string): boolean {
@@ -97,7 +92,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             el("option", { value: option.value, textContent: option.label }),
         ),
     );
-    const analysisStepsInput = numberField(50, MIN_COMPARE_STEPS, MAX_ANALYSIS_STEPS);
     const gridInput = numberField(16, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE);
 
     let boardSizes: Readonly<Record<string, BoardSize>> = {};
@@ -116,7 +110,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
     const gridSize = (): number =>
         clampNumber(gridInput.value, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE, 16);
 
-    function sharedProblem(): string | null {
+    function wallProblem(): string | null {
         if (!isShapeMode()) {
             if (seedInput.value.trim().length === 0) {
                 return "Enter a bit seed or choose a named seed shape.";
@@ -133,7 +127,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
         seedInput,
         shapeSelect,
         traversalSelect,
-        analysisStepsInput,
         gridInput,
         isShapeMode,
         gridSize,
@@ -144,17 +137,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             traversal: traversalSelect.value,
             grid_size: gridSize(),
             geometries,
-            ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
-            ...sizesFor(geometries),
-        }),
-        analysisRequest: (rule, geometries) => ({
-            seed: seedInput.value,
-            rule,
-            traversal: traversalSelect.value,
-            steps: clampNumber(analysisStepsInput.value, MIN_COMPARE_STEPS, MAX_ANALYSIS_STEPS, 50),
-            grid_size: gridSize(),
-            geometries: [...geometries],
-            include_states: true,
             ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
             ...sizesFor(geometries),
         }),
@@ -171,8 +153,6 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             shapeSelect.value =
                 config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
         },
-        wallProblem: sharedProblem,
-        analysisProblem: () =>
-            sharedProblem() ?? integerRangeProblem(analysisStepsInput, "Analysis steps"),
+        wallProblem,
     };
 }

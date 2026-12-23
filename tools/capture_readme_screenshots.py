@@ -34,71 +34,9 @@ def _save_optimized_png(page: Page, path: Path, *, full_page: bool = False) -> N
     _optimize_png(path)
 
 
-def _save_locator_png(page: Page, selector: str, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    page.locator(selector).screenshot(path=str(path))
-    _optimize_png(path)
-
-
 def _optimize_png(path: Path) -> None:
     with Image.open(path) as image:
         image.save(path, optimize=True)
-
-
-def _open_from_more(page: Page, label: str) -> None:
-    """Open Setup or Analysis from the wall bar's More menu."""
-    page.locator(".compare-more-toggle").click(timeout=TIMEOUT_MS)
-    page.locator(f'.compare-more-items [aria-label="{label}"]').click(timeout=TIMEOUT_MS)
-
-
-def _capture_compare_results(page: Page, output_dir: Path) -> None:
-    page.locator(".wall-page").wait_for(state="visible", timeout=TIMEOUT_MS)
-    _open_from_more(page, "Configure the run")
-    page.get_by_label("Comparison seed", exact=True).select_option(
-        "r-pentomino", timeout=TIMEOUT_MS
-    )
-    for label, value in (("Analysis steps", "10"), ("Grid size", "22")):
-        field = page.get_by_label(label)
-        field.fill(value, timeout=TIMEOUT_MS)
-        field.dispatch_event("change")
-    _open_from_more(page, "Analyze the tilings")
-    analysis_overlay = page.locator(".compare-analysis-overlay")
-    analysis_overlay.wait_for(state="visible", timeout=TIMEOUT_MS)
-    analysis_overlay.get_by_role("button", name="Run analysis", exact=True).click(
-        timeout=TIMEOUT_MS
-    )
-    page.locator(".compare-grid tbody tr").nth(0).wait_for(state="visible", timeout=TIMEOUT_MS)
-    # Tighten the real analysis panel for a legible README capture. The thicker
-    # traces compensate for GitHub scaling the 1000px panel down on narrow pages.
-    page.add_style_tag(
-        content="""
-            .compare-analysis-panel {
-                width: min(1080px, calc(100% - 48px)) !important;
-                max-height: none !important;
-                background: #fbf8f1 !important;
-            }
-            .compare-analysis-body {
-                overflow: visible !important;
-                max-height: none !important;
-            }
-            .compare-intro,
-            .compare-run-secondary {
-                display: none !important;
-            }
-            .compare-portrait {
-                max-height: 280px !important;
-            }
-            .compare-portrait__line {
-                stroke-width: 2.6 !important;
-                opacity: 1 !important;
-            }
-        """
-    )
-    _save_locator_png(
-        page,
-        ".compare-analysis-panel",
-        output_dir / "readme-compare-results-hero.png",
-    )
 
 
 def _capture_wall_hero(page: Page, output_dir: Path) -> None:
@@ -110,6 +48,20 @@ def _capture_wall_hero(page: Page, output_dir: Path) -> None:
         state="visible", timeout=TIMEOUT_MS
     )
     _save_optimized_png(page, output_dir / "readme-wall-hero.png")
+
+
+def _capture_all_tilings(page: Page, output_dir: Path) -> None:
+    page.locator(".compare-filmstrip-board .compare-thumb").nth(3).wait_for(
+        state="visible", timeout=TIMEOUT_MS
+    )
+    page.locator(".compare-tilings-open").click(timeout=TIMEOUT_MS)
+    # Cards join their groups as the tilings finish running.
+    page.locator('.compare-atlas-scroll[aria-busy="false"]').wait_for(
+        state="visible", timeout=TIMEOUT_MS
+    )
+    page.wait_for_timeout(4_500)
+    page.locator(".compare-status.is-shown").wait_for(state="detached", timeout=TIMEOUT_MS)
+    _save_optimized_png(page, output_dir / "readme-all-tilings.png")
 
 
 def _capture_lab(page: Page, output_dir: Path) -> None:
@@ -138,7 +90,7 @@ def capture_readme_screenshots(output_dir: Path, selected_scenarios: set[str]) -
     # wants the demo (reduced motion parks it on a lively still frame).
     scenarios: tuple[tuple[str, Callable[[Page, Path], None], str, bool], ...] = (
         ("wall", _capture_wall_hero, "", False),
-        ("analysis", _capture_compare_results, "", True),
+        ("all-tilings", _capture_all_tilings, "", False),
         ("lab", _capture_lab, "#/lab", True),
     )
     host = StandaloneRuntimeHost()
@@ -182,7 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--scenario",
         action="append",
-        choices=("wall", "analysis", "lab"),
+        choices=("wall", "all-tilings", "lab"),
         default=[],
         help="capture only this named scenario; repeat to select more than one",
     )

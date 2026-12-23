@@ -39,9 +39,9 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 
 ## Compare more than pictures
 
-The wall can analyze the same starting pattern on every selected topology, producing a normalized population portrait and per-tiling end-state classification.
+**All tilings** runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: it keeps changing, leaves the view, settles, or dies out. Click a tiling to put it on the wall.
 
-![Statistical analysis of one R-pentomino across four tiling families](docs/images/readme-compare-results-hero.png)
+![The All tilings view: one R-pentomino on every tiling, grouped by how each run ends](docs/images/readme-all-tilings.png)
 
 ## Explore the Lab
 
@@ -55,7 +55,7 @@ Enlarge any board of the wall to draw on it with lines, boxes, fills, and the ru
 2. **Edit a mixed tiling.** Add Kagome to the wall, click its name to enlarge it, choose **Kagome Life** as the rule, and draw. **Inspect** names a cell and counts its live neighbors.
 3. **Explore an aperiodic patch.** Put Penrose P3, Pinwheel, Spectre, or Taylor-Socolar on the wall, enlarge it, and zoom in while it runs.
 
-For the Lab, drawing on boards, analysis, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
+For the Lab, drawing on boards, saved runs, and routing, see the [comparison wall guide](docs/COMPARISON_WALL.md).
 
 ## How it works
 

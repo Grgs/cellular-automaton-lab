@@ -1,8 +1,6 @@
 import type {
-    CompareRequest,
     FilmstripRequest,
     RulesResponse,
-    SeedComparisonResult,
     SeedFilmstripResult,
     TopologyPreview,
     TopologyPreviewRequest,
@@ -15,10 +13,6 @@ export interface BackendRequestOptions {
 /** What the wall asks of the tilings Python exported; see `standalone/wall-backend.ts`. */
 export interface SimulationBackend {
     getRules(): Promise<RulesResponse>;
-    compareSeed(
-        request: CompareRequest,
-        options?: BackendRequestOptions,
-    ): Promise<SeedComparisonResult>;
     requestFilmstrip(
         request: FilmstripRequest,
         options?: BackendRequestOptions,

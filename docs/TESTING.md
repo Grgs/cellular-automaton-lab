@@ -231,7 +231,7 @@ If a change can be proven without a browser, it usually belongs here.
 
 ### 5. Browser Engine Parity
 
-[tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) runs the TypeScript wall engine in Node and compares it with Python over every exported tiling, generation, and analysis. It needs Node on the PATH.
+[tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py) runs the TypeScript wall engine in Node and compares it with Python over every exported tiling and generation. It needs Node on the PATH.
 
 ```powershell
 python -m pytest -q tests/unit/test_wall_engine_parity.py
@@ -285,7 +285,7 @@ The harness serves the built site, `output/standalone/`, from a local static
 HTTP server; there is no other host. The suites are:
 
 - `wall`: the wall and the Lab, from first visit through painting, links, saved
-  runs, the analysis, and undo
+  runs, and undo
 - `site`: every route from the downloaded tilings, a failed download, and cold
   start
 - `compare_workbench`: the accessibility-first regression journeys for the wall

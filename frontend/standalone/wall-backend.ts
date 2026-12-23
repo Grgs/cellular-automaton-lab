@@ -4,16 +4,9 @@
  */
 
 import type { SimulationBackend } from "../types/backend.js";
-import type {
-    CompareRequest,
-    FilmstripRequest,
-    SeedComparisonResult,
-    TopologyComparisonResultPayload,
-} from "../types/domain.js";
+import type { FilmstripRequest } from "../types/domain.js";
 import { boardAt } from "./wall-boards.js";
 import {
-    analysisGeometries,
-    analyzeBoard,
     boardSizeFor,
     filmstripGeometries,
     isWallIndex,
@@ -23,7 +16,6 @@ import {
     previewSize,
     runFilmstrip,
     stepperFor,
-    summarizeAnalysis,
     tilingFileFor,
     type WallBoard,
     type WallIndex,
@@ -44,8 +36,8 @@ async function fetchJson(url: string): Promise<unknown> {
 
 const UNREADABLE_EXPORT = "The tilings could not be downloaded. Check the connection and reload.";
 
-/** Why the export cannot answer a run or an analysis. */
-function refusal(index: WallIndex | null, request: FilmstripRequest | CompareRequest): Error {
+/** Why the export cannot answer a run. */
+function refusal(index: WallIndex | null, request: FilmstripRequest): Error {
     if (!index) {
         return new Error(UNREADABLE_EXPORT);
     }
@@ -114,32 +106,6 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
         return board;
     }
 
-    /** Analyze tiling by tiling, letting the page draw in between; null if the export cannot. */
-    async function analyze(
-        index: WallIndex,
-        request: CompareRequest,
-        signal: AbortSignal | undefined,
-    ): Promise<SeedComparisonResult | null> {
-        const geometries = analysisGeometries(index, request);
-        if (!geometries) {
-            return null;
-        }
-        const loaded = await Promise.all(geometries.map(loadTiling));
-        const results: TopologyComparisonResultPayload[] = [];
-        for (const tiling of loaded) {
-            signal?.throwIfAborted();
-            const size = tiling && boardSizeFor(tiling, request);
-            const board = size && (await buildBoard(tiling, size));
-            const result = board && analyzeBoard(index, board, request);
-            if (!result) {
-                return null;
-            }
-            results.push(result);
-            await new Promise((resolve) => setTimeout(resolve));
-        }
-        return summarizeAnalysis(request, results);
-    }
-
     return {
         async getRules() {
             const index = await wallIndex();
@@ -168,14 +134,6 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
                 }
             }
             throw refusal(index, request);
-        },
-        async compareSeed(request, options) {
-            const index = await wallIndex();
-            const analysis = index && (await analyze(index, request, options?.signal));
-            if (!analysis) {
-                throw refusal(index, request);
-            }
-            return analysis;
         },
         async previewTopology(request) {
             const index = await wallIndex();

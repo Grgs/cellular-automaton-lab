@@ -28,7 +28,6 @@ from backend.simulation.seeding.request import (
     FilmstripRequest,
     parse_compare_request,
     parse_filmstrip_request,
-    run_compare_request,
     run_filmstrip_request,
 )
 from backend.simulation.seeding.shapes import (
@@ -73,7 +72,6 @@ __all__ = [
     "place_pattern",
     "population",
     "row_major_order",
-    "run_compare_request",
     "run_seed_filmstrip",
     "run_filmstrip_request",
 ]

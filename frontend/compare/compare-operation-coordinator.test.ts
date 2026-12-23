@@ -6,8 +6,8 @@ describe("compare operation coordinator", () => {
     it("lets only the current ticket publish and settle the busy bracket", () => {
         const onBusyChange = vi.fn();
         const coordinator = createCompareOperationCoordinator({ onBusyChange });
-        const first = coordinator.begin("analysis");
-        const second = coordinator.begin("filmstrip");
+        const first = coordinator.begin();
+        const second = coordinator.begin();
 
         expect(coordinator.owns(first)).toBe(false);
         expect(coordinator.finish(first)).toBe(false);
@@ -19,7 +19,7 @@ describe("compare operation coordinator", () => {
     it("invalidates a non-interruptible completion and settles once", () => {
         const onBusyChange = vi.fn();
         const coordinator = createCompareOperationCoordinator({ onBusyChange });
-        const stale = coordinator.begin("filmstrip");
+        const stale = coordinator.begin();
 
         expect(coordinator.invalidate()).toBe(true);
         expect(coordinator.owns(stale)).toBe(false);
@@ -28,26 +28,14 @@ describe("compare operation coordinator", () => {
         expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
     });
 
-    it("cancels only the requested operation kind", () => {
-        const onBusyChange = vi.fn();
-        const coordinator = createCompareOperationCoordinator({ onBusyChange });
-        const filmstrip = coordinator.begin("filmstrip");
-
-        expect(coordinator.cancel("analysis")).toBe(false);
-        expect(coordinator.owns(filmstrip)).toBe(true);
-        expect(coordinator.cancel("filmstrip")).toBe(true);
-        expect(coordinator.owns(filmstrip)).toBe(false);
-        expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
-    });
-
     it("disposes the active bracket and rejects later ticket ownership", () => {
         const onBusyChange = vi.fn();
         const coordinator = createCompareOperationCoordinator({ onBusyChange });
-        const active = coordinator.begin("analysis");
+        const active = coordinator.begin();
 
         coordinator.dispose();
         coordinator.dispose();
-        const afterDispose = coordinator.begin("filmstrip");
+        const afterDispose = coordinator.begin();
 
         expect(coordinator.owns(active)).toBe(false);
         expect(coordinator.owns(afterDispose)).toBe(false);

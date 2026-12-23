@@ -188,55 +188,6 @@ export interface BoardSize {
     patch_depth?: number;
 }
 
-export interface CompareRequest {
-    seed: string;
-    rule?: string;
-    traversal?: string;
-    steps?: number;
-    grid_size?: number;
-    geometries?: readonly string[];
-    include_states?: boolean;
-    /** When set, seed each tiling with this named shape (Policy A) instead of the bit seed. */
-    pattern?: string;
-    /** Tilings whose board has its own size instead of the one `grid_size` gives. */
-    board_sizes?: Readonly<Record<string, BoardSize>>;
-}
-
-export interface TopologyComparisonResultPayload {
-    geometry: string;
-    tiling_family: string;
-    family: string;
-    cell_count: number;
-    seed_bits: number;
-    seed_cells: number;
-    initial_population: number;
-    final_population: number;
-    normalized_population: number;
-    classification: string;
-    period: number | null;
-    steps_run: number;
-    extinction_step: number | null;
-    note: string | null;
-    population: number[];
-    change_rate: number[];
-    // Present only when the request set include_states: true. Together they
-    // reconstruct the begin/end board for an "open in board" / share link.
-    topology_spec?: TopologySpec;
-    initial_cells_by_id?: Record<string, number>;
-    final_cells_by_id?: Record<string, number>;
-}
-
-export interface SeedComparisonResult {
-    rule_name: string;
-    seed: string;
-    seed_bits: number;
-    traversal: string;
-    steps: number;
-    grid_size: number;
-    degenerate: boolean;
-    results: TopologyComparisonResultPayload[];
-}
-
 export interface FilmstripRequest {
     seed: string;
     rule?: string;

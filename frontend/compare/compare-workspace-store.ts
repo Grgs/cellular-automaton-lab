@@ -1,8 +1,7 @@
-import type { SeedComparisonResult, SeedFilmstripResult } from "../types/domain.js";
+import type { SeedFilmstripResult } from "../types/domain.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { SavedCompareRun, SavedTilingSet } from "./compare-storage.js";
 
-export type CompareOperationKind = "analysis" | "filmstrip";
 /** Mirrors the scheduler lifecycle: pending = accepted but not yet executing. */
 export type CompareOperationStatus = "idle" | "pending" | "updating" | "failed";
 
@@ -24,8 +23,6 @@ export interface CompareWorkspaceState {
         readonly filmstrip: SeedFilmstripResult | null;
         /** Run-config key the filmstrip was produced from (staleness checks). */
         readonly filmstripKey: string | null;
-        readonly analysis: SeedComparisonResult | null;
-        readonly analysisKey: string | null;
     };
     readonly playback: {
         readonly frameIndex: number;
@@ -36,7 +33,6 @@ export interface CompareWorkspaceState {
         readonly tilingSets: readonly SavedTilingSet[];
     };
     readonly operation: {
-        readonly kind: CompareOperationKind | null;
         readonly status: CompareOperationStatus;
         readonly error: string | null;
         /**
@@ -150,11 +146,10 @@ export function createCompareWorkspaceStore(
         orderedBoards: configuration.geometries,
         focusedBoard: null,
         selectedBoard: null,
-        results: { filmstrip: null, filmstripKey: null, analysis: null, analysisKey: null },
+        results: { filmstrip: null, filmstripKey: null },
         playback: { frameIndex: 0, playing: false },
         saved: { runs: [], tilingSets: [] },
         operation: {
-            kind: null,
             status: "idle",
             error: null,
             executing: false,

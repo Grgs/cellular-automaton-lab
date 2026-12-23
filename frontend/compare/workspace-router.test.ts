@@ -51,16 +51,6 @@ function bootstrapData(): AppBootstrapData {
 function fakeBackend(): SimulationBackend {
     return {
         getRules: async () => ({ rules: [] }),
-        compareSeed: async () => ({
-            rule_name: "conway",
-            seed: "",
-            seed_bits: 0,
-            traversal: "bfs",
-            steps: 1,
-            grid_size: 16,
-            degenerate: false,
-            results: [],
-        }),
         requestFilmstrip: vi.fn(
             async (request: FilmstripRequest): Promise<SeedFilmstripResult> => ({
                 rule_name: request.rule ?? "conway",

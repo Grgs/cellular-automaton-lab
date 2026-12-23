@@ -130,7 +130,7 @@ The browser has its own copy of each rule in [frontend/standalone/wall-engine.ts
 
 ### Seed Comparison
 
-[backend/simulation/seeding](../backend/simulation/seeding) runs one seed across many tilings and classifies the outcomes. The browser does the same for the wall's analysis; the Python package is the reference it is checked against and what `python -m tools tilings compare` runs.
+[backend/simulation/seeding](../backend/simulation/seeding) runs one seed across many tilings and classifies the outcomes. The browser's wall runs are checked against it, and `python -m tools tilings compare` prints its table of outcomes.
 
 ## Frontend (run time)
 
