@@ -10,11 +10,22 @@ import type { FilmstripRequest } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
 import { describeFate } from "./compare-atlas.js";
 
-const cards = () => [...document.querySelectorAll<HTMLButtonElement>(".compare-atlas-card")];
+const cards = () => [...document.querySelectorAll<HTMLElement>(".compare-atlas-card")];
 const card = (geometry: string) =>
-    document.querySelector<HTMLButtonElement>(`.compare-atlas-card[data-geometry="${geometry}"]`);
+    document.querySelector<HTMLElement>(`.compare-atlas-card[data-geometry="${geometry}"]`);
+const pick = (geometry: string) =>
+    card(geometry)!.querySelector<HTMLButtonElement>(".compare-atlas-pick")!;
+const look = (geometry: string) =>
+    card(geometry)!.querySelector<HTMLButtonElement>(".compare-atlas-look")!;
+const closeView = () => document.querySelector<HTMLElement>(".compare-atlas-close")!;
+const closeName = () => closeView().querySelector("h3")?.textContent;
+const closeButton = (text: string) =>
+    [...closeView().querySelectorAll("button")].find(({ textContent }) => textContent === text)!;
+const escape = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 const chips = () =>
-    [...document.querySelectorAll(".compare-atlas-chip")].map(({ textContent }) => textContent);
+    [...document.querySelectorAll(".compare-atlas-tray .compare-atlas-chip")].map(
+        ({ textContent }) => textContent,
+    );
 const atlas = () => document.querySelector<HTMLElement>(".compare-atlas")!;
 const openButton = () => document.querySelector<HTMLButtonElement>(".compare-tilings-open")!;
 
@@ -105,16 +116,75 @@ describe("the atlas", () => {
 
     it("puts tilings on the wall and takes them off", async () => {
         const { handle } = await openAtlas();
-        expect(card("square")?.getAttribute("aria-pressed")).toBe("true");
+        expect(pick("square").getAttribute("aria-pressed")).toBe("true");
         const before = chips();
 
-        card("square")?.click();
-        expect(card("square")?.getAttribute("aria-pressed")).toBe("false");
+        pick("square").click();
+        expect(pick("square").getAttribute("aria-pressed")).toBe("false");
         expect(chips()).toEqual(before.filter((chip) => !chip?.startsWith("Square")));
 
-        card("square")?.click();
-        expect(card("square")?.getAttribute("aria-pressed")).toBe("true");
+        pick("square").click();
+        expect(pick("square").getAttribute("aria-pressed")).toBe("true");
         expect(chips()).toHaveLength(before.length);
+        handle.dispose();
+    });
+
+    it("shows one tiling large without touching the wall, and goes back to it", async () => {
+        const { handle } = await openAtlas();
+        const before = chips();
+        const order = cards().map(({ dataset }) => dataset.geometry!);
+
+        look(order[0]!).click();
+        expect(closeView().hidden).toBe(false);
+        expect(closeName()).toBe(
+            card(order[0]!)!.querySelector(".compare-atlas-name")?.textContent,
+        );
+        expect(closeView().textContent).toContain("Gone at 1");
+        expect(document.querySelector<HTMLElement>(".compare-atlas-scroll")?.inert).toBe(true);
+        expect(chips()).toEqual(before);
+
+        // Turning past the first one goes round to the last.
+        closeButton("‹").click();
+        const last = order.at(-1)!;
+        expect(closeName()).toBe(card(last)!.querySelector(".compare-atlas-name")?.textContent);
+
+        // Escape goes back one step at a time.
+        escape();
+        expect(closeView().hidden).toBe(true);
+        expect(atlas().hidden).toBe(false);
+        expect(document.activeElement).toBe(look(last));
+        escape();
+        expect(atlas().hidden).toBe(true);
+        handle.dispose();
+    });
+
+    it("puts the tiling looked at on the wall and takes it off", async () => {
+        const { handle } = await openAtlas();
+        look("square").click();
+        closeButton("Take off the wall").click();
+        expect(pick("square").getAttribute("aria-pressed")).toBe("false");
+        closeButton("Put on the wall").click();
+        expect(pick("square").getAttribute("aria-pressed")).toBe("true");
+        handle.dispose();
+    });
+
+    it("opens the tiling looked at in the Lab, on the wall or not", async () => {
+        const { handle } = await openAtlas();
+        const hero = () => document.querySelector(".compare-filmstrip-board.is-hero");
+        look("square").click();
+        closeButton("Open in the Lab").click();
+        expect(atlas().hidden).toBe(true);
+        expect(hero()?.textContent).toContain("Square");
+        expect(window.location.hash).toContain("focus=square");
+
+        openButton().click();
+        const absent = cards().find((each) => !each.classList.contains("is-on-wall"))!;
+        const geometry = absent.dataset.geometry!;
+        look(geometry).click();
+        closeButton("Open in the Lab").click();
+        await vi.waitFor(() => expect(window.location.hash).toContain(`focus=${geometry}`));
+        await vi.waitFor(() => expect(hero()?.textContent).not.toContain("Square"));
+        expect(document.querySelectorAll(".compare-filmstrip-board.is-hero")).toHaveLength(1);
         handle.dispose();
     });
 

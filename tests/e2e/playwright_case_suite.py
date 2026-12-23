@@ -2278,21 +2278,35 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.assertGreater(settles.locator(".compare-atlas-card").count(), 10)
         dies_out = self.page.get_by_role("region", name="Dies out")
         self.assertGreater(dies_out.locator(".compare-atlas-card").count(), 30)
-        self._expect('.compare-atlas-card[aria-pressed="true"]').to_have_count(4)
+        self._expect('.compare-atlas-pick[aria-pressed="true"]').to_have_count(4)
+
+        # A closer look leaves the wall alone, and goes back to the same card.
+        square = self.page.locator('.compare-atlas-card[data-geometry="square"]')
+        square.locator(".compare-atlas-look").click()
+        close_view = self._expect(".compare-atlas-close")
+        close_view.to_be_visible()
+        close_view.to_contain_text("Still changing at 60")
+        box = self.page.locator(".compare-atlas-close-board canvas").bounding_box()
+        assert box is not None
+        self.assertAlmostEqual(box["width"], box["height"], delta=1)
+        self.assertGreater(box["width"], 300)
+        self.page.keyboard.press("Escape")
+        close_view.not_to_be_visible()
+        expect(square.locator(".compare-atlas-look")).to_be_focused()
 
         # Swap one tiling for another; the wall behind follows.
-        self.page.click('.compare-atlas-card[data-geometry="hex"]')
+        self.page.click('.compare-atlas-card[data-geometry="hex"] .compare-atlas-pick')
         self.page.fill(".compare-atlas-search", "cairo")
-        self.page.locator(".compare-atlas-card").first.click()
-        self._expect(".compare-atlas-chip").to_have_count(4)
+        self.page.locator(".compare-atlas-pick").first.click()
+        self._expect(".compare-atlas-tray .compare-atlas-chip").to_have_count(4)
         # Undo works here too, and leaves every tiling playing.
         play = self._expect('.compare-filmstrip-btn[title="Play / pause"]')
         self.page.locator(".compare-atlas-done").focus()
         self.page.keyboard.press("Control+z")
-        self._expect(".compare-atlas-chip").to_have_count(3)
+        self._expect(".compare-atlas-tray .compare-atlas-chip").to_have_count(3)
         play.to_contain_text("Pause")
-        self.page.locator(".compare-atlas-card").first.click()
-        self._expect(".compare-atlas-chip").to_have_count(4)
+        self.page.locator(".compare-atlas-pick").first.click()
+        self._expect(".compare-atlas-tray .compare-atlas-chip").to_have_count(4)
         self.page.click(".compare-atlas-done")
         self._expect(".compare-atlas").not_to_be_visible()
         play.to_contain_text("Pause", timeout=60_000)
@@ -2300,6 +2314,25 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         labels = self.page.locator(".compare-filmstrip-label").all_inner_texts()
         self.assertNotIn("Hexagonal", labels)
         self.assertTrue(any("Cairo" in label for label in labels), labels)
+
+        # From a closer look, the Lab opens a tiling the wall did not have,
+        # at the generation on screen. Back returns to the wall.
+        self.page.click(".compare-tilings-open")
+        self.page.fill(".compare-atlas-search", "rhombille")
+        self.page.locator(
+            '.compare-atlas-card[data-geometry="rhombille"] .compare-atlas-look'
+        ).click()
+        self.page.click('.compare-filmstrip-btn[title="Play / pause"]')
+        play.to_contain_text("Play")
+        generation = self.page.locator(".compare-filmstrip-counter").inner_text()
+        self.page.get_by_role("button", name="Open in the Lab").click()
+        self._expect(".compare-atlas").not_to_be_visible()
+        self._expect(".is-hero .compare-filmstrip-label").to_have_text("Rhombille", timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text(generation)
+        self.assertIn("focus=rhombille", self.page.url)
+        self.page.go_back()
+        self._expect(".is-hero").to_have_count(0)
+        self._expect(".compare-filmstrip-label").to_have_count(5)
         self._expect_clean_console()
 
     def test_bare_url_lands_on_wall_and_autoplays_demo_once(self) -> None:

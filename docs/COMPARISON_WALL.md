@@ -28,7 +28,9 @@ Every selected board starts from the same seed, rule, traversal, and grid-size p
 
 Each group starts with the tilings that lasted longest. A card marked `*` ended after its pattern had met the edge of the board, so a larger board could end differently. The boards are the wall's own, at its grid size, so a card and its wall board show the same run.
 
-Click a card to put that tiling on the wall or take it off, then choose **Compare these**, or press Escape, to go back. Changing the wall, rule, or seed runs every tiling again. The first time, the page downloads the tilings the wall has not used yet, about 2 MB.
+Click a card to look closer: its run plays large, over the others. **‹** and **›** step through the tilings in the order they are laid out, and **‹ All tilings**, or Escape, goes back to your place among them. **Open in the Lab** enlarges the tiling's board on the wall, adding it if need be, paused at the same generation, to zoom, draw, and inspect cells.
+
+The **+** in a card's corner puts that tiling on the wall, and **✓** takes it off. Then choose **Compare these**, or press Escape, to go back. Changing the wall, rule, or seed runs every tiling again. The first time, the page downloads the tilings the wall has not used yet, about 2 MB.
 
 ## Gallery and the Lab
 
@@ -38,7 +40,7 @@ Each board's caption has a small line of its live cells over the generations pla
 
 Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards, or beside them on a phone held sideways, are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Its **Evidence** line says in one sentence how the selected tiling was built and checked; [TILING_VERIFICATION_STATUS.md](TILING_VERIFICATION_STATUS.md) has the full record. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 
-Press Escape to peel back from an open sheet or All tilings, then from the enlarged board to the gallery.
+Press Escape to peel back from an open sheet, or from one tiling to All tilings and from there to the wall, then from the enlarged board to the gallery.
 
 ## Draw on a board
 
