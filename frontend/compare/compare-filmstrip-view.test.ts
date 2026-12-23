@@ -122,16 +122,6 @@ function deferred<T>(): {
 function stubBackend(previewTopology: SimulationBackend["previewTopology"]): SimulationBackend {
     return {
         getRules: async () => ({ rules: [] }),
-        compareSeed: async () => ({
-            rule_name: "conway",
-            seed: "",
-            seed_bits: 0,
-            traversal: "bfs",
-            steps: 1,
-            grid_size: 16,
-            degenerate: false,
-            results: [],
-        }),
         requestFilmstrip: async () => filmstrip([tiling("square", [{}])], 1),
         previewTopology,
     };

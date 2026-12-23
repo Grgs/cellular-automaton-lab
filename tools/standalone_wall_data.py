@@ -52,7 +52,6 @@ def build_wall_index() -> dict[str, Any]:
         "grid_sizes": [MIN_GRID_SIZE, MAX_GRID_SIZE],
         "geometries": list(SUPPORTED_GEOMETRIES),
         "rules": RuleRegistry().describe_rules(),
-        "pattern_sizes": {name: len(offsets) for name, offsets in NAMED_PATTERNS.items()},
     }
 
 

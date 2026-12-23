@@ -1,16 +1,12 @@
-import type { CompareOperationKind } from "./compare-workspace-store.js";
-
 export interface CompareOperationTicket {
     readonly id: number;
     readonly revision: number;
-    readonly kind: CompareOperationKind;
 }
 
 export interface CompareOperationCoordinator {
-    begin(kind: CompareOperationKind): CompareOperationTicket;
+    begin(): CompareOperationTicket;
     owns(ticket: CompareOperationTicket): boolean;
     finish(ticket: CompareOperationTicket): boolean;
-    cancel(kind: CompareOperationKind): boolean;
     invalidate(): boolean;
     dispose(): void;
 }
@@ -46,8 +42,8 @@ export function createCompareOperationCoordinator({
     }
 
     return {
-        begin(kind): CompareOperationTicket {
-            const ticket = { id: ++sequence, revision, kind };
+        begin(): CompareOperationTicket {
+            const ticket = { id: ++sequence, revision };
             if (!disposed) {
                 active = ticket;
                 onBusyChange(true);
@@ -57,9 +53,6 @@ export function createCompareOperationCoordinator({
         owns,
         finish(ticket): boolean {
             return owns(ticket) ? settle() : false;
-        },
-        cancel(kind): boolean {
-            return active?.kind === kind ? settle() : false;
         },
         invalidate(): boolean {
             revision += 1;

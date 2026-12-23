@@ -284,10 +284,11 @@ describe("comparison wall runs", () => {
 
     it("applies a decoded run config without running it", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(backend.requestFilmstrip);
         const handle = mountComparePanel({
             openOnMount: true,
-            backend,
+            backend: { ...backend, requestFilmstrip },
             bootstrapData: bootstrapData(),
         });
 
@@ -314,9 +315,9 @@ describe("comparison wall runs", () => {
                 ".compare-form .compare-field, .compare-seedbits .compare-field",
             ),
         ];
-        expect(fields.map((field) => field.value)).toEqual(["row-major", "50", "8", "101"]);
+        expect(fields.map((field) => field.value)).toEqual(["row-major", "8", "101"]);
         expect(checkedTilingLabels()).toEqual(["Kagome"]);
-        expect(compareSeed).not.toHaveBeenCalled();
+        expect(requestFilmstrip).not.toHaveBeenCalled();
         expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toBe(
             "Loaded run link — 1 tilings ready.",
         );

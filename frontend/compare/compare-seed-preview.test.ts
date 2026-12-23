@@ -43,16 +43,6 @@ function backendReturning(preview: TopologyPreview): {
     const previewTopology = vi.fn(async () => preview);
     const backend: SimulationBackend = {
         getRules: async () => ({ rules: [] }),
-        compareSeed: async () => ({
-            rule_name: "conway",
-            seed: "",
-            seed_bits: 0,
-            traversal: "bfs",
-            steps: 1,
-            grid_size: 16,
-            degenerate: false,
-            results: [],
-        }),
         requestFilmstrip: async () => ({
             rule_name: "conway",
             seed: "",

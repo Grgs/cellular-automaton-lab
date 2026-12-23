@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { describeCompareSetup, type CompareSetupInputs } from "./compare-setup-status.js";
 
 const IDLE: CompareSetupInputs["operation"] = {
-    kind: null,
     status: "idle",
     error: null,
     executing: false,
@@ -46,7 +45,7 @@ describe("compare setup status", () => {
     it("reports a field problem ahead of a failed or queued run", () => {
         const setup = describeSetup({
             problem: "Grid size must be an integer from 4 to 32.",
-            operation: { ...IDLE, kind: "filmstrip", status: "failed" },
+            operation: { ...IDLE, status: "failed" },
         });
         expect(setup).toMatchObject({
             canRun: false,
@@ -65,15 +64,15 @@ describe("compare setup status", () => {
     ] as const)("describes a %s wall run (executing: %s)", (status, executing, run, state) => {
         const setup = describeSetup({
             matchesWall: false,
-            operation: { ...IDLE, kind: "filmstrip", status, executing },
+            operation: { ...IDLE, status, executing },
         });
         expect([setup.runLabel, setup.stateLabel]).toEqual([run, state]);
     });
 
-    it("does not claim an analysis run as its own, but waits for it", () => {
+    it("waits for an undo without claiming to update", () => {
         const setup = describeSetup({
             matchesWall: false,
-            operation: { ...IDLE, kind: "analysis", status: "updating", executing: true },
+            operation: { ...IDLE, executing: true },
         });
         expect(setup).toMatchObject({
             canRun: false,

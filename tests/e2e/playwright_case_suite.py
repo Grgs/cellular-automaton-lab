@@ -35,7 +35,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(board).to_have_class(re.compile(r"\bis-selected\b"))
 
     def _open_from_more(self, label: str, *, keyboard: bool = False) -> None:
-        """Open Setup, Analysis or the Inspector from the wall bar's More menu."""
+        """Open Setup or the Inspector from the wall bar's More menu."""
         case = self._case()
         toggle = case.page.locator(".compare-more-toggle")
         item = case.page.locator(f'.compare-more-items [aria-label="{label}"]')
@@ -212,7 +212,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
                         setup: ".compare-setup-sidebar",
                         inspector: ".compare-inspector",
                         dock: ".compare-dock",
-                        overlay: ".compare-analysis-panel",
                         field: "input.compare-field",
                         menu: "#shell-menu-panel",
                     }).map(([name, selector]) => {
@@ -245,7 +244,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             "dark",
         )
         dark_colors = theme_colors()
-        for surface in ("shell", "wall", "setup", "inspector", "dock", "overlay", "field", "menu"):
+        for surface in ("shell", "wall", "setup", "inspector", "dock", "field", "menu"):
             with case.subTest(theme_surface=surface):
                 case.assertNotEqual(
                     light_colors[surface]["background"],
@@ -349,7 +348,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         items = case.page.locator(".compare-more-items")
         expect(items).not_to_be_visible()
         more.click()
-        expect(items.get_by_role("button")).to_have_count(3)
+        expect(items.get_by_role("button")).to_have_count(2)
         case.page.keyboard.press("Escape")
         expect(items).not_to_be_visible()
         expect(more).to_be_focused()
@@ -1275,144 +1274,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_analysis_modal_contains_focus_and_restores_its_opener(self) -> None:
-        case = self._case()
-        self._open_wall()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        opener = case.page.locator(".compare-more-toggle")
-        close = case.page.locator(".compare-analysis-close")
-        workspace = case.page.locator(".compare-workspace")
-        dialog = case.page.get_by_role("dialog", name="Statistical analysis")
-
-        for width in (1280, 820):
-            case.page.set_viewport_size({"width": width, "height": 900})
-            self._open_from_more("Analyze the tilings")
-            expect(dialog).to_be_visible()
-            expect(workspace).to_have_attribute("inert", "")
-            expect(close).to_be_focused()
-
-            # Wait for analysis results. Closed menu actions must stay out of
-            # the focus loop, while summaries and preview buttons stay in it.
-            last_control = case.page.locator(
-                ".compare-row-actions > details > summary, .compare-row-actions > button"
-            ).last
-            expect(last_control).to_be_visible(timeout=60_000)
-            case.page.keyboard.press("Shift+Tab")
-            expect(last_control).to_be_focused()
-            case.page.keyboard.press("Tab")
-            expect(close).to_be_focused()
-
-            case.page.keyboard.press("Escape")
-            expect(dialog).to_be_hidden()
-            expect(workspace).not_to_have_attribute("inert", "")
-            expect(opener).to_be_focused()
-
-        unexpected_console = [
-            message
-            for message in case.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        case.assertEqual(unexpected_console, [])
-
-    def test_wall_analysis_begin_end_round_trips_preserve_the_workspace(self) -> None:
-        case = self._case()
-        case.page.set_viewport_size({"width": 1280, "height": 826})
-        self._open_wall()
-        self._expect(".wall-page").to_be_visible()
-        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
-
-        # Keep two inexpensive ordinary representatives and preserve their order.
-        for expected_count in (3, 2):
-            self._remove_selected_compare_board(
-                case.page.locator(".compare-filmstrip-board").count() - 1
-            )
-            self._expect(".compare-filmstrip-board").to_have_count(expected_count, timeout=60_000)
-        labels = case.page.locator(".compare-filmstrip-label").all_text_contents()
-
-        # Analysis steps live in the setup sheet; set them, then open the
-        # stage-wide analysis overlay from the dock.
-        self._open_from_more("Configure the run")
-        self._expect(".compare-config-sheet.is-open").to_be_visible()
-        analysis_steps = case.page.locator(
-            ".compare-form label", has_text="Analysis steps"
-        ).locator("input")
-        analysis_steps.fill("12")
-        self._open_from_more("Analyze the tilings")
-        self._expect(".compare-analysis-overlay").to_be_visible()
-        case.page.click(".compare-run-secondary")
-        self._expect(".compare-grid tbody tr").to_have_count(2, timeout=60_000)
-        self._expect(".compare-status").to_contain_text("Done — 2 tilings")
-
-        # The wide overlay lets the multi-column result table read without a
-        # nested horizontal scroll.
-        table_overflow = case.page.locator(".compare-grid-scroll").evaluate(
-            "el => el.scrollWidth - el.clientWidth"
-        )
-        case.assertLessEqual(
-            table_overflow, 1, "analysis table should fit the overlay without horizontal scroll"
-        )
-
-        first_row = case.page.locator(".compare-grid tbody tr").first
-        analysis_geometry = first_row.get_attribute("data-geometry")
-        if analysis_geometry is None:
-            raise AssertionError("analysis row did not expose its geometry")
-        first_row.hover()
-        case.assertGreater(
-            case.page.locator(".compare-portrait [data-geometry].is-dimmed").count(), 0
-        )
-        case.page.mouse.move(0, 0)
-
-        def open_phase_in_lab(phase: str) -> list[str]:
-            # The overlay closes when a state opens; reopen it (cached results
-            # come straight back) before acting on a row.
-            if not case.page.locator(".compare-analysis-overlay").is_visible():
-                self._open_from_more("Analyze the tilings")
-                self._expect(".compare-grid tbody tr").to_have_count(2, timeout=60_000)
-            row_selector = f'.compare-grid tbody tr[data-geometry="{analysis_geometry}"]'
-            row = case.page.locator(row_selector)
-            self._expect(row_selector).to_have_count(1)
-            row.locator(
-                ".compare-action-menu", has=case.page.get_by_text("Open", exact=True)
-            ).locator("summary").click()
-            row.get_by_role("button", name=phase, exact=True).click()
-            # The state is drawn on that board of the wall, enlarged at gen 0.
-            self._expect(".compare-analysis-overlay").to_be_hidden()
-            self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
-            self._expect(".compare-status").to_contain_text("Opened a pattern")
-            case.page.wait_for_function(
-                "(geometry) => window.location.hash === `#/lab&focus=${geometry}`",
-                arg=analysis_geometry,
-            )
-            self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
-            case.assertEqual(
-                case.page.locator(".compare-filmstrip-label").all_text_contents(), labels
-            )
-            hero = case.page.locator(".compare-filmstrip-board").all()
-            index = next(
-                i for i, board in enumerate(hero) if "is-hero" in str(board.get_attribute("class"))
-            )
-            return sorted(self._board_cells(index))
-
-        begin = open_phase_in_lab("Begin")
-        case.page.locator("#wall-view-btn").press("Enter")
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-
-        end = open_phase_in_lab("End")
-        case.assertNotEqual(end, begin)
-        case.page.locator("#wall-view-btn").press("Enter")
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(0)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-        self._expect('.compare-filmstrip-btn[aria-label="Play / pause"]').to_contain_text("Play")
-
-        unexpected_console = [
-            message
-            for message in case.console_messages
-            if message.startswith("[console:error]") or message.startswith("[pageerror]")
-        ]
-        case.assertEqual(unexpected_console, [])
-
     def test_wall_painting_changes_one_board_until_it_rejoins(self) -> None:
         case = self._case()
         self._open_wall_at_rest()
@@ -2062,9 +1923,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(unexpected_console, [])
 
     def test_wall_enforces_setup_boundaries_and_uses_the_selected_limits(self) -> None:
-        # The live wall and statistical analysis have different compute ceilings.
-        # Keep both jobs explicit, block one-past values before dispatch, and prove
-        # the accepted maxima reach the rendered wall / analysis result.
+        # Block one-past values before dispatch, and prove that the accepted
+        # maximum reaches the rendered wall.
         case = self._case()
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
@@ -2084,33 +1944,17 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # The setup form opens on demand from the More menu.
         self._open_from_more("Configure the run")
         self._expect(".compare-config-sheet.is-open").to_be_visible()
-        analysis_steps = case.page.locator(
-            ".compare-form label", has_text="Analysis steps"
-        ).locator("input")
         grid_size = case.page.locator(".compare-form label", has_text="Grid size").locator("input")
         wall_run = case.page.locator(".compare-setup-run")
-        analysis_run = case.page.locator(".compare-run-secondary")
 
-        expect(analysis_steps).to_have_attribute("max", "500")
         expect(grid_size).to_have_attribute("max", "64")
 
-        analysis_steps.fill("501")
-        # The analysis Run button lives on the overlay; out-of-range steps
-        # disable it with an explaining title (readable while it is still off-screen).
-        expect(analysis_run).to_be_disabled()
-        expect(analysis_run).to_have_attribute(
-            "title", "Analysis steps must be an integer from 1 to 500."
-        )
-
-        analysis_steps.fill("500")
         grid_size.fill("65")
         expect(wall_run).to_be_disabled()
-        expect(analysis_run).to_be_disabled()
         expect(wall_run).to_have_attribute("title", "Grid size must be an integer from 2 to 64.")
 
         grid_size.fill("2")
         expect(wall_run).to_be_enabled()
-        expect(analysis_run).to_be_enabled()
         expect(wall_run).to_have_text("Up to date", timeout=60_000)
         case.page.get_by_role("button", name="Close configuration").click()
         self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
@@ -2121,15 +1965,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # The square tiling itself starts at three cells a side.
         expect(square_board.locator("[data-cell-id]")).to_have_count(9)
         case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-
-        # The separate 500-step maximum remains usable for analysis without
-        # changing the running wall or its participant order.
-        self._open_from_more("Analyze the tilings")
-        self._expect(".compare-analysis-overlay").to_be_visible()
-        analysis_run.click()
-        self._expect(".compare-status").to_contain_text("Done — 2 tilings", timeout=60_000)
-        case.assertEqual(case.page.locator(".compare-filmstrip-label").all_text_contents(), labels)
-        case.page.click(".compare-analysis-close")
 
         # The square board's cell count proves the selected 64 x 64 request,
         # rather than a silent clamp.
@@ -2574,11 +2409,6 @@ class StaticSiteTests(BrowserAppTestCase):
         cast(Any, expect(self.page.locator(".compare-filmstrip-slot svg"))).to_have_count(3)
         status.to_contain_text("3 tilings")
 
-        # And so is their analysis.
-        self.page.click(".compare-more-toggle")
-        self.page.click(".compare-analysis-open")
-        cast(Any, expect(self.page.locator(".compare-grid tbody tr"))).to_have_count(3)
-        self.page.click(".compare-analysis-close")
         cast(Any, expect(self.page.locator("#app-startup-error"))).to_be_hidden()
 
         # A patch tiling at another depth than the wall's, as an old link may name.

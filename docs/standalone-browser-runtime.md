@@ -44,7 +44,7 @@ first needs it, and keeps what it downloaded for the rest of the visit.
   export fails if a tiling's adjacency does not actually repeat.
 
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts)
-steps the rules, for playback, painting, the Lab, and the analysis. It covers
+steps the rules, for playback, painting, and the Lab. It covers
 every rule; a tiling-specific rule runs only on the tilings it names. Whirlpool
 reads which neighbors lie inward and clockwise of each cell, as seen from the
 middle of the board; the engine works that out from the cell centers the way
@@ -56,8 +56,8 @@ rule the engine lacks, a patch deeper than the export goes, or a board larger
 than the cap.
 
 [tests/unit/test_wall_engine_parity.py](../tests/unit/test_wall_engine_parity.py)
-runs the TypeScript modules in Node. It requires every tiling's boards, every
-generation, and every analysis to match Python. It takes its tiling and rule
+runs the TypeScript modules in Node. It requires every tiling's boards and
+every generation to match Python. It takes its tiling and rule
 lists from Python, so a new tiling is covered at once, and a new rule that the
 engine should support fails the test until it is added.
 

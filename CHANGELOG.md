@@ -6,6 +6,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 ## Unreleased
 
 - **All tilings.** A new view runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: keeps changing, leaves the view, settles, or dies out. Click a tiling to put it on the wall. It replaces the bar's **Tilings** button; the checklist is still in Setup.
+- Removed the **Analysis** overlay, with its population chart and results table, and the **Analysis steps** setting. Each board already draws its live cells over the run, and **All tilings** shows how every run ends. `python -m tools tilings compare` still prints the results table.
 - The wall has a caption: its title, what to watch for, and **‹** **›** to step through the featured walls, beside the rule, seed, tilings, and **Share**. Scrolling over the wall steps through them too, and a wall of your own stays as the last page. The bar under the boards keeps only playback, speed, and **More**.
 - The wall's boards are nearer square, with their names under them instead of over the cells, so a wave has more even room and its ring shows whole for longer. The live count and its line now cover only the cells in view.
 - A run starts over just before the first wave leaves its board, instead of waiting on empty boards for the slowest one. Rules that keep going on some tilings, such as Whirlpool, still run on.
@@ -17,10 +18,10 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - On phones, the Inspector shows **What you are seeing** again; a rule from when it sat on the wall hid it.
 - **The Lab is now the wall with one board enlarged.** Click a board's name, or **Lab** in the header, and that board gets the full editor: pen, line, box, fill, eraser, brush sizes, the rule's states, undo, redo, clear, random, and ready-made patterns, with keys for each. Zoom with the wheel or −/+, move the view with **Move** or the middle mouse button, and **Inspect** a cell to see its state and live neighbors. The other boards keep running beside it. `#/lab` now opens this view.
 - While a board is enlarged, the rule menu also offers that tiling's own rules, such as Kagome Life. Choosing one leaves that board alone on the wall, and Ctrl/Cmd+Z brings the others back. A drawing now survives a change of rule.
-- Board links (`#share=`), pattern files, and pasted patterns open on an enlarged board at their own width and height. A board larger than 10000 cells is cropped around the pattern. A link the wall cannot run says why and leaves the wall as it was. **Open** in Analysis shows a beginning or ending state the same way. The enlarged board's **Pattern** menu copies its link, copies or pastes a pattern, and imports or exports a file.
+- Board links (`#share=`), pattern files, and pasted patterns open on an enlarged board at their own width and height. A board larger than 10000 cells is cropped around the pattern. A link the wall cannot run says why and leaves the wall as it was. The enlarged board's **Pattern** menu copies its link, copies or pastes a pattern, and imports or exports a file.
 - A wall may now hold a single board.
 - Links and files made at another patch depth, such as a Penrose board at depth 3, open on the published site without starting Python. Every depth the earlier editor offered is included, up to 10000 cells.
-- Boards may be as large as 10000 cells, and seeds as long. Runs and analyses accept a width and height per board (`board_sizes`).
+- Boards may be as large as 10000 cells, and seeds as long. Runs accept a width and height per board (`board_sizes`).
 - **The app is now only a static site.** Python builds the tilings ahead of time, and the browser runs every board, with no Python in the page. The Flask server, its HTTP API, the in-browser Python runtime (Pyodide), and the earlier single-board editor are removed. `#/editor` now opens the Lab. The editor's autosaved board and server sessions are gone; run links, `#share=` links, pattern files, saved runs, and saved tiling sets still work.
 - Removed **Show Controls** and **Preset Seed** from the menu.
 - The Inspector says how the selected tiling was built and checked: grown by its published substitution rule, built in one piece by a projection method, or repeated from a checked sample. It replaces an **Open in Lab** note left over from the earlier editor.
@@ -28,14 +29,14 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - Removed the browser render-review tools (`python -m tools browser review`, `check`, `sweep`, `diff`, and `workbench-samples`), the frontend topology fixtures, and `python -m tools perf latency`, which all drove the earlier editor.
 
 - **The wall is now all boards.** Each tiling fills its board to the edges, at about the same cell size on every tiling, with the seed in the middle. Empty cells are lightly tinted by shape, so a tiling's structure shows before anything moves.
-- One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup, Analysis, and the Inspector are under **More**.
+- One bar under the boards replaces the setup strip and the dock: playback, speed, rule, seed, tilings, and share. Setup and the Inspector are under **More**.
 - A run no longer has a fixed length. It goes on until every board has died out, settled, or left its window, then starts over on all of them together, without a pause when the boards are empty. **Wall generations** is gone from Setup; older run links still open.
 - The enlarged board has its drawing tools and actions together under the boards, and the Inspector no longer opens by itself.
 - The undo message leaves after a while instead of staying over the boards. Ctrl/Cmd+Z still works.
 - The published site follows a system set to dark from the first visit, as the local server already did.
 - Phones held sideways have a shorter bar, so the boards get more of the screen.
 - **You can now draw on any board of the wall, at any moment.** Press or drag across its cells and that board goes on its own, still in step with the others. **Rejoin** returns it to the shared run; **Apply to all** restarts every board from it, keeping every state. The enlarged board adds a pen, eraser, brush sizes, the rule's states, undo, redo, and clear. Drawing runs in the browser, so it needs no Python and has no limit on how many boards are painted. It replaces **Edit seed** and **Edit live**.
-- Patch tilings such as Penrose, Chair, and Taylor-Socolar are much larger on the wall: Penrose P3 has 1146 cells, up from 173. Analysis uses the same boards.
+- Patch tilings such as Penrose, Chair, and Taylor-Socolar are much larger on the wall: Penrose P3 has 1146 cells, up from 173.
 - Seeds on Hat, Turtle, Spectre, and Sphinx now land where there is tiling all around them. They used to start at a thin neck and run off the board. Runs on the patch tilings therefore differ from earlier ones.
 - While a board is on its own, the wall runs on instead of starting over.
 - **Apply to all** names the boards too small to show the pattern, which otherwise just look empty.
@@ -44,7 +45,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 - Adding, replacing, or removing a board keeps the generation the wall was on.
 - Seed strings may use digits above 1 for a rule's other states.
 - The wall no longer offers the Whirlpool rule, which the browser engine does not have yet. It stays in the Lab.
-- The static demo's landing wall no longer waits for Python. The build exports every tiling as data, and a small TypeScript engine plays and analyzes them in the browser, at any grid size, under every rule that needs only adjacency and cell shapes. Python starts only when the Lab first needs it. A test runs the browser engine against the Python engine and compares every generation and every analysis.
+- The static demo's landing wall no longer waits for Python. The build exports every tiling as data, and a small TypeScript engine plays them in the browser, at any grid size, under every rule that needs only adjacency and cell shapes. Python starts only when the Lab first needs it. A test runs the browser engine against the Python engine and compares every generation.
 - The setup sheet's seed thumbnails load when the sheet is opened instead of on every wall landing.
 - Fixed the seed thumbnails being squeezed out of sight in the setup sidebar when the seed is a bit string. A long drawing pad now scrolls on its own.
 - Fixed missing neighbor links in the Stein 14 pentagonal tiling. Float noise could keep two touching tiles from matching, so a few cells counted one neighbor too few.

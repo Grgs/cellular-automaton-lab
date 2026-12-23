@@ -1,6 +1,5 @@
 /** The Setup sheet's searchable tiling checklist, presets, and selected chips. */
 
-import { familyColor } from "./compare-charts.js";
 import { wallCapacityMessage, wallTilingCapacity } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
 import type { CompareTilingOption as TilingOption } from "./compare-tiling-options.js";
@@ -12,6 +11,17 @@ import {
     type CompareTilingSelection,
     type TilingPreset,
 } from "./compare-tiling-selection.js";
+
+const FAMILY_COLORS: Readonly<Record<string, string>> = {
+    regular: "#bf5a36",
+    mixed: "#2f6f4f",
+    periodic: "#2f6f4f",
+    aperiodic: "#3a5a9f",
+};
+
+function familyColor(family: string): string {
+    return FAMILY_COLORS[family] ?? "#6d756f";
+}
 
 export interface CompareTilingPickerOptions {
     tilings: readonly TilingOption[];

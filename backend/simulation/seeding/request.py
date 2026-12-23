@@ -1,8 +1,7 @@
-"""Parse and run a compare request from an untrusted JSON payload.
+"""Parse and run a wall request from an untrusted JSON payload.
 
 The browser runs the wall itself; this is the Python reference it is checked
-against (``tests/unit/test_wall_engine_parity.py``), and what
-``python -m tools tilings compare`` runs. Validation failures raise
+against (``tests/unit/test_wall_engine_parity.py``). Validation failures raise
 ``PublicApiError`` with a message fit to show.
 """
 
@@ -12,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from backend.contract_validation import parse_bounded_int, parse_optional_bool
+from backend.contract_validation import parse_bounded_int
 from backend.defaults import MAX_GRID_SIZE, MIN_GRID_SIZE
 from backend.public_errors import PublicApiError
 from backend.simulation.seeding.comparison import (
@@ -20,12 +19,10 @@ from backend.simulation.seeding.comparison import (
     DEFAULT_FILMSTRIP_GRID_SIZE,
     DEFAULT_GRID_SIZE,
     DEFAULT_RULE,
-    DEFAULT_STEPS,
     MAX_BOARD_CELLS,
     MAX_FILMSTRIP_FRAMES,
     MAX_FILMSTRIP_TILINGS,
     BoardSize,
-    compare_seed,
     run_seed_filmstrip,
 )
 from backend.simulation.seeding.shapes import NAMED_PATTERNS
@@ -33,7 +30,6 @@ from backend.simulation.seeding.traversal import DEFAULT_TRAVERSAL, TRAVERSALS
 from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, geometry_uses_patch_depth
 
 # Guard rails so a single request cannot ask for an unboundedly large sweep.
-_MAX_STEPS = 500
 _MAX_GRID_SIZE = 64
 # One digit per cell of the largest board.
 _MAX_SEED_LENGTH = MAX_BOARD_CELLS
@@ -46,10 +42,8 @@ class CompareRequest:
     seed: str
     rule_name: str
     traversal: str
-    steps: int
     grid_size: int
     geometries: tuple[str, ...] | None
-    include_states: bool
     pattern: str | None
     board_sizes: dict[str, BoardSize]
 
@@ -118,9 +112,6 @@ def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
             f"Unknown traversal {traversal!r}. Available: {', '.join(sorted(TRAVERSALS))}."
         )
 
-    steps = parse_bounded_int(
-        payload.get("steps"), default=DEFAULT_STEPS, low=1, high=_MAX_STEPS, name="steps"
-    )
     grid_size = parse_bounded_int(
         payload.get("grid_size"),
         default=DEFAULT_GRID_SIZE,
@@ -149,30 +140,11 @@ def parse_compare_request(payload: Mapping[str, Any]) -> CompareRequest:
         seed=seed,
         rule_name=rule_name,
         traversal=traversal,
-        steps=steps,
         grid_size=grid_size,
         geometries=geometries,
-        include_states=parse_optional_bool(payload, "include_states") or False,
         pattern=pattern,
         board_sizes=_parse_board_sizes(payload.get("board_sizes")),
     )
-
-
-def run_compare_request(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate ``payload``, run the sweep, and return the serialised comparison."""
-    request = parse_compare_request(payload)
-    comparison = compare_seed(
-        seed=request.seed,
-        rule_name=request.rule_name,
-        geometries=request.geometries,
-        traversal=request.traversal,
-        steps=request.steps,
-        grid_size=request.grid_size,
-        include_states=request.include_states,
-        pattern=request.pattern,
-        board_sizes=request.board_sizes,
-    )
-    return comparison.to_dict()
 
 
 @dataclass(frozen=True)

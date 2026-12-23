@@ -8,12 +8,9 @@
 
 import type {
     BoardSize,
-    CompareRequest,
     FilmstripRequest,
     RuleDefinition,
-    SeedComparisonResult,
     SeedFilmstripResult,
-    TopologyComparisonResultPayload,
     TopologyFilmstrip,
     TopologyPreview,
     TopologyPreviewRequest,
@@ -25,10 +22,6 @@ const WALL_DATA_VERSION = 4;
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
 const MAX_TILINGS = 6;
-const DEFAULT_STEPS = 50;
-const MAX_STEPS = 500;
-// An analysis is degenerate when most tilings die out before this generation.
-const EARLY_EXTINCTION_STEPS = 10;
 const MAX_SEED_LENGTH = 10000;
 // The sizes and cell count a board of its own size may have; mirrors Python's limits.
 const OWN_SIZES = [3, 250] as const;
@@ -40,8 +33,6 @@ export interface WallIndex {
     grid_sizes: [number, number];
     geometries: string[];
     rules: RuleDefinition[];
-    /** Cells each named seed asks for; a small board can light fewer. */
-    pattern_sizes: Record<string, number>;
 }
 
 export interface WallTilingHeader {
@@ -562,8 +553,7 @@ export function isWallIndex(value: unknown): value is WallIndex {
         index?.version === WALL_DATA_VERSION &&
         Array.isArray(index.grid_sizes) &&
         Array.isArray(index.geometries) &&
-        Array.isArray(index.rules) &&
-        typeof index.pattern_sizes === "object"
+        Array.isArray(index.rules)
     );
 }
 
@@ -644,10 +634,7 @@ function fitsOwnSize(tiling: WallTilingHeader, { width, height, patch_depth }: B
 }
 
 /** The size of a tiling's board in a run; null when only Python can build it. */
-export function boardSizeFor(
-    tiling: WallTilingHeader,
-    request: FilmstripRequest | CompareRequest,
-): WallSize | null {
+export function boardSizeFor(tiling: WallTilingHeader, request: FilmstripRequest): WallSize | null {
     const size = own(request.board_sizes ?? {}, tiling.geometry);
     if (!size) {
         return sizeForGrid(tiling, request.grid_size ?? 0);
@@ -668,10 +655,7 @@ function ruleSuits(index: WallIndex, ruleName: string, geometry: string): boolea
 }
 
 /** The distinct tilings a run needs, or null when only Python can answer it. */
-function runGeometries(
-    index: WallIndex,
-    request: FilmstripRequest | CompareRequest,
-): string[] | null {
+function runGeometries(index: WallIndex, request: FilmstripRequest): string[] | null {
     const geometries = [...new Set(request.geometries)];
     const supported =
         (Boolean(request.pattern) || request.seed.trim() !== "") &&
@@ -691,13 +675,6 @@ function runGeometries(
 export function filmstripGeometries(index: WallIndex, request: FilmstripRequest): string[] | null {
     return request.geometries.length <= MAX_TILINGS &&
         isCountWithin(request.frames ?? DEFAULT_FRAMES, MAX_FRAMES)
-        ? runGeometries(index, request)
-        : null;
-}
-
-/** The tilings an analysis needs, or null when only Python can answer it. */
-export function analysisGeometries(index: WallIndex, request: CompareRequest): string[] | null {
-    return isCountWithin(request.steps ?? DEFAULT_STEPS, MAX_STEPS)
         ? runGeometries(index, request)
         : null;
 }
@@ -766,11 +743,7 @@ function seedBits(seed: string): string {
 }
 
 /** Where a request's seed lands; null if the traversal or named seed is unknown. */
-function seedOn(
-    index: WallIndex,
-    board: WallBoard,
-    request: FilmstripRequest | CompareRequest,
-): SeededCells | null {
+function seedOn(index: WallIndex, board: WallBoard, request: FilmstripRequest): SeededCells | null {
     const bits = seedBits(request.seed);
     const order = own(board.orders, request.traversal || "bfs");
     const states = index.rules.find(({ name }) => name === request.rule)?.states ?? [];
@@ -852,110 +825,6 @@ export function runFilmstrip(
         frame_count: frameCount,
         grid_size: request.grid_size ?? 0,
         tilings,
-    };
-}
-
-function classify(finalPopulation: number, period: number | null): string {
-    if (finalPopulation === 0) {
-        return "extinct";
-    }
-    if (period === null) {
-        return "unsettled";
-    }
-    return period === 1 ? "still-life" : `oscillator-p${period}`;
-}
-
-/** Analyze one tiling of a request accepted by `analysisGeometries`; null if its seed is unknown. */
-export function analyzeBoard(
-    index: WallIndex,
-    board: WallBoard,
-    request: CompareRequest,
-): TopologyComparisonResultPayload | null {
-    const step = own(STEPPERS, request.rule ?? "");
-    const seeded = seedOn(index, board, request);
-    const seedSize = request.pattern
-        ? own(index.pattern_sizes, request.pattern)
-        : seedBits(request.seed).length;
-    if (!step || !seeded || seedSize === undefined) {
-        return null;
-    }
-    const population: number[] = [];
-    const changeRate: number[] = [];
-    let previous: Uint8Array | null = null;
-    let period: number | null = null;
-    for (const generation of generationsOf(
-        board,
-        step,
-        seeded.lit,
-        request.steps ?? DEFAULT_STEPS,
-    )) {
-        const { cells } = generation;
-        let live = 0;
-        let changed = 0;
-        for (let cell = 0; cell < cells.length; cell += 1) {
-            live += cells[cell] === 0 ? 0 : 1;
-            changed += previous === null || previous[cell] === cells[cell] ? 0 : 1;
-        }
-        population.push(live);
-        if (previous !== null) {
-            changeRate.push(changed / Math.max(1, cells.length));
-        }
-        previous = cells;
-        period = generation.period;
-        if (period !== null) {
-            break;
-        }
-    }
-    const initial = population[0] ?? 0;
-    const final = population[population.length - 1] ?? 0;
-    const extinctionStep = population.indexOf(0);
-    return {
-        geometry: board.geometry,
-        tiling_family: board.tiling_family,
-        family: board.family,
-        cell_count: board.cells.length,
-        seed_bits: seedSize,
-        seed_cells: seeded.lit.length,
-        initial_population: initial,
-        final_population: final,
-        normalized_population: initial === 0 ? 0 : final / initial,
-        classification: classify(final, period),
-        period,
-        steps_run: population.length - 1,
-        extinction_step: extinctionStep === -1 ? null : extinctionStep,
-        note: seeded.note,
-        population,
-        change_rate: changeRate,
-        ...(request.include_states
-            ? {
-                  topology_spec: board.topology_spec,
-                  initial_cells_by_id: Object.fromEntries(
-                      seeded.lit.map(([cell, state]) => [cellId(board, cell), state]),
-                  ),
-                  final_cells_by_id: previous === null ? {} : sparseStates(board, previous),
-              }
-            : {}),
-    };
-}
-
-/** Wrap one result per tiling in the response Python gives. */
-export function summarizeAnalysis(
-    request: CompareRequest,
-    results: TopologyComparisonResultPayload[],
-): SeedComparisonResult {
-    const early = results.filter(
-        ({ extinction_step }) =>
-            extinction_step !== null && extinction_step < EARLY_EXTINCTION_STEPS,
-    );
-    return {
-        rule_name: request.rule ?? "",
-        seed: request.seed,
-        seed_bits: seedBits(request.seed).length,
-        traversal: request.traversal || "bfs",
-        steps: request.steps ?? DEFAULT_STEPS,
-        grid_size: request.grid_size ?? 0,
-        degenerate: early.length > results.length / 2,
-        results,
     };
 }
 

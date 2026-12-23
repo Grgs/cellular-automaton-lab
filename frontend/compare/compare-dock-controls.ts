@@ -15,7 +15,7 @@ export function createCompareMoreMenu(
     items: readonly HTMLButtonElement[],
     {
         label = "More",
-        title = "Setup, analysis and inspector",
+        title = "Setup and inspector",
         toggleClass = "compare-dock-icon",
         // Names the menu's own classes, so that two menus can be told apart.
         name = "compare-more",

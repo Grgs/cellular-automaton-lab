@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
     bootstrapData,
-    comparisonResult,
     fakeBackend,
     twoBoardFilmstrip,
-    clickRunAnalysis,
     setTilingSearch,
     clickPreset,
     clickButton,
@@ -20,7 +18,6 @@ import {
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
 import type { AppBootstrapData, FilmstripRequest } from "../types/domain.js";
-import type { SimulationBackend } from "../types/backend.js";
 
 describe("comparison wall setup", () => {
     useComparePanelEnvironment();
@@ -311,23 +308,24 @@ describe("comparison wall setup", () => {
 
     it("runs with selected tilings hidden by the current search", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(backend.requestFilmstrip);
         const handle = mountComparePanel({
             openOnMount: true,
-            backend,
+            backend: { ...backend, requestFilmstrip },
             bootstrapData: bootstrapData(),
         });
         clickPreset("Regular");
         setTilingSearch("Penrose");
         expect(tilingLabels()).toEqual(["Penrose"]);
 
-        clickRunAnalysis();
-        await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
-        expect(compareSeed.mock.calls.at(0)?.[0]?.geometries).toEqual(["square", "hex"]);
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        expect(requestFilmstrip.mock.calls.at(0)?.[0]?.geometries).toEqual(["square", "hex"]);
         handle.dispose();
     });
 
-    it("leads with the side-by-side and demotes the analysis below it", async () => {
+    it("leads with the side-by-side and keeps setup in the sidebar", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const handle = mountComparePanel({
@@ -353,38 +351,22 @@ describe("comparison wall setup", () => {
         expect(explainer?.textContent).toContain("Same rule");
         expect(explainer?.textContent).toContain("Different tilings");
 
-        const runButtons = [...document.querySelectorAll<HTMLButtonElement>(".compare-run")];
-        const play = runButtons.find((b) => b.textContent === "Run comparison");
-        const run = runButtons.find((b) => b.textContent === "Run analysis");
-
-        // Run comparison is the primary wall action; Run analysis is secondary.
-        expect(play?.classList.contains("compare-run-secondary")).toBe(false);
-        expect(run?.classList.contains("compare-run-secondary")).toBe(true);
-
-        // The Run analysis button and the results live together inside the
-        // analysis body, on the stage-wide overlay rather than the inspector.
-        const analysis = document.querySelector(".compare-analysis");
-        const filmstrip = document.querySelector(".compare-filmstrip-area");
-        expect(filmstrip).not.toBeNull();
-        expect(analysis).not.toBeNull();
-        expect(analysis!.contains(run ?? null)).toBe(true);
-        expect(analysis!.querySelector(".compare-results")).not.toBeNull();
-
         // Each capability is owned by the workspace region that renders it.
+        const filmstrip = document.querySelector(".compare-filmstrip-area");
         const saved = document.querySelector(".compare-saved");
         expect(saved).not.toBeNull();
         expect(filmstrip?.closest(".compare-board-wall")).not.toBeNull();
-        expect(analysis?.closest(".compare-analysis-overlay")).not.toBeNull();
         expect(saved?.closest(".compare-setup-sidebar")).not.toBeNull();
         handle.dispose();
     });
 
     it("keeps rule and seed in the caption, and opens Setup to draw a seed", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(backend.requestFilmstrip);
         const handle = mountComparePanel({
             openOnMount: true,
-            backend,
+            backend: { ...backend, requestFilmstrip },
             bootstrapData: bootstrapData(),
         });
 
@@ -421,12 +403,8 @@ describe("comparison wall setup", () => {
         ruleSelect.value = "wireworld";
         ruleSelect.dispatchEvent(new Event("change"));
 
-        const analysisRun = [...document.querySelectorAll<HTMLButtonElement>(".compare-run")].find(
-            (button) => button.textContent === "Run analysis",
-        );
-        analysisRun?.click();
-        await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
-        expect(compareSeed.mock.calls.at(0)?.[0]).toMatchObject({
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        expect(requestFilmstrip.mock.calls.at(0)?.[0]).toMatchObject({
             pattern: "glider",
             rule: "wireworld",
             geometries: ["square", "hex", "kagome", "periodic-face", "spectre"],
@@ -473,10 +451,10 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("uses setup tabs and opens analysis as a stage overlay", async () => {
+    it("opens the setup sheet on demand and switches its tabs", async () => {
         Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
         const handle = mountComparePanel({
             openOnMount: true,
             backend,
@@ -497,22 +475,11 @@ describe("comparison wall setup", () => {
         );
         expect(sheet?.textContent).toContain("Run comparison");
 
-        // The sheet's remaining tabs still work; analysis is no longer among them.
         document.querySelector<HTMLButtonElement>("#compare-config-tab-help")?.click();
         const helpPanel = document.querySelector<HTMLElement>("#compare-config-panel-help");
         expect(helpPanel?.hidden).toBe(false);
         expect(helpPanel?.textContent).toContain("Same seed");
         expect(helpPanel?.textContent).toContain("Different tilings");
-        expect(document.querySelector("#compare-config-tab-analysis")).toBeNull();
-
-        // Analysis opens on its own stage-wide overlay, not in the inspector.
-        const overlay = document.querySelector<HTMLElement>(".compare-analysis-overlay");
-        expect(overlay?.hidden).toBe(true);
-        document.querySelector<HTMLButtonElement>(".compare-analysis-open")?.click();
-        expect(overlay?.hidden).toBe(false);
-        expect(overlay?.querySelector(".compare-analysis")).not.toBeNull();
-        document.querySelector<HTMLButtonElement>(".compare-run-secondary")?.click();
-        await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
         handle.dispose();
     });
 
@@ -590,9 +557,9 @@ describe("comparison wall setup", () => {
         handle.dispose();
     });
 
-    it("keeps grid-size and analysis-step limits truthful", async () => {
+    it("keeps the grid-size and seed limits truthful", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
         const handle = mountComparePanel({
             openOnMount: true,
@@ -607,33 +574,19 @@ describe("comparison wall setup", () => {
             if (!input) throw new Error(`missing ${label} field`);
             return input;
         };
-        const analysisSteps = field("Analysis steps");
         const gridSize = field("Grid size");
         const bitSeed = document.querySelector<HTMLInputElement>(
             ".compare-seedbits input.compare-field",
         );
         const wallRun = document.querySelector<HTMLButtonElement>(".compare-setup-run");
-        const analysisRun = [...document.querySelectorAll<HTMLButtonElement>(".compare-run")].find(
-            (button) => button.textContent === "Run analysis",
-        );
-        if (!bitSeed || !wallRun || !analysisRun) throw new Error("missing compare controls");
+        if (!bitSeed || !wallRun) throw new Error("missing compare controls");
 
-        expect(analysisSteps.max).toBe("500");
         expect(gridSize.max).toBe("64");
         expect(bitSeed.maxLength).toBe(10000);
 
-        analysisSteps.value = "501";
-        analysisSteps.dispatchEvent(new Event("input", { bubbles: true }));
-        expect(wallRun.disabled).toBe(false);
-        expect(analysisRun.disabled).toBe(true);
-        expect(analysisRun.title).toContain("1 to 500");
-
-        analysisSteps.value = "500";
-        analysisSteps.dispatchEvent(new Event("input", { bubbles: true }));
         gridSize.value = "65";
         gridSize.dispatchEvent(new Event("input", { bubbles: true }));
         expect(wallRun.disabled).toBe(true);
-        expect(analysisRun.disabled).toBe(true);
         expect(wallRun.title).toContain("2 to 64");
 
         gridSize.value = "64";
@@ -647,9 +600,6 @@ describe("comparison wall setup", () => {
         );
         expect(requestFilmstrip.mock.calls[0]?.[0]).toMatchObject({ grid_size: 64 });
 
-        analysisRun.click();
-        await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
-        expect(compareSeed.mock.calls[0]?.[0]).toMatchObject({ steps: 500, grid_size: 64 });
         handle.dispose();
     });
 
@@ -684,10 +634,11 @@ describe("comparison wall setup", () => {
 
     it("shape mode sends a pattern and hides the bit pad", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
-        const { backend, compareSeed } = fakeBackend();
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(backend.requestFilmstrip);
         const handle = mountComparePanel({
             openOnMount: true,
-            backend,
+            backend: { ...backend, requestFilmstrip },
             bootstrapData: bootstrapData(),
         });
 
@@ -703,9 +654,9 @@ describe("comparison wall setup", () => {
         const padBlock = document.querySelector<HTMLElement>(".compare-seedpad-block");
         expect(padBlock?.style.display).toBe("none");
 
-        clickRunAnalysis();
-        await vi.waitFor(() => expect(compareSeed).toHaveBeenCalledTimes(1));
-        expect(compareSeed.mock.calls.at(0)?.[0]?.pattern).toBe("glider");
+        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
+        expect(requestFilmstrip.mock.calls.at(0)?.[0]?.pattern).toBe("glider");
         handle.dispose();
     });
 
@@ -928,36 +879,6 @@ describe("comparison wall setup", () => {
         expect(inspector?.classList.contains("is-open")).toBe(true);
         document.querySelector<HTMLButtonElement>(".compare-inspector-close")?.click();
         expect(document.activeElement).toBe(inspectorToggle);
-        handle.dispose();
-    });
-
-    it("shows a 'preview too large' note instead of a preview for oversized tilings", async () => {
-        const { mountComparePanel } = await import("./compare-panel.js");
-        const oversized = comparisonResult();
-        const oversizedRow = oversized.results[0];
-        if (!oversizedRow) {
-            throw new Error("missing result row");
-        }
-        oversizedRow.cell_count = 50000;
-        const { backend } = fakeBackend();
-        const wideBackend: SimulationBackend = { ...backend, compareSeed: async () => oversized };
-        const handle = mountComparePanel({
-            openOnMount: true,
-            backend: wideBackend,
-            bootstrapData: bootstrapData(),
-        });
-        clickRunAnalysis();
-
-        await vi.waitFor(() => {
-            expect(document.querySelector(".compare-row-actions")).not.toBeNull();
-        });
-        const note = document.querySelector<HTMLElement>(".compare-row-note");
-        expect(note?.textContent).toBe("preview too large");
-        expect(note?.getAttribute("title")).toContain("50,000");
-        const previewButton = [
-            ...document.querySelectorAll<HTMLButtonElement>(".compare-link"),
-        ].find((button) => button.textContent?.includes("preview"));
-        expect(previewButton).toBeUndefined();
         handle.dispose();
     });
 });

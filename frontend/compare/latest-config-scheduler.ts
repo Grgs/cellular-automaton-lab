@@ -17,8 +17,8 @@ interface LatestConfigSchedulerOptions<TConfig> {
 export interface LatestConfigScheduler<TConfig> {
     schedule(config: TConfig): void;
     runNow(config: TConfig): Promise<void>;
-    /** Cancel matching queued/active work without disturbing other configurations. */
-    cancel(predicate: (config: TConfig) => boolean): boolean;
+    /** Drop queued, active, and failed work. */
+    cancel(): void;
     retry(): Promise<void>;
     whenIdle(): Promise<void>;
     dispose(): void;
@@ -40,7 +40,7 @@ export function createLatestConfigScheduler<TConfig>(
     let timer: number | null = null;
     let pending: TConfig | null = null;
     let pendingReady = false;
-    let active: { revision: number; controller: AbortController; config: TConfig } | null = null;
+    let active: { revision: number; controller: AbortController } | null = null;
     let revision = 0;
     let disposed = false;
     let lastFailed: TConfig | null = null;
@@ -82,7 +82,7 @@ export function createLatestConfigScheduler<TConfig>(
         pending = null;
         pendingReady = false;
         const controller = new AbortController();
-        const run = { revision, controller, config };
+        const run = { revision, controller };
         active = run;
         emit("updating", config);
         void options
@@ -155,49 +155,19 @@ export function createLatestConfigScheduler<TConfig>(
                 await this.whenIdle();
             }
         },
-        cancel(predicate): boolean {
-            if (disposed) {
-                return false;
+        cancel(): void {
+            if (disposed || (!pending && !active && lastFailed === null)) {
+                return;
             }
-            let cancelled = false;
-            const cancelledPending = pending !== null && predicate(pending);
-            const cancelledActive = active !== null && predicate(active.config);
-            if (cancelledPending) {
-                clearTimer();
-                pending = null;
-                pendingReady = false;
-                cancelled = true;
-                // Scheduling the now-cancelled pending config made an older
-                // active run stale. Restore that non-matching run as current.
-                if (active && !cancelledActive) {
-                    revision = active.revision;
-                }
-            }
-            if (active && cancelledActive) {
-                if (active.revision === revision) {
-                    revision += 1;
-                }
-                active.controller.abort();
-                cancelled = true;
-            }
-            if (lastFailed !== null && predicate(lastFailed)) {
-                lastFailed = null;
-                failed = false;
-                cancelled = true;
-            }
-            if (!cancelled) {
-                return false;
-            }
-            if (pending) {
-                emit("pending", pending);
-            } else if (active && !active.controller.signal.aborted) {
-                emit("updating", active.config);
-            } else {
-                failed = false;
-                emit("idle", null);
-            }
+            clearTimer();
+            pending = null;
+            pendingReady = false;
+            revision += 1;
+            active?.controller.abort();
+            lastFailed = null;
+            failed = false;
+            emit("idle", null);
             settleIdle();
-            return true;
         },
         async retry(): Promise<void> {
             const config = pending ?? lastFailed;
