@@ -31,37 +31,56 @@ const TILINGS = [
     tiling("rhomb", "aperiodic"),
 ];
 
+const upTo = (capacity: number) => (_geometry: string, others: readonly string[]) =>
+    others.length < capacity ? null : "full";
+
 describe("compare tiling selection", () => {
     it("caps the initial and replaced selections and reports what did not fit", () => {
-        const selection = createCompareTilingSelection(["square", "hex", "cairo"], () => 2);
+        const selection = createCompareTilingSelection(["square", "hex", "cairo"], upTo(2));
         expect(selection.geometries()).toEqual(["square", "hex"]);
-        expect(selection.atCapacity()).toBe(true);
+        expect(selection.whyDoesNotFit("cairo")).toBe("full");
 
         expect(selection.replaceAll(["rhomb", "cairo", "rhomb", "hex"])).toBe(1);
         expect(selection.geometries()).toEqual(["rhomb", "cairo"]);
     });
 
+    it("skips a tiling that does not fit and keeps later ones that do", () => {
+        const selection = createCompareTilingSelection([], (geometry) =>
+            geometry === "hex" ? "too large" : null,
+        );
+        expect(selection.replaceAll(["square", "hex", "cairo"])).toBe(1);
+        expect(selection.geometries()).toEqual(["square", "cairo"]);
+    });
+
     it("reads capacity live, without dropping boards when it shrinks", () => {
         let capacity = 3;
-        const selection = createCompareTilingSelection(["square", "hex", "cairo"], () => capacity);
+        const selection = createCompareTilingSelection(
+            ["square", "hex", "cairo"],
+            (geometry, others) => upTo(capacity)(geometry, others),
+        );
         capacity = 2;
 
         expect(selection.size).toBe(3);
-        expect(selection.atCapacity()).toBe(true);
+        expect(selection.whyDoesNotFit("rhomb")).toBe("full");
+        selection.restore(["cairo", "hex", "square"]);
+        expect(selection.geometries()).toEqual(["cairo", "hex", "square"]);
         selection.remove("hex");
+        expect(selection.whyDoesNotFit("rhomb")).toBe("full");
+        // Taking another tiling's place frees its room.
+        expect(selection.whyDoesNotFit("rhomb", "cairo")).toBeNull();
         selection.remove("cairo");
-        expect(selection.atCapacity()).toBe(false);
+        expect(selection.whyDoesNotFit("rhomb")).toBeNull();
     });
 
     it("swaps a tiling in place", () => {
-        const selection = createCompareTilingSelection(["square", "hex", "cairo"], () => 6);
+        const selection = createCompareTilingSelection(["square", "hex", "cairo"], () => null);
         selection.swap("hex", "rhomb");
         expect(selection.geometries()).toEqual(["square", "rhomb", "cairo"]);
     });
 
     it("prunes to the allowed tilings and refills only when asked", () => {
         const allowed = TILINGS.filter((option) => option.family === "regular");
-        const selection = createCompareTilingSelection(["cairo", "square"], () => 1);
+        const selection = createCompareTilingSelection(["cairo", "square"], upTo(1));
         selection.add("square");
 
         expect(selection.prune(allowed)).toBe(true);
@@ -82,14 +101,14 @@ describe("compare tiling selection", () => {
     });
 
     it("recognises the preset that matches the selection exactly", () => {
-        const selection = createCompareTilingSelection(["trellis", "cairo"], () => 6);
+        const selection = createCompareTilingSelection(["trellis", "cairo"], () => null);
         expect(matchingPreset(selection, TILINGS)).toBe("mixed");
         selection.add("rhomb");
         expect(matchingPreset(selection, TILINGS)).toBeNull();
     });
 
     it("summarises the selection by family", () => {
-        const selection = createCompareTilingSelection(["square", "trellis", "rhomb"], () => 6);
+        const selection = createCompareTilingSelection(["square", "trellis", "rhomb"], () => null);
         expect(describeSelection(selection, TILINGS, 5)).toBe(
             "3 / 5 selected · Regular 1 · Mixed 1 · Aperiodic 1",
         );

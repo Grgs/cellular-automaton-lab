@@ -48,6 +48,9 @@ const LINE_PX = 0.8;
 /** The space between boards, and under each for its caption, as in compare-panel.css. */
 const BOARD_GAP = 6;
 const CAPTION_HEIGHT = 40;
+/** The narrowest board in three or more columns, and the lowest; past them a wall scrolls. */
+const MIN_BOARD_WIDTH = 200;
+const MIN_BOARD_HEIGHT = 140;
 /**
  * The most cells a board shows along its longer side. The smallest boards a wall
  * usually has are 34 cells across, so past this some would run out of tiling,
@@ -87,10 +90,10 @@ export interface FilmstripViewOptions {
     onAddBoard?: (geometry: string) => void;
     /** Whether a catalog tiling supports the currently selected rule. */
     isTilingAvailable?: (geometry: string) => boolean;
-    /** Whether the wall currently has capacity for another board. */
-    canAddBoard?: () => boolean;
-    /** Explanation shown when adding is disabled by the wall capacity policy. */
-    addBoardDisabledReason?: () => string;
+    /** Why the wall has no room for a tiling, or for it in another's place; null when it has. */
+    whyDoesNotFit?: (geometry: string, replacing?: string) => string | null;
+    /** The wall's limits, shown when no other tiling fits. */
+    wallLimit?: () => string;
     /** Called after the shared generation index changes. */
     onFrameChange?: (frameIndex: number) => void;
 }
@@ -524,26 +527,31 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
 
     /**
      * Pick the column count whose boards have the longest shorter side, which is
-     * how much room a pattern has before it leaves.
+     * how much room a pattern has before it leaves. Boards too many to fit at a
+     * readable size keep that size, and the wall scrolls.
      */
     function arrangeGallery(): void {
         const { clientWidth: width, clientHeight: height } = boardsArea;
         const count = boards.length;
         let best = Math.min(2, Math.max(1, count));
-        let bestScore = 0;
+        let bestScore = -Infinity;
         let board = { width: 0, height: 0 };
-        for (let columns = 1; columns <= count; columns += 1) {
+        // Nothing can be measured while the wall is hidden.
+        for (let columns = 1; width > 0 && height > 0 && columns <= count; columns += 1) {
             const rows = Math.ceil(count / columns);
             const space = {
                 width: (width - BOARD_GAP * (columns - 1)) / columns,
                 height: (height - BOARD_GAP * (rows - 1)) / rows - CAPTION_HEIGHT,
             };
+            if (columns > 2 && space.width < MIN_BOARD_WIDTH) {
+                break;
+            }
             const fits = Math.min(space.width, space.height);
             const score = count % columns === 0 ? fits : fits * 0.93;
             if (score > bestScore) {
                 bestScore = score;
                 best = columns;
-                board = boardIn(space.width, space.height);
+                board = boardIn(space.width, Math.max(space.height, MIN_BOARD_HEIGHT));
             }
         }
         boardsArea.style.setProperty("--wall-columns", String(best));
@@ -555,7 +563,10 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             );
         }
         boardsArea.style.setProperty("--wall-others", String(Math.max(1, count - 1)));
-        boardsArea.classList.toggle("is-wide", width > height);
+        boardsArea.style.setProperty("--wall-width", `${width}px`);
+        boardsArea.style.setProperty("--wall-height", `${height}px`);
+        // The outer size, which a scrollbar coming or going does not change.
+        boardsArea.classList.toggle("is-wide", boardsArea.offsetWidth > boardsArea.offsetHeight);
         boardsArea.classList.toggle("is-alone", count === 1);
         // A finger draws, unless the boards need it to scroll.
         boardsArea.classList.toggle("is-scrolling", boardsArea.scrollHeight > height + 1);
@@ -990,7 +1001,6 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                         board.tiling.geometry !== tiling?.geometry,
                 );
                 const isIncompatible = options.isTilingAvailable?.(option.value) === false;
-                const isAtCapacity = adding && options.canAddBoard?.() === false;
                 const unavailableReason =
                     disabledReason ??
                     (isCurrent
@@ -999,10 +1009,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                           ? `${option.label} is already on the wall`
                           : isIncompatible
                             ? `${option.label} is incompatible with the selected rule`
-                            : isAtCapacity
-                              ? (options.addBoardDisabledReason?.() ??
-                                "The wall is at its tiling limit")
-                              : null);
+                            : (options.whyDoesNotFit?.(option.value, tiling?.geometry) ?? null));
                 choice.disabled = unavailableReason !== null;
                 choice.title =
                     unavailableReason ?? (adding ? `Add ${option.label}` : `Use ${option.label}`);
@@ -1051,22 +1058,20 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
 
     function updateAddControlState(addButton: HTMLButtonElement): void {
         const disabledReason = managementDisabledReason();
-        const hasCapacity = disabledReason === null && options.canAddBoard?.() !== false;
-        const hasAvailableTiling =
-            hasCapacity &&
-            (options.tilingOptions ?? []).some(
-                (option) =>
-                    !boards.some((board) => board.tiling.geometry === option.value) &&
-                    options.isTilingAvailable?.(option.value) !== false,
-            );
-        addButton.disabled = !hasAvailableTiling;
-        addButton.title = disabledReason
-            ? disabledReason
-            : hasAvailableTiling
-              ? "Add another tiling to the wall"
-              : hasCapacity
-                ? "All compatible tilings are already on the wall"
-                : (options.addBoardDisabledReason?.() ?? "The wall is at its tiling limit");
+        const candidates = (options.tilingOptions ?? []).filter(
+            ({ value }) =>
+                !boards.some((board) => board.tiling.geometry === value) &&
+                options.isTilingAvailable?.(value) !== false,
+        );
+        const hasRoom = candidates.some(({ value }) => !options.whyDoesNotFit?.(value));
+        addButton.disabled = disabledReason !== null || !hasRoom;
+        addButton.title =
+            disabledReason ??
+            (hasRoom
+                ? "Add another tiling to the wall"
+                : candidates.length === 0
+                  ? "All compatible tilings are already on the wall"
+                  : `No other tiling fits. ${options.wallLimit?.() ?? ""}`.trim());
     }
 
     function createAddControl(): void {

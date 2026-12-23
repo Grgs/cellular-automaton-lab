@@ -78,6 +78,7 @@ function installAppShell(): void {
 function fakeBackend() {
     return {
         getRules: vi.fn(async () => ({ rules: [] })),
+        getCellCounts: vi.fn(async () => ({})),
         requestFilmstrip: vi.fn(),
         previewTopology: vi.fn(),
     };

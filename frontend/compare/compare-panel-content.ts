@@ -13,6 +13,7 @@
 
 import type {
     AppBootstrapData,
+    CellCountRule,
     FilmstripRequest,
     PatternPayload,
     RuleDefinition,
@@ -70,12 +71,12 @@ import { createCompareSavedControls } from "./compare-saved-controls.js";
 import COMPARE_PANEL_STYLES from "./compare-panel.css?inline";
 import { LAST_GENERATION } from "./filmstrip-player.js";
 import { ruleSupportsTilingFamily } from "../rule-compatibility.js";
-import { stepperFor } from "../standalone/wall-engine.js";
+import { countCells, stepperFor } from "../standalone/wall-engine.js";
 import {
     MIN_WALL_TILINGS,
-    WALL_HARD_TILING_LIMIT,
-    wallCapacityMessage,
-    wallTilingCapacity,
+    wallLimitMessage,
+    wallSizeProblem,
+    whyTilingDoesNotFit,
 } from "./compare-capacity.js";
 import {
     createCompareWorkspaceStore,
@@ -243,17 +244,23 @@ export function createComparePanelContent(
 ): ComparePanelContentHandle {
     ensureComparePanelStyles();
     const allTilings = comparisonTilingOptions(options.bootstrapData);
-    const currentWallCapacity = (): number => wallTilingCapacity();
+    const form = createCompareRunConfigForm();
+    /** Empty until the export's index is loaded, when no board can run either. */
+    let cellCounts: Readonly<Record<string, CellCountRule>> = {};
+    const cellsOf = (geometry: string): number =>
+        countCells(cellCounts[geometry], form.gridSize(), form.boardSize(geometry));
     const selection = createCompareTilingSelection(
         defaultComparisonSelection(allTilings),
-        currentWallCapacity,
+        (geometry, others) => whyTilingDoesNotFit(geometry, others, cellsOf),
     );
+    /** Why the fields and the chosen tilings cannot run; null when they can. */
+    const wallProblem = (): string | null =>
+        form.wallProblem() ?? wallSizeProblem(selection.geometries(), cellsOf);
 
     let rules: RuleDefinition[] = [];
     let rulesLoaded = false;
     let disposed = false;
 
-    const form = createCompareRunConfigForm();
     const { ruleSelect, seedInput, shapeSelect, traversalSelect, gridInput, isShapeMode } = form;
 
     const seedPreview = createSeedPreview({
@@ -433,7 +440,7 @@ export function createComparePanelContent(
             refreshPreview();
             scheduleWallRerun();
             return omitted > 0
-                ? `Loaded tiling set "${saved.name}" with ${selection.size} tilings. ${wallCapacityMessage(currentWallCapacity())}`
+                ? `Loaded tiling set "${saved.name}" with ${selection.size} tilings. ${wallLimitMessage()}`
                 : `Loaded tiling set "${saved.name}".`;
         },
         statusElement: statusLine,
@@ -459,7 +466,7 @@ export function createComparePanelContent(
 
     const workspaceScheduler = createLatestConfigScheduler<ScheduledFilmstripRun>({
         delayMs: 400,
-        validate: form.wallProblem,
+        validate: wallProblem,
         execute: performFilmstrip,
         onInvalid: (message) => {
             statusLine.textContent = message;
@@ -703,6 +710,11 @@ export function createComparePanelContent(
         if (!next || selection.has(nextGeometry) || !tilingCompatibleWithSelectedRule(next)) {
             return;
         }
+        const doesNotFit = selection.whyDoesNotFit(nextGeometry, previousGeometry);
+        if (doesNotFit) {
+            statusLine.textContent = doesNotFit;
+            return;
+        }
         const before = captureWallSnapshot();
         if (!before) {
             return;
@@ -747,8 +759,9 @@ export function createComparePanelContent(
         if (!tiling || !tilingCompatibleWithSelectedRule(tiling)) {
             return;
         }
-        if (selection.atCapacity()) {
-            statusLine.textContent = wallCapacityMessage(currentWallCapacity());
+        const doesNotFit = selection.whyDoesNotFit(geometry);
+        if (doesNotFit) {
+            statusLine.textContent = doesNotFit;
             filmstripView?.refreshAddControl();
             return;
         }
@@ -871,7 +884,7 @@ export function createComparePanelContent(
 
         offerRules(snapshot.configuration.rule);
         showRunConfig(snapshot.configuration);
-        selection.replaceAll(new Set(snapshot.configuration.geometries));
+        selection.restore(snapshot.configuration.geometries);
         workspaceStore.update((state) => ({
             ...state,
             configuration: snapshot.configuration,
@@ -1215,7 +1228,8 @@ export function createComparePanelContent(
         isOnWall: (geometry) => selection.has(geometry),
         whyLocked: () =>
             workspaceStore.getState().results.filmstrip ? null : "The wall is still loading",
-        whyFull: () => (selection.atCapacity() ? wallCapacityMessage(currentWallCapacity()) : null),
+        whyDoesNotFit: selection.whyDoesNotFit,
+        wallLimit: wallLimitMessage,
         onToggle(geometry): void {
             if (selection.has(geometry)) {
                 removeBoardFromWall(geometry);
@@ -1383,7 +1397,7 @@ export function createComparePanelContent(
         const { results, operation, focusedBoard } = workspaceStore.getState();
         const { filmstrip } = results;
         const running = operation.executing;
-        const problem = form.wallProblem();
+        const problem = wallProblem();
         const setup = setupCommit.showStatus({
             problem,
             selectedCount: selection.size,
@@ -1541,7 +1555,11 @@ export function createComparePanelContent(
             return;
         }
         try {
-            const response = await options.backend.getRules();
+            const [response, counts] = await Promise.all([
+                options.backend.getRules(),
+                options.backend.getCellCounts(),
+            ]);
+            cellCounts = counts;
             // The wall steps its boards in the browser, so the rule must run there.
             rules = response.rules.filter((rule) => stepperFor(rule.name) !== undefined);
         } catch {
@@ -1693,14 +1711,14 @@ export function createComparePanelContent(
         filmstripView?.detachPlayer();
         setWallLoading(null);
         updateSummary();
-        const configProblem = form.wallProblem();
+        const configProblem = wallProblem();
         const notices = [
             ...(!requestedRuleAvailable
                 ? [
                       `Rule "${config.rule}" is tiling-specific or unavailable on the wall; using ${selectedRule()?.display_name ?? selectedRuleName()}.`,
                   ]
                 : []),
-            ...(omitted > 0 ? [wallCapacityMessage(currentWallCapacity())] : []),
+            ...(omitted > 0 ? [wallLimitMessage()] : []),
             ...(configProblem ? [configProblem] : []),
         ];
         statusLine.textContent = `Loaded run link — ${selection.size} tilings ready.${notices.length > 0 ? ` ${notices.join(" ")}` : ""}`;
@@ -1807,8 +1825,8 @@ export function createComparePanelContent(
             tilingOptions: wallTilingPickerOptions(allTilings),
             onReplaceBoard: replaceBoardOnWall,
             onAddBoard: addBoardToWall,
-            canAddBoard: () => !selection.atCapacity(),
-            addBoardDisabledReason: () => wallCapacityMessage(currentWallCapacity()),
+            whyDoesNotFit: selection.whyDoesNotFit,
+            wallLimit: wallLimitMessage,
             isTilingAvailable: (geometry) =>
                 Boolean(
                     allTilings.find(
@@ -1861,10 +1879,6 @@ export function createComparePanelContent(
             statusLine.textContent = "Select at least one tiling to run.";
             showStageHero(true);
             setWallLoading(null);
-            return;
-        }
-        if (runConfig.geometries.length > WALL_HARD_TILING_LIMIT) {
-            statusLine.textContent = wallCapacityMessage(WALL_HARD_TILING_LIMIT);
             return;
         }
         const hadFilmstrip = workspaceStore.getState().results.filmstrip !== null;
