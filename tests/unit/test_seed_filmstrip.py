@@ -8,13 +8,15 @@ try:
     from backend.simulation.seeding.comparison import (
         MAX_COMPARISON_CELLS_PER_TILING,
         MAX_FILMSTRIP_FRAMES,
-        MAX_FILMSTRIP_TILINGS,
+        MAX_WALL_CELLS,
         board_size_for,
     )
     from backend.simulation.seeding.request import (
         parse_filmstrip_request,
         run_filmstrip_request,
     )
+    from backend.simulation.topology import build_topology
+    from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES
     from backend.simulation.topology_preview import build_topology_preview
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -22,13 +24,15 @@ except ModuleNotFoundError:
     from backend.simulation.seeding.comparison import (
         MAX_COMPARISON_CELLS_PER_TILING,
         MAX_FILMSTRIP_FRAMES,
-        MAX_FILMSTRIP_TILINGS,
+        MAX_WALL_CELLS,
         board_size_for,
     )
     from backend.simulation.seeding.request import (
         parse_filmstrip_request,
         run_filmstrip_request,
     )
+    from backend.simulation.topology import build_topology
+    from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES
     from backend.simulation.topology_preview import build_topology_preview
 
 
@@ -116,10 +120,23 @@ class SeedFilmstripEngineTests(unittest.TestCase):
         )
         self.assertEqual(len(filmstrip.tilings[0].frames), MAX_FILMSTRIP_FRAMES)
 
-    def test_too_many_tilings_is_rejected(self) -> None:
-        too_many = tuple(["square"] * (MAX_FILMSTRIP_TILINGS + 1))
-        with self.assertRaises(ValueError):
-            run_seed_filmstrip(seed="1", geometries=too_many)
+    def test_wall_is_limited_by_its_cells_and_not_its_boards(self) -> None:
+        many = ("square",) * 12
+        filmstrip = run_seed_filmstrip(seed="1", geometries=many, frame_count=1, grid_size=3)
+        self.assertEqual(len(filmstrip.tilings), len(many))
+
+        boards = MAX_WALL_CELLS // 64**2 + 1
+        with self.assertRaisesRegex(ValueError, "cells"):
+            run_seed_filmstrip(
+                seed="1", geometries=("square",) * boards, frame_count=1, grid_size=64
+            )
+
+    def test_the_densest_six_tilings_fit_at_the_largest_grid(self) -> None:
+        sizes = sorted(
+            build_topology(geometry, *board_size_for(geometry, 64)).cell_count
+            for geometry in SUPPORTED_GEOMETRIES
+        )
+        self.assertLessEqual(sum(sizes[-6:]), MAX_WALL_CELLS)
 
     def test_dense_periodic_tiling_is_sized_to_the_comparison_cell_budget(self) -> None:
         geometry = "archimedean-3-3-3-3-6"
@@ -202,12 +219,6 @@ class FilmstripRequestTests(unittest.TestCase):
     def test_geometries_are_required(self) -> None:
         with self.assertRaises(ValueError):
             parse_filmstrip_request({"seed": "11"})
-
-    def test_too_many_tilings_rejected(self) -> None:
-        with self.assertRaises(ValueError):
-            parse_filmstrip_request(
-                {"seed": "1", "geometries": ["square"] * (MAX_FILMSTRIP_TILINGS + 1)}
-            )
 
     def test_run_filmstrip_request_returns_serialised_filmstrip(self) -> None:
         payload = run_filmstrip_request(

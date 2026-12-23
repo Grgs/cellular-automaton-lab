@@ -21,7 +21,6 @@ from backend.simulation.seeding.comparison import (
     DEFAULT_RULE,
     MAX_BOARD_CELLS,
     MAX_FILMSTRIP_FRAMES,
-    MAX_FILMSTRIP_TILINGS,
     BoardSize,
     run_seed_filmstrip,
 )
@@ -160,25 +159,13 @@ class FilmstripRequest:
 
 
 def parse_filmstrip_request(payload: Mapping[str, Any]) -> FilmstripRequest:
-    geometries_value = payload.get("geometries")
-    if (
-        isinstance(geometries_value, (list, tuple))
-        and len(geometries_value) > MAX_FILMSTRIP_TILINGS
-    ):
-        raise PublicApiError(
-            f"'geometries' must list at most {MAX_FILMSTRIP_TILINGS} tilings for side-by-side play."
-        )
     base = parse_compare_request(payload)
 
-    # The live filmstrip runs an explicit, small set of tilings side by side,
-    # so geometries are required (not an optional "all tilings" sweep) and
-    # capped to keep per-frame compute and payload bounded.
+    # The live filmstrip runs an explicit set of tilings side by side, so
+    # geometries are required (not an optional "all tilings" sweep).
+    # run_seed_filmstrip bounds how many cells they may have together.
     if base.geometries is None:
         raise PublicApiError("'geometries' must list the tilings to run side by side.")
-    if len(base.geometries) > MAX_FILMSTRIP_TILINGS:
-        raise PublicApiError(
-            f"'geometries' must list at most {MAX_FILMSTRIP_TILINGS} tilings for side-by-side play."
-        )
 
     frame_count = parse_bounded_int(
         payload.get("frames"),

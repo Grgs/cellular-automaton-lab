@@ -37,7 +37,7 @@ from backend.simulation.topology_family_manifest import TRIANGLE_GEOMETRY
 from backend.simulation.topology_preview import build_topology_preview
 from backend.simulation.topology_types import topology_revision
 
-WALL_DATA_VERSION: Final = 4
+WALL_DATA_VERSION: Final = 5
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
@@ -51,7 +51,28 @@ def build_wall_index() -> dict[str, Any]:
         "version": WALL_DATA_VERSION,
         "grid_sizes": [MIN_GRID_SIZE, MAX_GRID_SIZE],
         "geometries": list(SUPPORTED_GEOMETRIES),
+        "cells": {geometry: _cell_count(geometry) for geometry in SUPPORTED_GEOMETRIES},
         "rules": RuleRegistry().describe_rules(),
+    }
+
+
+def _cell_count(geometry: str) -> dict[str, Any]:
+    """Return what the browser needs to count a board's cells before it builds one."""
+    if geometry_uses_patch_depth(geometry):
+        return {"usual": comparison_patch_depth(geometry), "depths": patch_cell_counts(geometry)}
+    lattice = _lattice_for(geometry)
+    faces = [(0, 0)] if lattice.checkerboard else [f.extra for f in lattice.faces]
+    return {
+        "dimensions": [
+            board_size_for(geometry, size)[0] for size in (MIN_GRID_SIZE, MAX_GRID_SIZE)
+        ],
+        # The factors of width x height, width, height and 1.
+        "factors": [
+            len(faces),
+            sum(rows for _, rows in faces),
+            sum(columns for columns, _ in faces),
+            sum(columns * rows for columns, rows in faces),
+        ],
     }
 
 
@@ -80,18 +101,24 @@ def _tiling_header(geometry: str) -> dict[str, Any]:
 
 
 @cache
-def patch_depths(geometry: str) -> tuple[int, ...]:
-    """Return the depths the old editor offered whose board a comparison accepts."""
+def patch_cell_counts(geometry: str) -> dict[int, int]:
+    """Count the cells at each depth the old editor offered whose board a comparison accepts."""
     family = get_topology_variant_for_geometry(geometry).tiling_family
     smallest, _, usual = board_size_for(geometry, MIN_GRID_SIZE)
     deepest = max(maximum_patch_depth_for_tiling_family(family), usual or 0)
-    depths: list[int] = []
+    counts: dict[int, int] = {}
     for depth in range(minimum_patch_depth_for_tiling_family(family), deepest + 1):
         # Boards only grow with depth.
-        if build_topology(geometry, smallest, smallest, depth).cell_count > MAX_BOARD_CELLS:
+        cell_count = build_topology(geometry, smallest, smallest, depth).cell_count
+        if cell_count > MAX_BOARD_CELLS:
             break
-        depths.append(depth)
-    return tuple(depths)
+        counts[depth] = cell_count
+    return counts
+
+
+def patch_depths(geometry: str) -> tuple[int, ...]:
+    """Return the depths a patch tiling is exported at, shallowest first."""
+    return tuple(patch_cell_counts(geometry))
 
 
 def patch_file_name(geometry: str, depth: int) -> str:
@@ -149,6 +176,10 @@ class _Face:
     vertices: tuple[tuple[float, float], ...]
     extra_columns: int = 0
     extra_rows: int = 0
+
+    @property
+    def extra(self) -> tuple[int, int]:
+        return self.extra_columns, self.extra_rows
 
 
 @dataclass(frozen=True)
@@ -264,10 +295,14 @@ def _neighbor_steps(geometry: str, lattice: _Lattice, smallest: int) -> _Neighbo
     return [(sorted(even), sorted(odd)) for even, odd in steps]
 
 
+def _lattice_for(geometry: str) -> _Lattice:
+    payload = load_periodic_face_pattern_payloads().get(geometry)
+    return _regular_lattice(geometry) if payload is None else _periodic_lattice(payload)
+
+
 def _build_lattice(geometry: str) -> dict[str, Any]:
     """Return the repeating unit of a periodic tiling."""
-    payload = load_periodic_face_pattern_payloads().get(geometry)
-    lattice = _regular_lattice(geometry) if payload is None else _periodic_lattice(payload)
+    lattice = _lattice_for(geometry)
     header = _tiling_header(geometry)
     smallest, largest = header["dimensions"]
     steps = _neighbor_steps(geometry, lattice, smallest)
@@ -288,7 +323,7 @@ def _build_lattice(geometry: str) -> dict[str, Any]:
                 "kind": face.kind,
                 "center": face.center,
                 "vertices": face.vertices,
-                "extra": [face.extra_columns, face.extra_rows],
+                "extra": list(face.extra),
                 "neighbors": steps[index],
             }
             for index, face in enumerate(lattice.faces)

@@ -25,7 +25,6 @@ listed under Unreleased in the changelog until the next tag.
 
 ## Next
 
-- Replace the comparison wall's coarse viewport/CPU board-capacity heuristic in `frontend/compare/compare-capacity.ts` (six boards on wide, capable devices; four on narrow screens or devices with two cores or fewer) with an evidence-based capacity signal. Six was the old backend's payload ceiling; now that the browser runs every board, base the limit on measured render and simulation cost and tiling density. Keep a hard safety ceiling and the visible explanation, and never auto-remove existing boards when a resize or capability change lowers the recommended capacity.
 - Complete and record the independent manual visual review of `socolar-hexagonal`, then decide whether to promote it out of `Experimental`.
 
 ## Later

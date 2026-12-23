@@ -53,13 +53,19 @@ writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
         const sizes = tilings?.map((tiling) => engine.boardSizeFor(tiling, request));
-        return sizes?.every(Boolean)
-            ? engine.runFilmstrip(
-                index,
-                tilings.map((tiling, at) => board(tiling, sizes[at])),
-                request,
-            )
-            : null;
+        if (!sizes?.every(Boolean)) {
+            return null;
+        }
+        const boards = tilings.map((tiling, at) => board(tiling, sizes[at]));
+        for (const { geometry, cells } of boards) {
+            // What the wall's limit is counted from, before any board is built.
+            const size = request.board_sizes?.[geometry];
+            const counted = engine.countCells(index.cells[geometry], request.grid_size, size);
+            if (counted !== cells.length) {
+                throw new Error(`${geometry}: counted ${counted} of ${cells.length} cells`);
+            }
+        }
+        return engine.runFilmstrip(index, boards, request);
     }),
     previews: previews.map((request) => {
         if (!engine.previewIsExported(index, request)) {
@@ -368,6 +374,8 @@ class WallEngineParityTests(unittest.TestCase):
             {**base, "grid_size": 16.5},
             {**base, "geometries": ["square", "unknown"]},
             {**base, "geometries": []},
+            # More cells than a wall can have.
+            {**base, "grid_size": MAX_GRID_SIZE, "geometries": list(SUPPORTED_GEOMETRIES[:8])},
             {**base, "frames": 0},
             {**base, "frames": 241},
             {**base, "pattern": "unknown"},

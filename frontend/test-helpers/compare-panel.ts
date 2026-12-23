@@ -107,6 +107,7 @@ export function fakeBackend() {
                 },
             ],
         }),
+        getCellCounts: async () => ({}),
         requestFilmstrip: async () => ({
             rule_name: "conway",
             seed: "",

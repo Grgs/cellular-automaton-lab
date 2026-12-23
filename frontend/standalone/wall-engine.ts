@@ -8,6 +8,7 @@
 
 import type {
     BoardSize,
+    CellCountRule,
     FilmstripRequest,
     RuleDefinition,
     SeedFilmstripResult,
@@ -17,21 +18,23 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 
-const WALL_DATA_VERSION = 4;
+const WALL_DATA_VERSION = 5;
 // Bounds and defaults mirror backend/simulation/seeding; requests outside them go to Python.
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
-const MAX_TILINGS = 6;
 const MAX_SEED_LENGTH = 10000;
 // The sizes and cell count a board of its own size may have; mirrors Python's limits.
 const OWN_SIZES = [3, 250] as const;
 const MAX_BOARD_CELLS = 10000;
+const MAX_WALL_CELLS = 25000;
 
 export interface WallIndex {
     version: number;
     /** Smallest and largest grid size a comparison accepts. */
     grid_sizes: [number, number];
     geometries: string[];
+    /** How many cells each tiling's boards have. */
+    cells: Record<string, CellCountRule>;
     rules: RuleDefinition[];
 }
 
@@ -553,6 +556,7 @@ export function isWallIndex(value: unknown): value is WallIndex {
         index?.version === WALL_DATA_VERSION &&
         Array.isArray(index.grid_sizes) &&
         Array.isArray(index.geometries) &&
+        typeof index.cells === "object" &&
         Array.isArray(index.rules)
     );
 }
@@ -577,6 +581,25 @@ function sizeForGrid(tiling: WallTilingHeader, gridSize: number): WallSize {
     const [smallest, largest] = tiling.dimensions;
     const dimension = Math.min(Math.max(gridSize, smallest), largest);
     return { width: dimension, height: dimension };
+}
+
+/** The cells of a board at this grid size, or of its own size; mirrors Python's board builder. */
+export function countCells(
+    rule: CellCountRule | undefined,
+    gridSize: number,
+    size?: BoardSize,
+): number {
+    if (!rule) {
+        return 0;
+    }
+    if ("depths" in rule) {
+        return rule.depths[size?.patch_depth ?? rule.usual] ?? 0;
+    }
+    const [smallest, largest] = rule.dimensions;
+    const side = Math.min(Math.max(gridSize, smallest), largest);
+    const { width, height } = size ?? { width: side, height: side };
+    const [area, perColumn, perRow, corner] = rule.factors;
+    return area * width * height + perColumn * width + perRow * height + corner;
 }
 
 /** Whether a patch tiling has a file at this depth. */
@@ -673,10 +696,20 @@ function runGeometries(index: WallIndex, request: FilmstripRequest): string[] | 
 
 /** The tilings a filmstrip needs, or null when only Python can answer it. */
 export function filmstripGeometries(index: WallIndex, request: FilmstripRequest): string[] | null {
-    return request.geometries.length <= MAX_TILINGS &&
-        isCountWithin(request.frames ?? DEFAULT_FRAMES, MAX_FRAMES)
+    const geometries = isCountWithin(request.frames ?? DEFAULT_FRAMES, MAX_FRAMES)
         ? runGeometries(index, request)
         : null;
+    const cells = geometries?.reduce(
+        (total, geometry) =>
+            total +
+            countCells(
+                own(index.cells, geometry),
+                request.grid_size ?? 0,
+                own(request.board_sizes ?? {}, geometry),
+            ),
+        0,
+    );
+    return cells !== undefined && cells <= MAX_WALL_CELLS ? geometries : null;
 }
 
 function cellId(board: WallBoard, index: number): string {

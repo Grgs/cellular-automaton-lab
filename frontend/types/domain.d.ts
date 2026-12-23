@@ -177,6 +177,20 @@ export interface RuleDefinition extends ApiRuleDefinition {
     label?: string;
 }
 
+/** How many cells a tiling's board has at any size. */
+export type CellCountRule =
+    | {
+          /** Smallest and largest side; grid sizes beyond them are clamped. */
+          dimensions: [number, number];
+          /** The factors of width x height, width, height and 1. */
+          factors: [number, number, number, number];
+      }
+    | {
+          /** The patch depth a comparison uses, and the cells at each exported depth. */
+          usual: number;
+          depths: Record<string, number>;
+      };
+
 export interface RulesResponse {
     rules: RuleDefinition[];
 }

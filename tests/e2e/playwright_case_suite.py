@@ -1562,9 +1562,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # key), selected-board replacement preserves its wall position, and
         # removal stays in the persistent Inspector toolbelt.
         case = self._case()
-        case.page.add_init_script(
-            "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
-        )
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
@@ -1635,9 +1632,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(minimum_remove).to_have_attribute("title", "Keep at least one tiling on the wall")
         case.page.click(".compare-inspector-close")
 
-        # Add through the wall-local visual picker up to the capable desktop
-        # ceiling. Each addition appends, and the first picker is opened from
-        # the keyboard to keep the in-wall workflow accessible.
+        # Add through the wall-local visual picker. Each addition appends, and
+        # the first picker is opened from the keyboard to keep the in-wall
+        # workflow accessible.
         additions = [
             "Ammann-Beenker",
             "Penrose P3 Rhombs",
@@ -1670,12 +1667,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             case.assertEqual(labels_after_add[:-1], labels_before_add)
             case.assertEqual(labels_after_add[-1], add_label)
 
-        # Maximum + 1 is represented as a persistent disabled action rather
-        # than a disappearing control or a seventh board.
-        maximum_add = case.page.locator(".compare-filmstrip-add")
-        expect(maximum_add).to_be_visible()
-        expect(maximum_add).to_be_disabled()
-        expect(maximum_add).to_have_attribute("title", "The wall supports up to 6 tilings at once.")
+        # Boards this small leave room for more than six.
+        expect(case.page.locator(".compare-filmstrip-add")).to_be_enabled(timeout=60_000)
         self._expect(".compare-filmstrip-board").to_have_count(6)
 
         add_label = additions[-1]
@@ -1698,9 +1691,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # same local transaction closes stale pickers and restores keyboard
         # focus to a useful surviving control.
         case = self._case()
-        case.page.add_init_script(
-            "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
-        )
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
@@ -1777,9 +1767,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # Removal is local and instant, but the selected action must still stop
         # synchronously at the one-board floor during a repeated activation.
         case = self._case()
-        case.page.add_init_script(
-            "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
-        )
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
@@ -1821,9 +1808,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_mobile_capacity_keeps_actions_visible_and_blocks_max_plus_one(self) -> None:
         case = self._case()
-        case.page.add_init_script(
-            "Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });"
-        )
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
@@ -1846,18 +1830,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             case.assertEqual(labels_after[:-1], labels_before)
             case.assertEqual(labels_after[-1], label)
 
-        # Begin at the capable desktop maximum with two structural outliers:
+        # Begin with six boards on a wide screen, two of them structural outliers:
         # an aperiodic patch and the dense periodic snub trihexagonal board.
         add_tiling("Ammann-Beenker", 5)
         dense_label = "Snub Trihexagonal (3.3.3.3.6)"
         add_tiling(dense_label, 6)
         desktop_labels = case.page.locator(".compare-filmstrip-label").all_text_contents()
-        desktop_maximum = case.page.locator(".compare-filmstrip-add")
-        expect(desktop_maximum).to_be_visible()
-        expect(desktop_maximum).to_be_disabled()
-        expect(desktop_maximum).to_have_attribute(
-            "title", "The wall supports up to 6 tilings at once."
-        )
+        expect(case.page.locator(".compare-filmstrip-add")).to_be_enabled(timeout=60_000)
 
         # Narrowing changes only future capacity. Existing boards and order are
         # preserved, while the one-past action remains visible and explained.
@@ -1872,7 +1851,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(mobile_add).to_be_disabled()
         expect(mobile_add).to_have_attribute(
             "title",
-            "This screen or device supports up to 4 tilings at once (maximum 6).",
+            "No other tiling fits. This screen holds up to 4 tilings and 25,000 cells.",
         )
         case.assertLessEqual(
             case.page.evaluate("() => document.documentElement.scrollWidth"),
@@ -1906,10 +1885,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.set_viewport_size({"width": 1280, "height": 900})
         add_tiling(removed_labels[1], 5)
         add_tiling(removed_labels[2], 6)
-        maximum_add = case.page.locator(".compare-filmstrip-add")
-        expect(maximum_add).to_be_visible()
-        expect(maximum_add).to_be_disabled()
-        expect(maximum_add).to_have_attribute("title", "The wall supports up to 6 tilings at once.")
+        expect(case.page.locator(".compare-filmstrip-add")).to_be_enabled(timeout=60_000)
         case.assertLessEqual(
             case.page.evaluate("() => document.documentElement.scrollWidth"),
             case.page.evaluate("() => innerWidth"),
@@ -1921,6 +1897,65 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             if message.startswith("[console:error]") or message.startswith("[pageerror]")
         ]
         case.assertEqual(unexpected_console, [])
+
+    def test_wall_is_limited_by_its_cells(self) -> None:
+        case = self._case()
+        run = {
+            "seed": "",
+            "rule": "life-b2-s23",
+            "traversal": "bfs",
+            "pattern": "acorn",
+            "grid_size": 64,
+            "geometries": ["spectre", "square", "hex", "triangle", "pythagorean", "tiltwork"],
+        }
+        # The largest grid leaves room for only a small board beside these six.
+        self._open_wall(f"#/compare&{_encode_compare_run_fragment(run)}")
+        self._expect(".compare-filmstrip-board").to_have_count(6, timeout=60_000)
+        cells = case.page.locator(".compare-filmstrip-slot [data-cell-id]").count()
+        case.assertGreater(cells, 24_000)
+        case.assertLessEqual(cells, 25_000)
+
+        def choice(label: str) -> Any:
+            case.page.fill(".compare-board-tiling-picker-search", label)
+            return case.page.locator(".compare-board-tiling-choice").filter(
+                has=case.page.get_by_text(label, exact=True)
+            )
+
+        add_button = case.page.locator(".compare-filmstrip-add")
+        expect(add_button).to_be_enabled(timeout=60_000)
+        add_button.click()
+        rhombs = choice("Penrose P3 Rhombs")
+        expect(rhombs).to_be_disabled()
+        expect(rhombs).to_have_attribute(
+            "title",
+            f"This tiling needs 1,146 cells, and the wall has room for {25_000 - cells:,}. "
+            "Remove a tiling or choose a smaller grid.",
+        )
+        case.page.click(".compare-board-tiling-picker-close")
+
+        # On a smaller grid many more boards fit, and each stays readable.
+        self._open_from_more("Configure the run")
+        grid_size = case.page.locator(".compare-form label", has_text="Grid size").locator("input")
+        grid_size.fill("6")
+        case.page.get_by_role("tab", name="Tilings").click()
+        case.page.click(".compare-tilings-presets button:has-text('All')")
+        self._expect(".compare-status").to_contain_text("were not added")
+        case.page.get_by_role("button", name="Close configuration").click()
+        self._expect(".compare-filmstrip-board").not_to_have_count(6, timeout=60_000)
+        boards = case.page.locator(".compare-filmstrip-board")
+        case.assertGreater(boards.count(), 12)
+        box = boards.first.bounding_box()
+        case.assertGreaterEqual(box["width"] if box else 0, 200)
+
+        # The other boards scroll past the enlarged one.
+        boards.first.locator(".compare-filmstrip-expand").click()
+        hero = case.page.locator(".compare-filmstrip-board.is-hero")
+        expect(hero).to_have_count(1)
+        before = hero.bounding_box()
+        boards.last.scroll_into_view_if_needed()
+        case.assertEqual(hero.bounding_box(), before)
+        others = boards.last.bounding_box()
+        case.assertGreaterEqual(others["height"] if others else 0, 96)
 
     def test_wall_enforces_setup_boundaries_and_uses_the_selected_limits(self) -> None:
         # Block one-past values before dispatch, and prove that the accepted
