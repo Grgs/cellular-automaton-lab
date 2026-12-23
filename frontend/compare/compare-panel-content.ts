@@ -53,6 +53,7 @@ import {
 } from "./compare-options.js";
 import { featuredWallFor } from "./compare-featured-walls.js";
 import { createWallCaption } from "./compare-wall-caption.js";
+import { bindWallPaging, type PageTurn } from "./wall-paging.js";
 import { createCompareAtlas } from "./compare-atlas.js";
 import type { FilmstripPlayer } from "./filmstrip-player.js";
 import { createSeedPad } from "./compare-seed-pad.js";
@@ -246,6 +247,9 @@ export function ensureComparePanelStyles(): void {
     const style = el("style", { id: STYLE_ELEMENT_ID, textContent: COMPARE_PANEL_STYLES });
     document.head.append(style);
 }
+
+/** How far the boards move as one wall gives way to the next. */
+const WALL_TURN_PX = 36;
 
 export function createComparePanelContent(
     options: ComparePanelContentOptions,
@@ -1324,7 +1328,8 @@ export function createComparePanelContent(
         ruleSelect,
         seedSelect: shapeSelect,
         actions: [tilingsButton, addTilingHome, copyRunButton],
-        onChooseWall: (wall) => void runFeaturedDemo(wall.config),
+        getConfig: currentRunConfig,
+        onChooseWall: (config, by) => void turnWallTo(config, by),
         describeOwnWall,
     });
     const showCaption = (): void => caption.show(workspaceStore.getState().configuration);
@@ -1336,6 +1341,22 @@ export function createComparePanelContent(
         caption.element,
         boardWall,
     ]);
+    const stopPaging = bindWallPaging({
+        area: wallWorkspace,
+        swipeArea: caption.element,
+        boardsSelector: ".compare-filmstrip-boards",
+        ignoreSelector: ".compare-atlas, .compare-board-tiling-picker",
+        // The wheel zooms an enlarged board.
+        isEnabled: () => !atlas.isOpen() && workspaceStore.getState().focusedBoard === null,
+        onTurn(by): void {
+            if (workspaceStore.getState().paintedBoards.length > 0) {
+                statusLine.textContent =
+                    "Scrolling keeps this wall while a board has your drawing. Use ‹ › to leave it.";
+                return;
+            }
+            caption.turn(by);
+        },
+    });
     const dock = el("div", { class: "compare-dock" }, [
         filmstripTransport.element,
         moreMenu.element,
@@ -1820,6 +1841,44 @@ export function createComparePanelContent(
                 ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
                 : { autoplay: true }),
         });
+    }
+
+    let wallTurn = 0;
+    /** Move the boards out one way and the next wall in behind them. */
+    async function turnWallTo(config: CompareRunConfig, by: PageTurn): Promise<void> {
+        const turn = ++wallTurn;
+        const leftRun = runConfigKey(currentRunConfig());
+        if (prefersReducedMotion() || typeof stageFrame.animate !== "function") {
+            await runFeaturedDemo(config);
+            return;
+        }
+        const away = (direction: PageTurn): Keyframe => ({
+            opacity: 0,
+            transform: `translateY(${direction * WALL_TURN_PX}px)`,
+        });
+        const leaving = stageFrame.animate([{}, away(by === 1 ? -1 : 1)], {
+            duration: 130,
+            easing: "ease-in",
+            fill: "forwards",
+        });
+        try {
+            await leaving.finished;
+            // A setting changed in the meantime is the newer wish.
+            const isEdited = runConfigKey(currentRunConfig()) !== leftRun;
+            if (disposed || isEdited || turn !== wallTurn) {
+                return;
+            }
+            const run = runFeaturedDemo(config);
+            // A slow download shows its progress instead of an empty wall.
+            await Promise.race([run, new Promise((resolve) => setTimeout(resolve, 300))]);
+            if (turn === wallTurn) {
+                stageFrame.animate([away(by), {}], { duration: 220, easing: "ease-out" });
+            }
+            leaving.cancel();
+            await run;
+        } finally {
+            leaving.cancel();
+        }
     }
 
     async function runDefaultFilmstrip(config: CompareRunConfig): Promise<void> {
@@ -2343,6 +2402,7 @@ export function createComparePanelContent(
         dispose(): void {
             disposed = true;
             atlas.dispose();
+            stopPaging();
             storeRenderSubscriptions.forEach((unsubscribe) => unsubscribe());
             operationCoordinator.dispose();
             workspaceScheduler.dispose();

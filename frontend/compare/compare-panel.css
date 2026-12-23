@@ -2198,6 +2198,13 @@
     background: var(--btn-soft-hover);
     color: var(--compare-text);
 }
+.compare-caption-position {
+    flex: 0 0 auto;
+    margin-left: 4px;
+    color: var(--compare-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
 .compare-featured-select {
     width: auto;
     min-width: 0;

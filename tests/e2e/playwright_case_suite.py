@@ -2293,6 +2293,38 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         super().setUp()
         self.initialize_shared_ui_flow()
 
+    def test_scrolling_turns_from_one_wall_to_the_next(self) -> None:
+        self._open_wall_at_rest()
+        wall = self._expect('select[aria-label="Featured wall"]')
+        position = self._expect(".compare-caption-position")
+        boards = self.page.locator(".compare-filmstrip-board")
+        page = ".compare-filmstrip-boards"
+
+        # One turn per gesture, and the wall opened from the menu is still the page.
+        self.page.locator(page).hover()
+        for _ in range(4):
+            self.page.mouse.wheel(0, 60)
+        self.page.wait_for_timeout(400)
+        self._expect(".compare-filmstrip-label >> nth=0").not_to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        self.assertRegex(self.page.locator(".compare-caption-position").inner_text(), r"^2 / ")
+        self.page.mouse.wheel(0, -120)
+        position.to_have_text(re.compile(r"^1 / "))
+        expect(boards).to_have_count(4, timeout=60_000)
+
+        # A wall of your own stays as the last page.
+        self.page.locator('select[aria-label="Comparison rule"]').select_option("conway")
+        wall.to_have_value("")
+        self.page.wait_for_timeout(400)
+        self.page.locator(page).hover()
+        self.page.mouse.wheel(0, 120)
+        position.to_have_text("1 / 6")
+        self.page.wait_for_timeout(400)
+        self.page.mouse.wheel(0, -120)
+        position.to_have_text("6 / 6")
+        self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
+        self._expect_clean_console()
+
     def test_all_tilings_sorts_a_run_by_outcome_and_chooses_the_wall(self) -> None:
         self._open_wall_at_rest()
         self.page.select_option(
