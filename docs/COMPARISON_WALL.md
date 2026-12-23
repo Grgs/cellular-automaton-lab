@@ -11,7 +11,7 @@ The caption above the boards says what the wall shows, and holds the wall, rule,
 - The title is a menu of ready-made walls, each showing one idea: waves bending to the tiling (the first-visit demo), rotational symmetry, aperiodic monotiles, one Life rule's texture on four grids, and Conway's Life tuned to the square. Choosing one plays it, with a line under the title on what to watch for; **‹** and **›** step through them, and so does scrolling over the wall, swiping up or down on it, or swiping sideways on the caption. If the boards do not all fit, they scroll to their end first. A wall of your own joins them as the last page until you leave the site. Scrolling does not leave a wall while one of its boards has your drawing, and in the Lab the wheel zooms instead. Once you change the rule, seed, or tilings, it reads **Your own**. To add one, see [config/featured-walls.json](../config/featured-walls.json).
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
-- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably.
+- **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. It also offers WireWorld then, since that rule needs wires drawn on a board.
 - **All tilings** runs the wall's rule and seed on every tiling at once, as described below. **+** adds one tiling by name. Unsupported or duplicate choices are disabled.
 - **More** opens Setup and the Inspector. Setup contains traversal, grid size, and the seed pad. It also says whether the wall matches the settings.
 
@@ -72,7 +72,7 @@ A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an 
 
 ## Save and share
 
-**Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused.
+**Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused. If the link names a rule or tiling this version does not have, the status line says so. A link that cannot be read leaves the usual wall and says why.
 
 Saved runs and saved tiling sets use browser `localStorage`, so they remain local to the current browser and device. Run links are the portable format.
 

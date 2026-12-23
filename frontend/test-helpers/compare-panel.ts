@@ -84,6 +84,17 @@ export function fakeBackend() {
                     compatible_tiling_families: null,
                 },
                 {
+                    name: "highlife",
+                    display_name: "HighLife",
+                    description: "",
+                    default_paint_state: 1,
+                    supports_randomize: true,
+                    states: [],
+                    rule_protocol: "universal-v1",
+                    supports_all_topologies: true,
+                    compatible_tiling_families: null,
+                },
+                {
                     name: "wireworld",
                     display_name: "WireWorld",
                     description: "",

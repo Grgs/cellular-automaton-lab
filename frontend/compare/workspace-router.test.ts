@@ -326,17 +326,29 @@ describe("mountWorkspaceRouter", () => {
         );
     });
 
-    it("surfaces a status message for a run link it cannot open", async () => {
-        // A newer-version run slot the current build cannot decode.
-        window.location.hash = "#run=v2.bogus";
+    it.each([
+        ["a newer version's", "v2.bogus", "newer version"],
+        ["a damaged", "v1.bogus", "damaged or incomplete"],
+        [
+            "a no longer known tiling's",
+            `v1.${btoa(JSON.stringify({ seed: "1", rule: "conway", traversal: "bfs", grid_size: 8, geometries: ["gone"] })).replace(/=+$/, "")}`,
+            "names no tiling",
+        ],
+    ])("shows the usual wall and says why for %s run link", async (_kind, body, reason) => {
+        window.localStorage.clear();
+        window.location.hash = `#/compare&run=${body}`;
         await mount();
 
         await vi.waitFor(() => {
-            expect(backdrop()?.hidden).toBe(false);
+            expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4);
             expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
-                "newer version",
+                reason,
             );
         });
+        expect(window.location.hash).toBe("#/compare");
+        expect(
+            document.querySelector('.compare-filmstrip-btn[title="Play / pause"]')?.textContent,
+        ).toBe("▶ Play");
     });
 
     it("autoplays the featured demo once on a first visit", async () => {

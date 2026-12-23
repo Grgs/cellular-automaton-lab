@@ -395,7 +395,7 @@ describe("comparison wall setup", () => {
             bootstrapData: bootstrapData(),
         });
 
-        await vi.waitFor(() => expect(ruleNames()).toContain("wireworld"));
+        await vi.waitFor(() => expect(ruleNames()).toContain("highlife"));
         const seedSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison seed"]',
         );
@@ -421,13 +421,13 @@ describe("comparison wall setup", () => {
 
         seedSelect.value = "glider";
         seedSelect.dispatchEvent(new Event("change"));
-        ruleSelect.value = "wireworld";
+        ruleSelect.value = "highlife";
         ruleSelect.dispatchEvent(new Event("change"));
 
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
         expect(requestFilmstrip.mock.calls.at(0)?.[0]).toMatchObject({
             pattern: "glider",
-            rule: "wireworld",
+            rule: "highlife",
             geometries: ["square", "hex", "kagome", "periodic-face", "spectre"],
         });
         handle.dispose();
@@ -568,7 +568,8 @@ describe("comparison wall setup", () => {
         const ruleValues = [...document.querySelectorAll<HTMLOptionElement>("select option")].map(
             (option) => option.value,
         );
-        expect(ruleValues).toContain("wireworld");
+        // No seed shape has the wires it needs, so the Lab offers it instead.
+        expect(ruleValues).not.toContain("wireworld");
         expect(ruleValues).not.toContain("kagome-life");
         expect(disabledTilingLabels()).toEqual([]);
         handle.dispose();

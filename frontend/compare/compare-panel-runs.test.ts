@@ -118,7 +118,7 @@ describe("comparison wall runs", () => {
         handle.dispose();
     });
 
-    it("applies a WireWorld rule change to the next filmstrip request", async () => {
+    it("applies a change to the next filmstrip request", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const requestFilmstrip = vi.fn(async (request: FilmstripRequest) => ({
@@ -140,14 +140,14 @@ describe("comparison wall runs", () => {
         if (!ruleSelect) {
             throw new Error("missing comparison rule select");
         }
-        ruleSelect.value = "wireworld";
+        ruleSelect.value = "highlife";
         ruleSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
         expect(applyButton?.textContent).toBe("Update now");
         expect(document.querySelector(".compare-setup-state")?.textContent).toBe("Update queued");
         applyButton?.click();
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
-        expect(requestFilmstrip.mock.calls[1]?.[0]?.rule).toBe("wireworld");
+        expect(requestFilmstrip.mock.calls[1]?.[0]?.rule).toBe("highlife");
         await vi.waitFor(() => expect(applyButton?.textContent).toBe("Up to date"));
         handle.dispose();
     });
@@ -354,6 +354,32 @@ describe("comparison wall runs", () => {
         handle.dispose();
     });
 
+    it("still says what a run link lost once its boards are ready", async () => {
+        const { mountComparePanel } = await import("./compare-panel.js");
+        const { backend } = fakeBackend();
+        const requestFilmstrip = vi.fn(async () => twoBoardFilmstrip());
+        const handle = mountComparePanel({
+            openOnMount: true,
+            backend: { ...backend, requestFilmstrip },
+            bootstrapData: bootstrapData(),
+        });
+        await handle.applyRunConfig({
+            seed: "101",
+            rule: "no-such-rule",
+            traversal: "bfs",
+            grid_size: 8,
+            geometries: ["square", "hex", "no-such-tiling"],
+        });
+
+        await vi.waitFor(() =>
+            expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(2),
+        );
+        const status = document.querySelector<HTMLElement>(".compare-status")?.textContent;
+        expect(status).toContain('Rule "no-such-rule" is tiling-specific or unavailable');
+        expect(status).toContain("One tiling is not in this version");
+        handle.dispose();
+    });
+
     it("returns the transport to idle when a run config replaces an active wall", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
@@ -537,7 +563,7 @@ describe("comparison wall runs", () => {
             'select[aria-label="Comparison rule"]',
         );
         if (!rule) throw new Error("missing setup rule");
-        rule.value = "wireworld";
+        rule.value = "highlife";
         rule.dispatchEvent(new Event("change", { bubbles: true }));
         document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
@@ -573,7 +599,7 @@ describe("comparison wall runs", () => {
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(3));
         expect(requestFilmstrip.mock.calls.at(2)?.[0]).toMatchObject({
             pattern: "glider",
-            rule: "wireworld",
+            rule: "highlife",
         });
         await vi.waitFor(() => expect(notice?.hidden).toBe(true));
         expect(document.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.disabled).toBe(
@@ -612,7 +638,7 @@ describe("comparison wall runs", () => {
             'select[aria-label="Comparison rule"]',
         );
         if (!rule) throw new Error("missing setup rule");
-        rule.value = "wireworld";
+        rule.value = "highlife";
         rule.dispatchEvent(new Event("change", { bubbles: true }));
         document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));

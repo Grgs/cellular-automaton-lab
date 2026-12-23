@@ -361,7 +361,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(state).to_have_text("Current")
         expect(update).to_have_text("Up to date")
         expect(update).to_be_disabled()
-        rule.select_option("wireworld")
+        rule.select_option("highlife")
         expect(state).to_have_text("Current", timeout=60_000)
         expect(update).to_have_text("Up to date")
         case.page.click(".compare-config-sheet-close")
@@ -378,7 +378,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.click("#wall-view-btn")
         self._expect(".wall-page").to_be_visible()
         expect(rule).to_have_count(1)
-        expect(rule).to_have_value("wireworld")
+        expect(rule).to_have_value("highlife")
         expect(seed).to_have_value("")
 
         def bar_colors() -> list[str]:
@@ -2018,7 +2018,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_applies_wireworld_and_hides_tiling_specific_rules(self) -> None:
+    def test_wall_hides_rules_it_cannot_show_and_the_lab_offers_wireworld(self) -> None:
         case = self._case()
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
@@ -2033,11 +2033,13 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             for rule in RuleRegistry().describe_rules()
             if rule["supports_all_topologies"] and rule["compatible_tiling_families"] is None
         }
-        case.assertEqual(set(rule_values), expected_wall_rules)
-        case.assertTrue("wireworld" in rule_values)
+        # WireWorld runs everywhere, but needs wires that no seed shape has.
+        case.assertEqual(set(rule_values), expected_wall_rules - {"wireworld"})
         case.assertTrue("kagome-life" not in rule_values)
         case.assertTrue(not any(value.startswith("archlife") for value in rule_values))
 
+        case.page.locator(".compare-filmstrip-board-chrome").first.click()
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
         rule_select.select_option("wireworld")
         self._expect(".compare-setup-run").to_have_text("Up to date", timeout=60_000)
         self._expect(".compare-status").to_contain_text("Filmstrip ready")
@@ -2299,6 +2301,9 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.page.fill(".compare-atlas-search", "cairo")
         self.page.locator(".compare-atlas-pick").first.click()
         self._expect(".compare-atlas-tray .compare-atlas-chip").to_have_count(4)
+        # The undo message is up, and leaves the way back to the wall clear.
+        self._expect(".compare-history-snackbar").to_be_visible()
+        self.page.locator(".compare-atlas-done").click(trial=True, timeout=2_000)
         # Undo works here too, and leaves every tiling playing.
         play = self._expect('.compare-filmstrip-btn[title="Play / pause"]')
         self.page.locator(".compare-atlas-done").focus()
@@ -2476,6 +2481,13 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-board").to_have_count(1, timeout=60_000)
         self._expect(".compare-filmstrip-label").to_have_text("Square")
 
+    def test_a_damaged_run_link_shows_the_usual_wall_and_says_why(self) -> None:
+        self._open_wall("#/compare&run=v1.garbage")
+        self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("damaged or incomplete")
+        self.assertEqual(self.page.evaluate("() => window.location.hash"), "#/compare")
+        self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Play")
+
     def test_saved_compare_run_persists_across_reload(self) -> None:
         # Saving a run writes it to localStorage, so it is still listed after a reload.
         self._open_wall()
@@ -2488,6 +2500,19 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         if not saved_tab.is_visible():
             self._open_from_more("Configure the run")
         saved_tab.click()
+        # Every tab and control fits the panel at its usual width.
+        sheet = self.page.locator(".compare-config-sheet")
+        sheet_box = sheet.bounding_box()
+        assert sheet_box is not None
+        controls = sheet.locator(
+            ".compare-config-tab, .compare-saved button, .compare-saved select, .compare-saved input"
+        )
+        self.assertEqual(controls.count(), 14)
+        for control in controls.all():
+            box = control.bounding_box()
+            assert box is not None
+            self.assertGreaterEqual(box["x"], sheet_box["x"])
+            self.assertLessEqual(box["x"] + box["width"], sheet_box["x"] + sheet_box["width"])
         self.page.fill('input[aria-label="Saved run name"]', run_name)
         self.page.get_by_role("button", name="Save run", exact=True).click()
         self._expect(".compare-status").to_contain_text("Saved run")

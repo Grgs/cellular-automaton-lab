@@ -452,14 +452,13 @@
     display: flex;
     align-items: center;
     gap: 0;
-    padding: 8px 18px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.12));
-    overflow-x: auto;
 }
 .compare-config-tab {
-    flex: 0 0 auto;
-    min-width: 82px;
-    padding: 7px 11px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 4px;
     border-radius: 0;
     border: 1px solid var(--btn-soft-line, rgba(0, 0, 0, 0.12));
     margin-left: -1px;
@@ -870,8 +869,8 @@
 }
 .compare-saved {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 10px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     margin-top: 12px;
 }
 .compare-saved-section {
@@ -889,13 +888,17 @@
 }
 .compare-saved-row {
     display: grid;
-    grid-template-columns: minmax(120px, 1fr) auto minmax(120px, 1fr) auto auto;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
     align-items: center;
 }
 .compare-saved-name,
 .compare-saved-select {
+    grid-column: 1 / -1;
     min-width: 0;
+}
+.compare-saved-name + .compare-mini {
+    grid-column: 1 / -1;
 }
 .compare-saved-empty {
     margin-top: 7px;
@@ -980,6 +983,10 @@
     background: var(--panel-strong);
     color: var(--ink);
     box-shadow: var(--shadow);
+}
+/* All tilings has its own bar at the bottom, with the way back to the wall. */
+.compare-content:has(.compare-atlas:not([hidden])) .compare-history-snackbar {
+    bottom: calc(100% + 64px);
 }
 /* With a board enlarged its tools are there, so the message joins the bar. */
 .compare-content:has(.compare-filmstrip--speaker) .compare-history-snackbar {
@@ -1950,12 +1957,6 @@
     .compare-tilings {
         grid-template-columns: 1fr;
         max-height: 240px;
-    }
-    .compare-saved {
-        grid-template-columns: 1fr;
-    }
-    .compare-saved-row {
-        grid-template-columns: 1fr;
     }
     .compare-run {
         min-width: 136px;
