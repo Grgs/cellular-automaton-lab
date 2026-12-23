@@ -1330,9 +1330,13 @@
     touch-action: pinch-zoom;
     user-select: none;
 }
-/* More boards than fit: there a finger scrolls, except on the enlarged one. */
-.is-scrolling .compare-filmstrip-board:not(.is-hero) .compare-thumb {
+/* On the wall a finger moving up or down scrolls or turns the page, and one
+   moving sideways draws. The boards beside an enlarged one only scroll. */
+.compare-filmstrip:not(.compare-filmstrip--speaker) .compare-thumb {
     touch-action: pan-y pinch-zoom;
+}
+.compare-filmstrip-board.is-strip .compare-thumb {
+    touch-action: manipulation;
 }
 @media (hover: hover) {
     .compare-filmstrip-board:not(.is-strip) .compare-thumb polygon:hover {

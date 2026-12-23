@@ -21,14 +21,20 @@ describe("wall paging", () => {
         at(selector).dispatchEvent(event);
     }
 
-    function swipe(dx: number, dy: number): void {
-        const send = (type: string, touches: object[], changedTouches: object[]) =>
-            at(".caption").dispatchEvent(
-                Object.assign(new Event(type, { bubbles: true }), { touches, changedTouches }),
+    /** A finger down, through each point, and up at the last; offsets from its start. */
+    function swipe(selector: string, ...path: [number, number][]): void {
+        const send = (type: string, [dx, dy]: [number, number]) => {
+            const touch = { clientX: 200 + dx, clientY: 300 + dy };
+            at(selector).dispatchEvent(
+                Object.assign(new Event(type, { bubbles: true }), {
+                    touches: type === "touchend" ? [] : [touch],
+                    changedTouches: [touch],
+                }),
             );
-        const from = { clientX: 200, clientY: 100 };
-        send("touchstart", [from], [from]);
-        send("touchend", [], [{ clientX: 200 + dx, clientY: 100 + dy }]);
+        };
+        send("touchstart", [0, 0]);
+        path.forEach((point) => send("touchmove", point));
+        send("touchend", path.at(-1) ?? [0, 0]);
     }
 
     beforeEach(() => {
@@ -86,14 +92,44 @@ describe("wall paging", () => {
         wheel(".menu", 100);
         enabled = false;
         wheel(".cell", 100, { after: 400 });
-        swipe(-120, 0);
+        swipe(".caption", [-120, 0]);
+        swipe(".cell", [0, -120]);
+        enabled = true;
+        swipe(".menu", [0, -120]);
         expect(turns).toEqual([]);
     });
 
     it("turns with a sideways swipe on the caption", () => {
-        swipe(-120, 10);
-        swipe(120, -10);
-        swipe(-60, 80);
+        swipe(".caption", [-120, 10]);
+        swipe(".caption", [120, -10]);
+        swipe(".caption", [-60, 80]);
         expect(turns).toEqual([1, -1]);
+    });
+
+    it("turns with a swipe up or down on the boards, where sideways draws", () => {
+        swipe(".cell", [5, -120]);
+        swipe(".cell", [-5, 120]);
+        expect(turns).toEqual([1, -1]);
+        swipe(".cell");
+        swipe(".cell", [0, -30]);
+        swipe(".cell", [-120, 0]);
+        // Set off sideways, so it is drawing, wherever it ends.
+        swipe(".cell", [20, 0], [20, -120]);
+        expect(turns).toEqual([1, -1]);
+    });
+
+    it("does not turn the page with the swipe that scrolls the boards", () => {
+        const boards = at(".boards");
+        Object.defineProperties(boards, {
+            scrollHeight: { value: 900 },
+            clientHeight: { value: 500 },
+        });
+        boards.addEventListener("touchmove", () => (boards.scrollTop = 400), { once: true });
+        swipe(".cell", [0, -120]);
+        expect(turns).toEqual([]);
+        swipe(".cell", [0, -120]);
+        expect(turns).toEqual([1]);
+        swipe(".cell", [0, 120]);
+        expect(turns).toEqual([1]);
     });
 });

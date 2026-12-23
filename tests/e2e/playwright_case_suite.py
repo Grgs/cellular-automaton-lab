@@ -2160,6 +2160,50 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
         self._expect_clean_console()
 
+    def test_swiping_up_and_down_turns_the_walls_on_a_phone(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        touch = self.page.context.new_cdp_session(self.page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self._open_wall_at_rest()
+        position = self._expect(".compare-caption-position")
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        boards = self.page.locator(".compare-filmstrip-board")
+
+        def swipe(dx: int, dy: int) -> None:
+            box = boards.first.locator(".compare-filmstrip-slot").bounding_box()
+            assert box is not None
+            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            start = [{"x": x, "y": y}]
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": start})
+            for step in range(1, 11):
+                point = {"x": x + dx * step / 10, "y": y + dy * step / 10}
+                touch.send(
+                    "Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [point]}
+                )
+                self.page.wait_for_timeout(16)
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        # Up and down turn the page, and leave no drawing behind.
+        swipe(0, -100)
+        position.to_have_text(re.compile(r"^2 / "))
+        self._expect(".compare-filmstrip-label >> nth=0").not_to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        painted.to_have_count(0)
+        swipe(0, 100)
+        position.to_have_text(re.compile(r"^1 / "))
+        self._expect(".compare-filmstrip-label >> nth=0").to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        painted.to_have_count(0)
+
+        # Sideways still draws, and a drawing keeps its wall.
+        swipe(60, 0)
+        painted.to_have_count(1)
+        swipe(0, -100)
+        self.page.wait_for_timeout(400)
+        position.to_have_text(re.compile(r"^1 / "))
+        painted.to_have_count(1)
+        self._expect_clean_console()
+
     def test_all_tilings_sorts_a_run_by_outcome_and_chooses_the_wall(self) -> None:
         self._open_wall_at_rest()
         self.page.select_option(

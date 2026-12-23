@@ -557,8 +557,6 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         boardsArea.style.setProperty("--wall-others", String(Math.max(1, count - 1)));
         boardsArea.classList.toggle("is-wide", width > height);
         boardsArea.classList.toggle("is-alone", count === 1);
-        // A finger draws, unless the boards need it to scroll.
-        boardsArea.classList.toggle("is-scrolling", boardsArea.scrollHeight > height + 1);
     }
 
     /** Move the (panel-owned) toolbelt onto the current hero, or detach it. */
