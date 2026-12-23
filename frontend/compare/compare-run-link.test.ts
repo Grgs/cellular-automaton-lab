@@ -64,6 +64,21 @@ describe("compare-run-link", () => {
         );
     });
 
+    it("accepts a board at the deepest exported patch depth", async () => {
+        const { decodeCompareRunFragment, encodeCompareRunFragment } =
+            await import("./compare-run-link.js");
+        const deepest = runConfig({
+            geometries: ["dodecagonal-square-triangle"],
+            board_sizes: {
+                "dodecagonal-square-triangle": { width: 16, height: 16, patch_depth: 24 },
+            },
+        });
+
+        expect(decodeCompareRunFragment(`#/compare&${encodeCompareRunFragment(deepest)}`)).toEqual(
+            deepest,
+        );
+    });
+
     it("ignores the fixed run length that older links carry", async () => {
         const { decodeCompareRunFragment, encodeCompareRunFragment } =
             await import("./compare-run-link.js");

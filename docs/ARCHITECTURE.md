@@ -55,7 +55,7 @@ duplicated here.
 ### Export
 
 - [backend/bootstrap_data.py](../backend/bootstrap_data.py) builds the catalog the page starts from: rules, tilings, sizing policy, and defaults.
-- [tools/standalone_wall_data.py](../tools/standalone_wall_data.py) writes one file per tiling and patch depth, each with its cells, their geometry, and their neighbors, plus an index of rules and tilings. Patch tilings get a file for every depth the sizing policy allows, up to the board cap.
+- [tools/standalone_wall_data.py](../tools/standalone_wall_data.py) writes one file per tiling and patch depth, each with its cells, their geometry, and their neighbors, plus an index of rules and tilings. Patch tilings get a file for every depth the sizing policy allows, up to the board cap, and one for the depth the wall uses, which may be deeper.
 - [backend/simulation/topology_preview.py](../backend/simulation/topology_preview.py) builds one tiling with per-cell geometry, as the export writes it.
 
 ### Models And Topology

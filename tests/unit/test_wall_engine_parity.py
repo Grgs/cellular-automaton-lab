@@ -337,7 +337,6 @@ class WallEngineParityTests(unittest.TestCase):
         for index, geometry in enumerate(patches):
             depths = patch_depths(geometry)
             self.assertIn(comparison_patch_depth(geometry), depths, geometry)
-            self.assertEqual(depths, tuple(range(depths[0], depths[-1] + 1)), geometry)
             width, height, _ = board_size_for(geometry, 16)
             # The shallowest, and in turn the deepest or one between.
             for depth in {depths[0], depths[-1] if index % 2 else depths[len(depths) // 2]}:

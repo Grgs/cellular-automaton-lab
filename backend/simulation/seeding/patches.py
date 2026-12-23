@@ -17,11 +17,16 @@ from backend.simulation.topology_catalog import (
 )
 from backend.simulation.topology_types import LatticeTopology
 
+# Substitution patches multiply with depth, so a request may not ask for more
+# than this unless a comparison uses a deeper patch itself.
+_LARGEST_REQUESTED_PATCH_DEPTH: Final = 12
+
 # Patch tilings not listed here are compared at their default depth.
 COMPARISON_PATCH_DEPTHS: Final[dict[str, int]] = {
     "ammann-beenker": 3,
     "chair": 5,
-    "dodecagonal-square-triangle": 6,
+    # Each depth adds one ring of neighbors, not a round of substitution.
+    "dodecagonal-square-triangle": 24,
     "enneagonal-9-fold": 4,
     "hendecagonal-11-fold": 4,
     "heptagonal-7-fold": 4,
@@ -56,6 +61,11 @@ SEED_CENTER_CELLS: Final[dict[str, str]] = {
     ),
     "turtle-monotile": "turtle:520",
 }
+
+
+def largest_patch_depth(geometry: str) -> int:
+    """The deepest patch a request may name."""
+    return max(_LARGEST_REQUESTED_PATCH_DEPTH, comparison_patch_depth(geometry))
 
 
 def comparison_patch_depth(geometry: str) -> int:

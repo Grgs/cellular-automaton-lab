@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- The Schlottmann Square-Triangle board is much larger on the wall: 1,245 cells, up from 85. Links that name one of its earlier depths still open at that depth.
 - On phones, swiping up or down over the boards scrolls them or turns to the next wall, as the wheel does. It used to draw on a board, or do nothing. A tap or a sideways drag still draws, and an enlarged board still draws in every direction.
 - **All tilings.** A new view runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: keeps changing, leaves the view, settles, or dies out. Click a tiling to put it on the wall. It replaces the bar's **Tilings** button; the checklist is still in Setup.
 - Removed the **Analysis** overlay, with its population chart and results table, and the **Analysis steps** setting. Each board already draws its live cells over the run, and **All tilings** shows how every run ends. `python -m tools tilings compare` still prints the results table.

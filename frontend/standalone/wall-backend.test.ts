@@ -5,7 +5,7 @@ import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
 const INDEX: WallIndex = {
-    version: 5,
+    version: 6,
     grid_sizes: [2, 64],
     geometries: ["square", "hex"],
     cells: {
@@ -29,7 +29,7 @@ const INDEX: WallIndex = {
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
 const BOARD: WallBoard = {
-    version: 5,
+    version: 6,
     geometry: "square",
     tiling_family: "square",
     family: "regular",
@@ -138,7 +138,7 @@ describe("wall backend", () => {
 
     it("lays out a repeating tiling at the requested size", async () => {
         const unit = {
-            version: 5,
+            version: 6,
             geometry: "hex",
             tiling_family: "hex",
             family: "regular",
@@ -185,7 +185,7 @@ describe("wall backend", () => {
 
     it("reads another patch depth from that depth's own file", async () => {
         const spec = { ...BOARD.topology_spec, sizing_mode: "patch_depth", patch_depth: 3 };
-        const patch: WallBoard = { ...BOARD, topology_spec: spec, patch_depths: [0, 4] };
+        const patch: WallBoard = { ...BOARD, topology_spec: spec, patch_depths: [0, 1, 3] };
         const shallower: WallBoard = {
             ...patch,
             topology_spec: { ...spec, patch_depth: 1 },

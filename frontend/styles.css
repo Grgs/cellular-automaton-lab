@@ -22,8 +22,8 @@
        warm in both themes: dead cells are the cream end of the canvas
        regardless of UI chrome theme. Intermediate tones (linen, flax, rose)
        support kind × chirality nesting in families like tuebingen and the
-       6-variant dodecagonal-square-triangle palette where 6+ distinguishable
-       tones must live in a tight visual range. */
+       4-variant dodecagonal-square-triangle palette where several
+       distinguishable tones must live in a tight visual range. */
     --tone-cream: #f8f1e5;
     --tone-linen: #ead6b6;
     --tone-sand: #efe4d0;

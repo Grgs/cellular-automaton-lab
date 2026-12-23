@@ -37,7 +37,7 @@ from backend.simulation.topology_family_manifest import TRIANGLE_GEOMETRY
 from backend.simulation.topology_preview import build_topology_preview
 from backend.simulation.topology_types import topology_revision
 
-WALL_DATA_VERSION: Final = 5
+WALL_DATA_VERSION: Final = 6
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
@@ -102,12 +102,19 @@ def _tiling_header(geometry: str) -> dict[str, Any]:
 
 @cache
 def patch_cell_counts(geometry: str) -> dict[int, int]:
-    """Count the cells at each depth the old editor offered whose board a comparison accepts."""
+    """Count the cells at each exported depth.
+
+    Those are the depths the old editor offered whose board a comparison accepts,
+    and the depth a comparison uses, which may be deeper.
+    """
     family = get_topology_variant_for_geometry(geometry).tiling_family
-    smallest, _, usual = board_size_for(geometry, MIN_GRID_SIZE)
-    deepest = max(maximum_patch_depth_for_tiling_family(family), usual or 0)
+    smallest, _, _ = board_size_for(geometry, MIN_GRID_SIZE)
+    offered = range(
+        minimum_patch_depth_for_tiling_family(family),
+        maximum_patch_depth_for_tiling_family(family) + 1,
+    )
     counts: dict[int, int] = {}
-    for depth in range(minimum_patch_depth_for_tiling_family(family), deepest + 1):
+    for depth in sorted({*offered, comparison_patch_depth(geometry)}):
         # Boards only grow with depth.
         cell_count = build_topology(geometry, smallest, smallest, depth).cell_count
         if cell_count > MAX_BOARD_CELLS:
@@ -135,11 +142,10 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     frame = seeding_frame_for(build_topology(geometry, width, height, depth))
     kinds = sorted({cell["kind"] for cell in preview["cells"]})
     header = _tiling_header(geometry)
-    depths = patch_depths(geometry)
     return {
         **header,
         "topology_spec": {**header["topology_spec"], "patch_depth": depth},
-        "patch_depths": [depths[0], depths[-1]],
+        "patch_depths": list(patch_depths(geometry)),
         "topology_revision": preview["topology_revision"],
         "kinds": kinds,
         # One row per cell: id, kind index, then center and vertices as x, y pairs.

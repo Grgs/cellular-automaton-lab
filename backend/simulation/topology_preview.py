@@ -17,7 +17,7 @@ from backend.defaults import MAX_GRID_SIZE
 from backend.public_errors import PublicApiError
 from backend.simulation.rule_context_geometry import cell_geometry
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
-from backend.simulation.seeding.patches import seeding_frame_for
+from backend.simulation.seeding.patches import largest_patch_depth, seeding_frame_for
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS, bfs_ring_order
 from backend.simulation.topology import build_topology
@@ -32,7 +32,6 @@ from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, topology_s
 _MAX_PREVIEW_CELLS = MAX_BOARD_CELLS
 _MIN_DIMENSION = 2
 _MAX_DIMENSION = 64
-_MAX_PATCH_DEPTH = 12
 
 
 def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -65,7 +64,11 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
             None
             if patch_depth_value in (None, "")
             else parse_bounded_int(
-                patch_depth_value, default=0, low=0, high=_MAX_PATCH_DEPTH, name="patch_depth"
+                patch_depth_value,
+                default=0,
+                low=0,
+                high=largest_patch_depth(geometry),
+                name="patch_depth",
             )
         )
 

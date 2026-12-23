@@ -22,6 +22,7 @@ from backend.simulation.topology_catalog import (
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
     maximum_patch_depth_for_tiling_family,
+    unsafe_maximum_patch_depth_for_tiling_family,
 )
 
 PATCH_GEOMETRIES = [
@@ -35,9 +36,17 @@ class ComparisonPatchTests(unittest.TestCase):
             self.assertIn(geometry, PATCH_GEOMETRIES)
         for geometry in PATCH_GEOMETRIES:
             family = get_topology_variant_for_geometry(geometry).tiling_family
-            self.assertLessEqual(
-                comparison_patch_depth(geometry), maximum_patch_depth_for_tiling_family(family)
+            deepest = max(
+                maximum_patch_depth_for_tiling_family(family),
+                unsafe_maximum_patch_depth_for_tiling_family(family) or 0,
             )
+            self.assertLessEqual(comparison_patch_depth(geometry), deepest)
+
+    def test_every_patch_has_room_for_a_wave(self) -> None:
+        for geometry in PATCH_GEOMETRIES:
+            with self.subTest(geometry=geometry):
+                board = build_topology(geometry, *board_size_for(geometry, 16))
+                self.assertGreater(board.cell_count, 250)
 
     def test_every_patch_fills_a_wide_window_around_the_seed(self) -> None:
         for geometry in PATCH_GEOMETRIES:

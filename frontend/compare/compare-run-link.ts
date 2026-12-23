@@ -133,7 +133,8 @@ function validateGeometries(value: unknown): readonly string[] {
 }
 
 const OWN_SIDES = [3, 250] as const;
-const LARGEST_PATCH_DEPTH = 12;
+/** The deepest patch any tiling is exported at. */
+const LARGEST_PATCH_DEPTH = 24;
 
 function validateBoardSizes(value: unknown): Record<string, BoardSize> {
     if (!isRecord(value)) {
