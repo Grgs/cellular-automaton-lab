@@ -24,7 +24,7 @@ import {
 } from "./wall-engine.js";
 
 // Two full walls, so replays and previews reuse their boards.
-const MAX_CACHED_BOARDS = 12;
+const MAX_CACHED_CELLS = 50_000;
 
 async function fetchJson(url: string): Promise<unknown> {
     const response = await fetch(url);
@@ -99,9 +99,16 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
         // Re-adding moves the board to the end, so the first key is the oldest.
         boards.delete(key);
         boards.set(key, board);
-        const [oldest] = boards.keys();
-        if (boards.size > MAX_CACHED_BOARDS && oldest !== undefined) {
+        let cached = 0;
+        for (const { cells } of boards.values()) {
+            cached += cells.length;
+        }
+        for (const [oldest, { cells }] of boards) {
+            if (cached <= MAX_CACHED_CELLS) {
+                break;
+            }
             boards.delete(oldest);
+            cached -= cells.length;
         }
         return board;
     }
@@ -113,6 +120,9 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
                 throw new Error(UNREADABLE_EXPORT);
             }
             return { rules: index.rules };
+        },
+        async getCellCounts() {
+            return (await wallIndex())?.cells ?? {};
         },
         async requestFilmstrip(request) {
             const index = await wallIndex();

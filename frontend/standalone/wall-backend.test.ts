@@ -5,9 +5,13 @@ import { createWallBackend } from "./wall-backend.js";
 import type { WallBoard, WallIndex } from "./wall-engine.js";
 
 const INDEX: WallIndex = {
-    version: 4,
+    version: 5,
     grid_sizes: [2, 64],
     geometries: ["square", "hex"],
+    cells: {
+        square: { dimensions: [3, 64], factors: [1, 0, 0, 0] },
+        hex: { dimensions: [3, 64], factors: [1, 0, 0, 0] },
+    },
     rules: [
         {
             name: "brians-brain",
@@ -25,7 +29,7 @@ const INDEX: WallIndex = {
 
 /** Three cells in a row, so a blinker-like rule has something to do. */
 const BOARD: WallBoard = {
-    version: 4,
+    version: 5,
     geometry: "square",
     tiling_family: "square",
     family: "regular",
@@ -134,7 +138,7 @@ describe("wall backend", () => {
 
     it("lays out a repeating tiling at the requested size", async () => {
         const unit = {
-            version: 4,
+            version: 5,
             geometry: "hex",
             tiling_family: "hex",
             family: "regular",

@@ -1,6 +1,6 @@
 /** The Setup sheet's searchable tiling checklist, presets, and selected chips. */
 
-import { wallCapacityMessage, wallTilingCapacity } from "./compare-capacity.js";
+import { wallLimitMessage } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
 import type { CompareTilingOption as TilingOption } from "./compare-tiling-options.js";
 import {
@@ -47,6 +47,12 @@ export interface CompareTilingPicker {
     summaryText(): string;
 }
 
+interface TilingRow {
+    option: TilingOption;
+    row: HTMLElement;
+    checkbox: HTMLInputElement;
+}
+
 export function createCompareTilingPicker(
     options: CompareTilingPickerOptions,
 ): CompareTilingPicker {
@@ -68,6 +74,7 @@ export function createCompareTilingPicker(
     });
     const list = el("div", { class: "compare-tilings" });
     const familyCounts = new Map<string, HTMLElement>();
+    const rows: TilingRow[] = [];
     const presetButtons = TILING_PRESETS.map(([preset, label]) => {
         const button = el("button", {
             class: "compare-mini",
@@ -92,7 +99,7 @@ export function createCompareTilingPicker(
         options.onSelectionChange();
         if (omitted > 0) {
             options.showStatus(
-                `${wallCapacityMessage(wallTilingCapacity())} ${omitted} tiling${omitted === 1 ? " was" : "s were"} not added.`,
+                `${wallLimitMessage()} ${omitted} tiling${omitted === 1 ? " was" : "s were"} not added.`,
             );
         }
     }
@@ -105,9 +112,10 @@ export function createCompareTilingPicker(
             options.requestSummary();
             return;
         }
-        if (checkbox.checked && selection.atCapacity()) {
+        const doesNotFit = checkbox.checked ? selection.whyDoesNotFit(option.geometry) : null;
+        if (doesNotFit) {
             checkbox.checked = false;
-            options.showStatus(wallCapacityMessage(wallTilingCapacity()));
+            options.showStatus(doesNotFit);
             options.requestSummary();
             return;
         }
@@ -121,28 +129,30 @@ export function createCompareTilingPicker(
     }
 
     function tilingRow(option: TilingOption): HTMLElement {
-        const compatible = isCompatible(option);
-        const chosen = selection.has(option.geometry);
-        const full = !chosen && selection.atCapacity();
-        const disabledReason = !compatible
-            ? "Unsupported for the selected rule"
-            : full
-              ? wallCapacityMessage(wallTilingCapacity())
-              : "";
-        const checkbox = el("input", {
-            type: "checkbox",
-            checked: compatible && chosen,
-            disabled: !compatible || full,
-            title: disabledReason,
-        });
+        const checkbox = el("input", { type: "checkbox" });
         checkbox.addEventListener("change", () => toggleTiling(option, checkbox));
-        const row = el("label", { class: "compare-tiling", title: disabledReason }, [
+        const row = el("label", { class: "compare-tiling" }, [
             checkbox,
             el("span", { textContent: option.label }),
         ]);
+        rows.push({ option, row, checkbox });
+        return row;
+    }
+
+    /** What fits changes with the grid size and with every tiling added or removed. */
+    function refreshRow({ option, row, checkbox }: TilingRow): void {
+        const compatible = isCompatible(option);
+        const chosen = selection.has(option.geometry);
+        const blocked = !compatible
+            ? "Unsupported for the selected rule"
+            : chosen
+              ? null
+              : selection.whyDoesNotFit(option.geometry);
+        checkbox.checked = compatible && chosen;
+        checkbox.disabled = blocked !== null;
+        checkbox.title = row.title = blocked ?? "";
         row.classList.toggle("is-disabled", !compatible);
         row.classList.toggle("is-selected", compatible && chosen);
-        return row;
     }
 
     function familyGroup(family: string, members: readonly TilingOption[]): HTMLElement {
@@ -160,6 +170,7 @@ export function createCompareTilingPicker(
 
     function render(): void {
         familyCounts.clear();
+        rows.length = 0;
         const query = searchInput.value.trim().toLowerCase();
         const byFamily = new Map<string, TilingOption[]>();
         for (const option of tilings) {
@@ -184,6 +195,7 @@ export function createCompareTilingPicker(
         list.replaceChildren(
             ...[...byFamily].map(([family, members]) => familyGroup(family, members)),
         );
+        rows.forEach(refreshRow);
     }
 
     function selectedChip(option: TilingOption): HTMLElement {
@@ -248,6 +260,7 @@ export function createCompareTilingPicker(
         refreshSummary(): void {
             summary.textContent = summaryText();
             refreshChips();
+            rows.forEach(refreshRow);
             for (const [family, node] of familyCounts) {
                 const members = tilings.filter(
                     (option) => option.family === family && isCompatible(option),

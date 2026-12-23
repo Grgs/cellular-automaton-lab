@@ -90,7 +90,7 @@ Wall content and state:
 - [frontend/compare/compare-wall-history.ts](../frontend/compare/compare-wall-history.ts)
   Undo and redo for adding, removing, and replacing boards, and for applying a painting to all of them.
 - [frontend/compare/compare-capacity.ts](../frontend/compare/compare-capacity.ts) and [frontend/compare/compare-limits.ts](../frontend/compare/compare-limits.ts)
-  Board-count limits and the input limits mirrored from the backend.
+  What fits on a wall, by cells, and the input limits mirrored from the backend. The export's index holds each tiling's cell counts, and `countCells` in [wall-engine.ts](../frontend/standalone/wall-engine.ts) reads them.
 - [frontend/compare/compare-workspace-layout.ts](../frontend/compare/compare-workspace-layout.ts)
   Setup and Inspector panel widths, collapse state, and narrow-screen drawers.
 - [frontend/compare/compare-storage.ts](../frontend/compare/compare-storage.ts) and [frontend/compare/compare-saved-controls.ts](../frontend/compare/compare-saved-controls.ts)

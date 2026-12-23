@@ -2,8 +2,8 @@
  * The set of tilings chosen for the wall, in display order.
  *
  * The selection is the pending truth: rebuilds are debounced, so the boards on
- * screen can lag behind it. Capacity is read live because it depends on the
- * viewport.
+ * screen can lag behind it. What fits is asked each time because it depends on
+ * the viewport and the grid size.
  */
 
 import {
@@ -29,12 +29,14 @@ export interface CompareTilingSelection {
     has(geometry: string): boolean;
     /** Snapshot of the selected geometries in display order. */
     geometries(): string[];
-    /** True when the wall cannot take another board. */
-    atCapacity(): boolean;
+    /** Why a tiling cannot join the wall, or take another's place; null when it can. */
+    whyDoesNotFit(geometry: string, replacing?: string): string | null;
     add(geometry: string): void;
     remove(geometry: string): void;
-    /** Replace everything, up to capacity; returns how many did not fit. */
+    /** Replace everything with the tilings that fit; returns how many did not. */
     replaceAll(geometries: Iterable<string>): number;
+    /** Return to an earlier selection, whatever fits now. */
+    restore(geometries: Iterable<string>): void;
     /** Swap one tiling for another without moving its place on the wall. */
     swap(previous: string, next: string): void;
     /** Keep only `allowed` tilings; returns true when the selection changed. */
@@ -43,15 +45,17 @@ export interface CompareTilingSelection {
 
 export function createCompareTilingSelection(
     initial: Iterable<string>,
-    capacity: () => number,
+    whyDoesNotFit: (geometry: string, others: readonly string[]) => string | null,
 ): CompareTilingSelection {
     const selected = new Set<string>();
 
     function replaceAll(geometries: Iterable<string>): number {
         const requested = new Set(geometries);
         selected.clear();
-        for (const geometry of [...requested].slice(0, capacity())) {
-            selected.add(geometry);
+        for (const geometry of requested) {
+            if (whyDoesNotFit(geometry, [...selected]) === null) {
+                selected.add(geometry);
+            }
         }
         return requested.size - selected.size;
     }
@@ -64,10 +68,20 @@ export function createCompareTilingSelection(
         },
         has: (geometry) => selected.has(geometry),
         geometries: () => [...selected],
-        atCapacity: () => selected.size >= capacity(),
+        whyDoesNotFit: (geometry, replacing) =>
+            whyDoesNotFit(
+                geometry,
+                [...selected].filter((other) => other !== replacing),
+            ),
         add: (geometry) => void selected.add(geometry),
         remove: (geometry) => void selected.delete(geometry),
         replaceAll,
+        restore(geometries): void {
+            selected.clear();
+            for (const geometry of geometries) {
+                selected.add(geometry);
+            }
+        },
         swap(previous, next): void {
             // Deleting and re-adding would append the replacement, moving the
             // board the user edited to the end of the wall.

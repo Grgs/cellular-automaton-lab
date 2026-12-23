@@ -76,8 +76,10 @@ export interface CompareAtlasOptions {
     isOnWall(geometry: string): boolean;
     /** Why the wall cannot change at all now; null when it can. */
     whyLocked(): string | null;
-    /** Why no board can be added now; null when one can. */
-    whyFull(): string | null;
+    /** Why the wall has no room for a tiling; null when it has. */
+    whyDoesNotFit(geometry: string): string | null;
+    /** The wall's limits, shown when no other tiling fits. */
+    wallLimit(): string;
     /** Put a tiling on the wall, or take it off. */
     onToggle(geometry: string): void;
     /** Back to the wall; `compare` when the user asked to see their choice run. */
@@ -337,12 +339,16 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     /** Mark the cards on the wall, and list them in the tray. */
     function refreshChoices(): void {
         const locked = options.whyLocked();
-        const full = options.whyFull();
         const onWall = options.tilings.filter(({ geometry }) => options.isOnWall(geometry));
+        const others = [...cards.keys()].filter((geometry) => !options.isOnWall(geometry));
+        const full =
+            others.length > 0 && others.every((geometry) => options.whyDoesNotFit(geometry))
+                ? options.wallLimit()
+                : null;
         for (const { tiling, button } of cards.values()) {
             const isChosen = options.isOnWall(tiling.geometry);
             const last = onWall.length === 1 ? "The wall keeps at least one tiling" : null;
-            const blocked = locked ?? (isChosen ? last : full);
+            const blocked = locked ?? (isChosen ? last : options.whyDoesNotFit(tiling.geometry));
             button.setAttribute("aria-pressed", String(isChosen));
             button.setAttribute("aria-disabled", String(blocked !== null));
             button.title =

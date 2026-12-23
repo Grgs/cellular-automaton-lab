@@ -51,6 +51,7 @@ function bootstrapData(): AppBootstrapData {
 function fakeBackend(): SimulationBackend {
     return {
         getRules: async () => ({ rules: [] }),
+        getCellCounts: async () => ({}),
         requestFilmstrip: vi.fn(
             async (request: FilmstripRequest): Promise<SeedFilmstripResult> => ({
                 rule_name: request.rule ?? "conway",

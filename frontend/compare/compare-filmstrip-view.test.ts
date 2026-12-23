@@ -122,6 +122,7 @@ function deferred<T>(): {
 function stubBackend(previewTopology: SimulationBackend["previewTopology"]): SimulationBackend {
     return {
         getRules: async () => ({ rules: [] }),
+        getCellCounts: async () => ({}),
         requestFilmstrip: async () => filmstrip([tiling("square", [{}])], 1),
         previewTopology,
     };
@@ -137,8 +138,8 @@ interface Harness {
 function mountView(
     options: {
         addControlHome?: HTMLElement;
-        canAddBoard?: () => boolean;
-        addBoardDisabledReason?: () => string;
+        whyDoesNotFit?: (geometry: string, replacing?: string) => string | null;
+        wallLimit?: () => string;
         isTilingAvailable?: (geometry: string) => boolean;
         onAddBoard?: (geometry: string) => void;
         onFocusChange?: (geometry: string | null) => void;
@@ -156,10 +157,8 @@ function mountView(
         backend,
         transport,
         ...(options.addControlHome ? { addControlHome: options.addControlHome } : {}),
-        ...(options.canAddBoard ? { canAddBoard: options.canAddBoard } : {}),
-        ...(options.addBoardDisabledReason
-            ? { addBoardDisabledReason: options.addBoardDisabledReason }
-            : {}),
+        ...(options.whyDoesNotFit ? { whyDoesNotFit: options.whyDoesNotFit } : {}),
+        ...(options.wallLimit ? { wallLimit: options.wallLimit } : {}),
         ...(options.isTilingAvailable ? { isTilingAvailable: options.isTilingAvailable } : {}),
         ...(options.onAddBoard ? { onAddBoard: options.onAddBoard } : {}),
         ...(options.onFocusChange ? { onFocusChange: options.onFocusChange } : {}),
@@ -534,8 +533,8 @@ describe("createFilmstripView", () => {
         let hasCapacity = false;
         const { view } = mountView({
             onAddBoard: vi.fn(),
-            canAddBoard: () => hasCapacity,
-            addBoardDisabledReason: () => "This screen supports up to 4 tilings at once.",
+            whyDoesNotFit: () => (hasCapacity ? null : "too large"),
+            wallLimit: () => "The wall holds up to 25,000 cells.",
             tilingOptions: [
                 pickerOption("square", "Square"),
                 pickerOption("hex", "Hexagonal"),
@@ -546,13 +545,42 @@ describe("createFilmstripView", () => {
 
         const addButton = view.element.querySelector<HTMLButtonElement>(".compare-filmstrip-add");
         expect(addButton?.disabled).toBe(true);
-        expect(addButton?.title).toContain("up to 4 tilings");
+        expect(addButton?.title).toBe("No other tiling fits. The wall holds up to 25,000 cells.");
 
         hasCapacity = true;
         view.refreshAddControl();
         expect(
             view.element.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.disabled,
         ).toBe(false);
+    });
+
+    it("says in the picker which tilings the wall has no room for", async () => {
+        const { view } = mountView({
+            onAddBoard: vi.fn(),
+            onReplaceBoard: vi.fn(),
+            // The triangles fit only in the square board's place.
+            whyDoesNotFit: (geometry, replacing) =>
+                geometry === "tri" && replacing !== "square" ? "too large" : null,
+            tilingOptions: [
+                pickerOption("square", "Square"),
+                pickerOption("hex", "Hexagonal"),
+                pickerOption("tri", "Triangular"),
+                pickerOption("cairo", "Cairo"),
+            ],
+        });
+        await view.load(twoBoardFilmstrip());
+        const choice = (label: string) =>
+            [...document.querySelectorAll<HTMLButtonElement>(".compare-board-tiling-choice")].find(
+                (button) => button.textContent?.includes(label),
+            );
+
+        view.element.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.click();
+        expect(choice("Cairo")?.disabled).toBe(false);
+        expect(choice("Triangular")?.disabled).toBe(true);
+        expect(choice("Triangular")?.title).toBe("too large");
+
+        view.openReplacePicker("square", view.element);
+        expect(choice("Triangular")?.disabled).toBe(false);
     });
 
     it("keeps add and the selected-board picker truthful while a wall rebuild is busy", async () => {

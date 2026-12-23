@@ -17,7 +17,14 @@ import {
     familyHeaderTexts,
     useComparePanelEnvironment,
 } from "../test-helpers/compare-panel.js";
-import type { AppBootstrapData, FilmstripRequest } from "../types/domain.js";
+import type { CellCountRule, FilmstripRequest } from "../types/domain.js";
+
+const ruleNames = () =>
+    [
+        ...document.querySelectorAll<HTMLOptionElement>(
+            'select[aria-label="Comparison rule"] option',
+        ),
+    ].map((option) => option.value);
 
 describe("comparison wall setup", () => {
     useComparePanelEnvironment();
@@ -224,11 +231,11 @@ describe("comparison wall setup", () => {
             expect(checkedTilingLabels()).toHaveLength(4);
             expect(disabledTilingLabels()).toEqual(["Spectre", "Penrose"]);
             expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
-                "supports up to 4 tilings",
+                "This screen holds up to 4 tilings and 25,000 cells.",
             );
             expect(
                 document.querySelector<HTMLInputElement>(".compare-tiling input:disabled")?.title,
-            ).toContain("supports up to 4 tilings");
+            ).toContain("holds up to 4 tilings");
         } finally {
             handle.dispose();
             Object.defineProperty(window, "innerWidth", {
@@ -238,46 +245,64 @@ describe("comparison wall setup", () => {
         }
     });
 
-    it("prevents a seventh tiling before sending a filmstrip request", async () => {
+    it("fills the wall by cells and refuses the tiling past the limit", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
-        const sourceData = bootstrapData();
-        const square = sourceData.topology_catalog[0]!;
-        const triangle = {
-            ...square,
-            tiling_family: "Triangle",
-            label: "Triangle",
+        const source = bootstrapData();
+        const extra = ["Triangle", "Cairo"].map((name) => ({
+            ...source.topology_catalog[0]!,
+            tiling_family: name,
+            label: name,
             picker_order: 99,
-            geometry_keys: { edge: "triangle" },
-        };
-        const data: AppBootstrapData = {
-            ...sourceData,
-            topology_catalog: [...sourceData.topology_catalog, triangle],
-        };
+            geometry_keys: { edge: name.toLowerCase() },
+        }));
+        const data = { ...source, topology_catalog: [...source.topology_catalog, ...extra] };
+        // One board of 4096 cells per tiling at the largest grid, so six fit.
+        const cells = { dimensions: [3, 64], factors: [1, 0, 0, 0] } satisfies CellCountRule;
+        const geometries = data.topology_catalog.map(({ geometry_keys }) => geometry_keys.edge!);
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
         const handle = mountComparePanel({
             openOnMount: true,
-            backend: { ...backend, requestFilmstrip },
+            backend: {
+                ...backend,
+                requestFilmstrip,
+                getCellCounts: async () =>
+                    Object.fromEntries(geometries.map((geometry) => [geometry, cells])),
+            },
             bootstrapData: data,
         });
+        await vi.waitFor(() => expect(ruleNames()).toContain("conway"));
+        const status = () => document.querySelector<HTMLElement>(".compare-status")?.textContent;
+        const run = document.querySelector<HTMLButtonElement>(".compare-setup-run")!;
+        const grid = document.querySelector<HTMLInputElement>('.compare-form input[max="64"]')!;
+        const setGrid = (size: string): void => {
+            grid.value = size;
+            grid.dispatchEvent(new Event("input"));
+        };
+
+        // More than six small boards fit together.
+        clickPreset("All");
+        expect(checkedTilingLabels()).toHaveLength(8);
+
+        // The same boards are too large at this grid: the run waits, and none is dropped.
+        setGrid("64");
+        expect(checkedTilingLabels()).toHaveLength(8);
+        expect(run.disabled).toBe(true);
+        expect(run.title).toContain("32,768 cells, more than the limit of 25,000");
 
         clickPreset("All");
         expect(checkedTilingLabels()).toHaveLength(6);
-        expect(disabledTilingLabels()).toEqual(["Triangle"]);
-        expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toContain(
-            "supports up to 6 tilings",
-        );
+        expect(disabledTilingLabels()).toHaveLength(2);
+        expect(status()).toBe("The wall holds up to 25,000 cells. 2 tilings were not added.");
+        expect(run.disabled).toBe(false);
 
-        document.querySelector<HTMLButtonElement>(".compare-setup-run")?.click();
+        // Room comes back with a smaller grid.
+        setGrid("16");
+        expect(disabledTilingLabels()).toEqual([]);
+        setGrid("64");
+        run.click();
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(1));
         expect(requestFilmstrip.mock.calls[0]?.[0]?.geometries).toHaveLength(6);
-        await vi.waitFor(() => {
-            expect(
-                document.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.disabled,
-            ).toBe(true);
-        });
-        document.querySelector<HTMLButtonElement>(".compare-filmstrip-add")?.click();
-        expect(requestFilmstrip).toHaveBeenCalledTimes(1);
         handle.dispose();
     });
 
@@ -370,11 +395,7 @@ describe("comparison wall setup", () => {
             bootstrapData: bootstrapData(),
         });
 
-        await vi.waitFor(() =>
-            expect(document.querySelectorAll('select[aria-label="Comparison rule"]')).toHaveLength(
-                1,
-            ),
-        );
+        await vi.waitFor(() => expect(ruleNames()).toContain("wireworld"));
         const seedSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison seed"]',
         );
@@ -543,11 +564,7 @@ describe("comparison wall setup", () => {
             backend,
             bootstrapData: bootstrapData(),
         });
-        await vi.waitFor(() => {
-            expect(document.querySelectorAll(".compare-dock-select option").length).toBeGreaterThan(
-                0,
-            );
-        });
+        await vi.waitFor(() => expect(ruleNames()).toContain("conway"));
         const ruleValues = [...document.querySelectorAll<HTMLOptionElement>("select option")].map(
             (option) => option.value,
         );

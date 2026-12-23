@@ -51,7 +51,6 @@ DEFAULT_GRID_SIZE = 16
 DEFAULT_FILMSTRIP_FRAMES = 60
 MAX_FILMSTRIP_FRAMES = 240
 DEFAULT_FILMSTRIP_GRID_SIZE = 12
-MAX_FILMSTRIP_TILINGS = 6
 
 # Comparison boards carry full topology geometry and (for filmstrips) one sparse
 # state map per generation. Dense descriptor-backed tilings can place far more
@@ -62,6 +61,10 @@ MAX_COMPARISON_CELLS_PER_TILING = 4000
 
 # A board given its own size may be as large as a preview, which is what the wall draws.
 MAX_BOARD_CELLS = 10000
+# Stepping and drawing a wall costs time per cell, however few boards hold them.
+# The six densest tilings fit at the largest grid size. Mirrors compare-limits.ts
+# and wall-engine.ts.
+MAX_WALL_CELLS = 25000
 
 # A comparison is flagged degenerate when more than this fraction of viable
 # tilings go extinct in fewer than EARLY_EXTINCTION_STEPS generations.
@@ -575,8 +578,6 @@ def run_seed_filmstrip(
         )
     if not geometries:
         raise PublicApiError("At least one geometry is required for a filmstrip.")
-    if len(geometries) > MAX_FILMSTRIP_TILINGS:
-        raise PublicApiError(f"At most {MAX_FILMSTRIP_TILINGS} tilings can run side by side.")
     unknown = [geometry for geometry in geometries if geometry not in SUPPORTED_GEOMETRIES]
     if unknown:
         raise PublicApiError(f"Unknown geometry key(s): {', '.join(unknown)}.")
@@ -619,4 +620,6 @@ def run_seed_filmstrip(
                 note=f"error: {error}",
             )
         filmstrip.tilings.append(tiling)
+        if sum(entry.cell_count for entry in filmstrip.tilings) > MAX_WALL_CELLS:
+            raise PublicApiError(f"A wall can have at most {MAX_WALL_CELLS} cells.")
     return filmstrip

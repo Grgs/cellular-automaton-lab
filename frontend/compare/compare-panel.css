@@ -1068,6 +1068,8 @@
 }
 .compare-filmstrip {
     flex: 1 1 auto;
+    /* A row of boards that scrolls must not widen the wall. */
+    min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -1138,20 +1140,27 @@
     min-height: 0;
     overflow: hidden auto;
 }
-/* One board enlarged: the others line up beside it, or below on a tall screen. */
+/* One board enlarged: the others line up beside it, or below on a tall screen.
+   When they are too many to fit, they scroll and the enlarged one stays. */
 .compare-filmstrip--speaker .compare-filmstrip-boards {
-    grid-template-columns: repeat(var(--wall-others, 1), minmax(0, 1fr));
+    grid-template-columns: repeat(var(--wall-others, 1), minmax(96px, 1fr));
     grid-template-rows: minmax(0, 4fr) minmax(0, 1fr);
+    overflow: auto hidden;
 }
 .compare-filmstrip--speaker .is-hero {
     grid-area: 1 / 1 / 2 / -1;
+    position: sticky;
+    inset: 0 auto auto 0;
+    max-width: var(--wall-width);
+    max-height: var(--wall-height);
 }
 .compare-filmstrip--speaker .is-strip {
     grid-row: 2;
 }
 .compare-filmstrip--speaker .is-wide {
     grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
-    grid-template-rows: repeat(var(--wall-others, 1), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--wall-others, 1), minmax(96px, 1fr));
+    overflow: hidden auto;
 }
 .compare-filmstrip--speaker .is-wide .is-hero {
     grid-area: 1 / 1 / -1 / 2;
