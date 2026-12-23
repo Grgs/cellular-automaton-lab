@@ -128,7 +128,6 @@ request:
 
 ```powershell
 npm run test:frontend -- frontend/compare
-npm run test:e2e:playwright:compare-workbench
 npm run test:e2e:playwright
 ```
 
