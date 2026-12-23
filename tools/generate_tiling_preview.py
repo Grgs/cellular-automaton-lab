@@ -70,7 +70,7 @@ _APERIODIC_DEFAULT_DEPTHS: dict[str, int] = {
     "spectre": 1,
     "taylor-socolar": 1,
     "ammann-beenker": 1,
-    "dodecagonal-square-triangle": 1,
+    "dodecagonal-square-triangle": 4,
     "penrose-p3-rhombs": 1,
     "penrose-p2-kite-dart": 1,
     "penrose-p1": 0,
