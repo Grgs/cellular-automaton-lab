@@ -83,7 +83,7 @@ export function createCompareExplainer({
             show("Focused board", [
                 explainerItem("Board", tiling.label || tiling.geometry),
                 explainerItem("Generation", `${frameIndex}`),
-                explainerItem("Live count", `${liveCells} live cells`),
+                explainerItem("Live count", `${liveCells} on the whole board`),
                 explainerItem(
                     "Current tiling",
                     `${family ? family.replace(/-/g, " ") : "tiling"} · ${tiling.geometry}`,

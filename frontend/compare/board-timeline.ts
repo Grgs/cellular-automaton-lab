@@ -21,6 +21,8 @@ export interface BoardGrid {
     indexOf(cellId: string): number | undefined;
     fromSparse(cellsById: Readonly<SparseCells>): Uint8Array;
     toSparse(cells: Uint8Array): SparseCells;
+    /** The indexes of these cells; pass the same set again to reuse them. */
+    indexesOf(cellIds: ReadonlySet<string>): readonly number[];
     step(cells: Uint8Array): Uint8Array;
 }
 
@@ -44,8 +46,17 @@ export function createBoardGrid(preview: TopologyPreview, ruleName: string): Boa
         ]),
         neighbors: preview.neighbors,
     };
+    const indexesBySet = new WeakMap<ReadonlySet<string>, readonly number[]>();
     return {
         neighbors: preview.neighbors,
+        indexesOf(cellIds): readonly number[] {
+            let found = indexesBySet.get(cellIds);
+            if (!found) {
+                found = ids.flatMap((id, index) => (cellIds.has(id) ? [index] : []));
+                indexesBySet.set(cellIds, found);
+            }
+            return found;
+        },
         indexOf: (cellId) => indexes.get(cellId),
         fromSparse(cellsById): Uint8Array {
             const cells = new Uint8Array(ids.length);
@@ -79,8 +90,11 @@ export class BoardTimeline {
     private readonly frames: Uint8Array[];
     /** What the board showed before `start`. */
     private readonly earlier: BoardTimeline | null;
-    /** Live cells in `frames`, by the same offset; filled as they are asked for. */
-    private readonly populations: number[] = [];
+    /**
+     * Live cells in `frames`, by the same offset; filled as they are asked for.
+     * One list per set of cells counted, and one under the timeline for all of them.
+     */
+    private readonly populations = new WeakMap<object, number[]>();
 
     private constructor(
         grid: BoardGrid,
@@ -113,22 +127,27 @@ export class BoardTimeline {
         return this.frames[offset] ?? latest;
     }
 
-    /** How many cells are not dead at `generation`. */
-    populationAt(generation: number): number {
+    /** How many cells, or how many of those in `within`, are not dead at `generation`. */
+    populationAt(generation: number, within?: ReadonlySet<string>): number {
         if (generation < this.start && this.earlier) {
-            return this.earlier.populationAt(generation);
+            return this.earlier.populationAt(generation, within);
         }
         const offset = Math.max(0, generation - this.start);
-        let count = this.populations[offset];
-        if (count === undefined) {
-            count = 0;
-            for (const state of this.cellsAt(generation)) {
-                if (state !== 0) {
-                    count += 1;
-                }
-            }
-            this.populations[offset] = count;
+        const counts = this.populations.get(within ?? this) ?? [];
+        this.populations.set(within ?? this, counts);
+        const known = counts[offset];
+        if (known !== undefined) {
+            return known;
         }
+        const cells = this.cellsAt(generation);
+        const states = within ? this.grid.indexesOf(within).map((index) => cells[index]) : cells;
+        let count = 0;
+        for (const state of states) {
+            if (state) {
+                count += 1;
+            }
+        }
+        counts[offset] = count;
         return count;
     }
 

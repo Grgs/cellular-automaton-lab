@@ -881,7 +881,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".wall-page").to_be_visible()
         boards = case.page.locator(".compare-filmstrip-board")
         labels = case.page.locator(".compare-filmstrip-label")
@@ -1143,7 +1143,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_rerun_resets_the_focused_explainer_generation(self) -> None:
         case = self._case()
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         case.page.locator(".compare-filmstrip-board-chrome").first.click()
@@ -1630,7 +1630,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_narrow_workspace_uses_exclusive_accessible_drawers(self) -> None:
         case = self._case()
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -2320,11 +2320,21 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.assertTrue(demo_seen)
 
         # A second landing stays on the wall with the same participants loaded,
-        # but paused instead of autoplaying over the user again.
+        # but paused mid-run instead of autoplaying over the user again.
         self.reload_page(wait_until="load")
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Play")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 5")
+
+        # The boards are square, and the run starts over before one goes empty.
+        box = self.page.locator(".compare-filmstrip-board").first.bounding_box()
+        assert box is not None
+        self.assertAlmostEqual(box["width"], box["height"], delta=1)
+        self.page.click('.compare-filmstrip-btn[title="Fast-forward to the end of the run"]')
+        self._expect('[aria-busy="true"]').to_have_count(0)
+        for count in self.page.locator(".compare-filmstrip-count").all_text_contents():
+            self.assertRegex(count, r"^[1-9]\d* live$")
 
     def test_lab_deep_link_enlarges_a_board_of_the_wall(self) -> None:
         self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")

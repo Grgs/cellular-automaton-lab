@@ -214,9 +214,9 @@ export interface ComparePanelContentHandle {
     openPattern(pattern: OpenedPattern, options?: OpenPatternOptions): Promise<string | null>;
     /** Enlarge the board the address names, or show the whole wall. */
     followAddress(): void;
-    /** Apply a config, build the live filmstrip, and start looping playback. */
-    runFeaturedDemo(config: CompareRunConfig): Promise<void>;
-    /** Apply a default wall config and build the filmstrip without autoplaying. */
+    /** Apply a config, build the live filmstrip, and start looping playback, or rest mid-run. */
+    runFeaturedDemo(config: CompareRunConfig, options?: { paused?: boolean }): Promise<void>;
+    /** Apply a default wall config and build the filmstrip, waiting on its seed. */
     runDefaultFilmstrip(config: CompareRunConfig): Promise<void>;
     /** Show a run-link load problem in the status line (e.g. an unreadable link). */
     reportRunLinkError(message: string): void;
@@ -1764,17 +1764,19 @@ export function createComparePanelContent(
         scheduleWallRerun();
     }
 
-    async function runFeaturedDemo(config: CompareRunConfig): Promise<void> {
+    async function runFeaturedDemo(
+        config: CompareRunConfig,
+        { paused = false }: { paused?: boolean } = {},
+    ): Promise<void> {
         await applyRunConfig(config, { keepAddress: true });
         const wall = featuredWallFor(config);
-        // Reduced motion: rest on a lively generation instead of animating.
-        const playback: FilmstripLoadOptions = prefersReducedMotion()
-            ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
-            : {
-                  autoplay: true,
-                  speedMultiplier: wall?.speed ?? FEATURED_COMPARE_DEMO_SPEED,
-              };
-        await runFilmstrip(playback);
+        await runFilmstrip({
+            speedMultiplier: wall?.speed ?? FEATURED_COMPARE_DEMO_SPEED,
+            // Paused, or with reduced motion, rest on a lively generation instead.
+            ...(paused || prefersReducedMotion()
+                ? { initialFrame: FEATURED_COMPARE_DEMO_STILL_FRAME }
+                : { autoplay: true }),
+        });
     }
 
     async function runDefaultFilmstrip(config: CompareRunConfig): Promise<void> {

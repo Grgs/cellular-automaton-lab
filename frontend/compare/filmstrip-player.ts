@@ -3,8 +3,11 @@
  *
  * Boards are stepped on demand, so there is no last frame. The run keeps going
  * until every board has settled, rests there briefly, and starts over; with nothing
- * left on screen it skips the rest. `findEnd()` looks ahead for that ending. This model owns only the generation and the
- * play/pause state: it does not render or own a timer. The transport calls `advance()` on each clock tick.
+ * left on screen it skips the rest. When a pattern is about to leave its window and
+ * the other boards are nearly done too, it starts over before any board is empty.
+ * `findEnd()` looks ahead for that ending. This model owns only the generation and
+ * the play/pause state: it does not render or own a timer. The transport calls
+ * `advance()` on each clock tick.
  */
 
 export interface FilmstripPlayerState {
@@ -20,6 +23,8 @@ export interface FilmstripPlayerOptions {
     isSettled?: (index: number) => boolean;
     /** Whether no board shows a live cell at this generation. */
     isBlank?: (index: number) => boolean;
+    /** Whether a board has emptied because its pattern, still going, left the window. */
+    hasLeft?: (index: number) => boolean;
     /** Whether a finished run may start over; otherwise it plays on to the limit. */
     canRestart?: () => boolean;
 }
@@ -28,6 +33,12 @@ export interface FilmstripPlayerOptions {
 export const LAST_GENERATION = 2000;
 /** How many ticks a settled wall rests before it starts over. */
 export const SETTLED_TICKS = 8;
+/**
+ * How soon every board must be done for the first one to leave to end the run.
+ * Waves from one seed leave within about 10 generations of each other; Whirlpool's
+ * spirals keep turning on some tilings long after they have left others.
+ */
+export const NEARLY_DONE_TICKS = 16;
 
 export type FilmstripPlayerListener = (state: FilmstripPlayerState) => void;
 
@@ -113,7 +124,8 @@ export class FilmstripPlayer {
             if (
                 this.settledTicks >= SETTLED_TICKS ||
                 this.indexValue >= LAST_GENERATION ||
-                this.staysBlank()
+                this.staysBlank() ||
+                this.endsAt(this.indexValue)
             ) {
                 this.settledTicks = 0;
                 this.update(0, true);
@@ -128,13 +140,17 @@ export class FilmstripPlayer {
     }
 
     /**
-     * Look ahead for the generation where the run ends: the first of
-     * `SETTLED_TICKS` settled ones, or the last generation. Each step checks one
-     * generation, so a caller can spread the work over several frames.
+     * Look ahead for the generation where the run ends: the last one before a
+     * pattern leaves, the first of `SETTLED_TICKS` settled ones, or the last
+     * generation. Each step checks one generation, so a caller can spread the
+     * work over several frames.
      */
     *findEnd(): Generator<void, number, void> {
         let streakStart = this.indexValue;
         for (let index = this.indexValue; index < LAST_GENERATION; index += 1) {
+            if (this.endsAt(index)) {
+                return index;
+            }
             if (!(this.options.isSettled?.(index) ?? false)) {
                 streakStart = index + 1;
             } else if (index - streakStart + 1 >= SETTLED_TICKS) {
@@ -148,6 +164,17 @@ export class FilmstripPlayer {
     /** Ignore the clock for a moment, e.g. while a stroke is being drawn. */
     hold(held: boolean): void {
         this.heldValue = held;
+    }
+
+    /** Whether the next generation has lost a pattern, with the other boards nearly done. */
+    private endsAt(index: number): boolean {
+        const { hasLeft, isSettled } = this.options;
+        // Small windows empty at once; starting over that often would flicker.
+        return (
+            index >= SETTLED_TICKS &&
+            (hasLeft?.(index + 1) ?? false) &&
+            (isSettled?.(index + 1 + NEARLY_DONE_TICKS) ?? false)
+        );
     }
 
     /** Whether a rest from here would show only empty boards. */

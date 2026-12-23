@@ -49,5 +49,8 @@ export const FEATURED_COMPARE_DEMO: CompareRunConfig = {
 /** Slow enough to follow the wave front around a cell. */
 export const FEATURED_COMPARE_DEMO_SPEED = 0.5;
 
-/** A lively generation to rest on when reduced-motion disables autoplay. */
-export const FEATURED_COMPARE_DEMO_STILL_FRAME = 8;
+/**
+ * A lively generation to rest on when the demo does not play by itself: the
+ * latest whose rings still fit whole on a phone's boards.
+ */
+export const FEATURED_COMPARE_DEMO_STILL_FRAME = 5;

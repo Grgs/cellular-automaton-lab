@@ -71,8 +71,15 @@ export interface WallPainting {
     start(geometry: string, cells: Readonly<SparseCells>): void;
     /** A board's non-zero cells at any generation, with a stroke in progress included. */
     cellsAt(tiling: TopologyFilmstrip, generation: number): Readonly<SparseCells>;
-    /** How many cells of a board are not dead at a generation, a stroke in progress included. */
-    populationAt(tiling: TopologyFilmstrip, generation: number): number;
+    /**
+     * How many cells of a board, or how many of those in `within`, are not dead at a
+     * generation, a stroke in progress included.
+     */
+    populationAt(
+        tiling: TopologyFilmstrip,
+        generation: number,
+        within?: ReadonlySet<string>,
+    ): number;
     /** Whether a board only repeats itself from this generation on. */
     isSettled(geometry: string, generation: number): boolean;
     /** Start drawing; false when this board cannot be painted there. */
@@ -229,18 +236,16 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
                 drawing && stroke ? stroke.cells : timelineFor(board)?.cellsAt(generation);
             return cells ? grid.toSparse(cells) : {};
         },
-        populationAt(tiling, generation): number {
+        populationAt(tiling, generation, within): number {
             const { geometry, frames } = tiling;
             const known = frames[generation];
             const drawing = stroke?.geometry === geometry && stroke.generation === generation;
-            if (drawing && stroke) {
-                return stroke.cells.reduce((count, state) => count + (state === 0 ? 0 : 1), 0);
-            }
-            if (known && !painted.has(geometry)) {
-                return Object.keys(known).length;
+            if (drawing || (known && !painted.has(geometry))) {
+                const ids = Object.keys(this.cellsAt(tiling, generation));
+                return within ? ids.filter((id) => within.has(id)).length : ids.length;
             }
             const board = options.getBoard(geometry);
-            return (board && timelineFor(board)?.populationAt(generation)) ?? 0;
+            return (board && timelineFor(board)?.populationAt(generation, within)) ?? 0;
         },
         isSettled(geometry, generation): boolean {
             const board = options.getBoard(geometry);

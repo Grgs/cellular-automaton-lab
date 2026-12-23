@@ -2,7 +2,7 @@
 
 The comparison wall is the app's landing view. It projects one shared seed and rule onto several tilings, then plays every result on one clock so differences in local neighborhood are easy to see.
 
-Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or the address `npm run dev` prints. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits load the same demo paused.
+Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or the address `npm run dev` prints. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits rest on that same frame, paused.
 
 ## Configure a run
 
@@ -19,9 +19,9 @@ Every selected board starts from the same seed, rule, traversal, and grid-size p
 
 ## Gallery and the Lab
 
-**Gallery** shows every selected board at once. Each board is a window onto its tiling, centered where the seed lands, so a patch usually continues past the edges and the live count includes cells you cannot see. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. A run has no fixed length: it goes on until every board has died out, settled into a repeating pattern, or left its window, rests there for a moment, and starts over on all of them together. Once no board shows a live cell, it starts over without the rest. The scrubber covers the generations played so far.
+**Gallery** shows every selected board at once. Each board is a square window onto its tiling, centered where the seed lands. A patch usually continues past the edges; the live count covers only the cells in view, and reads **out of view** when every live cell is outside. The Inspector counts the whole board. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. A run has no fixed length: it goes on until every board has died out, settled into a repeating pattern, or left its window, rests there for a moment, and starts over on all of them together. Once no board shows a live cell, it starts over without the rest. It also starts over just before a first pattern leaves its window, as long as the other boards would be done within 16 generations, so a wave never leaves an empty board waiting for the rest. The scrubber covers the generations played so far.
 
-Each board's caption has a small line of its live cells over the generations played so far, with a dot at the generation on screen; like the live count, it includes cells outside the window. **⇥** (End) fast-forwards: it looks ahead to where the run ends, or to generation 2000, and shows that generation paused, so the lines cover the whole run. Playing on from there starts over as usual. Add, replace, or remove tilings without losing the ordering of the survivors.
+Each board's caption has a small line of its live cells over the generations played so far, with a dot at the generation on screen; like the live count, it covers only the cells in view. **⇥** (End) fast-forwards: it looks ahead to where the run ends, or to generation 2000, and shows that generation paused, so the lines cover the whole run. Playing on from there starts over as usual. Add, replace, or remove tilings without losing the ordering of the survivors.
 
 Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Its **Evidence** line says in one sentence how the selected tiling was built and checked; [TILING_VERIFICATION_STATUS.md](TILING_VERIFICATION_STATUS.md) has the full record. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 

@@ -41,7 +41,7 @@ export interface ComparePanelHandle {
     openSharedPattern(pattern: OpenedPattern): Promise<string | null>;
     /** Enlarge the board the address names, or show the whole wall. */
     followAddress(): void;
-    runFeaturedDemo(config: CompareRunConfig): Promise<void>;
+    runFeaturedDemo(config: CompareRunConfig, options?: { paused?: boolean }): Promise<void>;
     runDefaultFilmstrip(config: CompareRunConfig): Promise<void>;
     reportRunLinkError(message: string): void;
     executeMenuCommand(command: CompareMenuCommand): void;
@@ -156,7 +156,7 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         applyRunConfig: (config, applyOptions) => content.applyRunConfig(config, applyOptions),
         openSharedPattern: (pattern) => content.openPattern(pattern, { fromAddress: true }),
         followAddress: () => content.followAddress(),
-        runFeaturedDemo: (config) => content.runFeaturedDemo(config),
+        runFeaturedDemo: (config, options) => content.runFeaturedDemo(config, options),
         runDefaultFilmstrip: (config) => content.runDefaultFilmstrip(config),
         reportRunLinkError: (message) => content.reportRunLinkError(message),
         executeMenuCommand: (command) => content.executeMenuCommand(command),

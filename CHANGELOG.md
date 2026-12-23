@@ -5,6 +5,9 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- The wall's boards are square, so a wave has the same room every way and its ring shows whole for longer. The live count and its line now cover only the cells in view.
+- A run starts over just before the first wave leaves its board, instead of waiting on empty boards for the slowest one. Rules that keep going on some tilings, such as Whirlpool, still run on.
+- Later visits open on the demo mid-run, paused, instead of on its bare seed.
 - Hat and Turtle tiles that meet along only part of an edge are now neighbors. A hat's long side is two collinear edges, and nearly half the tiles touch a neighbor along only half of one, so WireWorld signals and other patterns stopped there. Tübingen triangles also gained a few contacts that rounding had hidden. A new test checks every aperiodic tiling's neighbors against its tiles' polygons.
 - The wall offers the Whirlpool rule again, now that the browser runs it. Its boards match Python's at every generation on every tiling.
 - Each board's caption draws its live cells over the run so far, with a dot at the generation on screen. **⇥** in the bar, or the End key, fast-forwards to where the run ends and pauses there; the page keeps answering while it looks ahead.

@@ -94,4 +94,15 @@ describe("board timeline", () => {
         expect(painted.populationAt(4)).toBe(1);
         expect(painted.populationAt(5)).toBe(0);
     });
+
+    it("counts live cells within a part of the board", () => {
+        const grid = lifeGrid();
+        const shared = BoardTimeline.shared(grid, [ACROSS, DOWN]);
+        const [first = "", second = ""] = Object.keys(ACROSS);
+        expect(shared.populationAt(0, new Set([first, second]))).toBe(2);
+        expect(shared.populationAt(0, new Set())).toBe(0);
+        // Counts for one part do not stand in for another, or for the whole.
+        expect(shared.populationAt(0, new Set([first]))).toBe(1);
+        expect(shared.populationAt(0)).toBe(3);
+    });
 });
