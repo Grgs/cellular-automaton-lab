@@ -2163,6 +2163,29 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         super().setUp()
         self.initialize_shared_ui_flow()
 
+    def test_enlarged_board_keeps_its_height_on_a_phone_held_sideways(self) -> None:
+        self._open_wall_at_rest()
+        for width, height in ((844, 390), (667, 375)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.page.locator(".compare-filmstrip-board-chrome").first.click()
+            hero = self.page.locator(".compare-filmstrip-board.is-hero")
+            tools = self.page.locator(".compare-hero-tools")
+            expect(tools).to_be_visible()
+            board_box, tools_box = hero.bounding_box(), tools.bounding_box()
+            assert board_box is not None and tools_box is not None
+            self.assertGreater(board_box["height"], height / 2)
+            self.assertGreaterEqual(tools_box["x"], board_box["x"] + board_box["width"])
+            self.assertLessEqual(tools_box["x"] + tools_box["width"], width)
+
+            # The tools scroll in their own column, and so does their menu.
+            tools.locator(".compare-pattern-menu-toggle").click()
+            for item in tools.locator(".compare-board-action").all():
+                item.click(trial=True)
+            self.assertEqual(hero.bounding_box(), board_box)
+            tools.get_by_text("Back to wall").click()
+            self._expect(".compare-filmstrip--speaker:visible").to_have_count(0)
+        self._expect_clean_console()
+
     def test_scrolling_turns_from_one_wall_to_the_next(self) -> None:
         self._open_wall_at_rest()
         wall = self._expect('select[aria-label="Featured wall"]')
@@ -2193,6 +2216,50 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.page.mouse.wheel(0, -120)
         position.to_have_text("6 / 6")
         self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
+        self._expect_clean_console()
+
+    def test_swiping_up_and_down_turns_the_walls_on_a_phone(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        touch = self.page.context.new_cdp_session(self.page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self._open_wall_at_rest()
+        position = self._expect(".compare-caption-position")
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        boards = self.page.locator(".compare-filmstrip-board")
+
+        def swipe(dx: int, dy: int) -> None:
+            box = boards.first.locator(".compare-filmstrip-slot").bounding_box()
+            assert box is not None
+            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            start = [{"x": x, "y": y}]
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": start})
+            for step in range(1, 11):
+                point = {"x": x + dx * step / 10, "y": y + dy * step / 10}
+                touch.send(
+                    "Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [point]}
+                )
+                self.page.wait_for_timeout(16)
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        # Up and down turn the page, and leave no drawing behind.
+        swipe(0, -100)
+        position.to_have_text(re.compile(r"^2 / "))
+        self._expect(".compare-filmstrip-label >> nth=0").not_to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        painted.to_have_count(0)
+        swipe(0, 100)
+        position.to_have_text(re.compile(r"^1 / "))
+        self._expect(".compare-filmstrip-label >> nth=0").to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        painted.to_have_count(0)
+
+        # Sideways still draws, and a drawing keeps its wall.
+        swipe(60, 0)
+        painted.to_have_count(1)
+        swipe(0, -100)
+        self.page.wait_for_timeout(400)
+        position.to_have_text(re.compile(r"^1 / "))
+        painted.to_have_count(1)
         self._expect_clean_console()
 
     def test_all_tilings_sorts_a_run_by_outcome_and_chooses_the_wall(self) -> None:
