@@ -925,7 +925,9 @@ export function createComparePanelContent(
         workspaceScheduler.cancel(() => true);
         operationCoordinator.invalidate();
         filmstripView?.closeTilingPicker();
-        filmstripTransport.pause();
+        if (!atlas.isOpen()) {
+            filmstripTransport.pause();
+        }
         clearFailedWallUpdate();
         setRunning(true);
         statusLine.textContent = "Restoring wall history…";
@@ -1005,6 +1007,7 @@ export function createComparePanelContent(
         pattern: OpenedPattern,
         { fromAddress = false }: OpenPatternOptions = {},
     ): Promise<string | null> {
+        atlas.close();
         const revision = ++openRevision;
         const { tiling_family, adjacency_mode } = pattern.topologySpec;
         const fail = (message: string): string => {
@@ -1176,7 +1179,10 @@ export function createComparePanelContent(
     const toolbelt = createCompareHeroToolbelt({
         patternMenu: boardActions.element,
         onBack: () => filmstripView?.focus(null),
-        onEnlarge: () => filmstripView?.focus(selectedBoardGeometry()),
+        onEnlarge: () => {
+            atlas.close();
+            filmstripView?.focus(selectedBoardGeometry());
+        },
         onReplace: openReplacePickerForSelectedBoard,
         onRemove: removeSelectedBoard,
     });
@@ -1264,6 +1270,8 @@ export function createComparePanelContent(
     );
     /** The wall's own clock, which the playback controls return to from the atlas. */
     let wallPlayer: FilmstripPlayer | null = null;
+    /** Play the wall as soon as the rebuild under way is done. */
+    let playWallWhenReady = false;
     const atlas = createCompareAtlas({
         backend: options.backend,
         tilings: allTilings,
@@ -1282,13 +1290,17 @@ export function createComparePanelContent(
                 addBoardToWall(geometry);
             }
         },
-        onClose(): void {
+        onClose(compare): void {
             stageFrame.inert = false;
             tilingsButton.setAttribute("aria-expanded", "false");
             if (wallPlayer) {
                 filmstripTransport.attach(wallPlayer);
             } else {
                 filmstripTransport.detach();
+            }
+            if (compare && !prefersReducedMotion()) {
+                wallPlayer?.play();
+                playWallWhenReady = workspaceStore.getState().operation.status !== "idle";
             }
             tilingsButton.focus({ preventScroll: true });
         },
@@ -1297,6 +1309,7 @@ export function createComparePanelContent(
     });
     function openAtlas(): void {
         filmstripView?.closeTilingPicker();
+        playWallWhenReady = false;
         // The boards keep their place, and their clock, behind it.
         stageFrame.inert = true;
         tilingsButton.setAttribute("aria-expanded", "true");
@@ -2072,6 +2085,10 @@ export function createComparePanelContent(
             applyFocusFromHash();
             filmstripView?.setSelectedBoard(selectedBoardGeometry());
             clearFailedWallUpdate();
+            if (playWallWhenReady) {
+                playWallWhenReady = false;
+                wallPlayer?.play();
+            }
             statusLine.textContent =
                 runOptions.readyMessage ??
                 (runOptions.historyIntent?.operation === "apply"

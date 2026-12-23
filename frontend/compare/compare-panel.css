@@ -2145,7 +2145,8 @@
         minmax(400px, 1fr)
         var(--compare-inspector-splitter, 0px)
         var(--compare-inspector-column, 0px);
-    overflow: hidden;
+    /* Not hidden, which focus could still scroll sideways. */
+    overflow: clip;
 }
 .compare-wall-workspace {
     min-width: 0;

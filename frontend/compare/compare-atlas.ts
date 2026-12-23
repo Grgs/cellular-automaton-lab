@@ -80,7 +80,8 @@ export interface CompareAtlasOptions {
     whyFull(): string | null;
     /** Put a tiling on the wall, or take it off. */
     onToggle(geometry: string): void;
-    onClose(): void;
+    /** Back to the wall; `compare` when the user asked to see their choice run. */
+    onClose(compare: boolean): void;
     prefersStill(): boolean;
     /** Show a run on the shared playback controls. */
     onPlayer(player: FilmstripPlayer): void;
@@ -513,19 +514,19 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         return true;
     }
 
-    function close(): boolean {
+    function close(compare = false): boolean {
         if (!isOpen()) {
             return false;
         }
         window.clearTimeout(rerun);
         root.hidden = true;
         player?.pause();
-        options.onClose();
+        options.onClose(compare);
         return true;
     }
 
     search.addEventListener("input", arrange);
-    done.addEventListener("click", close);
+    done.addEventListener("click", () => close(true));
 
     return {
         element: root,
@@ -545,7 +546,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             }
             heading.focus({ preventScroll: true });
         },
-        close,
+        close: () => close(),
         refresh(): void {
             if (!isOpen()) {
                 return;
