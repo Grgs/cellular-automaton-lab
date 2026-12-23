@@ -1,7 +1,8 @@
 /**
  * The atlas: every tiling running the wall's rule and seed at once, sorted by
  * what becomes of the pattern. It is the wall seen from further away: a card is
- * the board the wall would show, and choosing one puts it there.
+ * the board the wall would show. Opening one shows its run large, over the
+ * others; its corner button puts it on the wall.
  */
 
 import type { SimulationBackend } from "../types/backend.js";
@@ -18,6 +19,8 @@ import { FilmstripPlayer } from "./filmstrip-player.js";
 
 /** Canvas pixels to a side; cards are at most about half this wide. */
 const CARD_PIXELS = 300;
+/** The same for the one looked at closely. */
+const CLOSE_PIXELS = 1200;
 /** Downloads under way at once. */
 const PARALLEL_LOADS = 4;
 /** How long to wait for more edits before running everything again. */
@@ -82,6 +85,8 @@ export interface CompareAtlasOptions {
     wallLimit(): string;
     /** Put a tiling on the wall, or take it off. */
     onToggle(geometry: string): void;
+    /** Enlarge a tiling's board at this generation, putting it on the wall first if need be. */
+    onOpenInLab(geometry: string, generation: number): void;
     /** Back to the wall; `compare` when the user asked to see their choice run. */
     onClose(compare: boolean): void;
     prefersStill(): boolean;
@@ -95,21 +100,33 @@ export interface CompareAtlas {
     open(): void;
     /** Returns false when it was not open. */
     close(): boolean;
+    /** From one tiling to all of them, or from there to the wall; false when not open. */
+    stepBack(): boolean;
     /** The run, or which tilings are on the wall, may have changed. */
     refresh(): void;
     dispose(): void;
 }
 
-interface Card {
-    tiling: CompareTilingOption;
-    button: HTMLButtonElement;
+/** A board drawn at one size. */
+interface Picture {
     canvas: HTMLCanvasElement;
-    fate: HTMLElement;
-    board: AtlasBoard | null;
     /** The empty board, drawn once. */
     empty: HTMLCanvasElement | null;
-    paths: readonly Path2D[];
+    /** The generation on the canvas; -1 for none. */
     shown: number;
+}
+
+interface Card {
+    tiling: CompareTilingOption;
+    element: HTMLElement;
+    /** Shows this tiling large. */
+    look: HTMLButtonElement;
+    /** Puts it on the wall, or takes it off. */
+    pick: HTMLButtonElement;
+    picture: Picture;
+    fate: HTMLElement;
+    board: AtlasBoard | null;
+    paths: readonly Path2D[];
 }
 
 interface Group {
@@ -139,6 +156,15 @@ function lifetime(fate: AtlasFate): number {
 
 function runKey({ geometries: _, ...run }: CompareRunConfig): string {
     return JSON.stringify(run);
+}
+
+function createPicture(pixels: number): Picture {
+    const canvas = el("canvas", { width: pixels, height: pixels, "aria-hidden": "true" });
+    return { canvas, empty: null, shown: -1 };
+}
+
+function isBlocked(button: HTMLButtonElement): boolean {
+    return button.getAttribute("aria-disabled") === "true";
 }
 
 function pathOf(vertices: readonly { x: number; y: number }[]): Path2D {
@@ -187,13 +213,49 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         nothing,
         edgeNote,
     ]);
+    const softButton = (textContent: string, label?: string): HTMLButtonElement =>
+        el("button", {
+            class: "compare-atlas-chip",
+            type: "button",
+            textContent,
+            title: label,
+            "aria-label": label,
+        });
+    const backToAll = softButton("‹ All tilings");
+    const previous = softButton("‹", "Previous tiling");
+    const next = softButton("›", "Next tiling");
+    const closePicture = createPicture(CLOSE_PIXELS);
+    const closeName = el("h3", { tabindex: "-1" });
+    const closeFate = el("p");
+    const closePick = softButton("");
+    const closeLab = softButton("Open in the Lab");
+    const closeNote = el("p", { class: "compare-atlas-close-note" });
+    const closeView = el(
+        "div",
+        { class: "compare-atlas-close", hidden: true, role: "group", "aria-label": "One tiling" },
+        [
+            el("div", { class: "compare-atlas-close-bar" }, [
+                backToAll,
+                el("div", { class: "compare-atlas-close-turn" }, [previous, next]),
+            ]),
+            el("div", { class: "compare-atlas-close-board" }, [closePicture.canvas]),
+            el("div", { class: "compare-atlas-close-about" }, [
+                closeName,
+                closeFate,
+                el("div", { class: "compare-atlas-close-actions" }, [closePick, closeLab]),
+                closeNote,
+            ]),
+        ],
+    );
     const root = el(
         "section",
         { class: "compare-atlas", hidden: true, "aria-label": "All tilings" },
-        [scroller, el("div", { class: "compare-atlas-tray" }, [chosen, done])],
+        [scroller, closeView, el("div", { class: "compare-atlas-tray" }, [chosen, done])],
     );
 
     let cards = new Map<string, Card>();
+    /** The one looked at closely; null while all of them show. */
+    let closeCard: Card | null = null;
     let player: FilmstripPlayer | null = null;
     let unsubscribe: (() => void) | null = null;
     let controller: AbortController | null = null;
@@ -223,21 +285,25 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     }
     let resolveColor: (color: string) => string = (color) => color;
 
-    function prepare(card: Card): void {
+    /** Draw a card's empty board, for every generation to go over. */
+    function prepare(card: Card, picture: Picture): void {
         const { board } = card;
+        const pixels = picture.canvas.width;
         const empty = document.createElement("canvas");
-        empty.width = CARD_PIXELS;
-        empty.height = CARD_PIXELS;
+        empty.width = pixels;
+        empty.height = pixels;
         const context = board && empty.getContext("2d");
         if (!board || !context) {
             return;
         }
+        if (card.paths.length === 0) {
+            card.paths = board.cells.map(({ vertices }) => pathOf(vertices));
+        }
         const { frame } = board;
-        const scale = CARD_PIXELS / frame.width;
+        const scale = pixels / frame.width;
         context.setTransform(scale, 0, 0, scale, -frame.x * scale, -frame.y * scale);
-        context.lineWidth = 0.8 / scale;
+        context.lineWidth = Math.max(0.8, pixels / 800) / scale;
         context.strokeStyle = "rgba(31, 36, 48, 0.16)";
-        card.paths = board.cells.map(({ vertices }) => pathOf(vertices));
         board.cells.forEach(({ fill }, index) => {
             const path = card.paths[index];
             if (path) {
@@ -246,24 +312,24 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 context.stroke(path);
             }
         });
-        card.empty = empty;
+        picture.empty = empty;
     }
 
-    function draw(card: Card, generation: number): void {
-        const { board, empty, canvas } = card;
+    function draw({ board, paths }: Card, picture: Picture, generation: number): void {
+        const { canvas, empty } = picture;
         const context = board && empty && canvas.getContext("2d");
-        if (!context || card.shown === generation) {
+        if (!context || picture.shown === generation) {
             return;
         }
-        card.shown = generation;
+        picture.shown = generation;
         const { frame } = board;
-        const scale = CARD_PIXELS / frame.width;
+        const scale = canvas.width / frame.width;
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.drawImage(empty, 0, 0);
         context.setTransform(scale, 0, 0, scale, -frame.x * scale, -frame.y * scale);
         const colorOf = options.getLiveColor();
         board.statesAt(generation).forEach((state, index) => {
-            const path = state === 0 ? undefined : card.paths[index];
+            const path = state === 0 ? undefined : paths[index];
             if (path) {
                 context.fillStyle = resolveColor(colorOf(state));
                 context.fill(path);
@@ -271,32 +337,106 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         });
     }
 
-    function drawAll(): void {
+    /** Draw what is in sight: every card, or the one looked at closely. */
+    function drawShown(): void {
+        const generation = player?.index ?? 0;
+        if (closeCard) {
+            draw(closeCard, closePicture, generation);
+            return;
+        }
         for (const card of cards.values()) {
-            draw(card, player?.index ?? 0);
+            draw(card, card.picture, generation);
         }
     }
 
     function createCard(tiling: CompareTilingOption): Card {
-        const canvas = el("canvas", {
-            width: String(CARD_PIXELS),
-            height: String(CARD_PIXELS),
-            "aria-hidden": "true",
-        });
+        const picture = createPicture(CARD_PIXELS);
         const fate = el("span", { class: "compare-atlas-fate", textContent: "…" });
-        const button = el("button", { class: "compare-atlas-card", type: "button" }, [
-            canvas,
-            el("span", { class: "compare-atlas-name", textContent: tiling.label }),
-            fate,
-        ]);
-        button.dataset.geometry = tiling.geometry;
-        button.addEventListener("click", () => {
-            if (button.getAttribute("aria-disabled") !== "true") {
-                options.onToggle(tiling.geometry);
-                refreshChoices();
-            }
+        const look = el(
+            "button",
+            {
+                class: "compare-atlas-look",
+                type: "button",
+                title: `Look closer at ${tiling.label}`,
+            },
+            [
+                picture.canvas,
+                el("span", { class: "compare-atlas-name", textContent: tiling.label }),
+                fate,
+            ],
+        );
+        const pick = el("button", {
+            class: "compare-atlas-pick",
+            type: "button",
+            "aria-label": `${tiling.label} on the wall`,
         });
-        return { tiling, button, canvas, fate, board: null, empty: null, paths: [], shown: -1 };
+        const element = el("div", { class: "compare-atlas-card" }, [look, pick]);
+        element.dataset.geometry = tiling.geometry;
+        const card = { tiling, element, look, pick, picture, fate, board: null, paths: [] };
+        look.addEventListener("click", () => {
+            lookAt(cards.get(tiling.geometry) ?? null);
+            closeName.focus({ preventScroll: true });
+        });
+        pick.addEventListener("click", () => toggle(tiling, pick));
+        return card;
+    }
+
+    function toggle({ geometry }: CompareTilingOption, button: HTMLButtonElement): void {
+        if (!isBlocked(button)) {
+            options.onToggle(geometry);
+            refreshChoices();
+        }
+    }
+
+    /** The cards in the order they are laid out. */
+    function laidOut(): Card[] {
+        return [...groups, pending].flatMap(({ grid }) =>
+            [...grid.children].flatMap(
+                (child) => [...cards.values()].find(({ element }) => element === child) ?? [],
+            ),
+        );
+    }
+
+    /** Show one tiling large over the others, or all of them again. */
+    function lookAt(card: Card | null): void {
+        closeCard = card;
+        closeView.hidden = card === null;
+        // The list keeps its place behind it.
+        scroller.inert = card !== null;
+        if (card) {
+            closeName.textContent = card.tiling.label;
+            closeFate.textContent = card.board
+                ? describeFate(card.board.fate) + (card.board.metEdge ? `. ${EDGE_NOTE}` : "")
+                : card.fate.textContent === "…"
+                  ? "Running…"
+                  : card.fate.textContent;
+            const isOnlyOne = laidOut().length < 2;
+            previous.hidden = isOnlyOne;
+            next.hidden = isOnlyOne;
+            // Setting the size clears the canvas.
+            closePicture.canvas.width = CLOSE_PIXELS;
+            closePicture.empty = null;
+            closePicture.shown = -1;
+            prepare(card, closePicture);
+            refreshChoices();
+        }
+        drawShown();
+    }
+
+    function turnTo(by: 1 | -1): void {
+        const order = laidOut();
+        const at = order.findIndex((card) => card === closeCard);
+        lookAt(order[(at + by + order.length) % order.length] ?? closeCard);
+    }
+
+    function lookAtAll(): boolean {
+        const card = closeCard;
+        if (!card) {
+            return false;
+        }
+        lookAt(null);
+        card.look.focus();
+        return true;
     }
 
     function matches({ tiling }: Card): boolean {
@@ -319,14 +459,14 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 );
             section.hidden = members.length === 0;
             count.textContent = String(members.length);
-            const buttons = members.map(({ button }) => button);
+            const elements = members.map(({ element }) => element);
             // Moving a card drops its focus, so leave a group that has not changed.
             if (
-                buttons.length !== grid.children.length ||
-                buttons.some((button, index) => grid.children[index] !== button)
+                elements.length !== grid.children.length ||
+                elements.some((element, index) => grid.children[index] !== element)
             ) {
                 const focused = document.activeElement;
-                grid.replaceChildren(...buttons);
+                grid.replaceChildren(...elements);
                 if (focused instanceof HTMLElement && grid.contains(focused)) {
                     focused.focus({ preventScroll: true });
                 }
@@ -345,17 +485,26 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             others.length > 0 && others.every((geometry) => options.whyDoesNotFit(geometry))
                 ? options.wallLimit()
                 : null;
-        for (const { tiling, button } of cards.values()) {
-            const isChosen = options.isOnWall(tiling.geometry);
-            const last = onWall.length === 1 ? "The wall keeps at least one tiling" : null;
-            const blocked = locked ?? (isChosen ? last : options.whyDoesNotFit(tiling.geometry));
-            button.setAttribute("aria-pressed", String(isChosen));
-            button.setAttribute("aria-disabled", String(blocked !== null));
-            button.title =
-                blocked ??
-                (isChosen
-                    ? `Take ${tiling.label} off the wall`
-                    : `Put ${tiling.label} on the wall`);
+        const last = onWall.length === 1 ? "The wall keeps at least one tiling" : null;
+        for (const card of cards.values()) {
+            const { label, geometry } = card.tiling;
+            const isChosen = options.isOnWall(geometry);
+            const noRoom = locked ?? (isChosen ? null : options.whyDoesNotFit(geometry));
+            const blocked = noRoom ?? (isChosen ? last : null);
+            const title =
+                blocked ?? (isChosen ? `Take ${label} off the wall` : `Put ${label} on the wall`);
+            card.element.classList.toggle("is-on-wall", isChosen);
+            card.pick.setAttribute("aria-pressed", String(isChosen));
+            card.pick.setAttribute("aria-disabled", String(blocked !== null));
+            card.pick.title = title;
+            if (card === closeCard) {
+                closePick.textContent = isChosen ? "Take off the wall" : "Put on the wall";
+                closePick.setAttribute("aria-disabled", String(blocked !== null));
+                closePick.title = title;
+                closeLab.setAttribute("aria-disabled", String(noRoom !== null));
+                closeLab.title = noRoom ?? "Enlarge it to zoom, draw, and inspect cells";
+                closeNote.textContent = noRoom ?? "";
+            }
         }
         const nowListed = [
             locked ?? "",
@@ -433,8 +582,8 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         }
         card.fate.textContent = describeFate(card.board.fate) + (card.board.metEdge ? " *" : "");
         card.fate.title = card.board.metEdge ? EDGE_NOTE : "";
-        prepare(card);
-        draw(card, player?.index ?? 0);
+        prepare(card, card.picture);
+        draw(card, card.picture, player?.index ?? 0);
     }
 
     async function run(config: CompareRunConfig): Promise<void> {
@@ -448,11 +597,15 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 .filter(options.isCompatible)
                 .map((tiling) => [tiling.geometry, createCard(tiling)]),
         );
-        summary.textContent = `${options.describeRun(config)}, run on every tiling. Choose which to compare.`;
+        summary.textContent = `${options.describeRun(config)}, run on every tiling. Open one to look closer, or press + to put it on the wall.`;
         startPlayer();
         arrange();
         refreshChoices();
         showProgress();
+        if (closeCard) {
+            // The same tiling in the new run, if its rule still runs there.
+            lookAt(cards.get(closeCard.tiling.geometry) ?? null);
+        }
         // The wall's own tilings are downloaded already, so they come first.
         const queue = [...cards.values()].sort(
             (left, right) =>
@@ -472,18 +625,23 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 if (!signal.aborted) {
                     arrange();
                     showProgress();
+                    if (closeCard === card) {
+                        lookAt(card);
+                    }
                 }
             }
         };
         await Promise.all(Array.from({ length: PARALLEL_LOADS }, work));
     }
 
-    /** One clock for every card, which starts over once they have all ended. */
+    /** One clock for every card, which starts over once those in sight have all ended. */
     function startPlayer(): void {
         unsubscribe?.();
         const boards = (): AtlasBoard[] =>
-            [...cards.values()].flatMap(({ board }) => (board ? [board] : []));
-        const next = new FilmstripPlayer({
+            (closeCard ? [closeCard] : [...cards.values()]).flatMap(({ board }) =>
+                board ? [board] : [],
+            );
+        const clock = new FilmstripPlayer({
             isSettled: (index) =>
                 index >= ATLAS_GENERATIONS ||
                 boards().every(({ fate }) => fate.kind !== "changing" && index >= fate.generation),
@@ -498,13 +656,13 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             isBlank: (index) =>
                 boards().every((board) => board.statesAt(index).every((state) => state === 0)),
         });
-        unsubscribe = next.subscribe(drawAll);
-        player = next;
-        options.onPlayer(next);
+        unsubscribe = clock.subscribe(drawShown);
+        player = clock;
+        options.onPlayer(clock);
         if (options.prefersStill()) {
-            next.seek(STILL_GENERATION);
+            clock.seek(STILL_GENERATION);
         } else {
-            next.play();
+            clock.play();
         }
     }
 
@@ -527,12 +685,26 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         window.clearTimeout(rerun);
         root.hidden = true;
         player?.pause();
+        lookAt(null);
         options.onClose(compare);
         return true;
     }
 
     search.addEventListener("input", arrange);
     done.addEventListener("click", () => close(true));
+    backToAll.addEventListener("click", lookAtAll);
+    previous.addEventListener("click", () => turnTo(-1));
+    next.addEventListener("click", () => turnTo(1));
+    closePick.addEventListener("click", () => {
+        if (closeCard) {
+            toggle(closeCard.tiling, closePick);
+        }
+    });
+    closeLab.addEventListener("click", () => {
+        if (closeCard && !isBlocked(closeLab)) {
+            options.onOpenInLab(closeCard.tiling.geometry, player?.index ?? 0);
+        }
+    });
 
     return {
         element: root,
@@ -553,6 +725,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             heading.focus({ preventScroll: true });
         },
         close: () => close(),
+        stepBack: () => lookAtAll() || close(),
         refresh(): void {
             if (!isOpen()) {
                 return;

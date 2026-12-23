@@ -39,7 +39,7 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 
 ## Compare more than pictures
 
-**All tilings** runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: it keeps changing, leaves the view, settles, or dies out. Click a tiling to put it on the wall.
+**All tilings** runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: it keeps changing, leaves the view, settles, or dies out. Click a tiling to look closer at its run, or its **+** to put it on the wall.
 
 ![The All tilings view: one R-pentomino on every tiling, grouped by how each run ends](docs/images/readme-all-tilings.png)
 

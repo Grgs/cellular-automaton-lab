@@ -1237,6 +1237,7 @@ export function createComparePanelContent(
                 addBoardToWall(geometry);
             }
         },
+        onOpenInLab: openInLab,
         onClose(compare): void {
             stageFrame.inert = false;
             tilingsButton.setAttribute("aria-expanded", "false");
@@ -1254,6 +1255,27 @@ export function createComparePanelContent(
         prefersStill: prefersReducedMotion,
         onPlayer: (player) => filmstripTransport.attach(player),
     });
+    /** Enlarge a tiling from the atlas, once the wall has it. */
+    function openInLab(geometry: string, generation: number): void {
+        // The wall runs the same run, and keeps its generation as a board joins.
+        wallPlayer?.seek(generation);
+        if (!selection.has(geometry)) {
+            addBoardToWall(geometry);
+        }
+        if (!selection.has(geometry)) {
+            return;
+        }
+        atlas.close();
+        const { filmstrip } = workspaceStore.getState().results;
+        if (filmstrip?.tilings.some((tiling) => tiling.geometry === geometry)) {
+            filmstripView?.focus(geometry);
+            return;
+        }
+        // The rebuilt wall enlarges the board its address names. Unlike a new
+        // `location.hash`, this does not look for that board on the old wall.
+        window.history.pushState(null, "", hashForBoard(window.location.hash, geometry));
+        options.onRouteChange?.();
+    }
     function openAtlas(): void {
         filmstripView?.closeTilingPicker();
         playWallWhenReady = false;
@@ -2146,7 +2168,7 @@ export function createComparePanelContent(
             if (moreMenu.close() || boardActions.closeMenu()) {
                 return true;
             }
-            return atlas.close();
+            return atlas.stepBack();
         },
         closeConfigIfOpen,
         exitFocusIfAny(): boolean {
