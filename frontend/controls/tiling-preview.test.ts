@@ -71,7 +71,7 @@ describe("controls/tiling-preview lazy polygon data", () => {
 
         // The same element is re-rendered in place with the sampled geometry and
         // palette tokens once the data module has loaded.
-        expect(svg.querySelectorAll("polygon")).toHaveLength(5);
+        expect(svg.querySelectorAll("polygon")).toHaveLength(40);
         expect(svg.querySelector("[data-fill-token='toneCream']")).not.toBeNull();
     });
 
