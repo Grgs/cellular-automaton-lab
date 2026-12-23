@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- On a full wall, **Open in the Lab** in All tilings now asks which tiling to swap out, and **Undo** brings it back. On phones, where four tilings fill the wall, it used to be unavailable for all the others.
 - The undo message no longer covers **Compare these** in All tilings.
 - A damaged run link now shows the usual wall and says why, instead of an empty page. A run link that names a rule or tiling this version does not have still says so once its boards are ready.
 - **Sparks in WireWorld**, a new featured wall: one electron on the same patch of wire on four tilings. Hexagons and Penrose rhombs soon repeat every three steps and kagome every four, while the square grid keeps changing.

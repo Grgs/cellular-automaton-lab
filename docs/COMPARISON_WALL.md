@@ -28,7 +28,7 @@ Every selected board starts from the same seed, rule, traversal, and grid-size p
 
 Each group starts with the tilings that lasted longest. A card marked `*` ended after its pattern had met the edge of the board, so a larger board could end differently. The boards are the wall's own, at its grid size, so a card and its wall board show the same run.
 
-Click a card to look closer: its run plays large, over the others. **‹** and **›** step through the tilings in the order they are laid out, and **‹ All tilings**, or Escape, goes back to your place among them. **Open in the Lab** enlarges the tiling's board on the wall, adding it if need be, paused at the same generation, to zoom, draw, and inspect cells.
+Click a card to look closer: its run plays large, over the others. **‹** and **›** step through the tilings in the order they are laid out, and **‹ All tilings**, or Escape, goes back to your place among them. **Open in the Lab** enlarges the tiling's board on the wall, adding it if need be, paused at the same generation, to zoom, draw, and inspect cells. When the wall is full, as a phone's is with four tilings, it asks which tiling to swap out; **Undo** brings that one back.
 
 The **+** in a card's corner puts that tiling on the wall, and **✓** takes it off. Then choose **Compare these**, or press Escape, to go back. Changing the wall, rule, or seed runs every tiling again. The first time, the page downloads the tilings the wall has not used yet, about 2 MB.
 

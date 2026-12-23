@@ -1265,10 +1265,12 @@ export function createComparePanelContent(
         onPlayer: (player) => filmstripTransport.attach(player),
     });
     /** Enlarge a tiling from the atlas, once the wall has it. */
-    function openInLab(geometry: string, generation: number): void {
+    function openInLab(geometry: string, generation: number, replacing?: string): void {
         // The wall runs the same run, and keeps its generation as a board joins.
         wallPlayer?.seek(generation);
-        if (!selection.has(geometry)) {
+        if (replacing !== undefined) {
+            replaceBoardOnWall(replacing, geometry);
+        } else {
             addBoardToWall(geometry);
         }
         if (!selection.has(geometry)) {
@@ -1282,8 +1284,12 @@ export function createComparePanelContent(
         }
         // The rebuilt wall enlarges the board its address names. Unlike a new
         // `location.hash`, this does not look for that board on the old wall.
-        window.history.pushState(null, "", hashForBoard(window.location.hash, geometry));
-        options.onRouteChange?.();
+        // It names it already when the board swapped out was the enlarged one.
+        const hash = hashForBoard(window.location.hash, geometry);
+        if (hash !== window.location.hash) {
+            window.history.pushState(null, "", hash);
+            options.onRouteChange?.();
+        }
     }
     function openAtlas(): void {
         filmstripView?.closeTilingPicker();
@@ -2181,6 +2187,7 @@ export function createComparePanelContent(
     const onWallCapacityChange = (): void => {
         renderTilingChecklist();
         filmstripView?.refreshAddControl();
+        atlas.refresh();
     };
     window.addEventListener("resize", onWallCapacityChange);
 
