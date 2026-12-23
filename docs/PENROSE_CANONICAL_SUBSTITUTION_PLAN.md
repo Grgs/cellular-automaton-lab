@@ -181,7 +181,7 @@ python -m tools tilings verify
 npm run fixtures:reference:check
 py -3 -m unittest discover -s tests
 npm run test:frontend
-npm run test:e2e:playwright:server
+npm run test:e2e:playwright
 ```
 
 ## Acceptance criteria
