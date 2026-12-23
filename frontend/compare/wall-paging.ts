@@ -1,6 +1,7 @@
 /**
  * Scrolling through the walls: one page per gesture, however long a wheel or
- * trackpad goes on sending events, and a sideways swipe on the caption.
+ * trackpad goes on sending events, a swipe up or down, and a sideways swipe on
+ * the caption.
  */
 
 /** Movement that counts as meant, in pixels. */
@@ -8,13 +9,15 @@ const TURN_DISTANCE = 50;
 /** A pause this long ends a gesture; a trackpad's glide has none. */
 const GESTURE_GAP_MS = 200;
 const LINE_PX = 20;
+/** How far a finger goes before its direction counts, in pixels. */
+const SWIPE_START = 10;
 
 export type PageTurn = 1 | -1;
 
 export interface WallPagingOptions {
-    /** Where the wheel turns pages. */
+    /** Where the wheel turns pages, and a finger moving up or down. */
     area: HTMLElement;
-    /** Where a finger does; on the boards it draws. */
+    /** Where a finger moving sideways does too; on the boards it draws. */
     swipeArea: HTMLElement;
     /** The list of boards, which scrolls to its end before the page turns. */
     boardsSelector: string;
@@ -79,34 +82,71 @@ export function bindWallPaging(options: WallPagingOptions): () => void {
         { passive: true, signal },
     );
 
-    let start: { x: number; y: number } | null = null;
-    options.swipeArea.addEventListener(
+    let swipe: {
+        x: number;
+        y: number;
+        target: Element;
+        /** The way it set off, which is also what the browser goes by. */
+        axis: "x" | "y" | null;
+        /** Where the boards had room to scroll, before this swipe moved them. */
+        scrolls: PageTurn[];
+    } | null = null;
+    options.area.addEventListener(
         "touchstart",
         ({ touches, target }) => {
             const [touch] = touches;
-            const isIgnored = target instanceof Element && target.closest(options.ignoreSelector);
-            start =
-                touch && touches.length === 1 && !isIgnored
-                    ? { x: touch.clientX, y: touch.clientY }
+            swipe =
+                touch &&
+                touches.length === 1 &&
+                target instanceof Element &&
+                !target.closest(options.ignoreSelector)
+                    ? {
+                          x: touch.clientX,
+                          y: touch.clientY,
+                          target,
+                          axis: null,
+                          scrolls: ([1, -1] as const).filter((by) =>
+                              scrollsItself(target, by, options),
+                          ),
+                      }
                     : null;
         },
         { passive: true, signal },
     );
-    options.swipeArea.addEventListener(
-        "touchend",
-        ({ changedTouches: [touch] }) => {
-            if (!start || !touch) {
+    options.area.addEventListener(
+        "touchmove",
+        ({ touches: [touch] }) => {
+            if (!swipe || swipe.axis || !touch) {
                 return;
             }
-            const dx = touch.clientX - start.x;
-            const dy = touch.clientY - start.y;
-            start = null;
+            const dx = Math.abs(touch.clientX - swipe.x);
+            const dy = Math.abs(touch.clientY - swipe.y);
+            if (Math.max(dx, dy) >= SWIPE_START) {
+                swipe.axis = dx > dy ? "x" : "y";
+            }
+        },
+        { passive: true, signal },
+    );
+    options.area.addEventListener(
+        "touchend",
+        ({ changedTouches: [touch] }) => {
+            const ended = swipe;
+            swipe = null;
+            if (!ended?.axis || !touch || !options.isEnabled()) {
+                return;
+            }
+            const dx = touch.clientX - ended.x;
+            const dy = touch.clientY - ended.y;
+            const isSideways = ended.axis === "x";
+            const [along, across] = isSideways ? [dx, dy] : [dy, dx];
+            if (Math.abs(along) < TURN_DISTANCE || Math.abs(along) <= Math.abs(across) * 1.5) {
+                return;
+            }
+            const by = along < 0 ? 1 : -1;
             if (
-                Math.abs(dx) >= TURN_DISTANCE &&
-                Math.abs(dx) > Math.abs(dy) * 1.5 &&
-                options.isEnabled()
+                isSideways ? options.swipeArea.contains(ended.target) : !ended.scrolls.includes(by)
             ) {
-                options.onTurn(dx < 0 ? 1 : -1);
+                options.onTurn(by);
             }
         },
         { passive: true, signal },

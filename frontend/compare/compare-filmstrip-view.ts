@@ -568,8 +568,6 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         // The outer size, which a scrollbar coming or going does not change.
         boardsArea.classList.toggle("is-wide", boardsArea.offsetWidth > boardsArea.offsetHeight);
         boardsArea.classList.toggle("is-alone", count === 1);
-        // A finger draws, unless the boards need it to scroll.
-        boardsArea.classList.toggle("is-scrolling", boardsArea.scrollHeight > height + 1);
     }
 
     /** Move the (panel-owned) toolbelt onto the current hero, or detach it. */

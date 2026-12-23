@@ -158,6 +158,8 @@
 html,
 body {
     height: 100%;
+    /* Swiping down turns back a wall, and must not reload the page. */
+    overscroll-behavior-y: none;
 }
 
 body {
