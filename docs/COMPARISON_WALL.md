@@ -2,26 +2,39 @@
 
 The comparison wall is the app's landing view. It projects one shared seed and rule onto several tilings, then plays every result on one clock so differences in local neighborhood are easy to see.
 
-Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or the address `npm run dev` prints. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits load the same demo paused.
+Open the [standalone demo](https://grgs.github.io/cellular-automaton-lab/) or the address `npm run dev` prints. On a first visit, the wall autoplays a curated four-tiling demo, or rests on a lively frame when reduced motion is enabled. Later visits rest on that same frame, paused.
 
 ## Configure a run
 
-The bar under the boards holds the whole run: playback, speed, wall, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself.
+The caption above the boards says what the wall shows, and holds the wall, rule, seed, tilings, and **Share**. Changing one rebuilds the wall by itself. The bar under the boards holds playback, speed, and **More**.
 
-- **Wall** offers ready-made walls, each showing one idea: waves bending to the tiling (the first-visit demo), rotational symmetry, aperiodic monotiles, one Life rule's texture on four grids, and Conway's Life tuned to the square. Choosing one plays it; its tooltip says what to watch for. Once you change the rule, seed, or tilings, it reads **Your own**. To add one, see [config/featured-walls.json](../config/featured-walls.json).
+- The title is a menu of ready-made walls, each showing one idea: waves bending to the tiling (the first-visit demo), rotational symmetry, aperiodic monotiles, one Life rule's texture on four grids, and Conway's Life tuned to the square. Choosing one plays it, with a line under the title on what to watch for; **‹** and **›** step through them, and so does scrolling over the wall or swiping sideways on the caption. A wall of your own joins them as the last page until you leave the site. Scrolling does not leave a wall while one of its boards has your drawing, and in the Lab the wheel zooms instead. Once you change the rule, seed, or tilings, it reads **Your own**. To add one, see [config/featured-walls.json](../config/featured-walls.json).
 
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
 - **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably.
-- **Tilings** opens the searchable visual picker, and **Add tiling** adds one board in place. Unsupported or duplicate choices are disabled.
+- **All tilings** runs the wall's rule and seed on every tiling at once, as described below. **+** adds one tiling by name. Unsupported or duplicate choices are disabled.
 - **More** opens Setup, Analysis, and the Inspector. Setup contains traversal, analysis steps, grid size, and the seed pad. It also says whether the wall matches the settings.
 
 Every selected board starts from the same seed, rule, traversal, and grid-size policy. The backend rejects incompatible combinations even when a request bypasses the UI.
 
+## All tilings
+
+**All tilings** lays every tiling that runs the current rule over the wall, each playing the same seed on the same clock, sorted by what becomes of the pattern after 60 generations:
+
+- **Keeps changing**: still doing something new at generation 60.
+- **Leaves the view**: alive, but no longer in the card. A pattern that later comes back into view does not count, unless it stays away for 8 generations.
+- **Settles**: frozen, or repeating with a period of at most 12.
+- **Dies out**: no live cell is left.
+
+Each group starts with the tilings that lasted longest. A card marked `*` ended after its pattern had met the edge of the board, so a larger board could end differently. The boards are the wall's own, at its grid size, so a card and its wall board show the same run.
+
+Click a card to put that tiling on the wall or take it off, then choose **Compare these**, or press Escape, to go back. Changing the wall, rule, or seed runs every tiling again. The first time, the page downloads the tilings the wall has not used yet, about 2 MB.
+
 ## Gallery and the Lab
 
-**Gallery** shows every selected board at once. Each board is a window onto its tiling, centered where the seed lands, so a patch usually continues past the edges and the live count includes cells you cannot see. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. A run has no fixed length: it goes on until every board has died out, settled into a repeating pattern, or left its window, rests there for a moment, and starts over on all of them together. Once no board shows a live cell, it starts over without the rest. The scrubber covers the generations played so far.
+**Gallery** shows every selected board at once. Each board is a window onto its tiling, centered where the seed lands. Boards grow taller or wider with the screen, up to about 32 cells on the longer side, so that patches still fill them. The tiling's name and live count are under it. A patch usually continues past the edges; the live count covers only the cells in view, and reads **out of view** when every live cell is outside. The Inspector counts the whole board. The boards evolve in lockstep and share play, pause, step, scrub, and speed controls. A run has no fixed length: it goes on until every board has died out, settled into a repeating pattern, or left its window, rests there for a moment, and starts over on all of them together. Once no board shows a live cell, it starts over without the rest. It also starts over just before a first pattern leaves its window, as long as the other boards would be done within 16 generations, so a wave never leaves an empty board waiting for the rest. The scrubber covers the generations played so far.
 
-Each board's caption has a small line of its live cells over the generations played so far, with a dot at the generation on screen; like the live count, it includes cells outside the window. **⇥** (End) fast-forwards: it looks ahead to where the run ends, or to generation 2000, and shows that generation paused, so the lines cover the whole run. Playing on from there starts over as usual. Add, replace, or remove tilings without losing the ordering of the survivors.
+Each board's caption has a small line of its live cells over the generations played so far, with a dot at the generation on screen; like the live count, it covers only the cells in view. **⇥** (End) fast-forwards: it looks ahead to where the run ends, or to generation 2000, and shows that generation paused, so the lines cover the whole run. Playing on from there starts over as usual. Add, replace, or remove tilings without losing the ordering of the survivors.
 
 Click a board's name to enlarge it. This is **the Lab**: that board becomes the hero while the others stay beside or below it; click another name to switch. Under the boards are the drawing tools and the actions for the enlarged board: **Back to wall**, **Pattern** (share, copy, paste, import, export), **Replace**, and **Remove**. Back in the gallery, the Inspector has the same actions for the last selected board, with **Enlarge** in place of **Back to wall**. Its **Evidence** line says in one sentence how the selected tiling was built and checked; [TILING_VERIFICATION_STATUS.md](TILING_VERIFICATION_STATUS.md) has the full record. Undo adding, replacing, or removing a board with Ctrl/Cmd+Z. A wall may hold a single board.
 

@@ -191,7 +191,12 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
     function navigateTo(route: "wall" | "lab"): void {
         const current = window.location.hash;
         if (route === "wall") {
-            writeHash(hashForGallery(current));
+            const gallery = hashForGallery(current);
+            if (gallery === current) {
+                // Already here, unless the atlas covers the wall.
+                panel?.followAddress();
+            }
+            writeHash(gallery);
         } else if (resolveShellRoute(current) !== "lab") {
             writeHash(hashForLab(current));
         }
@@ -235,7 +240,7 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         document.getElementById("shell-menu-lab")?.toggleAttribute("aria-current", route === "lab");
     }
 
-    /** Keep the wall populated; first visit autoplays, later visits load paused. */
+    /** Keep the wall populated; first visit autoplays, later visits rest mid-run, paused. */
     async function maybeRunDefaultFilmstrip({ autoplay = true } = {}): Promise<void> {
         if (demoConsidered || disposed || !panel) {
             return;
@@ -248,8 +253,12 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
             return;
         }
         // An enlarged board is there to be edited, so it waits on its seed.
-        if (isCompareDemoSeen() || route === "lab" || !autoplay) {
+        if (route === "lab") {
             await panel.runDefaultFilmstrip(FEATURED_COMPARE_DEMO);
+            return;
+        }
+        if (isCompareDemoSeen() || !autoplay) {
+            await panel.runFeaturedDemo(FEATURED_COMPARE_DEMO, { paused: true });
             return;
         }
         // Mark seen before running so a failing demo never becomes a reload loop.

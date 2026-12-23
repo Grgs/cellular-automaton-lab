@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { FilmstripPlayer, LAST_GENERATION, SETTLED_TICKS } from "./filmstrip-player.js";
+import {
+    FilmstripPlayer,
+    LAST_GENERATION,
+    NEARLY_DONE_TICKS,
+    SETTLED_TICKS,
+} from "./filmstrip-player.js";
 
 function advance(player: FilmstripPlayer, ticks: number): void {
     for (let tick = 0; tick < ticks; tick += 1) {
@@ -41,6 +46,35 @@ describe("FilmstripPlayer", () => {
         expect(player.index).toBe(20);
         player.advance();
         expect(player.state).toMatchObject({ index: 0, playing: true });
+    });
+
+    it("starts over before the first pattern leaves, when the others are nearly done", () => {
+        const player = new FilmstripPlayer({
+            hasLeft: (index) => index >= 14,
+            isSettled: (index) => index >= 14 + NEARLY_DONE_TICKS,
+        });
+        player.play();
+        advance(player, 13);
+        expect(player.index).toBe(13);
+        player.advance();
+        expect(player.state).toMatchObject({ index: 0, playing: true, furthest: 13 });
+
+        const scan = player.findEnd();
+        let next = scan.next();
+        while (!next.done) {
+            next = scan.next();
+        }
+        expect(next.value).toBe(13);
+    });
+
+    it("runs on after a pattern leaves while another board has long to go", () => {
+        const player = new FilmstripPlayer({
+            hasLeft: (index) => index >= 14,
+            isSettled: () => false,
+        });
+        player.play();
+        advance(player, 60);
+        expect(player.index).toBe(60);
     });
 
     it("runs on through empty boards when a pattern is about to return", () => {

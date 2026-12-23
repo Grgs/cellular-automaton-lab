@@ -8,6 +8,7 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
+import { FEATURED_COMPARE_DEMO_STILL_FRAME } from "./compare-options.js";
 
 function bootstrapData(): AppBootstrapData {
     const topology = (
@@ -367,7 +368,7 @@ describe("mountWorkspaceRouter", () => {
         expect(typeof JSON.parse(raw).demoSeenAt).toBe("number");
     });
 
-    it("loads the default filmstrip without autoplay when the demo was already seen", async () => {
+    it("rests mid-run instead of autoplaying when the demo was already seen", async () => {
         await mount();
 
         await vi.waitFor(() => {
@@ -379,6 +380,11 @@ describe("mountWorkspaceRouter", () => {
         expect(shapeSelect?.value).toBe("r-pentomino");
         await vi.waitFor(() => {
             expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4);
+        });
+        await vi.waitFor(() => {
+            expect(document.querySelector(".compare-filmstrip-counter")?.textContent).toBe(
+                `gen ${FEATURED_COMPARE_DEMO_STILL_FRAME}`,
+            );
         });
         expect(
             document.querySelector<HTMLButtonElement>(

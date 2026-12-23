@@ -5,6 +5,11 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **All tilings.** A new view runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: keeps changing, leaves the view, settles, or dies out. Click a tiling to put it on the wall. It replaces the bar's **Tilings** button; the checklist is still in Setup.
+- The wall has a caption: its title, what to watch for, and **‹** **›** to step through the featured walls, beside the rule, seed, tilings, and **Share**. Scrolling over the wall steps through them too, and a wall of your own stays as the last page. The bar under the boards keeps only playback, speed, and **More**.
+- The wall's boards are nearer square, with their names under them instead of over the cells, so a wave has more even room and its ring shows whole for longer. The live count and its line now cover only the cells in view.
+- A run starts over just before the first wave leaves its board, instead of waiting on empty boards for the slowest one. Rules that keep going on some tilings, such as Whirlpool, still run on.
+- Later visits open on the demo mid-run, paused, instead of on its bare seed.
 - Hat and Turtle tiles that meet along only part of an edge are now neighbors. A hat's long side is two collinear edges, and nearly half the tiles touch a neighbor along only half of one, so WireWorld signals and other patterns stopped there. Tübingen triangles also gained a few contacts that rounding had hidden. A new test checks every aperiodic tiling's neighbors against its tiles' polygons.
 - The wall offers the Whirlpool rule again, now that the browser runs it. Its boards match Python's at every generation on every tiling.
 - Each board's caption draws its live cells over the run so far, with a dot at the generation on screen. **⇥** in the bar, or the End key, fast-forwards to where the run ends and pauses there; the page keeps answering while it looks ahead.

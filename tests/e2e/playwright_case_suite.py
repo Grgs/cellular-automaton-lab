@@ -326,21 +326,24 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         bar = case.page.locator(".wall-page .compare-dock")
+        caption = case.page.locator(".wall-page .compare-caption")
         rule = case.page.locator('select[aria-label="Comparison rule"]')
         seed = case.page.locator('select[aria-label="Comparison seed"]')
         more = case.page.locator(".compare-more-toggle")
         state = case.page.locator(".compare-setup-state")
         update = case.page.locator(".compare-setup-run")
-        expect(bar.locator('select[aria-label="Comparison rule"]')).to_have_count(1)
-        expect(bar.locator('select[aria-label="Comparison seed"]')).to_have_count(1)
+        expect(caption.locator('select[aria-label="Comparison rule"]')).to_have_count(1)
+        expect(caption.locator('select[aria-label="Comparison seed"]')).to_have_count(1)
         expect(rule).to_have_count(1)
         expect(seed).to_have_count(1)
         expect(update).not_to_be_visible()
 
-        bar.get_by_role("button", name="Choose tilings").click()
-        expect(case.page.locator("#compare-config-panel-tilings")).to_be_visible()
-        expect(case.page.locator(".compare-tilings-search")).to_be_focused()
-        case.page.click(".compare-config-sheet-close")
+        all_tilings = caption.get_by_role("button", name="All tilings")
+        all_tilings.click()
+        self._expect(".compare-atlas").to_be_visible()
+        case.page.keyboard.press("Escape")
+        self._expect(".compare-atlas").not_to_be_visible()
+        expect(all_tilings).to_be_focused()
 
         # More holds the surfaces used less often. Escape and a click elsewhere close it.
         items = case.page.locator(".compare-more-items")
@@ -407,9 +410,9 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             rule,
             seed,
             more,
-            bar.locator(".compare-tilings-open"),
-            bar.locator(".compare-filmstrip-add"),
-            bar.locator('[aria-label="Copy run link"]'),
+            caption.locator(".compare-tilings-open"),
+            caption.locator(".compare-filmstrip-add"),
+            caption.locator('[aria-label="Copy run link"]'),
             bar.locator(".compare-filmstrip-scrubber"),
         ):
             expect(control).to_be_visible()
@@ -428,9 +431,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             "the More menu should fit its items",
         )
         case.page.keyboard.press("Escape")
-        bar.get_by_role("button", name="Choose tilings").click()
-        expect(case.page.locator(".compare-tilings-search")).to_be_focused()
-        case.page.click(".compare-config-sheet-close")
+        all_tilings.click()
+        self._expect(".compare-atlas").to_be_visible()
         case.assertLessEqual(
             int(case.page.evaluate("() => document.documentElement.scrollWidth")),
             390,
@@ -881,7 +883,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case = self._case()
         case.page.set_viewport_size({"width": 1280, "height": 800})
         case.assertEqual(case.page.evaluate("() => [innerWidth, innerHeight]"), [1280, 800])
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".wall-page").to_be_visible()
         boards = case.page.locator(".compare-filmstrip-board")
         labels = case.page.locator(".compare-filmstrip-label")
@@ -1143,7 +1145,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_rerun_resets_the_focused_explainer_generation(self) -> None:
         case = self._case()
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
         case.page.locator(".compare-filmstrip-board-chrome").first.click()
@@ -1630,7 +1632,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
     def test_wall_narrow_workspace_uses_exclusive_accessible_drawers(self) -> None:
         case = self._case()
-        self._open_wall()
+        self._open_wall_at_rest()
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
 
@@ -1736,13 +1738,6 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         labels_after = case.page.locator(".compare-filmstrip-label").all_text_contents()
         case.assertEqual(labels_after[:2], labels_before[:2])
         case.assertEqual(labels_after[3:], labels_before[3:])
-
-        # ⊞ lands ready to type: sheet open, Tilings section expanded, search
-        # focused.
-        case.page.click(".compare-tilings-open")
-        self._expect(".compare-config-sheet.is-open").to_be_visible()
-        self._expect(".compare-tilings-search").to_be_focused()
-        case.page.click(".compare-config-sheet-close")
 
         # Tiles have no mutation controls. The selected action names its target.
         case.assertEqual(case.page.locator(".compare-filmstrip-remove").count(), 0)
@@ -2298,6 +2293,78 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         super().setUp()
         self.initialize_shared_ui_flow()
 
+    def test_scrolling_turns_from_one_wall_to_the_next(self) -> None:
+        self._open_wall_at_rest()
+        wall = self._expect('select[aria-label="Featured wall"]')
+        position = self._expect(".compare-caption-position")
+        boards = self.page.locator(".compare-filmstrip-board")
+        page = ".compare-filmstrip-boards"
+
+        # One turn per gesture, and the wall opened from the menu is still the page.
+        self.page.locator(page).hover()
+        for _ in range(4):
+            self.page.mouse.wheel(0, 60)
+        self.page.wait_for_timeout(400)
+        self._expect(".compare-filmstrip-label >> nth=0").not_to_have_text("Square")
+        expect(boards).to_have_count(4, timeout=60_000)
+        self.assertRegex(self.page.locator(".compare-caption-position").inner_text(), r"^2 / ")
+        self.page.mouse.wheel(0, -120)
+        position.to_have_text(re.compile(r"^1 / "))
+        expect(boards).to_have_count(4, timeout=60_000)
+
+        # A wall of your own stays as the last page.
+        self.page.locator('select[aria-label="Comparison rule"]').select_option("conway")
+        wall.to_have_value("")
+        self.page.wait_for_timeout(400)
+        self.page.locator(page).hover()
+        self.page.mouse.wheel(0, 120)
+        position.to_have_text("1 / 6")
+        self.page.wait_for_timeout(400)
+        self.page.mouse.wheel(0, -120)
+        position.to_have_text("6 / 6")
+        self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
+        self._expect_clean_console()
+
+    def test_all_tilings_sorts_a_run_by_outcome_and_chooses_the_wall(self) -> None:
+        self._open_wall_at_rest()
+        self.page.select_option(
+            'select[aria-label="Featured wall"]', label="Life is tuned to the square"
+        )
+        self._expect(".compare-filmstrip-label >> nth=1").to_have_text("Hexagonal", timeout=60_000)
+        self.page.click(".compare-tilings-open")
+        self._expect('.compare-atlas-scroll[aria-busy="false"]').to_be_visible(timeout=60_000)
+
+        # The square grid is the only one where the R-pentomino is still going.
+        changing = self.page.get_by_role("region", name="Keeps changing")
+        expect(changing.locator(".compare-atlas-name")).to_have_text(["Square"])
+        settles = self.page.get_by_role("region", name="Settles")
+        self.assertGreater(settles.locator(".compare-atlas-card").count(), 10)
+        dies_out = self.page.get_by_role("region", name="Dies out")
+        self.assertGreater(dies_out.locator(".compare-atlas-card").count(), 30)
+        self._expect('.compare-atlas-card[aria-pressed="true"]').to_have_count(4)
+
+        # Swap one tiling for another; the wall behind follows.
+        self.page.click('.compare-atlas-card[data-geometry="hex"]')
+        self.page.fill(".compare-atlas-search", "cairo")
+        self.page.locator(".compare-atlas-card").first.click()
+        self._expect(".compare-atlas-chip").to_have_count(4)
+        # Undo works here too, and leaves every tiling playing.
+        play = self._expect('.compare-filmstrip-btn[title="Play / pause"]')
+        self.page.locator(".compare-atlas-done").focus()
+        self.page.keyboard.press("Control+z")
+        self._expect(".compare-atlas-chip").to_have_count(3)
+        play.to_contain_text("Pause")
+        self.page.locator(".compare-atlas-card").first.click()
+        self._expect(".compare-atlas-chip").to_have_count(4)
+        self.page.click(".compare-atlas-done")
+        self._expect(".compare-atlas").not_to_be_visible()
+        play.to_contain_text("Pause", timeout=60_000)
+        self._expect(".compare-filmstrip-label").to_have_count(4, timeout=60_000)
+        labels = self.page.locator(".compare-filmstrip-label").all_inner_texts()
+        self.assertNotIn("Hexagonal", labels)
+        self.assertTrue(any("Cairo" in label for label in labels), labels)
+        self._expect_clean_console()
+
     def test_bare_url_lands_on_wall_and_autoplays_demo_once(self) -> None:
         # The comparison wall is the landing view; a first visit autoplays the
         # curated featured demo, and the demo-seen flag makes it a one-time event.
@@ -2320,11 +2387,23 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self.assertTrue(demo_seen)
 
         # A second landing stays on the wall with the same participants loaded,
-        # but paused instead of autoplaying over the user again.
+        # but paused mid-run instead of autoplaying over the user again.
         self.reload_page(wait_until="load")
         self._expect(".wall-page").to_be_visible()
         self._expect(".compare-filmstrip-board").to_have_count(4, timeout=60_000)
         self._expect('.compare-filmstrip-btn[title="Play / pause"]').to_contain_text("Play")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 5")
+
+        # The boards fill the height up to a point, and the run starts over
+        # before one goes empty.
+        box = self.page.locator(".compare-filmstrip-board").first.bounding_box()
+        assert box is not None
+        self.assertGreater(box["height"], box["width"] * 0.9)
+        self.assertLess(box["height"], box["width"] * 1.6)
+        self.page.click('.compare-filmstrip-btn[title="Fast-forward to the end of the run"]')
+        self._expect('[aria-busy="true"]').to_have_count(0)
+        for count in self.page.locator(".compare-filmstrip-count").all_text_contents():
+            self.assertRegex(count, r"^[1-9]\d* live$")
 
     def test_lab_deep_link_enlarges_a_board_of_the_wall(self) -> None:
         self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")

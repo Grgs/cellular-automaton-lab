@@ -725,6 +725,9 @@ describe("createFilmstripView", () => {
         }
         // The glider is alive and moving, ten cells outside the window.
         expect(liveCount(view)).toBe(5);
+        expect(view.element.querySelector(".compare-filmstrip-count")?.textContent).toBe(
+            "out of view",
+        );
         expect(counterText()).toBe(`gen ${SETTLED_TICKS - 1}`);
         clock.tick();
         expect(counterText()).toBe("gen 0");

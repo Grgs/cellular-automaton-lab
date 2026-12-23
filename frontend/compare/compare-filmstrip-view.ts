@@ -28,7 +28,7 @@ import { boardPatternCells, boardPatterns, randomCells } from "./compare-board-p
 import { createCompareCellReadout, type InspectedBoard } from "./compare-cell-readout.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
 import { buildBoardThumbnailSvg, updateBoardThumbnailSvg } from "./compare-thumbnail.js";
-import { FilmstripPlayer, type FilmstripPlayerState } from "./filmstrip-player.js";
+import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./filmstrip-player.js";
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
     createWallPainting,
@@ -45,6 +45,15 @@ const CELL_PX = 13;
 const GALLERY_CELLS = 620;
 const HERO_CELLS = 1200;
 const LINE_PX = 0.8;
+/** The space between boards, and under each for its caption, as in compare-panel.css. */
+const BOARD_GAP = 6;
+const CAPTION_HEIGHT = 40;
+/**
+ * The most cells a board shows along its longer side. The smallest boards a wall
+ * usually has are 34 cells across, so past this some would run out of tiling,
+ * close in, and show fewer cells than the others.
+ */
+const LONGEST_SIDE_CELLS = 32;
 /** Zoom per pixel scrolled; a trackpad pinch reports far smaller distances. */
 const WHEEL_ZOOM = 0.0015;
 const PINCH_ZOOM = 0.01;
@@ -182,8 +191,10 @@ interface BoardEntry {
     frame?: WindowFrame;
     /** Every cell, in the form `shown` takes. */
     allCells?: ReadonlySet<string>;
-    /** The cells inside the window; unset until the board has a size. */
+    /** The cells on screen; unset until the board has a size. */
     shown?: ReadonlySet<string>;
+    /** The cells a run plays for: once they are empty, the board is done. */
+    watched?: ReadonlySet<string>;
     error?: string;
     svg?: SVGSVGElement;
 }
@@ -452,30 +463,46 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const home = entry.window.frame(
             width,
             height,
-            Math.min(isHero ? HERO_CELLS : GALLERY_CELLS, (width * height) / CELL_PX ** 2),
+            isHero
+                ? Math.min(HERO_CELLS, (width * height) / CELL_PX ** 2)
+                : (shorterSideCells(width, height) ** 2 * Math.max(width, height)) /
+                      Math.min(width, height),
         );
         const frame = isHero ? camera.frame(home, entry.window.whole) : home;
         entry.frame = frame;
         entry.svg.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
         entry.svg.setAttribute("stroke-width", String((LINE_PX * frame.width) / width));
         entry.allCells ??= new Set(entry.preview.cells.map(({ id }) => id));
+        entry.shown = new Set(
+            entry.preview.cells.filter(({ center }) => isInside(center, frame)).map(({ id }) => id),
+        );
         // Looking closer, or elsewhere, does not make a run end sooner.
-        entry.shown =
-            isHero && !camera.isHome()
-                ? entry.allCells
-                : new Set(
-                      entry.preview.cells
-                          .filter(({ center }) => isInside(center, frame))
-                          .map(({ id }) => id),
-                  );
+        entry.watched = isHero && !camera.isHome() ? entry.allCells : entry.shown;
+        renderCount(entry, player.index);
     }
 
     /** Whether no live cell is inside the board's window. */
-    function isBlank({ tiling, shown }: BoardEntry, index: number): boolean {
+    function isBlank({ tiling, watched }: BoardEntry, index: number): boolean {
+        return watched !== undefined && painting.populationAt(tiling, index, watched) === 0;
+    }
+
+    /** Whether a pattern that is still going has left the window, and stays out of it. */
+    function hasLeft(entry: BoardEntry, index: number): boolean {
+        for (let ahead = 0; ahead < SETTLED_TICKS; ahead += 1) {
+            if (!isBlank(entry, index + ahead)) {
+                return false;
+            }
+        }
         return (
-            shown !== undefined &&
-            !Object.keys(painting.cellsAt(tiling, index)).some((id) => shown.has(id))
+            painting.populationAt(entry.tiling, index) > 0 &&
+            !painting.isSettled(entry.tiling.geometry, index)
         );
+    }
+
+    /** The boards being compared: the small ones beside an enlarged board only keep it company. */
+    function mainBoards(): readonly BoardEntry[] {
+        const hero = heroEntry();
+        return hero ? [hero] : boards;
     }
 
     /** Nothing more to watch: the board repeats itself, or its pattern has left the window. */
@@ -483,24 +510,50 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         return painting.isSettled(entry.tiling.geometry, index) || isBlank(entry, index);
     }
 
-    /** Pick the column count whose boards come out largest and least stretched. */
+    /** How many cells a gallery board shows along its shorter side. */
+    function shorterSideCells(width: number, height: number): number {
+        return Math.min(Math.sqrt(GALLERY_CELLS), Math.min(width, height) / CELL_PX);
+    }
+
+    /** The largest board for a space: as long as every tiling can fill it, never cropped short. */
+    function boardIn(width: number, height: number): { width: number; height: number } {
+        const shorter = Math.min(width, height);
+        const longest = (shorter * LONGEST_SIDE_CELLS) / shorterSideCells(width, height);
+        return { width: Math.min(width, longest), height: Math.min(height, longest) };
+    }
+
+    /**
+     * Pick the column count whose boards have the longest shorter side, which is
+     * how much room a pattern has before it leaves.
+     */
     function arrangeGallery(): void {
         const { clientWidth: width, clientHeight: height } = boardsArea;
         const count = boards.length;
         let best = Math.min(2, Math.max(1, count));
         let bestScore = 0;
+        let board = { width: 0, height: 0 };
         for (let columns = 1; columns <= count; columns += 1) {
-            const boardWidth = width / columns;
-            const boardHeight = height / Math.ceil(count / columns);
-            const usable =
-                Math.min(boardWidth, boardHeight * 1.25) * Math.min(boardHeight, boardWidth * 1.25);
-            const score = count % columns === 0 ? usable : usable * 0.86;
+            const rows = Math.ceil(count / columns);
+            const space = {
+                width: (width - BOARD_GAP * (columns - 1)) / columns,
+                height: (height - BOARD_GAP * (rows - 1)) / rows - CAPTION_HEIGHT,
+            };
+            const fits = Math.min(space.width, space.height);
+            const score = count % columns === 0 ? fits : fits * 0.93;
             if (score > bestScore) {
                 bestScore = score;
                 best = columns;
+                board = boardIn(space.width, space.height);
             }
         }
         boardsArea.style.setProperty("--wall-columns", String(best));
+        if (board.height > 0) {
+            boardsArea.style.setProperty("--board-width", `${Math.floor(board.width)}px`);
+            boardsArea.style.setProperty(
+                "--board-height",
+                `${Math.floor(board.height) + CAPTION_HEIGHT}px`,
+            );
+        }
         boardsArea.style.setProperty("--wall-others", String(Math.max(1, count - 1)));
         boardsArea.classList.toggle("is-wide", width > height);
         boardsArea.classList.toggle("is-alone", count === 1);
@@ -653,12 +706,22 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         if (readout.isShown() && entry.tiling.geometry === focusedGeometry) {
             readout.refresh({ preview, svg: entry.svg, cells: cellsById });
         }
-        const liveCells = Object.keys(cellsById).length;
-        entry.countLabel.textContent =
-            index > 0 && liveCells === 0 ? "extinct" : `${liveCells} live`;
+        renderCount(entry, index);
+    }
+
+    /** The live cells on screen, and their line over the generations played so far. */
+    function renderCount(entry: BoardEntry, index: number): void {
+        const { tiling, shown } = entry;
+        const liveCells = painting.populationAt(tiling, index, shown);
+        if (liveCells > 0 || index === 0) {
+            entry.countLabel.textContent = `${liveCells} live`;
+        } else {
+            entry.countLabel.textContent =
+                painting.populationAt(tiling, index) > 0 ? "out of view" : "extinct";
+        }
         drawPopulationLine(
             entry.population,
-            (generation) => painting.populationAt(entry.tiling, generation),
+            (generation) => painting.populationAt(tiling, generation, shown),
             index,
             Math.max(index, player.state.furthest),
         );
@@ -1149,6 +1212,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const nextPlayer = new FilmstripPlayer({
             isSettled: (index) => boards.every((entry) => isDone(entry, index)),
             isBlank: (index) => boards.every((entry) => isBlank(entry, index)),
+            hasLeft: (index) => mainBoards().some((entry) => hasLeft(entry, index)),
             // Starting over would take a painting away after a few seconds.
             canRestart: () => painting.paintings().size === 0,
         });
