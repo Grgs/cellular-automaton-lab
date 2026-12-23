@@ -252,6 +252,29 @@ describe("the Lab on the wall", () => {
         handle.dispose();
     });
 
+    it("offers WireWorld only while a board is enlarged, and keeps it once chosen", async () => {
+        const { handle, runWall } = await mountLab();
+        await runWall(["square", "hex"]);
+        const ruleSelect = document.querySelector<HTMLSelectElement>(
+            'select[aria-label="Comparison rule"]',
+        )!;
+        const offered = () => [...ruleSelect.options].map(({ value }) => value);
+        expect(offered()).not.toContain("wireworld");
+
+        document.querySelector<HTMLElement>(".compare-filmstrip-board-chrome")?.click();
+        await vi.waitFor(() => expect(offered()).toContain("wireworld"));
+        ruleSelect.value = "wireworld";
+        ruleSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        // It runs on every tiling, so the other boards stay.
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+        expect(boardNames()).toHaveLength(2);
+
+        document.querySelector<HTMLElement>(".compare-hero-back")?.click();
+        expect(ruleSelect.value).toBe("wireworld");
+        expect(offered()).toContain("wireworld");
+        handle.dispose();
+    });
+
     it("keeps a drawing when the rule changes", async () => {
         const { handle, requestFilmstrip, runWall } = await mountLab();
         await runWall(["square", "hex"]);
@@ -259,7 +282,7 @@ describe("the Lab on the wall", () => {
         const ruleSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison rule"]',
         )!;
-        ruleSelect.value = "wireworld";
+        ruleSelect.value = "highlife";
         ruleSelect.dispatchEvent(new Event("change", { bubbles: true }));
         await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
         await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));

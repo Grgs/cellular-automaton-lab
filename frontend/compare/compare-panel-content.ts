@@ -31,7 +31,11 @@ import {
     openedPattern,
     type OpenedPattern,
 } from "./compare-opened-pattern.js";
-import { buildCompareRunUrl, type CompareRunConfig } from "./compare-run-link.js";
+import {
+    buildCompareRunUrl,
+    CompareRunLinkDecodeError,
+    type CompareRunConfig,
+} from "./compare-run-link.js";
 import {
     comparisonTilingOptions,
     type CompareTilingOption as TilingOption,
@@ -548,8 +552,13 @@ export function createComparePanelContent(
 
     // A single 400ms latest-config-wins queue covers every setup mutation. HTTP work is aborted; Pyodide may finish but cannot install a
     // stale result because the scheduler's signal is checked before rendering.
-    function scheduleWallRerun(): void {
-        workspaceScheduler.schedule(scheduledFilmstripRun(undefined, { quietUpdate: true }));
+    function scheduleWallRerun(readyMessage = ""): void {
+        workspaceScheduler.schedule(
+            scheduledFilmstripRun(undefined, {
+                quietUpdate: true,
+                ...(readyMessage ? { readyMessage } : {}),
+            }),
+        );
     }
 
     function boardLabel(geometry: string): string {
@@ -1507,6 +1516,14 @@ export function createComparePanelContent(
         return rule.supports_all_topologies && rule.compatible_tiling_families === null;
     }
 
+    /**
+     * WireWorld moves only along wires, which no seed shape has: every one stops
+     * after two generations. It is offered where they can be drawn.
+     */
+    function needsDrawing(rule: RuleDefinition): boolean {
+        return rule.name === "wireworld";
+    }
+
     let offeredRules = "";
 
     /**
@@ -1517,6 +1534,12 @@ export function createComparePanelContent(
         const chosen = ruleSelect.value;
         const { focusedBoard } = workspaceStore.getState();
         const enlarged = allTilings.find(({ geometry }) => geometry === focusedBoard);
+        const drawn = rules.filter(
+            (rule) =>
+                needsDrawing(rule) &&
+                (rule.name === chosen || rule.name === named || enlarged !== undefined),
+        );
+        const general = rules.filter((rule) => runsEverywhere(rule) && !needsDrawing(rule));
         const special = rules.filter(
             (rule) =>
                 !runsEverywhere(rule) &&
@@ -1524,9 +1547,7 @@ export function createComparePanelContent(
                     rule.name === named ||
                     (enlarged !== undefined && tilingCompatibleWithRule(rule, enlarged))),
         );
-        const offered = [...rules.filter(runsEverywhere), ...special]
-            .map(({ name }) => name)
-            .join();
+        const offered = [...general, ...drawn, ...special].map(({ name }) => name).join();
         if (offered === offeredRules) {
             return;
         }
@@ -1534,7 +1555,10 @@ export function createComparePanelContent(
         const option = (rule: RuleDefinition): HTMLOptionElement =>
             el("option", { value: rule.name, textContent: rule.display_name ?? rule.name });
         ruleSelect.replaceChildren(
-            ...rules.filter(runsEverywhere).map(option),
+            ...general.map(option),
+            ...(drawn.length > 0
+                ? [el("optgroup", { label: "Draw the wires first" }, drawn.map(option))]
+                : []),
             ...(special.length > 0
                 ? [el("optgroup", { label: "Only some tilings" }, special.map(option))]
                 : []),
@@ -1686,6 +1710,12 @@ export function createComparePanelContent(
         config: CompareRunConfig,
         { keepAddress = false }: ApplyRunOptions = {},
     ): Promise<void> {
+        const knownTilings = allTilings.filter(({ geometry }) =>
+            config.geometries.includes(geometry),
+        );
+        if (keepAddress && knownTilings.length === 0) {
+            throw new CompareRunLinkDecodeError("This run link names no tiling the wall has.");
+        }
         history.clear();
         openRevision += 1;
         // A loaded run replaces the entire wall. Older backend work may still
@@ -1697,9 +1727,6 @@ export function createComparePanelContent(
             return;
         }
 
-        const knownTilings = allTilings.filter(({ geometry }) =>
-            config.geometries.includes(geometry),
-        );
         const requestedRule = ruleByName(config.rule);
         if (knownTilings.some((tiling) => tilingCompatibleWithRule(requestedRule, tiling))) {
             offerRules(config.rule);
@@ -1734,17 +1761,26 @@ export function createComparePanelContent(
         setWallLoading(null);
         updateSummary();
         const configProblem = wallProblem();
+        const unknown = new Set(config.geometries).size - knownGeometries.size;
         const notices = [
             ...(!requestedRuleAvailable
                 ? [
                       `Rule "${config.rule}" is tiling-specific or unavailable on the wall; using ${selectedRule()?.display_name ?? selectedRuleName()}.`,
                   ]
                 : []),
+            ...(unknown > 0
+                ? [
+                      unknown === 1
+                          ? "One tiling is not in this version, so it was left out."
+                          : `${unknown} tilings are not in this version, so they were left out.`,
+                  ]
+                : []),
             ...(omitted > 0 ? [wallLimitMessage()] : []),
             ...(configProblem ? [configProblem] : []),
         ];
         statusLine.textContent = `Loaded run link — ${selection.size} tilings ready.${notices.length > 0 ? ` ${notices.join(" ")}` : ""}`;
-        scheduleWallRerun();
+        // What was changed still matters once the boards are ready.
+        scheduleWallRerun(notices.join(" "));
     }
 
     async function runFeaturedDemo(

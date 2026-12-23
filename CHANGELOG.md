@@ -5,6 +5,11 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- The undo message no longer covers **Compare these** in All tilings.
+- A damaged run link now shows the usual wall and says why, instead of an empty page. A run link that names a rule or tiling this version does not have still says so once its boards are ready.
+- WireWorld is offered only while a board is enlarged, where its wires can be drawn. No seed shape has any, so on the wall every board stopped after two generations. Links and saved runs that use it still open.
+- The **Saved** tab and its controls fit the Setup panel at its usual width.
+- The **Aperiodic monotiles** wall no longer includes Sphinx, which can also tile the plane periodically.
 - The Schlottmann Square-Triangle board is much larger on the wall: 1,245 cells, up from 85. Links that name one of its earlier depths still open at that depth. Its picture in the tiling picker shows 40 tiles instead of five, with the hexagons standing out.
 - On phones, swiping up or down over the boards scrolls them or turns to the next wall, as the wheel does. It used to draw on a board, or do nothing. A tap or a sideways drag still draws, and an enlarged board still draws in every direction.
 - **All tilings.** A new view runs the wall's rule and seed on every tiling at once and sorts them by what becomes of the pattern: keeps changing, leaves the view, settles, or dies out. Click a tiling to see its run large, step from one to the next, and open it in the Lab; its **+** puts it on the wall. It replaces the bar's **Tilings** button; the checklist is still in Setup.

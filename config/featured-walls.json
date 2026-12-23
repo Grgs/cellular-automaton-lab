@@ -57,7 +57,7 @@
         },
         {
             "label": "Aperiodic monotiles",
-            "description": "The same wave on four single tiles that never repeat: Hat, Spectre, Turtle and Sphinx.",
+            "description": "The same wave on three tiles that fill the plane, but never in a repeating pattern: Hat, Spectre and Turtle.",
             "speed": 0.5,
             "config": {
                 "seed": "",
@@ -67,8 +67,7 @@
                 "geometries": [
                     "hat-monotile",
                     "spectre",
-                    "turtle-monotile",
-                    "sphinx"
+                    "turtle-monotile"
                 ],
                 "pattern": "r-pentomino"
             },
@@ -76,8 +75,7 @@
                 "alive": [
                     "hat-monotile",
                     "spectre",
-                    "turtle-monotile",
-                    "sphinx"
+                    "turtle-monotile"
                 ],
                 "alive_through": 15
             }

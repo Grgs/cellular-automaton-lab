@@ -17,6 +17,7 @@ import type { AppBootstrapData } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
 import { FEATURED_COMPARE_DEMO } from "./compare-options.js";
 import {
+    clearCompareRunFragment,
     CompareRunLinkDecodeError,
     decodeCompareRunFragment,
     readCompareRunBodyFromHash,
@@ -98,31 +99,53 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
     let demoConsidered = false;
     let disposed = false;
 
-    async function applyRunFromHashIfPresent(): Promise<void> {
+    /** Show the usual wall in place of a link that cannot be opened, and say why. */
+    async function replaceUnusableLink(problem: string, nextHash: string): Promise<void> {
+        // The address must not keep naming something that is not shown.
+        const { pathname, search } = window.location;
+        window.history.replaceState(null, "", `${pathname}${search}${nextHash}`);
+        showRoute(resolveShellRoute(window.location.hash));
+        await maybeRunDefaultFilmstrip({ autoplay: false });
+        panel?.followAddress();
+        panel?.reportRunLinkError(`Error: ${problem}`);
+    }
+
+    /** Load the run in the address; true when its link could not be opened. */
+    async function applyRunFromHashIfPresent(): Promise<boolean> {
         const activePanel = panel;
         if (!activePanel || disposed) {
-            return;
+            return false;
         }
         const body = readCompareRunBodyFromHash(window.location.hash);
         if (!body || body === lastAppliedRunBody) {
-            return;
+            return false;
         }
         // Mark this body handled up front so a malformed link is reported once,
         // not re-processed on every later hashchange.
         lastAppliedRunBody = body;
         try {
             const config = decodeCompareRunFragment(window.location.hash);
-            if (!config) {
-                return;
+            if (config) {
+                await activePanel.applyRunConfig(config, { keepAddress: true });
             }
-            await activePanel.applyRunConfig(config, { keepAddress: true });
+            return false;
         } catch (error) {
-            if (error instanceof CompareRunLinkDecodeError) {
-                activePanel.reportRunLinkError(error.message);
-            } else {
-                console.error(error);
-                activePanel.reportRunLinkError("This run link could not be opened.");
+            const { hash } = window.location;
+            if (readCompareRunBodyFromHash(hash) !== body) {
+                // The user has gone elsewhere since.
+                return false;
             }
+            const isLinkProblem = error instanceof CompareRunLinkDecodeError;
+            if (!isLinkProblem) {
+                console.error(error);
+            }
+            // Coming back to the same link explains it again.
+            lastAppliedRunBody = null;
+            await replaceUnusableLink(
+                isLinkProblem ? error.message : "This run link could not be opened.",
+                clearCompareRunFragment(hash),
+            );
+            return true;
         }
     }
 
@@ -156,13 +179,7 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
             demoConsidered = true;
             return true;
         }
-        // The address must not keep naming a board that is not shown.
-        const { hash, pathname, search } = window.location;
-        window.history.replaceState(null, "", `${pathname}${search}${clearShareFragment(hash)}`);
-        showRoute(resolveShellRoute(window.location.hash));
-        await maybeRunDefaultFilmstrip({ autoplay: false });
-        panel.followAddress();
-        panel.reportRunLinkError(`Error: ${problem}`);
+        await replaceUnusableLink(problem, clearShareFragment(window.location.hash));
         return true;
     }
 
@@ -271,7 +288,9 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         if (await openSharedBoardIfPresent()) {
             return;
         }
-        await applyRunFromHashIfPresent();
+        if (await applyRunFromHashIfPresent()) {
+            return;
+        }
         panel?.followAddress();
         // The default comparison is real compute; the route counts as settled
         // once the wall is on screen.

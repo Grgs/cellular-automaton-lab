@@ -38,6 +38,8 @@ interface HashSlot {
 
 export class CompareRunLinkDecodeError extends Error {}
 
+const DAMAGED_LINK = "This run link is damaged or incomplete.";
+
 function base64UrlEncode(value: string): string {
     const utf8Bytes = new TextEncoder().encode(value);
     let binary = "";
@@ -56,7 +58,7 @@ function base64UrlDecode(value: string): string {
     try {
         binary = atob(padded);
     } catch {
-        throw new CompareRunLinkDecodeError("Run link payload is not valid base64.");
+        throw new CompareRunLinkDecodeError(DAMAGED_LINK);
     }
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) {
@@ -166,7 +168,7 @@ function validateBoardSizes(value: unknown): Record<string, BoardSize> {
 
 function validateConfig(value: unknown): CompareRunConfig {
     if (!isRecord(value)) {
-        throw new CompareRunLinkDecodeError("Run link payload is not an object.");
+        throw new CompareRunLinkDecodeError(DAMAGED_LINK);
     }
     const config: CompareRunConfig = {
         seed: typeof value.seed === "string" ? value.seed : "",
@@ -203,6 +205,15 @@ export function readCompareRunBodyFromHash(hash: string): string | null {
     return null;
 }
 
+/** The hash without its run slot. */
+export function clearCompareRunFragment(hash: string): string {
+    return joinSlots(
+        splitHashIntoSlots(hash)
+            .filter((slot) => slot.tagWithEquals !== RUN_HASH_PREFIX)
+            .map((slot) => slot.raw),
+    );
+}
+
 export function decodeCompareRunFragment(hash: string): CompareRunConfig | null {
     const body = readCompareRunBodyFromHash(hash);
     if (!body) {
@@ -223,7 +234,7 @@ export function decodeCompareRunFragment(hash: string): CompareRunConfig | null 
         if (error instanceof CompareRunLinkDecodeError) {
             throw error;
         }
-        throw new CompareRunLinkDecodeError("Run link payload is not valid JSON.");
+        throw new CompareRunLinkDecodeError(DAMAGED_LINK);
     }
     return validateConfig(parsed);
 }
