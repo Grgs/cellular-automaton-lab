@@ -1859,7 +1859,7 @@
             "tile_family": "dodecagonal-square-triangle",
             "chirality_token": "red"
           },
-          "color": {"token": "toneFlax"}
+          "color": {"token": "toneStone"}
         },
         {
           "label": "dst-triangle-yellow",
@@ -1868,7 +1868,7 @@
             "tile_family": "dodecagonal-square-triangle",
             "chirality_token": "yellow"
           },
-          "color": {"token": "toneClay"}
+          "color": {"token": "toneTan"}
         }
       ]
     },

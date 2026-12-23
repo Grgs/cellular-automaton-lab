@@ -84,18 +84,18 @@ class GenerateTilingPreviewToolTests(unittest.TestCase):
         self.assertNotEqual(generated, unstaggered)
 
     def test_dodecagonal_preview_uses_representative_depth_and_palette_tokens(self) -> None:
-        self.assertEqual(_APERIODIC_DEFAULT_DEPTHS["dodecagonal-square-triangle"], 1)
+        self.assertEqual(_APERIODIC_DEFAULT_DEPTHS["dodecagonal-square-triangle"], 4)
 
         polygon_data, cell_count, color_count = _aperiodic_polygon_data(
             "dodecagonal-square-triangle",
             _APERIODIC_DEFAULT_DEPTHS["dodecagonal-square-triangle"],
         )
 
-        self.assertEqual(cell_count, 5)
+        self.assertEqual(cell_count, 40)
         self.assertEqual(color_count, 4)
         self.assertIn("toneCream:", polygon_data)
-        self.assertIn("toneClay:", polygon_data)
-        self.assertIn("toneFlax:", polygon_data)
+        self.assertIn("toneTan:", polygon_data)
+        self.assertIn("toneStone:", polygon_data)
         self.assertIn("toneSand:", polygon_data)
 
     def test_periodic_polygon_data_can_emit_palette_tokens(self) -> None:
