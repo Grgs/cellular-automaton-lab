@@ -390,7 +390,6 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "robinson-triangles": ["triangle", "triangles", "thick thin", "substitution"],
     "tuebingen-triangle": ["tubingen", "triangle", "triangles", "thick thin", "substitution"],
     "dodecagonal-square-triangle": [
-        "experimental",
         "dodecagonal",
         "12 fold",
         "square triangle",

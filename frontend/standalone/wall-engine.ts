@@ -18,7 +18,7 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 
-const WALL_DATA_VERSION = 5;
+const WALL_DATA_VERSION = 6;
 // Bounds and defaults mirror backend/simulation/seeding; requests outside them go to Python.
 const DEFAULT_FRAMES = 60;
 const MAX_FRAMES = 240;
@@ -47,8 +47,8 @@ export interface WallTilingHeader {
     topology_spec: TopologySpec;
     /** Smallest and largest board; grid sizes beyond them are clamped. */
     dimensions: [number, number];
-    /** A patch tiling's shallowest and deepest exported patch; see `tilingFileFor`. */
-    patch_depths?: [number, number];
+    /** The depths a patch tiling is exported at; see `tilingFileFor`. */
+    patch_depths?: number[];
 }
 
 export interface WallBoard extends WallTilingHeader {
@@ -604,15 +604,7 @@ export function countCells(
 
 /** Whether a patch tiling has a file at this depth. */
 function hasPatchDepth(tiling: WallTilingHeader, depth: number | undefined): boolean {
-    const [shallowest, deepest] = tiling.patch_depths ?? [];
-    return (
-        depth !== undefined &&
-        Number.isInteger(depth) &&
-        shallowest !== undefined &&
-        deepest !== undefined &&
-        depth >= shallowest &&
-        depth <= deepest
-    );
+    return depth !== undefined && (tiling.patch_depths ?? []).includes(depth);
 }
 
 /** Keep a patch depth that is not the one in the tiling's own file. */

@@ -24,6 +24,7 @@ from backend.simulation.seeding.comparison import (
     BoardSize,
     run_seed_filmstrip,
 )
+from backend.simulation.seeding.patches import largest_patch_depth
 from backend.simulation.seeding.shapes import NAMED_PATTERNS
 from backend.simulation.seeding.traversal import DEFAULT_TRAVERSAL, TRAVERSALS
 from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, geometry_uses_patch_depth
@@ -32,7 +33,6 @@ from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, geometry_u
 _MAX_GRID_SIZE = 64
 # One digit per cell of the largest board.
 _MAX_SEED_LENGTH = MAX_BOARD_CELLS
-_MAX_PATCH_DEPTH = 12
 _MAX_EXPLICIT_GEOMETRIES = len(SUPPORTED_GEOMETRIES)
 
 
@@ -69,7 +69,11 @@ def _parse_board_sizes(value: object) -> dict[str, BoardSize]:
         )
         patch_depth = (
             parse_bounded_int(
-                size.get("patch_depth"), default=0, low=0, high=_MAX_PATCH_DEPTH, name="patch_depth"
+                size.get("patch_depth"),
+                default=0,
+                low=0,
+                high=largest_patch_depth(geometry),
+                name="patch_depth",
             )
             if geometry_uses_patch_depth(geometry)
             else None

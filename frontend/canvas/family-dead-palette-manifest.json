@@ -1835,33 +1835,6 @@
       },
       "variants": [
         {
-          "label": "dst-square-blue",
-          "selector": {
-            "kind": "dodecagonal-square-triangle-square",
-            "tile_family": "dodecagonal-square-triangle",
-            "chirality_token": "blue"
-          },
-          "color": {"token": "toneCream"}
-        },
-        {
-          "label": "dst-square-red",
-          "selector": {
-            "kind": "dodecagonal-square-triangle-square",
-            "tile_family": "dodecagonal-square-triangle",
-            "chirality_token": "red"
-          },
-          "color": {"token": "toneLinen"}
-        },
-        {
-          "label": "dst-square-yellow",
-          "selector": {
-            "kind": "dodecagonal-square-triangle-square",
-            "tile_family": "dodecagonal-square-triangle",
-            "chirality_token": "yellow"
-          },
-          "color": {"token": "toneStone"}
-        },
-        {
           "label": "dst-square-default",
           "selector": {
             "kind": "dodecagonal-square-triangle-square",

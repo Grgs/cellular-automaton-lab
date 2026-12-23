@@ -34,6 +34,10 @@ substitution (Tilings Encyclopedia, `substitution/square-triangle/`):
    edges, and returns the BFS-cropped subgraph from the square nearest the
    anchor.
 
+A depth step adds one ring of neighbors, not a round of substitution, so cell
+counts grow with the square of the depth: 85 cells at depth 6, 1,245 at 24. The
+comparison wall uses depth 24 (`COMPARISON_PATCH_DEPTHS`).
+
 ## Provenance And Verification
 
 The child placements (101 slots across the five rules) were extracted from
