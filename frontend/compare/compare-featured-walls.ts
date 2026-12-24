@@ -4,7 +4,8 @@
  * only the lazily loaded wall pays for them.
  */
 
-import featuredWalls from "../../config/featured-walls.json";
+// By name, so that the comment in the file stays out of the download.
+import { walls } from "../../config/featured-walls.json";
 import type { CompareRunConfig } from "./compare-run-link.js";
 
 /** A ready-made wall, offered in the bar's Wall menu. */
@@ -22,7 +23,7 @@ export interface FeaturedWall {
  * at a glance; the Python tests check what each one claims. The first is the
  * wall a visitor lands on.
  */
-export const FEATURED_WALLS: readonly FeaturedWall[] = featuredWalls.walls.map(
+export const FEATURED_WALLS: readonly FeaturedWall[] = walls.map(
     ({ label, description, speed, config }) => ({ label, description, speed, config }),
 );
 
