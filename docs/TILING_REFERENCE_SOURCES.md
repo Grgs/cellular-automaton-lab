@@ -379,6 +379,13 @@ The order is intentional:
 - `pinwheel-2-1`
   - [Pinwheel 2:1](https://tilings.math.uni-bielefeld.de/substitution/pinwheel-2-1/)
 
+## Hyperbolic Families
+
+- `hyperbolic-7-3`
+  - [Heptagonal tiling](https://en.wikipedia.org/wiki/Heptagonal_tiling)
+  - [Picture of the tiling in the Poincaré disk](https://commons.wikimedia.org/wiki/File:H2_tiling_237-1.png)
+  - [OEIS A001354](https://oeis.org/A001354), tiles in each ring
+
 ## Notes
 
 - Periodic mixed families default to family-specific citations.

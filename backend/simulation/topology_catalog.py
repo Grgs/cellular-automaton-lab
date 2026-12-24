@@ -64,6 +64,7 @@ __all__ = [
     "get_topology_sizing_policy",
     "get_topology_variant_for_geometry",
     "is_aperiodic_geometry",
+    "is_hyperbolic_geometry",
     "is_penrose_geometry",
     "maximum_patch_depth_for_tiling_family",
     "minimum_grid_dimension_for_geometry",
@@ -189,6 +190,10 @@ def is_penrose_geometry(geometry_key: str) -> bool:
 
 def is_aperiodic_geometry(geometry_key: str) -> bool:
     return get_topology_variant_for_geometry(geometry_key).family == "aperiodic"
+
+
+def is_hyperbolic_geometry(geometry_key: str) -> bool:
+    return get_topology_variant_for_geometry(geometry_key).family == "hyperbolic"
 
 
 def minimum_grid_dimension_for_geometry(geometry_key: str) -> int:

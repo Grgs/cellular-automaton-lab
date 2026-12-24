@@ -698,6 +698,26 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         applyFocusLayout();
     }
 
+    function showCells(
+        { slot }: BoardEntry,
+        canvas: BoardCanvas,
+        svg: SVGSVGElement,
+        disk: boolean,
+    ): void {
+        slot.classList.toggle("is-disk", disk);
+        // Under the cells, so that they cover it when the view is closer.
+        const note = disk
+            ? [
+                  el(
+                      "p",
+                      "compare-filmstrip-rim-note",
+                      "The tiling goes on forever. This board stops at the rim.",
+                  ),
+              ]
+            : [];
+        slot.replaceChildren(...note, canvas.element, svg);
+    }
+
     function renderBoard(entry: BoardEntry, index: number): void {
         const painted = painting.paintings().has(entry.tiling.geometry);
         entry.cell.classList.toggle("is-painted", painted);
@@ -720,13 +740,13 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             recordBoardStates(entry.svg, cellsById, label);
             entry.canvas = createBoardCanvas(preview, resolveColor);
             entry.canvas.draw(cellsById, getLiveColor());
-            entry.slot.replaceChildren(entry.canvas.element, entry.svg);
+            showCells(entry, entry.canvas, entry.svg, preview.disk === true);
             fitBoard(entry);
         } else {
             recordBoardStates(entry.svg, cellsById, label);
             entry.canvas?.draw(cellsById, getLiveColor());
             if (entry.canvas && entry.svg.parentElement !== entry.slot) {
-                entry.slot.replaceChildren(entry.canvas.element, entry.svg);
+                showCells(entry, entry.canvas, entry.svg, preview.disk === true);
             }
         }
         if (readout.isShown() && entry.tiling.geometry === focusedGeometry) {

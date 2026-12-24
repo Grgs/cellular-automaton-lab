@@ -1279,6 +1279,32 @@
     font-size: 11px;
     color: var(--tone-shadow, #6d756f);
 }
+/* A hyperbolic board ends at its rim: what lies around it is not more empty cells. */
+.compare-filmstrip-slot.is-disk,
+.compare-atlas canvas.is-disk {
+    background: color-mix(in srgb, var(--compare-text) 11%, transparent);
+}
+.compare-filmstrip-rim-note {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    max-width: 17ch;
+    margin: 0;
+    text-align: left;
+    color: var(--compare-text);
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: none;
+}
+/* Only beside an enlarged disk is there room for it. */
+.compare-filmstrip-board:not(.is-hero) .compare-filmstrip-rim-note {
+    display: none;
+}
+@media (max-width: 900px) {
+    .compare-filmstrip-rim-note {
+        display: none;
+    }
+}
 .compare-filmstrip-slot .compare-thumb {
     position: relative;
     display: block;

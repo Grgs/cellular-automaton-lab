@@ -74,6 +74,7 @@ _APERIODIC_DEFAULT_DEPTHS: dict[str, int] = {
     "penrose-p3-rhombs": 1,
     "penrose-p2-kite-dart": 1,
     "penrose-p1": 0,
+    "hyperbolic-7-3": 3,
 }
 
 _APERIODIC_PREVIEW_GEOMETRY_ALIASES = {
@@ -409,6 +410,7 @@ def _aperiodic_polygon_data(geometry: str, depth: int) -> tuple[str, int, int]:
     and the Penrose multigrid path) so every aperiodic geometry is covered.
     """
     from backend.simulation.topology import build_topology
+    from backend.simulation.topology_catalog import is_hyperbolic_geometry
 
     build_geometry = _APERIODIC_PREVIEW_GEOMETRY_ALIASES.get(geometry, geometry)
     patch = build_topology(build_geometry, 0, 0, depth)
@@ -438,8 +440,11 @@ def _aperiodic_polygon_data(geometry: str, depth: int) -> tuple[str, int, int]:
     origin_x = (_VIEWBOX_W - rendered_w) / 2 - min(all_x) * scale
     origin_y = (_VIEWBOX_H - rendered_h) / 2 - min(all_y) * scale
 
-    def tx(x: float, y: float) -> tuple[int, int]:
-        return round(x * scale + origin_x), round(y * scale + origin_y)
+    # Whole numbers would bend the small tiles at a disk's rim out of shape.
+    decimals = 1 if is_hyperbolic_geometry(build_geometry) else None
+
+    def tx(x: float, y: float) -> tuple[float, float]:
+        return round(x * scale + origin_x, decimals), round(y * scale + origin_y, decimals)
 
     # Stable selector -> color index mapping in cell traversal order.
     value_to_index: dict[tuple[str, ...], int] = {}

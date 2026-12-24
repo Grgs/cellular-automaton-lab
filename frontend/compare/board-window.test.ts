@@ -62,4 +62,10 @@ describe("board window", () => {
         const [, , width] = windowOf(strip, [300, 300], 400);
         expect(width).toBeCloseTo(Math.sqrt(150), 1);
     });
+
+    it("shows all of a disk, with a little space around it", () => {
+        const disk = { ...patch({ x: 10, y: 10 }), disk: true as const };
+        expect(windowOf(disk, [300, 300], 9)).toEqual([-0.4, -0.4, 20.8, 20.8]);
+        expect(windowOf(disk, [600, 300], 9)).toEqual([-10.8, -0.4, 41.6, 20.8]);
+    });
 });

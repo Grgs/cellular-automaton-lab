@@ -30,6 +30,7 @@ from backend.simulation.seeding.traversal import (
     paint_bits,
 )
 from backend.simulation.topology_boards import board_from_cells_by_id, empty_board
+from backend.simulation.topology_catalog import is_hyperbolic_geometry
 from backend.simulation.topology_types import LatticeCell, SimulationBoard, parse_regular_cell_id
 
 DEFAULT_SEED = "01100 11000 01000"
@@ -264,7 +265,11 @@ def _seed_board(args: argparse.Namespace, rule: AutomatonRule) -> SimulationBoar
             )
         }
     elif args.pattern:
-        cells_by_id = place_pattern(frame, NAMED_PATTERNS[args.pattern])
+        cells_by_id = place_pattern(
+            frame,
+            NAMED_PATTERNS[args.pattern],
+            on_disk=is_hyperbolic_geometry(args.geometry),
+        )
         cells_by_id = {cell_id: rule.default_paint_state for cell_id in cells_by_id}
     else:
         traversal = TRAVERSALS[args.traversal](frame)

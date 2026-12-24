@@ -56,7 +56,13 @@ export interface BoardShapes {
 
 export function createBoardShapes({ cells, neighbors }: TopologyPreview): BoardShapes {
     const finder = createCellFinder(cells);
-    const step = finder.cellWidth / 6;
+    const smallest = cells.reduce(
+        (least, { vertices }) =>
+            vertices.length < 3 ? least : Math.min(least, polygonArea(vertices)),
+        Infinity,
+    );
+    // Short enough not to step over the small cells at a disk's rim.
+    const step = Math.min(finder.cellWidth / 6, Math.sqrt(smallest) / 3);
 
     function between(from: PointPayload, to: PointPayload, found: Set<number>): void {
         const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / step));

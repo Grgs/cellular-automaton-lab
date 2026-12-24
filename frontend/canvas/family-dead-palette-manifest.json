@@ -3103,6 +3103,16 @@
           "color": {"token": "toneShadow"}
         }
       ]
+    },
+    {
+      "geometry": "hyperbolic-7-3",
+      "variants": [
+        {
+          "label": "hyperbolic-7-3-heptagon",
+          "selector": {"kind": "heptagon"},
+          "color": {"token": "toneLinen"}
+        }
+      ]
     }
   ]
 }

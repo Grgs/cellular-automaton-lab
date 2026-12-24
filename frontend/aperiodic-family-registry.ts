@@ -66,7 +66,10 @@ const CHECKED = "then checked against reference tile counts and neighbors";
  * One sentence, for visitors, on how a tiling was built and how far it has
  * been checked. docs/TILING_VERIFICATION_STATUS.md holds the full record.
  */
-export function describeTilingEvidence(tilingFamily: string): string {
+export function describeTilingEvidence(tilingFamily: string, family?: string): string {
+    if (family === "hyperbolic") {
+        return `Built ring by ring in exact arithmetic, ${CHECKED}.`;
+    }
     const metadata = getAperiodicFamilyMetadata(tilingFamily);
     if (metadata === null) {
         return "A repeating tiling, checked against a reference sample of its tile counts and neighbors.";

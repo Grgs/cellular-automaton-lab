@@ -6,9 +6,9 @@
         { "name": "build-manifest", "patterns": ["build-manifest.json"], "raw": 32000, "gzip": 6000 },
         { "name": "js-entry", "patterns": ["assets/index-*.js"], "raw": 21200, "gzip": 7900 },
         { "name": "js-runtime", "patterns": ["assets/app-runtime-*.js"], "raw": 32400, "gzip": 10200 },
-        { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 176300, "gzip": 48900 },
+        { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 183000, "gzip": 50700 },
         { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 22500000, "gzip": 4700000 },
-        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 202200, "gzip": 60900 },
+        { "name": "js-async", "patterns": ["assets/*.js"], "raw": 204700, "gzip": 61800 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 14100, "gzip": 3800 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }

@@ -21,12 +21,17 @@ from backend.simulation.topology_catalog import (
     SUPPORTED_GEOMETRIES,
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
+    is_hyperbolic_geometry,
     maximum_patch_depth_for_tiling_family,
     unsafe_maximum_patch_depth_for_tiling_family,
 )
 
 PATCH_GEOMETRIES = [
     geometry for geometry in SUPPORTED_GEOMETRIES if geometry_uses_patch_depth(geometry)
+]
+# A hyperbolic board is shown whole, rim included, so it has no window to fill.
+WINDOWED_GEOMETRIES = [
+    geometry for geometry in PATCH_GEOMETRIES if not is_hyperbolic_geometry(geometry)
 ]
 
 
@@ -43,13 +48,13 @@ class ComparisonPatchTests(unittest.TestCase):
             self.assertLessEqual(comparison_patch_depth(geometry), deepest)
 
     def test_every_patch_has_room_for_a_wave(self) -> None:
-        for geometry in PATCH_GEOMETRIES:
+        for geometry in WINDOWED_GEOMETRIES:
             with self.subTest(geometry=geometry):
                 board = build_topology(geometry, *board_size_for(geometry, 16))
                 self.assertGreater(board.cell_count, 250)
 
     def test_every_patch_fills_a_wide_window_around_the_seed(self) -> None:
-        for geometry in PATCH_GEOMETRIES:
+        for geometry in WINDOWED_GEOMETRIES:
             with self.subTest(geometry=geometry):
                 frame = seeding_frame_for(build_topology(geometry, *board_size_for(geometry, 16)))
                 cells = [Polygon(cell.vertices or ()) for cell in frame.cells]

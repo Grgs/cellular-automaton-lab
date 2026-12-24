@@ -30,6 +30,7 @@ from backend.simulation.topology_catalog import (
     SUPPORTED_GEOMETRIES,
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
+    is_hyperbolic_geometry,
     maximum_patch_depth_for_tiling_family,
     minimum_patch_depth_for_tiling_family,
 )
@@ -165,7 +166,12 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
             for name, traversal in TRAVERSALS.items()
         },
         "shapes": {
-            name: [frame.index_for(cell_id) for cell_id in place_pattern(frame, offsets)]
+            name: [
+                frame.index_for(cell_id)
+                for cell_id in place_pattern(
+                    frame, offsets, on_disk=is_hyperbolic_geometry(geometry)
+                )
+            ]
             for name, offsets in NAMED_PATTERNS.items()
         },
     }

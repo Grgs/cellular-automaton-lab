@@ -13,6 +13,7 @@ rest of the geometry pipeline.
 
 from __future__ import annotations
 
+from backend.simulation.hyperbolic_tilings import disk_distance, disk_point
 from backend.simulation.rule_context_frames import TopologyFrame
 
 # Recognisable Life patterns as (x, y) cell offsets.
@@ -48,10 +49,48 @@ def _characteristic_pitch(frame: TopologyFrame) -> float:
     return distances[len(distances) // 2]
 
 
-def place_pattern(frame: TopologyFrame, offsets: tuple[tuple[int, int], ...]) -> dict[str, int]:
-    """Light the cell nearest to each pattern offset, centred on the board."""
+# Hyperbolic distances closer than this are the same; the first cell then wins.
+_DISTANCE_DECIMALS = 6
+
+
+def _place_on_disk(frame: TopologyFrame, offsets: tuple[tuple[int, int], ...]) -> dict[str, int]:
+    """Walk each offset from the middle tile, a tile's width per step.
+
+    Tiles shrink toward the rim, so steps are measured in the hyperbolic plane, where
+    all tiles have one size, and not on the page.
+    """
+    middle = min(frame.cells, key=lambda cell: cell.shell_rank)
+    pitch = min(
+        (
+            disk_distance(middle.center, frame.cells[neighbor.index].center)
+            for neighbor in middle.neighbors
+        ),
+        default=1.0,
+    )
+    mean_x = sum(dx for dx, _ in offsets) / len(offsets)
+    mean_y = sum(dy for _, dy in offsets) / len(offsets)
+    cells_by_id: dict[str, int] = {}
+    for dx, dy in offsets:
+        target = disk_point((dx - mean_x) * pitch, (dy - mean_y) * pitch)
+        nearest = min(
+            frame.cells,
+            key=lambda cell: round(disk_distance(cell.center, target), _DISTANCE_DECIMALS),
+        )
+        cells_by_id[nearest.id] = 1
+    return cells_by_id
+
+
+def place_pattern(
+    frame: TopologyFrame, offsets: tuple[tuple[int, int], ...], *, on_disk: bool = False
+) -> dict[str, int]:
+    """Light the cell nearest to each pattern offset, centred on the board.
+
+    ``on_disk`` is for hyperbolic tilings.
+    """
     if not offsets or frame.cell_count == 0:
         return {}
+    if on_disk:
+        return _place_on_disk(frame, offsets)
 
     pitch = _characteristic_pitch(frame)
     mean_x = sum(dx for dx, _ in offsets) / len(offsets)

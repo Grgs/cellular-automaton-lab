@@ -122,6 +122,7 @@ Choose the smallest existing model that fits the family:
 - `regular_grid`: square, hex, and triangle-style coordinate grids.
 - `periodic_face`: repeated mixed tiling descriptors with polygon faces.
 - `substitution_patch`: finite aperiodic or patch-depth-driven families.
+- `hyperbolic_disk`: regular hyperbolic tilings, drawn as a disk and sized by rings, which take the place of patch depth.
 
 If the family is approximate, finite-sample-only, visually provisional, or intentionally not literature-canonical, document that in [TILING_KNOWN_DEVIATIONS.md](TILING_KNOWN_DEVIATIONS.md).
 
@@ -136,6 +137,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 - [backend/simulation/data/periodic_face_patterns/](../backend/simulation/data/periodic_face_patterns/): one geometry-only face template descriptor per `periodic_face` tiling, named `<geometry-key>.json`.
 - [backend/simulation/data/periodic_face_catalog/](../backend/simulation/data/periodic_face_catalog/): authoritative per-tiling labels, picker order, sizing, rules, citations, palettes, and picker previews. The generated sibling `periodic_face_catalog.json` is what the build reads.
 - [backend/simulation/aperiodic_registry.py](../backend/simulation/aperiodic_registry.py): aperiodic family dispatch.
+- [backend/simulation/hyperbolic_tilings.py](../backend/simulation/hyperbolic_tilings.py): exact builder for regular hyperbolic tilings; `HYPERBOLIC_TILINGS` in the family manifest lists them.
 - [backend/simulation/aperiodic_support/](../backend/simulation/aperiodic_support/): shared affine, polygon, and patch helpers (split across `affine.py`, `geometry.py`, `neighbors.py`, `patches.py`, and `types.py`).
 - [backend/simulation/reference_specs/](../backend/simulation/reference_specs/): reference family specs: `regular.py` plus one module per family under `periodic/` (discovered automatically) and `aperiodic/` (registered in its `__init__.py`). Add a `ReferenceFamilySpec` here for any tiling with a literature-verifiable cell count, degree histogram, or adjacency signature.
 - [frontend/controls/tiling-preview-data.ts](../frontend/controls/tiling-preview-data.ts): pre-computed polygon thumbnail data for the tiling picker. Without an entry here the tiling falls back to a generic square preview. The module is loaded lazily by [tiling-preview.ts](../frontend/controls/tiling-preview.ts) (dynamic `import()`), so it ships as its own `tiling-preview-data-*.js` async chunk with a dedicated `tiling-preview` bundle-budget category — adding a tiling grows that chunk, not the `app-runtime` runtime bundle.
