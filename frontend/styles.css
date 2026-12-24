@@ -4,7 +4,8 @@
     --panel: rgba(255, 251, 245, 0.92);
     --panel-strong: #fffaf2;
     --ink: #1f2430;
-    --muted: #6d756f;
+    /* Keep >= 4.5:1 contrast on --bg and every color in --page-bg. */
+    --muted: #5f6660;
     --accent: #bf5a36;
     --accent-dark: #8a3d20;
     --focus: #8a3d20;

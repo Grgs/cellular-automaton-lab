@@ -755,6 +755,17 @@ describe("comparison wall runs", () => {
         caption?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
         expect(playPauseButton()?.textContent).toBe("▶ Play");
 
+        // A button has no use for End, so there it still fast-forwards the wall,
+        // except in a side panel, which it scrolls.
+        const pressEnd = (target: Element | null): boolean =>
+            target!.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }),
+            );
+        expect(pressEnd(document.querySelector("aside button"))).toBe(true);
+        expect(counter()).toBe("gen 0");
+        expect(pressEnd(playPauseButton())).toBe(false);
+        await vi.waitFor(() => expect(counter()).not.toBe("gen 0"));
+
         handle.dispose();
     });
 

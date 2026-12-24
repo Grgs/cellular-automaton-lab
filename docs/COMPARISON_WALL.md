@@ -64,7 +64,7 @@ The wheel, a trackpad pinch, or −/+ zoom the view, **All** (0) shows the whole
 
 A drawing is an edit to that board's history. Scrubbing back past the generation you drew on shows the earlier cells, and scrubbing forward shows the drawing again. While any board is on its own, the wall runs on instead of starting over, up to generation 2000.
 
-Ctrl/Cmd+Z undoes drawing first, then changes to the wall, including **Apply to all**. Drawings stay when you add, replace, or remove other boards, change layout, change the rule, or enlarge another board. Changing the seed or another setting starts a new run without them. They are not saved in run links; share the board itself for that.
+Ctrl/Cmd+Z undoes the latest drawing first, then changes to the wall, including **Apply to all**, and then the drawing that came before them. Drawings stay when you add, replace, or remove other boards, change layout, change the rule, or enlarge another board. Changing the seed or another setting starts a new run without them. They are not saved in run links; share the board itself for that.
 
 ## Open a pattern
 

@@ -22,6 +22,7 @@ function stubView(): FilmstripViewController {
         setSelectedBoard: vi.fn(),
         cellsAt: vi.fn(() => ({})),
         paintings: vi.fn(() => new Map()),
+        undoablePaintings: vi.fn(() => []),
         drawBoard: vi.fn(() => true),
         revealCells: vi.fn(),
         seek: vi.fn(),

@@ -357,7 +357,7 @@
 }
 .compare-dock-select {
     min-width: 0;
-    max-width: 176px;
+    max-width: 212px;
     height: 34px;
     padding: 0 6px;
     border: 1px solid var(--field-border, rgba(0, 0, 0, 0.15));
@@ -1723,6 +1723,112 @@
 .compare-filmstrip-population circle {
     fill: var(--accent);
 }
+/* What this wall shows, and what it runs. */
+.compare-caption {
+    position: relative;
+    /* The add picker opens over the boards. */
+    z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    min-width: 0;
+    padding: 12px 14px 6px;
+}
+.compare-caption-about {
+    flex: 1 1 380px;
+    min-width: 0;
+}
+.compare-caption-title {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    /* The arrow's own padding hangs in the margin, so the title lines up. */
+    margin-left: -6px;
+}
+.compare-caption-turn {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 32px;
+    padding: 0 0 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--compare-muted);
+    font: 400 26px/1 var(--sans, sans-serif);
+    cursor: pointer;
+}
+.compare-caption-turn:hover {
+    background: var(--btn-soft-hover);
+    color: var(--compare-text);
+}
+.compare-caption-position {
+    flex: 0 0 auto;
+    margin-left: 4px;
+    color: var(--compare-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.compare-featured-select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    field-sizing: content;
+    height: 34px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--compare-text);
+    font: 650 21px/1.2 var(--sans, sans-serif);
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.compare-featured-select option {
+    background: var(--field-bg);
+    color: var(--field-text);
+    font-size: 14px;
+    font-weight: 400;
+}
+.compare-featured-select:hover {
+    background: var(--btn-soft-hover);
+}
+.compare-caption-turn:focus-visible,
+.compare-featured-select:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+.compare-caption-description {
+    margin: 1px 0 0 30px;
+    color: var(--compare-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.compare-caption-run {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.compare-caption .compare-dock-icon {
+    white-space: nowrap;
+}
+.compare-caption .compare-filmstrip-add {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    border-radius: 7px;
+    box-shadow: none;
+}
+.compare-caption .compare-filmstrip-add > span:last-child {
+    display: none;
+}
 @media (max-width: 960px) {
     .compare-explainer {
         flex: 0 0 auto;
@@ -1994,112 +2100,6 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     overflow: hidden;
-}
-/* What this wall shows, and what it runs. */
-.compare-caption {
-    position: relative;
-    /* The add picker opens over the boards. */
-    z-index: 25;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 24px;
-    min-width: 0;
-    padding: 12px 14px 6px;
-}
-.compare-caption-about {
-    flex: 1 1 380px;
-    min-width: 0;
-}
-.compare-caption-title {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    /* The arrow's own padding hangs in the margin, so the title lines up. */
-    margin-left: -6px;
-}
-.compare-caption-turn {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 32px;
-    padding: 0 0 4px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--compare-muted);
-    font: 400 26px/1 var(--sans, sans-serif);
-    cursor: pointer;
-}
-.compare-caption-turn:hover {
-    background: var(--btn-soft-hover);
-    color: var(--compare-text);
-}
-.compare-caption-position {
-    flex: 0 0 auto;
-    margin-left: 4px;
-    color: var(--compare-muted);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-.compare-featured-select {
-    width: auto;
-    min-width: 0;
-    max-width: 100%;
-    field-sizing: content;
-    height: 34px;
-    padding: 0 4px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--compare-text);
-    font: 650 21px/1.2 var(--sans, sans-serif);
-    letter-spacing: -0.01em;
-    text-overflow: ellipsis;
-    cursor: pointer;
-}
-.compare-featured-select option {
-    background: var(--field-bg);
-    color: var(--field-text);
-    font-size: 14px;
-    font-weight: 400;
-}
-.compare-featured-select:hover {
-    background: var(--btn-soft-hover);
-}
-.compare-caption-turn:focus-visible,
-.compare-featured-select:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-}
-.compare-caption-description {
-    margin: 1px 0 0 30px;
-    color: var(--compare-muted);
-    font-size: 13px;
-    line-height: 1.4;
-}
-.compare-caption-run {
-    display: flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-.compare-caption .compare-dock-icon {
-    white-space: nowrap;
-}
-.compare-caption .compare-filmstrip-add {
-    justify-content: center;
-    width: 34px;
-    padding: 0;
-    border-radius: 7px;
-    box-shadow: none;
-}
-.compare-caption .compare-filmstrip-add > span:last-child {
-    display: none;
 }
 /* Every tiling at once, over the boards. */
 .compare-board-wall {
