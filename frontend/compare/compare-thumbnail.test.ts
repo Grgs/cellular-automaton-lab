@@ -4,7 +4,7 @@ import {
     buildBoardThumbnailSvg,
     computeBounds,
     fitDimensions,
-    updateBoardThumbnailSvg,
+    recordBoardStates,
 } from "./compare-thumbnail.js";
 import type { TopologyPreview, TopologySpec } from "../types/domain.js";
 
@@ -74,14 +74,16 @@ describe("compare-thumbnail geometry", () => {
 });
 
 describe("buildBoardThumbnailSvg", () => {
-    it("updates live cells without replacing polygon nodes", () => {
+    it("records new states without replacing polygon nodes", () => {
         const svg = buildBoardThumbnailSvg(preview(), { a: 1 });
         const polygon = svg.querySelector<SVGPolygonElement>('[data-cell-id="a"]');
 
-        updateBoardThumbnailSvg(svg, {}, { label: "generation 1" });
+        recordBoardStates(svg, { b: 2 }, "generation 1");
 
         expect(svg.querySelector('[data-cell-id="a"]')).toBe(polygon);
         expect(polygon?.classList.contains("is-live")).toBe(false);
+        const live = [...svg.querySelectorAll(".is-live")];
+        expect(live.map((cell) => cell.getAttribute("data-state"))).toEqual(["2"]);
         expect(svg.getAttribute("aria-label")).toBe("generation 1");
     });
 
@@ -99,11 +101,5 @@ describe("buildBoardThumbnailSvg", () => {
         const svg = buildBoardThumbnailSvg(preview(), { a: 2 }, { liveColor: () => "#abcdef" });
         const live = svg.querySelector("polygon.is-live");
         expect(live?.getAttribute("fill")).toBe("#abcdef");
-    });
-
-    it("updates the fill when the palette changes without a state change", () => {
-        const svg = buildBoardThumbnailSvg(preview(), { a: 1 }, { liveColor: () => "#111111" });
-        updateBoardThumbnailSvg(svg, { a: 1 }, { liveColor: () => "#222222" });
-        expect(svg.querySelector("polygon.is-live")?.getAttribute("fill")).toBe("#222222");
     });
 });
