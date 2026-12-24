@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **Twin tilings**, a new featured wall: Cairo Pentagonal, Basketweave, and Pentagon Crosses have tiles of different shapes but the same neighbors. From matching seeds, all three have the same live count in every generation, and die out together at generation 77.
 - **All twenty 2-uniform tilings.** The seven that were missing are here. Four are the second arrangement of corners the catalog already had: #6 (hexagon rows that step sideways), #15 (three rows of triangles between rows of squares), #17 (paired squares in slanted chains), and #20 (hexagons spaced wider among triangles). Three mix the corners of Rhombitrihexagonal (3.4.6.4) with a second kind: #5, #8, and #9.
 - The 2-uniform tilings have shorter names, such as "#15 (3⁶; 3³.4²)", so the tiling picker no longer cuts them off before the part that tells them apart. Searching for "2-uniform" still finds them all. Links and saved runs are unaffected.
 - Two tilings were in the catalog twice, tile for tile. Snub Square Dual is now only Cairo Pentagonal, and Deltoidal Hexagonal only Deltoidal Trihexagonal. Links, saved walls, tiling sets, and patterns that name a removed one open the one that was kept, with drawn patterns on the same tiles, and searching for the old names finds it. A link to a wall, or a saved one, can put its seed on other tiles than before.

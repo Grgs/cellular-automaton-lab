@@ -1,5 +1,5 @@
 {
-    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells and never repeat through generation alive_through, those in settled repeat with a period of at most 2 from generation settled_by, and those in cycles repeat with exactly the given period from generation cycles_by.",
+    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells and never repeat through generation alive_through, those in settled repeat with a period of at most 2 from generation settled_by, those in cycles repeat with exactly the given period from generation cycles_by, and those in twins have the same neighbors as each other and the same live count in every generation, and all die out at generation twins_die_at.",
     "walls": [
         {
             "label": "Waves bend to the tiling",
@@ -105,6 +105,36 @@
                     "archimedean-4-8-8"
                 ],
                 "alive_through": 39
+            }
+        },
+        {
+            "label": "Twin tilings",
+            "description": "Three shapes of tile, but the same neighbors: from matching seeds, every board has the same live count until all three die out at generation 77.",
+            "speed": 1,
+            "config": {
+                "seed": "10001010001011000000000000000100111010000010111",
+                "rule": "life-b2-s23",
+                "traversal": "bfs",
+                "grid_size": 28,
+                "geometries": [
+                    "cairo-pentagonal",
+                    "basketweave",
+                    "pentagon-crosses"
+                ]
+            },
+            "claims": {
+                "alive": [
+                    "cairo-pentagonal",
+                    "basketweave",
+                    "pentagon-crosses"
+                ],
+                "alive_through": 76,
+                "twins": [
+                    "cairo-pentagonal",
+                    "basketweave",
+                    "pentagon-crosses"
+                ],
+                "twins_die_at": 77
             }
         },
         {
