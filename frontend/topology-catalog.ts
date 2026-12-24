@@ -389,6 +389,8 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "taylor-socolar": ["hexagon", "hexagons", "half hex", "substitution"],
     sphinx: ["reptile", "substitution"],
     chair: ["l shape", "l-shaped", "substitution"],
+    "ammann-a3": ["ammann", "golden ratio", "substitution"],
+    equithirds: ["triangle", "triangles", "thirds", "substitution"],
     "robinson-triangles": ["triangle", "triangles", "thick thin", "substitution"],
     "tuebingen-triangle": ["tubingen", "triangle", "triangles", "thick thin", "substitution"],
     "dodecagonal-square-triangle": [

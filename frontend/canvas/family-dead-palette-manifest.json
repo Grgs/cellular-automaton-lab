@@ -2128,6 +2128,51 @@
       ]
     },
     {
+      "geometry": "ammann-a3",
+      "variants": [
+        {
+          "label": "ammann-a3-six-corner",
+          "selector": {
+            "kind": "ammann-a3-six-corner"
+          },
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "ammann-a3-eight-corner",
+          "selector": {
+            "kind": "ammann-a3-eight-corner"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "ammann-a3-ten-corner",
+          "selector": {
+            "kind": "ammann-a3-ten-corner"
+          },
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "equithirds",
+      "variants": [
+        {
+          "label": "equithirds-equilateral",
+          "selector": {
+            "kind": "equithirds-equilateral"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "equithirds-obtuse",
+          "selector": {
+            "kind": "equithirds-obtuse"
+          },
+          "color": {"token": "toneCream"}
+        }
+      ]
+    },
+    {
       "geometry": "robinson-triangles",
       "browserAliasCoverage": {
         "fixturePath": "frontend/test-fixtures/topologies/robinson-triangles-depth-3.json",

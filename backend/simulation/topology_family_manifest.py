@@ -3,11 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from backend.simulation.aperiodic_family_manifest import (
+    AMMANN_A3_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
     CHAIR_GEOMETRY,
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
+    EQUITHIRDS_GEOMETRY,
     HAT_MONOTILE_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
@@ -431,6 +433,14 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
         # builds in a few seconds, so the unsafe ceiling matches the
         # dodecagonal family's.
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 8, unsafe_maximum=60),
+    ),
+    EQUITHIRDS_GEOMETRY: _translated_aperiodic_family(
+        EQUITHIRDS_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 5),
+    ),
+    AMMANN_A3_GEOMETRY: _translated_aperiodic_family(
+        AMMANN_A3_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 5, 0, 6),
     ),
 }
 
