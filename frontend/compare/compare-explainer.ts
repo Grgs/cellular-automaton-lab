@@ -20,8 +20,14 @@ export interface CompareExplainer {
 
 const DISK_NOTE =
     "Every tile is the same size in the hyperbolic plane; a flat page has to shrink them. " +
-    "The tiling goes on forever, but this board stops at the rim, where more than half of " +
+    "The tiling goes on forever, but this board stops at the rim, where a large share of " +
     "its tiles are, so the rim soon changes the middle.";
+
+/** The hyperbolic tilings with more than three tiles at a corner. */
+const QUIET_BY_EDGES = new Set(["hyperbolic-5-4", "hyperbolic-4-5", "hyperbolic-3-7"]);
+const QUIET_NOTE =
+    "Under Life: B2/S23, most patterns here die or settle within about ten generations. They " +
+    "keep going when Neighbors, in Setup, is Touching at a corner too.";
 
 function explainerItem(title: string, body: string): HTMLElement {
     return el("div", { class: "compare-explainer-item" }, [
@@ -102,6 +108,9 @@ export function createCompareExplainer({
                       ]
                     : []),
                 ...(family === "hyperbolic" ? [explainerItem("Rim", DISK_NOTE)] : []),
+                ...(QUIET_BY_EDGES.has(tiling.geometry)
+                    ? [explainerItem("Neighbors", QUIET_NOTE)]
+                    : []),
                 explainerItem(
                     "Drawing",
                     "Changes only this board. Rejoin drops it; Apply to all restarts every board from it.",

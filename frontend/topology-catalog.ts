@@ -393,7 +393,6 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "ammann-a4": ["ammann", "silver ratio", "substitution"],
     conch: ["parallelogram", "parallelograms", "spiral", "substitution"],
     "danzer-7-fold": ["triangle", "triangles", "heptagonal", "sevenfold", "wheel", "substitution"],
-    "hyperbolic-7-3": ["heptagon", "heptagonal", "7 3", "disk", "poincare", "order 3"],
     girih: ["bowtie", "hexagon", "decagon", "islamic", "fivefold", "pentagonal", "substitution"],
     "goodman-strauss-7-fold": ["rhomb", "rhombs", "heptagonal", "sevenfold", "substitution"],
     "harriss-9-fold": ["rhomb", "rhombs", "enneagonal", "ninefold", "substitution"],

@@ -1,6 +1,6 @@
 # Plan: hyperbolic tilings
 
-Goal: tilings that cannot exist on a flat page, shown as a round disk, running the same rules as every other board. {7,3} means seven-sided tiles, three at each corner. {7,3} is built; the others are next.
+Goal: tilings that cannot exist on a flat page, shown as a round disk, running the same rules as every other board. {7,3} means seven-sided tiles, three at each corner. All five tilings are built; the featured wall is left.
 
 ## What was measured (rough scripts, 60 random starts each, Life B2/S23)
 - Boards grow fast. {7,3} has 1, 8, 29, 85, 232 and 617 tiles after 0 to 5 rings, and more than half are in the outer ring.
@@ -14,7 +14,7 @@ Goal: tilings that cannot exist on a flat page, shown as a round disk, running t
    - Show the whole disk. Today a board is cropped to a filled rectangle, which would hide the rim.
    - Fix what assumes tiles of similar size: outline width, finding the tile under the pointer, line and rectangle painting, small pictures.
 2. **Done: settle the drawing.** Straight sides. They leave no gaps, and the middle tiles look right with them.
-3. **{8,3}, {5,4}, {4,5} and {3,7}, one PR.** Same builder, new numbers. The last three say that they are livelier with corner neighbors on.
+3. **Done: {8,3}, {5,4}, {4,5} and {3,7}, one PR.** Same builder, new numbers. In the Inspector, the last three say that they are livelier with corner neighbors on: of 60 random starts on each usual board, all stay active with corners, and none without.
 4. **A featured wall**, one rule on flat and hyperbolic boards, only if a run shows a real difference.
 
 ## How each one is proven right

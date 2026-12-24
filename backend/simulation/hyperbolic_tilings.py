@@ -38,7 +38,9 @@ _COORDINATE_PRECISION = 6
 # x**d as a combination of lower powers of x = 2 cos(2 pi/n), for each n where x is
 # not a whole number. These are the minimal polynomials of x.
 _REDUCTIONS: dict[int, Number] = {
+    5: (1, -1),
     7: (1, 2, -1),
+    8: (2, 0),
 }
 _WHOLE_SQUARES = {3: 1, 4: 2, 6: 3}
 

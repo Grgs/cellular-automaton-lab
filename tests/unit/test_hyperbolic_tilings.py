@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import math
 import unittest
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import pairwise
 
 from backend.simulation.hyperbolic_tilings import (
     DISK_RADIUS,
+    Point,
     RegularTiling,
     disk_distance,
     disk_point,
@@ -45,6 +46,36 @@ class HyperbolicTilingTests(unittest.TestCase):
         for (before, now), after in zip(pairwise(counts), counts[2:], strict=False):
             self.assertEqual(after, 3 * now - before)
 
+    def test_triangles_are_the_corners_of_heptagons(self) -> None:
+        self._assert_tiles_are_corners((3, 7), (7, 3), rings=6, dual_rings=6)
+
+    def test_heptagons_are_the_corners_of_triangles(self) -> None:
+        self._assert_tiles_are_corners((7, 3), (3, 7), rings=2, dual_rings=9)
+
+    def test_squares_and_pentagons_are_each_others_corners(self) -> None:
+        self._assert_tiles_are_corners((4, 5), (5, 4), rings=3, dual_rings=5)
+        self._assert_tiles_are_corners((5, 4), (4, 5), rings=2, dual_rings=5)
+
+    def _assert_tiles_are_corners(
+        self, tiling: tuple[int, int], dual: tuple[int, int], *, rings: int, dual_rings: int
+    ) -> None:
+        """Count a tiling's rings on the other tiling's sides, walking from corner to corner."""
+        beside: defaultdict[Point, set[Point]] = defaultdict(set)
+        for tile in RegularTiling(*dual).tiles(dual_rings):
+            for index, corner in enumerate(tile.corners):
+                beside[corner].add(tile.corners[index - 1])
+                beside[tile.corners[index - 1]].add(corner)
+        nearest = min(beside, key=lambda corner: math.hypot(*corner))
+        reached, ring = {nearest}, {nearest}
+        counts = [1]
+        for _ in range(rings):
+            self.assertEqual({len(beside[corner]) for corner in ring}, {dual[1]})
+            ring = {near for corner in ring for near in beside[corner]} - reached
+            reached |= ring
+            counts.append(len(ring))
+        found = Counter(tile.ring for tile in RegularTiling(*tiling).tiles(rings))
+        self.assertEqual([found[number] for number in range(rings + 1)], counts)
+
     def test_tiles_are_equal_regular_polygons(self) -> None:
         for sides, around in HYPERBOLIC_TILINGS.values():
             with self.subTest(sides=sides, around=around):
@@ -77,7 +108,8 @@ class HyperbolicTilingTests(unittest.TestCase):
                     self.assertEqual(set(tile.neighbors), sharing_side)
                     if tile.ring < RINGS:
                         self.assertEqual(len(tile.neighbors), sides)
-                    if tile.ring < RINGS - 1:
+                    # The tiles at a corner are at most this many steps apart.
+                    if tile.ring <= RINGS - around // 2:
                         self.assertEqual({at_corner[corner] for corner in tile.corners}, {around})
 
     def test_a_larger_board_keeps_the_tiles_of_a_smaller_one(self) -> None:
