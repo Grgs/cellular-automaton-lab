@@ -44,6 +44,9 @@ HEPTAGONAL_7_FOLD_GEOMETRY = "heptagonal-7-fold"
 HENDECAGONAL_11_FOLD_GEOMETRY = "hendecagonal-11-fold"
 TRIDECAGONAL_13_FOLD_GEOMETRY = "tridecagonal-13-fold"
 SOCOLAR_HEXAGONAL_GEOMETRY = "socolar-hexagonal"
+EQUITHIRDS_GEOMETRY = "equithirds"
+AMMANN_A3_GEOMETRY = "ammann-a3"
+AMMANN_A4_GEOMETRY = "ammann-a4"
 
 THICK_RHOMB_KIND = "thick-rhomb"
 THIN_RHOMB_KIND = "thin-rhomb"
@@ -114,6 +117,13 @@ TRIDECAGONAL_13_FOLD_RHOMB_6_KIND = "tridecagonal-13-fold-rhomb-6"
 SOCOLAR_HEXAGONAL_HEXAGON_KIND = "socolar-hexagonal-hexagon"
 SOCOLAR_HEXAGONAL_SQUARE_KIND = "socolar-hexagonal-square"
 SOCOLAR_HEXAGONAL_RHOMB_KIND = "socolar-hexagonal-rhomb"
+EQUITHIRDS_EQUILATERAL_KIND = "equithirds-equilateral"
+EQUITHIRDS_OBTUSE_KIND = "equithirds-obtuse"
+AMMANN_A3_SIX_CORNER_KIND = "ammann-a3-six-corner"
+AMMANN_A3_EIGHT_CORNER_KIND = "ammann-a3-eight-corner"
+AMMANN_A3_TEN_CORNER_KIND = "ammann-a3-ten-corner"
+AMMANN_A4_SIX_CORNER_KIND = "ammann-a4-six-corner"
+AMMANN_A4_EIGHT_CORNER_KIND = "ammann-a4-eight-corner"
 
 PENROSE_P1_TILE_FAMILY = "penrose-p1"
 ROBINSON_TILE_FAMILY = "robinson"
@@ -132,6 +142,9 @@ TRIDECAGONAL_13_FOLD_TILE_FAMILY = "tridecagonal-13-fold"
 L_TETROMINO_TILE_FAMILY = "l-tetromino"
 P_PENTOMINO_TILE_FAMILY = "p-pentomino"
 SOCOLAR_HEXAGONAL_TILE_FAMILY = "socolar-hexagonal"
+EQUITHIRDS_TILE_FAMILY = "equithirds"
+AMMANN_A3_TILE_FAMILY = "ammann-a3"
+AMMANN_A4_TILE_FAMILY = "ammann-a4"
 
 
 @dataclass(frozen=True)
@@ -617,6 +630,51 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         promotion_blocker=(
             "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review."
         ),
+    ),
+    EQUITHIRDS_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=EQUITHIRDS_GEOMETRY,
+        catalog_label="Equithirds",
+        reference_label="Equithirds",
+        picker_group="Aperiodic",
+        picker_order=355,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Two triangles, each cut into three after growing by sqrt(3). Both are
+        # mirror-symmetric, so the published rule leaves nothing to choose. See
+        # ``backend/simulation/aperiodic_equithirds.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(EQUITHIRDS_EQUILATERAL_KIND, EQUITHIRDS_OBTUSE_KIND),
+    ),
+    AMMANN_A3_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=AMMANN_A3_GEOMETRY,
+        catalog_label="Ammann A3",
+        reference_label="Ammann A3",
+        picker_group="Aperiodic",
+        picker_order=360,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Three asymmetric right-angled tiles and growth by the golden ratio. Each
+        # grown tile can be cut in only one way. See
+        # ``backend/simulation/aperiodic_ammann_a3.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(
+            AMMANN_A3_SIX_CORNER_KIND,
+            AMMANN_A3_EIGHT_CORNER_KIND,
+            AMMANN_A3_TEN_CORNER_KIND,
+        ),
+    ),
+    AMMANN_A4_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=AMMANN_A4_GEOMETRY,
+        catalog_label="Ammann A4",
+        reference_label="Ammann A4",
+        picker_group="Aperiodic",
+        picker_order=365,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Two right-angled tiles and growth by 1 + sqrt(2). Each grown tile can be
+        # cut in only one way. See ``backend/simulation/aperiodic_ammann_a4.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(AMMANN_A4_SIX_CORNER_KIND, AMMANN_A4_EIGHT_CORNER_KIND),
     ),
 }
 
