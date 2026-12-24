@@ -42819,6 +42819,2344 @@
       "include_id": false
     }
   },
+  "conch": {
+    "exact-depth-1": {
+      "cells": [
+        {
+          "center": [
+            3.453432,
+            3.850529
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.317,
+              3.383479
+            ],
+            [
+              4.317,
+              3.383479
+            ],
+            [
+              3.589864,
+              4.317579
+            ],
+            [
+              2.589864,
+              4.317579
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.782365,
+            0.679217
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              1.358435
+            ],
+            [
+              2.454272,
+              1.358435
+            ],
+            [
+              2.110458,
+              0.0
+            ],
+            [
+              1.110458,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.645092,
+            2.704262
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.317,
+              3.383479
+            ],
+            [
+              4.317,
+              3.383479
+            ],
+            [
+              3.973185,
+              2.025045
+            ],
+            [
+              2.973185,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.713729,
+            1.69174
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              1.358435
+            ],
+            [
+              2.454272,
+              1.358435
+            ],
+            [
+              3.973185,
+              2.025045
+            ],
+            [
+              2.973185,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.535475,
+            3.438801
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              3.650969
+            ],
+            [
+              0.343815,
+              4.585068
+            ],
+            [
+              0.0,
+              3.226633
+            ],
+            [
+              0.727136,
+              2.292534
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.918797,
+            1.146267
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              1.358435
+            ],
+            [
+              0.727136,
+              2.292534
+            ],
+            [
+              0.383322,
+              0.9341
+            ],
+            [
+              1.110458,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.781524,
+            3.171312
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.317,
+              3.383479
+            ],
+            [
+              2.589864,
+              4.317579
+            ],
+            [
+              2.246049,
+              2.959144
+            ],
+            [
+              2.973185,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.466839,
+            4.451324
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              3.650969
+            ],
+            [
+              0.343815,
+              4.585068
+            ],
+            [
+              1.862728,
+              5.251678
+            ],
+            [
+              2.589864,
+              4.317579
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.85016,
+            2.158789
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              1.358435
+            ],
+            [
+              0.727136,
+              2.292534
+            ],
+            [
+              2.246049,
+              2.959144
+            ],
+            [
+              2.973185,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.6585,
+            3.305057
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              3.650969
+            ],
+            [
+              0.727136,
+              2.292534
+            ],
+            [
+              2.246049,
+              2.959144
+            ],
+            [
+              2.589864,
+              4.317579
+            ]
+          ]
+        }
+      ],
+      "depth": 1,
+      "include_id": false
+    },
+    "exact-depth-3": {
+      "cells": [
+        {
+          "center": [
+            1.590704,
+            8.546241
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              8.079191
+            ],
+            [
+              2.454272,
+              8.079191
+            ],
+            [
+              1.727136,
+              9.01329
+            ],
+            [
+              0.727136,
+              9.01329
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.701162,
+            5.319607
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.56473,
+              4.852557
+            ],
+            [
+              4.56473,
+              4.852557
+            ],
+            [
+              3.837594,
+              5.786657
+            ],
+            [
+              2.837594,
+              5.786657
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.836753,
+            8.278751
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.700321,
+              7.811701
+            ],
+            [
+              5.700321,
+              7.811701
+            ],
+            [
+              4.973185,
+              8.7458
+            ],
+            [
+              3.973185,
+              8.7458
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.947211,
+            5.052117
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.810779,
+              4.585068
+            ],
+            [
+              7.810779,
+              4.585068
+            ],
+            [
+              7.083643,
+              5.519167
+            ],
+            [
+              6.083643,
+              5.519167
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.426617,
+            9.369696
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.290185,
+              8.902646
+            ],
+            [
+              9.290185,
+              8.902646
+            ],
+            [
+              8.563049,
+              9.836746
+            ],
+            [
+              7.563049,
+              9.836746
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.057668,
+            1.825485
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-2",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.921236,
+              1.358435
+            ],
+            [
+              9.921236,
+              1.358435
+            ],
+            [
+              9.1941,
+              2.292534
+            ],
+            [
+              8.1941,
+              2.292534
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.399043,
+            9.692507
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              10.371724
+            ],
+            [
+              2.070951,
+              10.371724
+            ],
+            [
+              1.727136,
+              9.01329
+            ],
+            [
+              0.727136,
+              9.01329
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.782365,
+            7.399973
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              8.079191
+            ],
+            [
+              2.454272,
+              8.079191
+            ],
+            [
+              2.110458,
+              6.720756
+            ],
+            [
+              1.110458,
+              6.720756
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.892823,
+            4.17334
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.56473,
+              4.852557
+            ],
+            [
+              4.56473,
+              4.852557
+            ],
+            [
+              4.220915,
+              3.494123
+            ],
+            [
+              3.220915,
+              3.494123
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.645093,
+            9.425017
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.317,
+              10.104235
+            ],
+            [
+              5.317,
+              10.104235
+            ],
+            [
+              4.973185,
+              8.7458
+            ],
+            [
+              3.973185,
+              8.7458
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.028414,
+            7.132484
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.700321,
+              7.811701
+            ],
+            [
+              5.700321,
+              7.811701
+            ],
+            [
+              5.356507,
+              6.453267
+            ],
+            [
+              4.356507,
+              6.453267
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.50782,
+            11.450062
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.179727,
+              12.129279
+            ],
+            [
+              7.179727,
+              12.129279
+            ],
+            [
+              6.835913,
+              10.770845
+            ],
+            [
+              5.835913,
+              10.770845
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.75555,
+            6.198384
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.427457,
+              6.877602
+            ],
+            [
+              7.427457,
+              6.877602
+            ],
+            [
+              7.083643,
+              5.519167
+            ],
+            [
+              6.083643,
+              5.519167
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.138872,
+            3.905851
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.810779,
+              4.585068
+            ],
+            [
+              7.810779,
+              4.585068
+            ],
+            [
+              7.466964,
+              3.226633
+            ],
+            [
+              6.466964,
+              3.226633
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.618277,
+            8.223429
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.290185,
+              8.902646
+            ],
+            [
+              9.290185,
+              8.902646
+            ],
+            [
+              8.94637,
+              7.544212
+            ],
+            [
+              7.94637,
+              7.544212
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.249329,
+            0.679217
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.921236,
+              1.358435
+            ],
+            [
+              9.921236,
+              1.358435
+            ],
+            [
+              9.577422,
+              0.0
+            ],
+            [
+              8.577422,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.753869,
+            11.182572
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.425776,
+              11.86179
+            ],
+            [
+              10.425776,
+              11.86179
+            ],
+            [
+              10.081961,
+              10.503355
+            ],
+            [
+              9.081961,
+              10.503355
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.38492,
+            3.638362
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              10.056828,
+              4.317579
+            ],
+            [
+              11.056828,
+              4.317579
+            ],
+            [
+              10.713013,
+              2.959144
+            ],
+            [
+              9.713013,
+              2.959144
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.330407,
+            10.705029
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              10.371724
+            ],
+            [
+              2.070951,
+              10.371724
+            ],
+            [
+              3.589864,
+              11.038334
+            ],
+            [
+              2.589864,
+              11.038334
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.097051,
+            6.119962
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              2.837594,
+              5.786657
+            ],
+            [
+              3.837594,
+              5.786657
+            ],
+            [
+              5.356507,
+              6.453267
+            ],
+            [
+              4.356507,
+              6.453267
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.576457,
+            10.43754
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.317,
+              10.104235
+            ],
+            [
+              5.317,
+              10.104235
+            ],
+            [
+              6.835913,
+              10.770845
+            ],
+            [
+              5.835913,
+              10.770845
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.439184,
+            12.462584
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.179727,
+              12.129279
+            ],
+            [
+              7.179727,
+              12.129279
+            ],
+            [
+              8.69864,
+              12.795889
+            ],
+            [
+              7.69864,
+              12.795889
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.686914,
+            7.210907
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.427457,
+              6.877602
+            ],
+            [
+              7.427457,
+              6.877602
+            ],
+            [
+              8.94637,
+              7.544212
+            ],
+            [
+              7.94637,
+              7.544212
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.822505,
+            10.17005
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.563049,
+              9.836746
+            ],
+            [
+              8.563049,
+              9.836746
+            ],
+            [
+              10.081961,
+              10.503355
+            ],
+            [
+              9.081961,
+              10.503355
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.453556,
+            2.625839
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.1941,
+              2.292534
+            ],
+            [
+              9.1941,
+              2.292534
+            ],
+            [
+              10.713013,
+              2.959144
+            ],
+            [
+              9.713013,
+              2.959144
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.685232,
+            12.195095
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.425776,
+              11.86179
+            ],
+            [
+              10.425776,
+              11.86179
+            ],
+            [
+              11.944689,
+              12.5284
+            ],
+            [
+              10.944689,
+              12.5284
+            ]
+          ]
+        },
+        {
+          "center": [
+            11.316284,
+            4.650884
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-1-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              10.056828,
+              4.317579
+            ],
+            [
+              11.056828,
+              4.317579
+            ],
+            [
+              12.57574,
+              4.984188
+            ],
+            [
+              11.57574,
+              4.984188
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.535475,
+            10.159557
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              10.371724
+            ],
+            [
+              0.343815,
+              11.305824
+            ],
+            [
+              0.0,
+              9.947389
+            ],
+            [
+              0.727136,
+              9.01329
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.918797,
+            7.867023
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.454272,
+              8.079191
+            ],
+            [
+              0.727136,
+              9.01329
+            ],
+            [
+              0.383322,
+              7.654855
+            ],
+            [
+              1.110458,
+              6.720756
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.029254,
+            4.64039
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              3.56473,
+              4.852557
+            ],
+            [
+              2.837594,
+              5.786657
+            ],
+            [
+              2.493779,
+              4.428222
+            ],
+            [
+              3.220915,
+              3.494123
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.781525,
+            9.892067
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.317,
+              10.104235
+            ],
+            [
+              3.589864,
+              11.038334
+            ],
+            [
+              3.246049,
+              9.6799
+            ],
+            [
+              3.973185,
+              8.7458
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.164846,
+            7.599534
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.700321,
+              7.811701
+            ],
+            [
+              3.973185,
+              8.7458
+            ],
+            [
+              3.629371,
+              7.387366
+            ],
+            [
+              4.356507,
+              6.453267
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.50866,
+            8.957968
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.044136,
+              9.170136
+            ],
+            [
+              5.317,
+              10.104235
+            ],
+            [
+              4.973185,
+              8.7458
+            ],
+            [
+              5.700321,
+              7.811701
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.644252,
+            11.917112
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.179727,
+              12.129279
+            ],
+            [
+              5.452591,
+              13.063379
+            ],
+            [
+              5.108776,
+              11.704944
+            ],
+            [
+              5.835913,
+              10.770845
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.891982,
+            6.665434
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.427457,
+              6.877602
+            ],
+            [
+              5.700321,
+              7.811701
+            ],
+            [
+              5.356507,
+              6.453267
+            ],
+            [
+              6.083643,
+              5.519167
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.275304,
+            4.3729
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.810779,
+              4.585068
+            ],
+            [
+              6.083643,
+              5.519167
+            ],
+            [
+              5.739828,
+              4.160733
+            ],
+            [
+              6.466964,
+              3.226633
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.754709,
+            8.690479
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.290185,
+              8.902646
+            ],
+            [
+              7.563049,
+              9.836746
+            ],
+            [
+              7.219234,
+              8.478311
+            ],
+            [
+              7.94637,
+              7.544212
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.385761,
+            1.146267
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.921236,
+              1.358435
+            ],
+            [
+              8.1941,
+              2.292534
+            ],
+            [
+              7.850286,
+              0.934099
+            ],
+            [
+              8.577422,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.890301,
+            11.649622
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.425776,
+              11.86179
+            ],
+            [
+              8.69864,
+              12.795889
+            ],
+            [
+              8.354825,
+              11.437455
+            ],
+            [
+              9.081961,
+              10.503355
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.138031,
+            6.397945
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.673506,
+              6.610112
+            ],
+            [
+              8.94637,
+              7.544212
+            ],
+            [
+              8.602555,
+              6.185777
+            ],
+            [
+              9.329692,
+              5.251678
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.521353,
+            4.105411
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              10.056828,
+              4.317579
+            ],
+            [
+              9.329692,
+              5.251678
+            ],
+            [
+              8.985877,
+              3.893243
+            ],
+            [
+              9.713013,
+              2.959144
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.617436,
+            10.715523
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.152912,
+              10.927691
+            ],
+            [
+              10.425776,
+              11.86179
+            ],
+            [
+              10.081961,
+              10.503355
+            ],
+            [
+              10.809097,
+              9.569256
+            ]
+          ]
+        },
+        {
+          "center": [
+            11.248488,
+            3.171312
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-3",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.783964,
+              3.383479
+            ],
+            [
+              11.056828,
+              4.317579
+            ],
+            [
+              10.713013,
+              2.959144
+            ],
+            [
+              11.440149,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.46684,
+            11.172079
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              1.070951,
+              10.371724
+            ],
+            [
+              0.343815,
+              11.305824
+            ],
+            [
+              1.862728,
+              11.972434
+            ],
+            [
+              2.589864,
+              11.038334
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.850161,
+            8.879545
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              2.454272,
+              8.079191
+            ],
+            [
+              1.727136,
+              9.01329
+            ],
+            [
+              3.246049,
+              9.6799
+            ],
+            [
+              3.973185,
+              8.7458
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.233483,
+            6.587012
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              2.837594,
+              5.786657
+            ],
+            [
+              2.110458,
+              6.720756
+            ],
+            [
+              3.629371,
+              7.387366
+            ],
+            [
+              4.356507,
+              6.453267
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.712888,
+            10.904589
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.317,
+              10.104235
+            ],
+            [
+              3.589864,
+              11.038334
+            ],
+            [
+              5.108776,
+              11.704944
+            ],
+            [
+              5.835913,
+              10.770845
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.960619,
+            5.652912
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.56473,
+              4.852557
+            ],
+            [
+              3.837594,
+              5.786657
+            ],
+            [
+              5.356507,
+              6.453267
+            ],
+            [
+              6.083643,
+              5.519167
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.440024,
+            9.970491
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.044136,
+              9.170136
+            ],
+            [
+              5.317,
+              10.104235
+            ],
+            [
+              6.835913,
+              10.770845
+            ],
+            [
+              7.563049,
+              9.836746
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.575616,
+            12.929634
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.179727,
+              12.129279
+            ],
+            [
+              5.452591,
+              13.063379
+            ],
+            [
+              6.971504,
+              13.729989
+            ],
+            [
+              7.69864,
+              12.795889
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.823345,
+            7.677956
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.427457,
+              6.877602
+            ],
+            [
+              5.700321,
+              7.811701
+            ],
+            [
+              7.219234,
+              8.478311
+            ],
+            [
+              7.94637,
+              7.544212
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.958937,
+            10.6371
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.563049,
+              9.836746
+            ],
+            [
+              6.835913,
+              10.770845
+            ],
+            [
+              8.354825,
+              11.437455
+            ],
+            [
+              9.081961,
+              10.503355
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.206667,
+            5.385422
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.810779,
+              4.585068
+            ],
+            [
+              7.083643,
+              5.519167
+            ],
+            [
+              8.602555,
+              6.185777
+            ],
+            [
+              9.329692,
+              5.251678
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.589989,
+            3.092889
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              8.1941,
+              2.292534
+            ],
+            [
+              7.466964,
+              3.226633
+            ],
+            [
+              8.985877,
+              3.893243
+            ],
+            [
+              9.713013,
+              2.959144
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.686073,
+            9.703001
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.290185,
+              8.902646
+            ],
+            [
+              8.563049,
+              9.836746
+            ],
+            [
+              10.081961,
+              10.503355
+            ],
+            [
+              10.809097,
+              9.569256
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.821665,
+            12.662145
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.425776,
+              11.86179
+            ],
+            [
+              8.69864,
+              12.795889
+            ],
+            [
+              10.217553,
+              13.462499
+            ],
+            [
+              10.944689,
+              12.5284
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.069395,
+            7.410467
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.673506,
+              6.610112
+            ],
+            [
+              8.94637,
+              7.544212
+            ],
+            [
+              10.465283,
+              8.210822
+            ],
+            [
+              11.192419,
+              7.276722
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.317125,
+            2.158789
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.921236,
+              1.358435
+            ],
+            [
+              9.1941,
+              2.292534
+            ],
+            [
+              10.713013,
+              2.959144
+            ],
+            [
+              11.440149,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.452716,
+            5.117933
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              10.056828,
+              4.317579
+            ],
+            [
+              9.329692,
+              5.251678
+            ],
+            [
+              10.848604,
+              5.918288
+            ],
+            [
+              11.57574,
+              4.984188
+            ]
+          ]
+        },
+        {
+          "center": [
+            11.5488,
+            11.728045
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.152912,
+              10.927691
+            ],
+            [
+              10.425776,
+              11.86179
+            ],
+            [
+              11.944689,
+              12.5284
+            ],
+            [
+              12.671825,
+              11.594301
+            ]
+          ]
+        },
+        {
+          "center": [
+            12.179852,
+            4.183834
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-2-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.783964,
+              3.383479
+            ],
+            [
+              11.056828,
+              4.317579
+            ],
+            [
+              12.57574,
+              4.984188
+            ],
+            [
+              13.302877,
+              4.050089
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.6585,
+            10.025812
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              2.070951,
+              10.371724
+            ],
+            [
+              1.727136,
+              9.01329
+            ],
+            [
+              3.246049,
+              9.6799
+            ],
+            [
+              3.589864,
+              11.038334
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.041821,
+            7.733278
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              2.454272,
+              8.079191
+            ],
+            [
+              2.110458,
+              6.720756
+            ],
+            [
+              3.629371,
+              7.387366
+            ],
+            [
+              3.973185,
+              8.7458
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.152279,
+            4.506645
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              4.56473,
+              4.852557
+            ],
+            [
+              4.220915,
+              3.494123
+            ],
+            [
+              5.739828,
+              4.160733
+            ],
+            [
+              6.083643,
+              5.519167
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.631685,
+            8.824224
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              6.044136,
+              9.170136
+            ],
+            [
+              5.700321,
+              7.811701
+            ],
+            [
+              7.219234,
+              8.478311
+            ],
+            [
+              7.563049,
+              9.836746
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.767276,
+            11.783367
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.179727,
+              12.129279
+            ],
+            [
+              6.835913,
+              10.770845
+            ],
+            [
+              8.354825,
+              11.437455
+            ],
+            [
+              8.69864,
+              12.795889
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.015006,
+            6.53169
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.427457,
+              6.877602
+            ],
+            [
+              7.083643,
+              5.519167
+            ],
+            [
+              8.602555,
+              6.185777
+            ],
+            [
+              8.94637,
+              7.544212
+            ]
+          ]
+        },
+        {
+          "center": [
+            8.398328,
+            4.239156
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              7.810779,
+              4.585068
+            ],
+            [
+              7.466964,
+              3.226633
+            ],
+            [
+              8.985877,
+              3.893243
+            ],
+            [
+              9.329692,
+              5.251678
+            ]
+          ]
+        },
+        {
+          "center": [
+            9.877734,
+            8.556734
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.290185,
+              8.902646
+            ],
+            [
+              8.94637,
+              7.544212
+            ],
+            [
+              10.465283,
+              8.210822
+            ],
+            [
+              10.809097,
+              9.569256
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.261055,
+            6.2642
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.673506,
+              6.610112
+            ],
+            [
+              9.329692,
+              5.251678
+            ],
+            [
+              10.848604,
+              5.918288
+            ],
+            [
+              11.192419,
+              7.276722
+            ]
+          ]
+        },
+        {
+          "center": [
+            10.508786,
+            1.012522
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              9.921236,
+              1.358435
+            ],
+            [
+              9.577422,
+              0.0
+            ],
+            [
+              11.096335,
+              0.66661
+            ],
+            [
+              11.440149,
+              2.025045
+            ]
+          ]
+        },
+        {
+          "center": [
+            11.740461,
+            10.581779
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.152912,
+              10.927691
+            ],
+            [
+              10.809097,
+              9.569256
+            ],
+            [
+              12.32801,
+              10.235866
+            ],
+            [
+              12.671825,
+              11.594301
+            ]
+          ]
+        },
+        {
+          "center": [
+            12.371513,
+            3.037567
+          ],
+          "chirality_token": null,
+          "decoration_tokens": null,
+          "kind": "conch-sides-3-4",
+          "orientation_token": null,
+          "vertices": [
+            [
+              11.783964,
+              3.383479
+            ],
+            [
+              11.440149,
+              2.025045
+            ],
+            [
+              12.959062,
+              2.691654
+            ],
+            [
+              13.302877,
+              4.050089
+            ]
+          ]
+        }
+      ],
+      "depth": 3,
+      "include_id": false
+    }
+  },
   "dodecagonal-square-triangle": {
     "dense-depth-1": {
       "cells": [

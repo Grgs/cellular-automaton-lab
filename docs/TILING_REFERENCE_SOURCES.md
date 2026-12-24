@@ -207,6 +207,11 @@ The order is intentional:
   - [Ammann A4](https://tilings.math.uni-bielefeld.de/substitution/ammann-a4/)
   - The rule picture shows every side in terms of 1 and the square root of 2.
     Each grown tile can be cut into the pictured pieces in only one way.
+- `conch`
+  - [Conch](https://tilings.math.uni-bielefeld.de/substitution/conch/)
+  - The page gives the growth factor as a root of `x^4 - x + 1`. Everything else
+    follows from that and from the order of the two pieces in the rule picture.
+    The other order gives the same tiling turned by half a turn.
 - `equithirds`
   - [Equithirds](https://tilings.math.uni-bielefeld.de/substitution/equithirds/)
 - `l-tetromino`

@@ -47,6 +47,7 @@ SOCOLAR_HEXAGONAL_GEOMETRY = "socolar-hexagonal"
 EQUITHIRDS_GEOMETRY = "equithirds"
 AMMANN_A3_GEOMETRY = "ammann-a3"
 AMMANN_A4_GEOMETRY = "ammann-a4"
+CONCH_GEOMETRY = "conch"
 
 THICK_RHOMB_KIND = "thick-rhomb"
 THIN_RHOMB_KIND = "thin-rhomb"
@@ -124,6 +125,12 @@ AMMANN_A3_EIGHT_CORNER_KIND = "ammann-a3-eight-corner"
 AMMANN_A3_TEN_CORNER_KIND = "ammann-a3-ten-corner"
 AMMANN_A4_SIX_CORNER_KIND = "ammann-a4-six-corner"
 AMMANN_A4_EIGHT_CORNER_KIND = "ammann-a4-eight-corner"
+CONCH_SIDES_1_2_KIND = "conch-sides-1-2"
+CONCH_SIDES_1_3_KIND = "conch-sides-1-3"
+CONCH_SIDES_1_4_KIND = "conch-sides-1-4"
+CONCH_SIDES_2_3_KIND = "conch-sides-2-3"
+CONCH_SIDES_2_4_KIND = "conch-sides-2-4"
+CONCH_SIDES_3_4_KIND = "conch-sides-3-4"
 
 PENROSE_P1_TILE_FAMILY = "penrose-p1"
 ROBINSON_TILE_FAMILY = "robinson"
@@ -145,6 +152,7 @@ SOCOLAR_HEXAGONAL_TILE_FAMILY = "socolar-hexagonal"
 EQUITHIRDS_TILE_FAMILY = "equithirds"
 AMMANN_A3_TILE_FAMILY = "ammann-a3"
 AMMANN_A4_TILE_FAMILY = "ammann-a4"
+CONCH_TILE_FAMILY = "conch"
 
 
 @dataclass(frozen=True)
@@ -675,6 +683,26 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         # cut in only one way. See ``backend/simulation/aperiodic_ammann_a4.py``.
         implementation_status="true_substitution",
         public_cell_kinds=(AMMANN_A4_SIX_CORNER_KIND, AMMANN_A4_EIGHT_CORNER_KIND),
+    ),
+    CONCH_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=CONCH_GEOMETRY,
+        catalog_label="Conch",
+        reference_label="Conch",
+        picker_group="Aperiodic",
+        picker_order=370,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Six parallelograms on the powers of a complex number. One patch depth is
+        # three steps of the rule. See ``backend/simulation/aperiodic_conch.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(
+            CONCH_SIDES_1_2_KIND,
+            CONCH_SIDES_1_3_KIND,
+            CONCH_SIDES_1_4_KIND,
+            CONCH_SIDES_2_3_KIND,
+            CONCH_SIDES_2_4_KIND,
+            CONCH_SIDES_3_4_KIND,
+        ),
     ),
 }
 

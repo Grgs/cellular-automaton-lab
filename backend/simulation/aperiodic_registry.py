@@ -7,6 +7,7 @@ from backend.simulation.aperiodic_ammann_a3 import build_ammann_a3_patch
 from backend.simulation.aperiodic_ammann_a4 import build_ammann_a4_patch
 from backend.simulation.aperiodic_ammann_beenker import build_ammann_beenker_patch
 from backend.simulation.aperiodic_chair import build_chair_patch
+from backend.simulation.aperiodic_conch import build_conch_patch
 from backend.simulation.aperiodic_dodecagonal_square_triangle import (
     build_dodecagonal_square_triangle_patch,
 )
@@ -18,6 +19,7 @@ from backend.simulation.aperiodic_family_manifest import (
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
     CHAIR_GEOMETRY,
+    CONCH_GEOMETRY,
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
@@ -111,6 +113,7 @@ _APERIODIC_PATCH_BUILDERS: dict[str, AperiodicPatchBuilder] = {
     EQUITHIRDS_GEOMETRY: build_equithirds_patch,
     AMMANN_A3_GEOMETRY: build_ammann_a3_patch,
     AMMANN_A4_GEOMETRY: build_ammann_a4_patch,
+    CONCH_GEOMETRY: build_conch_patch,
 }
 
 _APERIODIC_FAMILIES: dict[str, AperiodicFamilyDefinition] = {

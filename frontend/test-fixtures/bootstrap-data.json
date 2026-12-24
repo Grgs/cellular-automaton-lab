@@ -2490,6 +2490,35 @@
       }
     },
     {
+      "tiling_family": "conch",
+      "label": "Conch",
+      "picker_group": "Aperiodic",
+      "picker_order": 370,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "conch"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 6,
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
       "picker_group": "Experimental",
@@ -3658,6 +3687,21 @@
       "public_cell_kinds": [
         "ammann-a4-six-corner",
         "ammann-a4-eight-corner"
+      ]
+    },
+    {
+      "tiling_family": "conch",
+      "label": "Conch",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "conch-sides-1-2",
+        "conch-sides-1-3",
+        "conch-sides-1-4",
+        "conch-sides-2-3",
+        "conch-sides-2-4",
+        "conch-sides-3-4"
       ]
     }
   ],
