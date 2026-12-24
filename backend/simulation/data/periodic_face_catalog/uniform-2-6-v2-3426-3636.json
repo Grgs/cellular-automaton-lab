@@ -1,0 +1,52 @@
+{
+  "geometry": "uniform-2-6-v2-3426-3636",
+  "label": "2-uniform #6 variant 2 (3.4^2.6; 3.6.3.6)",
+  "picker_group": "Periodic Mixed",
+  "picker_order": 254,
+  "family": "mixed",
+  "viewport_sync_mode": "backend-sync",
+  "sizing_policy": {
+    "control": "cell_size",
+    "default": 12,
+    "min": 8,
+    "max": 20
+  },
+  "default_rule": "life-b2-s23",
+  "minimum_grid_dimension": 1,
+  "source_urls": [
+    "https://commons.wikimedia.org/wiki/File:2-uniform_n6.svg"
+  ],
+  "palette": {
+    "geometry": "uniform-2-6-v2-3426-3636",
+    "variants": [
+      {
+        "label": "uniform-2-6-v2-3426-3636-hexagon",
+        "selector": {
+          "kind": "hexagon"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "uniform-2-6-v2-3426-3636-square",
+        "selector": {
+          "kind": "square"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "uniform-2-6-v2-3426-3636-triangle",
+        "selector": {
+          "kind": "triangle"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      }
+    ]
+  },
+  "preview_data": "toneClay:1,61 -6,49 7,49;toneClay:7,72 -6,72 1,61;toneStone:7,13 -6,13 -6,0 7,0;toneStone:7,49 -6,49 -6,36 7,36;toneCream:-6,72 -19,72 -26,61 -19,49 -6,49 1,61;toneClay:14,25 7,13 20,13;toneClay:40,25 34,13 47,13;toneClay:20,36 7,36 14,25;toneClay:47,36 34,36 40,25;toneClay:27,61 20,49 34,49;toneClay:53,61 47,49 60,49;toneClay:34,72 20,72 27,61;toneClay:60,72 47,72 53,61;toneStone:20,13 7,13 7,0 20,0;toneStone:34,13 20,13 20,0 34,0;toneStone:47,13 34,13 34,0 47,0;toneStone:60,13 47,13 47,0 60,0;toneStone:20,49 7,49 7,36 20,36;toneStone:34,49 20,49 20,36 34,36;toneStone:47,49 34,49 34,36 47,36;toneStone:60,49 47,49 47,36 60,36;toneCream:7,36 -6,36 -12,25 -6,13 7,13 14,25;toneCream:34,36 20,36 14,25 20,13 34,13 40,25;toneCream:20,72 7,72 1,61 7,49 20,49 27,61;toneCream:47,72 34,72 27,61 34,49 47,49 53,61;toneClay:67,25 60,13 73,13;toneClay:93,25 86,13 100,13;toneClay:73,36 60,36 67,25;toneClay:100,36 86,36 93,25;toneClay:80,61 73,49 86,49;toneClay:106,61 100,49 113,49;toneClay:86,72 73,72 80,61;toneClay:113,72 100,72 106,61;toneStone:73,13 60,13 60,0 73,0;toneStone:86,13 73,13 73,0 86,0;toneStone:100,13 86,13 86,0 100,0;toneStone:113,13 100,13 100,0 113,0;toneStone:73,49 60,49 60,36 73,36;toneStone:86,49 73,49 73,36 86,36;toneStone:100,49 86,49 86,36 100,36;toneStone:113,49 100,49 100,36 113,36;toneCream:60,36 47,36 40,25 47,13 60,13 67,25;toneCream:86,36 73,36 67,25 73,13 86,13 93,25;toneCream:73,72 60,72 53,61 60,49 73,49 80,61;toneCream:100,72 86,72 80,61 86,49 100,49 106,61;toneClay:119,25 113,13 126,13;toneClay:126,36 113,36 119,25;toneStone:126,13 113,13 113,0 126,0;toneStone:126,49 113,49 113,36 126,36;toneCream:113,36 100,36 93,25 100,13 113,13 119,25;toneCream:139,36 126,36 119,25 126,13 139,13 146,25;toneCream:126,72 113,72 106,61 113,49 126,49 132,61"
+}

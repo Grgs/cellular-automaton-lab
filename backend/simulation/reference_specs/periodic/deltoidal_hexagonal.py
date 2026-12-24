@@ -44,6 +44,7 @@ SPECS = {
             ),
             expected_dual_candidate_geometries=(
                 "archimedean-3-4-6-4",
+                "uniform-2-6-v2-3426-3636",
                 "uniform-2-7-v1-3426-3636",
             ),
             expected_dual_structure_signature=((3, 30), (4, 43), (6, 12)),

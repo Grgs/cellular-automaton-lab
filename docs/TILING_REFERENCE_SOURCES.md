@@ -53,6 +53,9 @@ The order is intentional:
   - [Herringbone pattern](https://en.wikipedia.org/wiki/Herringbone_pattern)
 - `triangular-square-2uniform`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+- `uniform-2-15-v2-36-33344`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #15 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n15.svg)
 - `basketweave`
   - [Basket weave pattern](https://en.wikipedia.org/wiki/Basket_weave_(pattern))
 - `pentagon-crosses`
@@ -80,18 +83,27 @@ The order is intentional:
 - `uniform-2-2-3122-34312`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n2.svg)
+- `uniform-2-6-v2-3426-3636`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #6 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n6.svg)
 - `uniform-2-7-v1-3426-3636`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #7 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n7.svg)
 - `uniform-2-16-v1-33344-33434`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #16 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n16.svg)
+- `uniform-2-17-v2-33344-33434`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #17 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n17-1.svg)
 - `uniform-2-4-v1-44-33344`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #4 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n4.svg)
 - `uniform-2-19-v1-36-346`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #19 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n19.svg)
+- `uniform-2-20-v2-36-346`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #20 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n20.svg)
 - `uniform-3-4-36-3262-63`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [3-uniform #4 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_4.svg)

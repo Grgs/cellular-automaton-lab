@@ -733,6 +733,21 @@
       ]
     },
     {
+      "geometry": "uniform-2-15-v2-36-33344",
+      "variants": [
+        {
+          "label": "uniform-2-15-v2-36-33344-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-15-v2-36-33344-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
       "geometry": "basketweave",
       "variants": [
         {
@@ -1011,6 +1026,21 @@
       ]
     },
     {
+      "geometry": "uniform-2-20-v2-36-346",
+      "variants": [
+        {
+          "label": "uniform-2-20-v2-36-346-hexagon",
+          "selector": {"kind": "hexagon"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "uniform-2-20-v2-36-346-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
       "geometry": "uniform-3-4-36-3262-63",
       "variants": [
         {
@@ -1076,6 +1106,26 @@
       ]
     },
     {
+      "geometry": "uniform-2-6-v2-3426-3636",
+      "variants": [
+        {
+          "label": "uniform-2-6-v2-3426-3636-hexagon",
+          "selector": {"kind": "hexagon"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "uniform-2-6-v2-3426-3636-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-6-v2-3426-3636-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
       "geometry": "uniform-2-7-v1-3426-3636",
       "variants": [
         {
@@ -1105,6 +1155,21 @@
         },
         {
           "label": "uniform-2-16-v1-33344-33434-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-17-v2-33344-33434",
+      "variants": [
+        {
+          "label": "uniform-2-17-v2-33344-33434-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-17-v2-33344-33434-triangle",
           "selector": {"kind": "triangle"},
           "color": {"token": "toneClay"}
         }

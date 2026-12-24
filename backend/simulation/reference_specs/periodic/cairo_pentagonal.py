@@ -41,6 +41,7 @@ SPECS = {
                 "archimedean-3-3-3-4-4",
                 "archimedean-3-3-4-3-4",
                 "uniform-2-16-v1-33344-33434",
+                "uniform-2-17-v2-33344-33434",
             ),
             expected_dual_structure_signature=((3, 26), (4, 10)),
         ),
