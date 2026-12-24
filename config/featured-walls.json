@@ -1,5 +1,5 @@
 {
-    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells and never repeat through generation alive_through, those in settled repeat with a period of at most 2 from generation settled_by, those in cycles repeat with exactly the given period from generation cycles_by, and those in twins have the same neighbors as each other and the same live count in every generation, and all die out at generation twins_die_at.",
+    "$comment": "Ready-made walls for the bar's Wall menu. The first is the landing demo and must match FEATURED_COMPARE_DEMO in frontend/compare/compare-options.ts. tests/unit/test_seed_filmstrip.py checks each wall's claims against the Python engine: the boards in alive have live cells and never repeat through generation alive_through, those in settled repeat with a period of at most 2 from generation settled_by, those in cycles repeat with exactly the given period from generation cycles_by, and those in twins have the same neighbors as each other and the same live count in every generation, and all die out at generation twins_die_at. In fronts, the number of cells in state 1 in each generation from the first.",
     "walls": [
         {
             "label": "Waves bend to the tiling",
@@ -53,6 +53,36 @@
                     "socolar-12-fold"
                 ],
                 "alive_through": 15
+            }
+        },
+        {
+            "label": "One side more",
+            "description": "A wave from one cell. Each step its ring gains 6 tiles on hexagons, but grows about threefold on heptagons and fourfold on octagons, until the rim.",
+            "speed": 0.5,
+            "config": {
+                "seed": "",
+                "rule": "penrose-greenberg-hastings",
+                "traversal": "bfs",
+                "grid_size": 12,
+                "geometries": [
+                    "hex",
+                    "hyperbolic-7-3",
+                    "hyperbolic-8-3"
+                ],
+                "pattern": "single"
+            },
+            "claims": {
+                "alive": [
+                    "hex",
+                    "hyperbolic-7-3",
+                    "hyperbolic-8-3"
+                ],
+                "alive_through": 5,
+                "fronts": {
+                    "hex": [1, 6, 12, 18, 24, 30],
+                    "hyperbolic-7-3": [1, 7, 21, 56, 147],
+                    "hyperbolic-8-3": [1, 8, 32, 120]
+                }
             }
         },
         {

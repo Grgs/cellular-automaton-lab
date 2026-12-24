@@ -1,6 +1,6 @@
 # Plan: hyperbolic tilings
 
-Goal: tilings that cannot exist on a flat page, shown as a round disk, running the same rules as every other board. {7,3} means seven-sided tiles, three at each corner. All five tilings are built; the featured wall is left.
+Goal: tilings that cannot exist on a flat page, shown as a round disk, running the same rules as every other board. {7,3} means seven-sided tiles, three at each corner. All of it is built.
 
 ## What was measured (rough scripts, 60 random starts each, Life B2/S23)
 - Boards grow fast. {7,3} has 1, 8, 29, 85, 232 and 617 tiles after 0 to 5 rings, and more than half are in the outer ring.
@@ -15,7 +15,7 @@ Goal: tilings that cannot exist on a flat page, shown as a round disk, running t
    - Fix what assumes tiles of similar size: outline width, finding the tile under the pointer, line and rectangle painting, small pictures.
 2. **Done: settle the drawing.** Straight sides. They leave no gaps, and the middle tiles look right with them.
 3. **Done: {8,3}, {5,4}, {4,5} and {3,7}, one PR.** Same builder, new numbers. In the Inspector, the last three say that they are livelier with corner neighbors on: of 60 random starts on each usual board, all stay active with corners, and none without.
-4. **A featured wall**, one rule on flat and hyperbolic boards, only if a run shows a real difference.
+4. **Done: a featured wall**, "One side more". A wave from one cell shows the difference best: its ring gains 6 tiles a step on hexagons, and grows about threefold on {7,3} and fourfold on {8,3}. Life runs differ too, but mostly because of neighbor counts and the rim.
 
 ## How each one is proven right
 - Every inner corner has the right number of tiles, every inner tile the right number of neighbors, and no tile appears twice.
