@@ -126,6 +126,38 @@ The order is intentional:
 - `uniform-3-4-36-3262-63`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [3-uniform #4 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_4.svg)
+- `uniform-3-1-3262-3636-63`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #1 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_1.svg)
+- `uniform-3-5-3426-3636-4612`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #5 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_5.svg)
+- `uniform-3-7-32412-3464-3122`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #7 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_7.svg)
+- `uniform-3-8-34312-3464-3122`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #8 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_8.svg)
+- `uniform-3-9-32412-34312-3122`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #9 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_9.svg)
+- `uniform-3-11-3426-3636-44`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #11 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_11.svg)
+- `uniform-3-22-3464-3426-44`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #22 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_22.svg)
+- `uniform-3-27-33344-3262-3426`
+  - [Integer coordinates of the k-uniform tilings, by Soto Sánchez and others](https://chequesoto.info/tilings.html)
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [3-uniform #27 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_27.svg)
 - `cairo-pentagonal`
   - [Cairo pentagonal tiling](https://en.wikipedia.org/wiki/Cairo_pentagonal_tiling)
 - `rhombille`

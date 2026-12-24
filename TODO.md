@@ -32,7 +32,8 @@ listed under Unreleased in the changelog until the next tag.
 - Fill the remaining tiling gaps, in this order:
   - The remaining convex pentagon types would add only shapes, going by their published examples: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7.
   - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
-  - A chosen few of the 3-uniform tilings, and hyperbolic tilings such as {7,3}, which need new geometry and drawing work.
+  - Hyperbolic tilings such as {7,3}, which need new geometry and drawing work.
+  - More of the 3-uniform tilings. Nine of the 61 are here, chosen for a neighbor mix unlike the others. The exact coordinates of the rest are [published](https://chequesoto.info/tilings.html).
 - Revisit `pinwheel` verification with stronger substitution-matrix and direct local-patch invariants, now that its contiguity is derived from exact segment-overlap neighbors on the exact-affine path.
 - Explore larger-sample or quotient-surface periodic proofs if the current finite-sample verifier ever stops being discriminating enough for the catalog.
 - Extend Shield decoration rendering beyond the current dead-state accenting if decoration metadata becomes authoritative across more visual states.
