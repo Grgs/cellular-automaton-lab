@@ -315,7 +315,7 @@ describe("comparison wall runs", () => {
                 ".compare-form .compare-field, .compare-seedbits .compare-field",
             ),
         ];
-        expect(fields.map((field) => field.value)).toEqual(["row-major", "8", "101"]);
+        expect(fields.map((field) => field.value)).toEqual(["row-major", "8", "", "101"]);
         expect(checkedTilingLabels()).toEqual(["Kagome"]);
         expect(requestFilmstrip).not.toHaveBeenCalled();
         expect(document.querySelector<HTMLElement>(".compare-status")?.textContent).toBe(

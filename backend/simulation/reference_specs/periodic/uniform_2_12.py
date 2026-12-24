@@ -95,6 +95,7 @@ SPECS = {
                     128,
                 ),
             ),
+            expected_dual_geometry="uniform-2-12-dual",
         ),
     ),
 }

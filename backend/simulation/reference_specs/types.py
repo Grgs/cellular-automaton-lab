@@ -26,8 +26,6 @@ class PeriodicDescriptorExpectation:
     expected_interior_vertex_configurations: tuple[tuple[str, ...], ...]
     expected_interior_vertex_configuration_frequencies: tuple[tuple[tuple[str, ...], int], ...]
     expected_dual_geometry: str | None = None
-    expected_dual_candidate_geometries: tuple[str, ...] = ()
-    expected_dual_structure_signature: tuple[tuple[int, int], ...] | None = None
     canonical_grid_size: tuple[int, int] | None = None
 
 

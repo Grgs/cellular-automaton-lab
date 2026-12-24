@@ -70,6 +70,7 @@ SPECS = {
                     56,
                 ),
             ),
+            expected_dual_geometry="uniform-2-4-dual",
         ),
     ),
 }

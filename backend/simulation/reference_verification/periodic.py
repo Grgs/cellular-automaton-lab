@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from functools import cache
 
 from backend.simulation.literature_reference_specs import (
     REFERENCE_FAMILY_SPECS,
@@ -15,6 +14,10 @@ from backend.simulation.periodic_face_tilings import (
     PeriodicFaceTilingDescriptor,
     get_periodic_face_tiling_descriptor,
     is_periodic_face_tiling,
+)
+from backend.simulation.periodic_neighbor_maps import (
+    installed_neighbor_key,
+    installed_neighbor_map,
 )
 
 from .observation import _periodic_face_sample_size
@@ -224,39 +227,10 @@ def _periodic_face_interior_vertex_configuration_frequencies(
     )
 
 
-def _periodic_face_vertex_valence_frequency_signature(
-    configuration_frequencies: tuple[tuple[tuple[str, ...], int], ...],
-) -> tuple[tuple[int, int], ...]:
-    return tuple(
-        sorted((len(configuration), count) for configuration, count in configuration_frequencies)
-    )
-
-
-def _periodic_face_unique_polygon_side_counts(
-    cells: tuple[PeriodicFaceCell, ...],
-) -> tuple[int, ...]:
-    return tuple(sorted({len(cell.vertices) for cell in cells}))
-
-
-@cache
-def _side_counts_and_interior_valences(
-    descriptor: PeriodicFaceTilingDescriptor,
-    width: int,
-    height: int,
-) -> tuple[tuple[int, ...], tuple[int, ...]]:
-    cells = descriptor.build_faces(width, height)
-    valences = {
-        len(configuration) for configuration in _periodic_face_interior_vertex_configurations(cells)
-    }
-    return _periodic_face_unique_polygon_side_counts(cells), tuple(sorted(valences))
-
-
 def _periodic_face_dual_structure_failure(
     *,
     geometry: str,
     periodic_descriptor: PeriodicDescriptorExpectation,
-    sample_cells: tuple[PeriodicFaceCell, ...],
-    observed_vertex_configurations: tuple[tuple[str, ...], ...],
 ) -> ReferenceCheckFailure | None:
     dual_geometry = periodic_descriptor.expected_dual_geometry
     if dual_geometry is None:
@@ -283,89 +257,12 @@ def _periodic_face_dual_structure_failure(
             ),
         )
 
-    dual_width, dual_height = _periodic_face_sample_size(
-        dual_spec,
-        max(dual_spec.depth_expectations, default=3),
-    )
-    dual_side_counts, dual_vertex_valences = _side_counts_and_interior_valences(
-        get_periodic_face_tiling_descriptor(dual_geometry),
-        dual_width,
-        dual_height,
-    )
-    observed_side_counts = _periodic_face_unique_polygon_side_counts(sample_cells)
-    observed_vertex_valences = tuple(
-        sorted({len(configuration) for configuration in observed_vertex_configurations})
-    )
-    if observed_side_counts != dual_vertex_valences or dual_side_counts != observed_vertex_valences:
+    if installed_neighbor_map(geometry).dual().key() != installed_neighbor_key(dual_geometry):
         return ReferenceCheckFailure(
             code="descriptor-dual-structure-mismatch",
             message=(
-                f"{geometry} expected reciprocal dual structure with {dual_geometry}: "
-                f"face side counts {observed_side_counts!r} vs dual interior vertex valences {dual_vertex_valences!r}, "
-                f"and interior vertex valences {observed_vertex_valences!r} vs dual face side counts {dual_side_counts!r}."
-            ),
-        )
-    return None
-
-
-def _periodic_face_dual_candidate_failure(
-    *,
-    geometry: str,
-    periodic_descriptor: PeriodicDescriptorExpectation,
-    sample_cells: tuple[PeriodicFaceCell, ...],
-    observed_vertex_configurations: tuple[tuple[str, ...], ...],
-    observed_vertex_configuration_frequencies: tuple[tuple[tuple[str, ...], int], ...],
-) -> ReferenceCheckFailure | None:
-    expected_candidates = tuple(sorted(periodic_descriptor.expected_dual_candidate_geometries))
-    expected_signature = periodic_descriptor.expected_dual_structure_signature
-    if not expected_candidates and expected_signature is None:
-        return None
-
-    observed_side_counts = _periodic_face_unique_polygon_side_counts(sample_cells)
-    observed_vertex_valences = tuple(
-        sorted({len(configuration) for configuration in observed_vertex_configurations})
-    )
-    candidate_geometries: list[str] = []
-    for candidate_geometry, candidate_spec in sorted(REFERENCE_FAMILY_SPECS.items()):
-        if candidate_geometry == geometry:
-            continue
-        if candidate_spec.periodic_descriptor is None or not is_periodic_face_tiling(
-            candidate_geometry
-        ):
-            continue
-        candidate_width, candidate_height = _periodic_face_sample_size(
-            candidate_spec,
-            max(candidate_spec.depth_expectations, default=3),
-        )
-        candidate_side_counts, candidate_vertex_valences = _side_counts_and_interior_valences(
-            get_periodic_face_tiling_descriptor(candidate_geometry),
-            candidate_width,
-            candidate_height,
-        )
-        if (
-            observed_side_counts == candidate_vertex_valences
-            and candidate_side_counts == observed_vertex_valences
-        ):
-            candidate_geometries.append(candidate_geometry)
-    observed_candidates = tuple(candidate_geometries)
-    if expected_candidates and observed_candidates != expected_candidates:
-        return ReferenceCheckFailure(
-            code="descriptor-dual-candidate-class-mismatch",
-            message=(
-                f"{geometry} expected periodic dual candidate class {expected_candidates!r} "
-                f"but observed {observed_candidates!r}."
-            ),
-        )
-
-    observed_signature = _periodic_face_vertex_valence_frequency_signature(
-        observed_vertex_configuration_frequencies
-    )
-    if expected_signature is not None and observed_signature != expected_signature:
-        return ReferenceCheckFailure(
-            code="descriptor-dual-candidate-structure-mismatch",
-            message=(
-                f"{geometry} expected periodic dual-structure signature "
-                f"{expected_signature!r} but saw {observed_signature!r}."
+                f"{geometry} expected {dual_geometry} to be its dual, but the corners of the "
+                "one are not joined as the cells of the other are."
             ),
         )
     return None
@@ -567,20 +464,9 @@ def _periodic_face_descriptor_failures(spec: ReferenceFamilySpec) -> list[Refere
                 ),
             )
         )
-    dual_candidate_failure = _periodic_face_dual_candidate_failure(
-        geometry=spec.geometry,
-        periodic_descriptor=periodic_descriptor,
-        sample_cells=sample_cells,
-        observed_vertex_configurations=observed_vertex_configurations,
-        observed_vertex_configuration_frequencies=observed_vertex_configuration_frequencies,
-    )
-    if dual_candidate_failure is not None:
-        failures.append(dual_candidate_failure)
     dual_failure = _periodic_face_dual_structure_failure(
         geometry=spec.geometry,
         periodic_descriptor=periodic_descriptor,
-        sample_cells=sample_cells,
-        observed_vertex_configurations=observed_vertex_configurations,
     )
     if dual_failure is not None:
         failures.append(dual_failure)

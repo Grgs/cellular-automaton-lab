@@ -21,7 +21,7 @@ class ValidateTilingsToolTests(unittest.TestCase):
         self.assertIn("trihexagonal-3-6-3-6", targets)
         self.assertIn("rhombille", targets)
         self.assertIn("floret-pentagonal", targets)
-        self.assertIn("deltoidal-hexagonal", targets)
+        self.assertIn("deltoidal-trihexagonal", targets)
         self.assertIn("spectre", targets)
         self.assertIn("taylor-socolar", targets)
         self.assertIn("chair", targets)

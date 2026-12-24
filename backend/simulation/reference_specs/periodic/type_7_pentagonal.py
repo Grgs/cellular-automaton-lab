@@ -43,12 +43,7 @@ SPECS = {
                 (("pentagon", "pentagon", "pentagon"), 56),
                 (("pentagon", "pentagon", "pentagon", "pentagon"), 24),
             ),
-            expected_dual_candidate_geometries=(
-                "archimedean-3-3-3-4-4",
-                "archimedean-3-3-4-3-4",
-                "uniform-2-16-v1-33344-33434",
-            ),
-            expected_dual_structure_signature=((3, 56), (4, 24)),
+            expected_dual_geometry="uniform-2-17-v2-33344-33434",
         ),
     ),
 }

@@ -42,6 +42,14 @@ describe("share-link", () => {
         expect(parsed?.topologySpec.tiling_family).toBe("square");
     });
 
+    it("records that a board counts corner neighbors", async () => {
+        const { encodeShareFragment, decodeShareFragment } = await import("./share-link.js");
+        const reopen = (payload: PatternPayload) =>
+            decodeShareFragment(`#${encodeShareFragment(payload)}`);
+        expect(reopen(buildPayload({ corner_neighbors: true }))?.cornerNeighbors).toBe(true);
+        expect(reopen(buildPayload())).not.toHaveProperty("cornerNeighbors");
+    });
+
     it("round-trips an empty board", async () => {
         const { encodeShareFragment, decodeShareFragment } = await import("./share-link.js");
         const payload = buildPayload({ cells_by_id: {} });

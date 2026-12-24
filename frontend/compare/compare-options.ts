@@ -11,6 +11,12 @@ export const TRAVERSAL_OPTIONS: readonly TraversalOption[] = [
     { value: "row-major", label: "Row-major (grid-like)" },
 ];
 
+/** Which tiles count as neighbors; the square and triangle grids count corners either way. */
+export const NEIGHBOR_OPTIONS: readonly TraversalOption[] = [
+    { value: "", label: "Sharing an edge" },
+    { value: "corners", label: "Touching at a corner too" },
+];
+
 export interface SeedShapeOption {
     value: string;
     label: string;

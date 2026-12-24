@@ -13,7 +13,12 @@ from itertools import batched
 from pathlib import Path
 from typing import Any, ClassVar
 
+from shapely import STRtree
+from shapely.geometry import Polygon
+
 from backend.rules import RuleRegistry
+from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
+from backend.simulation.periodic_neighbor_maps import installed_neighbor_map
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
 from backend.simulation.seeding.patches import comparison_patch_depth
 from backend.simulation.seeding.request import run_filmstrip_request
@@ -44,11 +49,11 @@ import { pathToFileURL } from "node:url";
 const [moduleDir, dataDir, requestsPath, outputPath] = process.argv.slice(2);
 const load = (name) => import(pathToFileURL(`${moduleDir}/${name}.ts`).href);
 const engine = await load("wall-engine");
-const { boardAt } = await load("wall-boards");
+const { boardAt, touchingNeighbors } = await load("wall-boards");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
-const { filmstrips, previews } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const { filmstrips, previews, touching } = JSON.parse(readFileSync(requestsPath, "utf8"));
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
@@ -75,6 +80,10 @@ writeFileSync(outputPath, JSON.stringify({
         const size = engine.previewSize(tiling, request);
         return size === null ? null : engine.previewFromBoard(board(tiling, size), request);
     }),
+    touching: touching.map((request) => {
+        const tiling = read(request.geometry);
+        return touchingNeighbors(board(tiling, engine.previewSize(tiling, request)));
+    }),
 }));
 """
 
@@ -93,6 +102,24 @@ def _filmstrip(rule: str, **overrides: object) -> dict[str, Any]:
         "grid_size": FEATURED_GRID_SIZE,
         "geometries": list(FEATURED_GEOMETRIES),
         **overrides,
+    }
+
+
+def _touching_counts(geometry: str) -> set[int]:
+    """How many cells touch each cell of a periodic tiling, from its exact neighbor map."""
+    tiling = installed_neighbor_map(geometry)
+    around_corner = tiling.dual()
+
+    def orbit(permutation: tuple[int, ...], start: int) -> list[int]:
+        darts = [start]
+        while (following := permutation[darts[-1]]) != start:
+            darts.append(following)
+        return darts
+
+    # Of the cells around a corner, all but the cell itself and two neighbors only touch it there.
+    return {
+        len(cell) + sum(len(orbit(around_corner.turn, dart)) - 3 for dart in cell)
+        for cell in (orbit(tiling.turn, start) for start in range(len(tiling.turn)))
     }
 
 
@@ -124,6 +151,7 @@ class WallEngineParityTests(unittest.TestCase):
         *,
         filmstrips: list[dict[str, Any]] | None = None,
         previews: list[dict[str, Any]] | None = None,
+        touching: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[Any]]:
         requests_path = self.data_dir / "requests.json"
         output_path = self.data_dir / "output.json"
@@ -132,6 +160,7 @@ class WallEngineParityTests(unittest.TestCase):
                 {
                     "filmstrips": filmstrips or [],
                     "previews": previews or [],
+                    "touching": touching or [],
                 }
             ),
             encoding="utf-8",
@@ -361,6 +390,30 @@ class WallEngineParityTests(unittest.TestCase):
                 expected = json.loads(json.dumps(build_topology_preview(request)))
                 self.assertLessEqual(len(expected["cells"]), MAX_BOARD_CELLS)
                 self._assert_same(expected, actual)
+
+    def test_corner_neighbors_are_the_tiles_that_touch(self) -> None:
+        # The browser matches corners by position; Shapely measures the gap between outlines.
+        requests = [{"geometry": geometry, "grid_size": 9} for geometry in SUPPORTED_GEOMETRIES]
+        results = self._run_engine(touching=requests)["touching"]
+        for request, actual in zip(requests, results, strict=True):
+            geometry = request["geometry"]
+            with self.subTest(geometry=geometry):
+                preview = build_topology_preview(request)
+                outlines = [
+                    Polygon([(vertex["x"], vertex["y"]) for vertex in cell["vertices"]])
+                    for cell in preview["cells"]
+                ]
+                touching: list[list[int]] = [[] for _ in outlines]
+                pairs = STRtree(outlines).query(outlines, predicate="dwithin", distance=1e-4)
+                for cell, other in zip(*pairs.tolist(), strict=True):
+                    if cell != other:
+                        touching[cell].append(other)
+                self._assert_same([sorted(row) for row in touching], actual)
+                if geometry in PERIODIC_FACE_TILING_GEOMETRIES:
+                    # Cells away from the board's edge have the exact pattern's counts.
+                    counts = {len(row) for row in actual}
+                    self.assertLessEqual(_touching_counts(geometry), counts)
+                    self.assertEqual(max(_touching_counts(geometry)), max(counts))
 
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")

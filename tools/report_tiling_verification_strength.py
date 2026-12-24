@@ -101,8 +101,6 @@ def _strength_tags(geometry: str) -> tuple[str, ...]:
         tags.extend(("descriptor", "vertex-stars"))
         if spec.periodic_descriptor.expected_dual_geometry is not None:
             tags.append("dual-checks")
-        if spec.periodic_descriptor.expected_dual_candidate_geometries:
-            tags.append("dual-candidate-checks")
     if any(
         expectation.expected_polygon_area_frequencies_by_kind is not None
         for expectation in spec.depth_expectations.values()
@@ -134,8 +132,6 @@ def _verification_modes(geometry: str) -> tuple[str, ...]:
         modes.extend(("descriptor", "vertex-stars"))
         if spec.periodic_descriptor.expected_dual_geometry is not None:
             modes.append("dual-checks")
-        if spec.periodic_descriptor.expected_dual_candidate_geometries:
-            modes.append("dual-candidate-checks")
     if geometry in _load_local_reference_geometries():
         modes.append("local-reference")
     if geometry in _load_canonical_reference_geometries():

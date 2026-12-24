@@ -15,5 +15,6 @@ export function buildFilmstripCellsPattern(
         topology_spec: tiling.topology_spec,
         rule: filmstrip.rule_name,
         cells_by_id: cells,
+        ...(filmstrip.corner_neighbors ? { corner_neighbors: true } : {}),
     };
 }

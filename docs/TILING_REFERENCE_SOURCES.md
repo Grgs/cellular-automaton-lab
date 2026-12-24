@@ -53,6 +53,9 @@ The order is intentional:
   - [Herringbone pattern](https://en.wikipedia.org/wiki/Herringbone_pattern)
 - `triangular-square-2uniform`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+- `uniform-2-15-v2-36-33344`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #15 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n15.svg)
 - `basketweave`
   - [Basket weave pattern](https://en.wikipedia.org/wiki/Basket_weave_(pattern))
 - `pentagon-crosses`
@@ -65,6 +68,19 @@ The order is intentional:
 - `uniform-2-18-36-33434`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #18 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n18.svg)
+- `uniform-2-5-3464-3426`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #5 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n5.svg)
+- `uniform-2-8-3464-33344`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #8 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n8.svg)
+- `uniform-2-8-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
+- `uniform-2-9-3464-33434`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #9 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n9.svg)
+- `uniform-2-9-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-3-4-6-12`
   - [3-4-6-12 tiling](https://en.wikipedia.org/wiki/3-4-6-12_tiling)
 - `uniform-2-13-36-32412`
@@ -72,26 +88,41 @@ The order is intentional:
   - [2-uniform #13 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n13.svg)
 - `uniform-2-12-3262-346`
   - [2-uniform #12 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n12.svg)
+- `uniform-2-12-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-3-44-33344`
   - [2-uniform #3 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n3.svg)
+- `uniform-2-3-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-10-36-3262`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #10 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n10.svg)
 - `uniform-2-2-3122-34312`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n2.svg)
+- `uniform-2-6-v2-3426-3636`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #6 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n6.svg)
 - `uniform-2-7-v1-3426-3636`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #7 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n7.svg)
 - `uniform-2-16-v1-33344-33434`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #16 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n16.svg)
+- `uniform-2-17-v2-33344-33434`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #17 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n17-1.svg)
 - `uniform-2-4-v1-44-33344`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #4 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n4.svg)
+- `uniform-2-4-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-19-v1-36-346`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #19 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n19.svg)
+- `uniform-2-20-v2-36-346`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #20 variant 2 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n20.svg)
 - `uniform-3-4-36-3262-63`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [3-uniform #4 reference image](https://commons.wikimedia.org/wiki/File:3-uniform_4.svg)
@@ -99,8 +130,6 @@ The order is intentional:
   - [Cairo pentagonal tiling](https://en.wikipedia.org/wiki/Cairo_pentagonal_tiling)
 - `rhombille`
   - [Rhombille tiling](https://en.wikipedia.org/wiki/Rhombille_tiling)
-- `deltoidal-hexagonal`
-  - [Deltoidal hexagonal tiling](https://en.wikipedia.org/wiki/Deltoidal_hexagonal_tiling)
 - `tetrakis-square`
   - [Tetrakis square tiling](https://en.wikipedia.org/wiki/Tetrakis_square_tiling)
 - `triakis-triangular`
@@ -121,9 +150,6 @@ The order is intentional:
     Shipped as an edge-to-edge tiling with rational coordinates on a skewed
     two-tile lattice (`lattice_skew_x`); upright + inverted houses interlock so
     inverted tops carry the next row shifted by half a cell.
-- `snub-square-dual`
-  - [Snub square tiling](https://en.wikipedia.org/wiki/Snub_square_tiling)
-  - [Pentagonal tiling](https://en.wikipedia.org/wiki/Pentagonal_tiling)
 - `kisrhombille`
   - [Truncated trihexagonal tiling](https://en.wikipedia.org/wiki/Truncated_trihexagonal_tiling)
 
@@ -283,5 +309,5 @@ The order is intentional:
 
 ## Notes
 
-- Periodic mixed families now default to family-specific citations. `snub-square-dual` still keeps a pentagonal-tiling background reference because the public dual-family material is weaker than the primary snub-square source alone.
+- Periodic mixed families default to family-specific citations.
 - The verifier is allowed to be stronger than the source list here, but not weaker. If a new reference drives a spec change, update this file at the same time.

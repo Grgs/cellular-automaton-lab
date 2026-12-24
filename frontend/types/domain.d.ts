@@ -215,6 +215,8 @@ export interface FilmstripRequest {
     pattern?: string;
     /** Tilings whose board has its own size instead of the one `grid_size` gives. */
     board_sizes?: Readonly<Record<string, BoardSize>>;
+    /** Count tiles that touch at a corner as neighbors too, on every tiling. */
+    corner_neighbors?: boolean;
 }
 
 export interface TopologyFilmstrip {
@@ -251,6 +253,8 @@ export interface SeedFilmstripResult {
     /** All tilings share this frame count so one client clock keeps them in sync. */
     frame_count: number;
     grid_size: number;
+    /** Present when the run counted corner neighbors too. */
+    corner_neighbors?: true;
     tilings: TopologyFilmstrip[];
 }
 
@@ -264,6 +268,8 @@ export interface TopologyPreviewRequest {
     traversal?: string;
     /** When set, the named shape's geometric placement is returned as shape_cells. */
     pattern?: string;
+    /** Count tiles that touch at a corner as neighbors too. */
+    corner_neighbors?: boolean;
 }
 
 export interface TopologyPreviewCell {
@@ -307,6 +313,8 @@ export interface PatternPayload {
     topology_spec: TopologySpec;
     rule: string;
     cells_by_id: Record<string, number>;
+    /** Present when the board counts corner neighbors too. */
+    corner_neighbors?: true;
 }
 
 export interface ParsedPattern {
@@ -315,6 +323,7 @@ export interface ParsedPattern {
     topologySpec: TopologySpec;
     rule: string;
     cellsById: Record<string, number>;
+    cornerNeighbors?: true;
     patchDepth: number;
     width: number;
     height: number;

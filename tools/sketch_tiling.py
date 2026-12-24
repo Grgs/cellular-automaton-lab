@@ -438,22 +438,25 @@ def _vertex_configurations(
 # --- Top-level entry --------------------------------------------------------
 
 
-def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
-    """Build a patch and run all the analysis passes; return a structured report."""
-    templates = _to_face_templates(input_data)
-    cells = _attach_neighbors(
+def build_patch(input_data: SketchInput, width: int, height: int) -> tuple[PeriodicFaceCell, ...]:
+    return _attach_neighbors(
         _realize_pattern_cells(
             unit_width=input_data.cell_width,
             unit_height=input_data.cell_height,
-            faces=templates,
+            faces=_to_face_templates(input_data),
             row_offset_x=input_data.row_offset_x,
             id_pattern="{prefix}:{slot}:{x}:{y}",
-            width=patch_size,
-            height=patch_size,
+            width=width,
+            height=height,
             lattice_skew_x=input_data.lattice_skew_x,
         ),
         neighbor_mode=input_data.neighbor_mode,
     )
+
+
+def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
+    """Build a patch and run all the analysis passes; return a structured report."""
+    cells = build_patch(input_data, patch_size, patch_size)
 
     kind_counts = dict(Counter(c.kind for c in cells))
     degree_hist = dict(sorted(Counter(len(c.neighbors) for c in cells).items()))

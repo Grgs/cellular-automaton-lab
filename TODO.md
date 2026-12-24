@@ -30,8 +30,7 @@ listed under Unreleased in the changelog until the next tag.
 ## Later
 
 - Fill the remaining tiling gaps, in this order:
-  - The rest of the twenty 2-uniform tilings: #5, #6, #8, #9, #17, #20, and whichever of #14 and #15 is not `triangular-square-2uniform`.
-  - Convex pentagon tilings: types 8 and 9, then 3, then 10 to 13 and 15. Compare neighbor graphs first, since several pentagon tilings already look alike to a rule.
+  - Convex pentagon tilings of types 10, 11, 13, and 15, whose neighbors match no installed tiling. The published examples of the others would add only shapes: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7.
   - More aperiodic tilings, starting with those that have exact coordinates or reference code. Candidates are Ammann A3 and A4, Danzer's 7-fold, Goodman-Strauss 7-fold, Harriss's 9-fold, Equithirds, Conch, and Bowtie-Hexagon-Decagon.
   - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
   - A chosen few of the 3-uniform tilings, and hyperbolic tilings such as {7,3}, which need new geometry and drawing work.

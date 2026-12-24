@@ -146,9 +146,10 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 
 1. Add or choose the family id.
    - Keep ids stable, lowercase, and kebab-case.
-   - Treat ids as persistence and pattern-file surface once released.
+   - Treat ids as persistence and pattern-file surface once released. If a duplicate has to go, list it in [frontend/merged-tilings.ts](../frontend/merged-tilings.ts), so links, saved walls, and patterns that name it open the one that was kept.
 2. For a periodic face tiling, add catalog metadata in [backend/simulation/data/periodic_face_catalog/<geometry-key>.json](../backend/simulation/data/periodic_face_catalog/).
    - Set the label, picker order, default rule, sizing policy, source URLs, palette, and exact picker preview beside the descriptor.
+   - Keep the label short enough for the tiling picker, which shows about 15 characters. A label that starts with `#` is a 2-uniform tiling's published number, as in `#15 (3⁶; 3³.4²)`; tiling search relies on that to find it under "2-uniform".
    - Run `python -m tools tilings regenerate-catalog`; do not edit the generated aggregate or central manifest.
 3. Wire the implementation in [backend/simulation/topology_implementation_registry.py](../backend/simulation/topology_implementation_registry.py) only for a new builder class.
    - Pick `builder_kind`.
@@ -158,6 +159,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
    - Regular grids belong near [backend/simulation/topology_regular.py](../backend/simulation/topology_regular.py).
    - Periodic mixed tilings: add [backend/simulation/data/periodic_face_patterns/<geometry-key>.json](../backend/simulation/data/periodic_face_patterns/) with the face template vertices, unit cell dimensions (`unit_width`, `unit_height`), renderer `min_dimension`, slot vocabulary, and bounding extents. The filename must match the descriptor's `geometry` value. Descriptor presence automatically registers the periodic implementation.
    - Before hand-editing the JSON descriptor, **sketch the candidate faces in a Python file and run them through [tools/sketch_tiling.py](../tools/sketch_tiling.py)** to catch overlaps, T-junctions, unmatched edges, and per-vertex angle-sum mistakes before any of the manifest/registry wiring is in place. Pass `--json backend/simulation/data/periodic_face_patterns/<geometry-key>.json` to write the descriptor directly to its final location. See the example under [tools/sketch_examples/](../tools/sketch_examples/) for the input format.
+   - Run `python -m tools tilings neighbors path/to/sketch.py` before installing. It says whether an installed tiling already has the same neighbors, in which case every rule that counts neighbors treats the two as one tiling and only the shapes are new. If you add it anyway, list the pair in [tests/unit/test_periodic_neighbor_maps.py](../tests/unit/test_periodic_neighbor_maps.py). The check says nothing about whether the shapes are right.
    - Aperiodic families usually get a focused `backend/simulation/aperiodic_*.py` module plus registry wiring.
 5. Preserve topology contracts.
    - Cell ids must be deterministic and stable for the same topology spec.
@@ -176,7 +178,6 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 8. Add reference, invariant, and known-deviation documentation as needed.
    - Add a `ReferenceFamilySpec` to the appropriate file under [backend/simulation/reference_specs/](../backend/simulation/reference_specs/) (`regular.py`, `periodic/<family>.py`, or `aperiodic/<family>.py`). Include cell counts, degree histograms, adjacency pairs, and an SHA-prefix signature derived from `verify_reference_tilings.py`.
    - If the tiling is the dual of an existing one, add `expected_dual_geometry` to both the primal and dual `PeriodicDescriptorExpectation` entries to keep the duality relationship machine-checked.
-   - A new pentagonal tiling usually joins an ambiguous dual class. If `regenerate-catalog` fails verification there, add the geometry to `expected_dual_candidate_geometries` in `reference_specs/periodic/archimedean.py`.
 
 ## Automatic Coverage
 

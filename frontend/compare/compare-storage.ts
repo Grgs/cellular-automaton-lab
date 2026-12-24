@@ -1,3 +1,4 @@
+import { currentBoardSizes, currentGeometries } from "../merged-tilings.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 
 const STORAGE_KEY = "cellular-automaton-lab.compare.v1";
@@ -45,9 +46,23 @@ function readRawState(storage: Storage | null = safeStorage()): CompareStorageSt
             return emptyState();
         }
         return {
-            runs: Array.isArray(parsed.runs) ? parsed.runs.filter(isSavedCompareRun) : [],
+            runs: Array.isArray(parsed.runs)
+                ? parsed.runs.filter(isSavedCompareRun).map((run) => ({
+                      ...run,
+                      config: {
+                          ...run.config,
+                          geometries: currentGeometries(run.config.geometries),
+                          ...(run.config.board_sizes
+                              ? { board_sizes: currentBoardSizes(run.config.board_sizes) }
+                              : {}),
+                      },
+                  }))
+                : [],
             tilingSets: Array.isArray(parsed.tilingSets)
-                ? parsed.tilingSets.filter(isSavedTilingSet)
+                ? parsed.tilingSets.filter(isSavedTilingSet).map((set) => ({
+                      ...set,
+                      geometries: currentGeometries(set.geometries),
+                  }))
                 : [],
             ...(typeof parsed.demoSeenAt === "number" ? { demoSeenAt: parsed.demoSeenAt } : {}),
         };
@@ -82,7 +97,8 @@ function isCompareRunConfig(value: unknown): value is CompareRunConfig {
         typeof value.grid_size === "number" &&
         Array.isArray(value.geometries) &&
         value.geometries.every((geometry) => typeof geometry === "string") &&
-        (value.pattern === undefined || typeof value.pattern === "string")
+        (value.pattern === undefined || typeof value.pattern === "string") &&
+        (value.corner_neighbors === undefined || value.corner_neighbors === true)
     );
 }
 

@@ -34,9 +34,9 @@ class TopologyImplementationRegistryTests(unittest.TestCase):
 
     def test_registry_covers_new_periodic_and_aperiodic_geometries(self) -> None:
         self.assertEqual(
-            get_topology_implementation("deltoidal-hexagonal").builder_kind, "periodic_face"
+            get_topology_implementation("deltoidal-trihexagonal").builder_kind, "periodic_face"
         )
-        self.assertEqual(render_kind_for_geometry("deltoidal-hexagonal"), "polygon_periodic")
+        self.assertEqual(render_kind_for_geometry("deltoidal-trihexagonal"), "polygon_periodic")
         self.assertEqual(get_topology_implementation("chair").builder_kind, "substitution_patch")
         self.assertEqual(render_kind_for_geometry("chair"), "polygon_aperiodic")
         self.assertEqual(
@@ -69,7 +69,7 @@ class TopologyImplementationRegistryTests(unittest.TestCase):
         self.assertIn("square", geometries)
         self.assertIn("spectre", geometries)
         self.assertIn("sphinx", geometries)
-        self.assertIn("deltoidal-hexagonal", geometries)
+        self.assertIn("deltoidal-trihexagonal", geometries)
         self.assertIn("chair", geometries)
         self.assertIn("robinson-triangles", geometries)
         self.assertIn("penrose-p1-pentagon-boat-star", geometries)

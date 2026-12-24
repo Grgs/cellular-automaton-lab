@@ -176,38 +176,6 @@
     "minimum_grid_dimension": 1
   },
   {
-    "geometry": "deltoidal-hexagonal",
-    "label": "Deltoidal Hexagonal",
-    "picker_group": "Periodic Mixed",
-    "picker_order": 215,
-    "family": "mixed",
-    "viewport_sync_mode": "backend-sync",
-    "sizing_policy": {
-      "control": "cell_size",
-      "default": 12,
-      "min": 8,
-      "max": 20
-    },
-    "default_rule": "life-b2-s23",
-    "minimum_grid_dimension": 1
-  },
-  {
-    "geometry": "snub-square-dual",
-    "label": "Snub Square Dual",
-    "picker_group": "Periodic Mixed",
-    "picker_order": 220,
-    "family": "mixed",
-    "viewport_sync_mode": "backend-sync",
-    "sizing_policy": {
-      "control": "cell_size",
-      "default": 10,
-      "min": 8,
-      "max": 18
-    },
-    "default_rule": "life-b2-s23",
-    "minimum_grid_dimension": 1
-  },
-  {
     "geometry": "kisrhombille",
     "label": "Kisrhombille",
     "picker_group": "Periodic Mixed",
@@ -305,7 +273,23 @@
   },
   {
     "geometry": "triangular-square-2uniform",
-    "label": "2-uniform Triangle+Square (3^6; 3^3.4^2)",
+    "label": "#14 (3\u2076; 3\u00b3.4\u00b2)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 239,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-15-v2-36-33344",
+    "label": "#15 (3\u2076; 3\u00b3.4\u00b2)",
     "picker_group": "Periodic Mixed",
     "picker_order": 239,
     "family": "mixed",
@@ -369,7 +353,7 @@
   },
   {
     "geometry": "trihex-2uniform-3636-3366",
-    "label": "2-uniform Trihex (3.6.3.6; 3^2.6^2)",
+    "label": "#11 (3.6.3.6; 3\u00b2.6\u00b2)",
     "picker_group": "Periodic Mixed",
     "picker_order": 244,
     "family": "mixed",
@@ -417,7 +401,7 @@
   },
   {
     "geometry": "uniform-2-18-36-33434",
-    "label": "2-uniform #18 (3^6; 3^2.4.3.4)",
+    "label": "#18 (3\u2076; 3\u00b2.4.3.4)",
     "picker_group": "Periodic Mixed",
     "picker_order": 246,
     "family": "mixed",
@@ -432,8 +416,88 @@
     "minimum_grid_dimension": 1
   },
   {
+    "geometry": "uniform-2-5-3464-3426",
+    "label": "#5 (3.4.6.4; 3.4\u00b2.6)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-8-3464-33344",
+    "label": "#8 (3.4.6.4; 3\u00b3.4\u00b2)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-8-dual",
+    "label": "#8 Dual",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-9-3464-33434",
+    "label": "#9 (3.4.6.4; 3\u00b2.4.3.4)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-9-dual",
+    "label": "#9 Dual",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
     "geometry": "uniform-3-4-6-12",
-    "label": "2-uniform 3-4-6-12",
+    "label": "#1 (3.4.6.4; 4.6.12)",
     "picker_group": "Periodic Mixed",
     "picker_order": 247,
     "family": "mixed",
@@ -449,7 +513,7 @@
   },
   {
     "geometry": "uniform-2-13-36-32412",
-    "label": "2-uniform #13 (3^6; 3^2.4.12)",
+    "label": "#13 (3\u2076; 3\u00b2.4.12)",
     "picker_group": "Periodic Mixed",
     "picker_order": 248,
     "family": "mixed",
@@ -465,7 +529,7 @@
   },
   {
     "geometry": "uniform-2-10-36-3262",
-    "label": "2-uniform #10 (3^6; 3^2.6^2)",
+    "label": "#10 (3\u2076; 3\u00b2.6\u00b2)",
     "picker_group": "Periodic Mixed",
     "picker_order": 249,
     "family": "mixed",
@@ -481,7 +545,23 @@
   },
   {
     "geometry": "uniform-2-12-3262-346",
-    "label": "2-uniform #12 (3^2.6^2; 3^4.6)",
+    "label": "#12 (3\u00b2.6\u00b2; 3\u2074.6)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 249,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-12-dual",
+    "label": "#12 Dual",
     "picker_group": "Periodic Mixed",
     "picker_order": 249,
     "family": "mixed",
@@ -513,7 +593,23 @@
   },
   {
     "geometry": "uniform-2-19-v1-36-346",
-    "label": "2-uniform #19 variant 1 (3^6; 3^4.6)",
+    "label": "#19 (3\u2076; 3\u2074.6)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 251,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-20-v2-36-346",
+    "label": "#20 (3\u2076; 3\u2074.6)",
     "picker_group": "Periodic Mixed",
     "picker_order": 251,
     "family": "mixed",
@@ -545,7 +641,7 @@
   },
   {
     "geometry": "uniform-2-2-3122-34312",
-    "label": "2-uniform #2 (3.12^2; 3.4.3.12)",
+    "label": "#2 (3.12\u00b2; 3.4.3.12)",
     "picker_group": "Periodic Mixed",
     "picker_order": 253,
     "family": "mixed",
@@ -561,7 +657,39 @@
   },
   {
     "geometry": "uniform-2-3-44-33344",
-    "label": "2-uniform #3 (4^4; 3^3.4^2)",
+    "label": "#3 (4\u2074; 3\u00b3.4\u00b2)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 254,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-3-dual",
+    "label": "#3 Dual",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 254,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-4-dual",
+    "label": "#4 Dual",
     "picker_group": "Periodic Mixed",
     "picker_order": 254,
     "family": "mixed",
@@ -577,7 +705,23 @@
   },
   {
     "geometry": "uniform-2-4-v1-44-33344",
-    "label": "2-uniform #4 variant 1 (4^4; 3^3.4^2)",
+    "label": "#4 (4\u2074; 3\u00b3.4\u00b2)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 254,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-6-v2-3426-3636",
+    "label": "#6 (3.4\u00b2.6; 3.6.3.6)",
     "picker_group": "Periodic Mixed",
     "picker_order": 254,
     "family": "mixed",
@@ -593,7 +737,7 @@
   },
   {
     "geometry": "uniform-2-7-v1-3426-3636",
-    "label": "2-uniform #7 variant 1 (3.4^2.6; 3.6.3.6)",
+    "label": "#7 (3.4\u00b2.6; 3.6.3.6)",
     "picker_group": "Periodic Mixed",
     "picker_order": 254,
     "family": "mixed",
@@ -609,7 +753,23 @@
   },
   {
     "geometry": "uniform-2-16-v1-33344-33434",
-    "label": "2-uniform #16 variant 1 (3^3.4^2; 3^2.4.3.4)",
+    "label": "#16 (3\u00b3.4\u00b2; 3\u00b2.4.3.4)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 255,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-17-v2-33344-33434",
+    "label": "#17 (3\u00b3.4\u00b2; 3\u00b2.4.3.4)",
     "picker_group": "Periodic Mixed",
     "picker_order": 255,
     "family": "mixed",

@@ -2,12 +2,16 @@ import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.simulation.literature_reference_specs import REFERENCE_FAMILY_SPECS
+from backend.simulation.literature_reference_specs import (
+    REFERENCE_FAMILY_SPECS,
+    ReferenceFamilySpec,
+)
 from backend.simulation.literature_reference_verification import (
     _canonicalize_vertex_configuration,
     _parse_periodic_face_cell_id,
@@ -192,47 +196,24 @@ class LiteratureReferenceVerificationPeriodicTests(unittest.TestCase):
             )
         )
 
-    def test_periodic_face_descriptor_reports_wrong_dual_candidate_class_expectation(self) -> None:
-        spec = REFERENCE_FAMILY_SPECS["archimedean-3-4-6-4"]
-        periodic_descriptor = spec.periodic_descriptor
-        if periodic_descriptor is None:
-            self.fail("archimedean-3-4-6-4 must define a periodic descriptor expectation")
-        wrong_spec = replace(
-            spec,
-            periodic_descriptor=replace(
-                periodic_descriptor,
-                expected_dual_candidate_geometries=("deltoidal-hexagonal",),
-            ),
-        )
+    def test_a_dual_with_the_right_counts_but_other_neighbors_is_reported(self) -> None:
+        """Cairo's cells and corners have the counts of Prismatic's dual, joined differently."""
 
-        failures = _periodic_face_descriptor_failures(wrong_spec)
-
-        self.assertTrue(
-            any(failure.code == "descriptor-dual-candidate-class-mismatch" for failure in failures)
-        )
-
-    def test_periodic_face_descriptor_reports_wrong_dual_candidate_structure_expectation(
-        self,
-    ) -> None:
-        spec = REFERENCE_FAMILY_SPECS["archimedean-3-3-4-3-4"]
-        periodic_descriptor = spec.periodic_descriptor
-        if periodic_descriptor is None:
-            self.fail("archimedean-3-3-4-3-4 must define a periodic descriptor expectation")
-        wrong_spec = replace(
-            spec,
-            periodic_descriptor=replace(
-                periodic_descriptor,
-                expected_dual_structure_signature=((5, 999),),
-            ),
-        )
-
-        failures = _periodic_face_descriptor_failures(wrong_spec)
-
-        self.assertTrue(
-            any(
-                failure.code == "descriptor-dual-candidate-structure-mismatch"
-                for failure in failures
+        def paired(geometry: str, dual: str) -> ReferenceFamilySpec:
+            spec = REFERENCE_FAMILY_SPECS[geometry]
+            assert spec.periodic_descriptor is not None
+            return replace(
+                spec,
+                periodic_descriptor=replace(spec.periodic_descriptor, expected_dual_geometry=dual),
             )
+
+        cairo = paired("cairo-pentagonal", "archimedean-3-3-3-4-4")
+        elongated = paired("archimedean-3-3-3-4-4", "cairo-pentagonal")
+        with patch.dict(REFERENCE_FAMILY_SPECS, {elongated.geometry: elongated}):
+            failures = _periodic_face_descriptor_failures(cairo)
+
+        self.assertEqual(
+            [failure.code for failure in failures], ["descriptor-dual-structure-mismatch"]
         )
 
     def test_periodic_face_descriptor_reports_wrong_canonical_grid_size(self) -> None:

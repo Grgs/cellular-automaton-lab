@@ -38,6 +38,7 @@ export function featuredWallFor(config: CompareRunConfig): FeaturedWall | null {
                 featured.traversal === config.traversal &&
                 featured.grid_size === config.grid_size &&
                 config.board_sizes === undefined &&
+                !config.corner_neighbors &&
                 featured.geometries.length === config.geometries.length &&
                 featured.geometries.every(
                     (geometry, index) => config.geometries[index] === geometry,

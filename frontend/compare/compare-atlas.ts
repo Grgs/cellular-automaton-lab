@@ -15,7 +15,7 @@ import {
 import { cellPath, createColorResolver, type ColorResolver } from "./canvas-cells.js";
 import { element as el, markPage } from "./compare-dom.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
-import type { CompareTilingOption } from "./compare-tiling-options.js";
+import { matchesTilingSearch, type CompareTilingOption } from "./compare-tiling-options.js";
 import { FilmstripPlayer } from "./filmstrip-player.js";
 
 /** Canvas pixels to a side; cards are at most about half this wide. */
@@ -437,9 +437,12 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     }
 
     function matches({ tiling }: Card): boolean {
-        const query = search.value.trim().toLowerCase();
-        return [tiling.label, tiling.geometry, tiling.family, tiling.group].some((value) =>
-            value.toLowerCase().includes(query),
+        return matchesTilingSearch(
+            search.value,
+            tiling.label,
+            tiling.geometry,
+            tiling.family,
+            tiling.group,
         );
     }
 
@@ -607,6 +610,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             width: spec.width,
             height: spec.height,
             ...(spec.patch_depth === undefined ? {} : { patch_depth: spec.patch_depth }),
+            ...(config.corner_neighbors ? { corner_neighbors: true } : {}),
         });
         // Let the page draw and answer between boards.
         await new Promise((resolve) => setTimeout(resolve));

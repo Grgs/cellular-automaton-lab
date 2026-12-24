@@ -58,7 +58,7 @@ class ReportTilingVerificationStrengthToolTests(unittest.TestCase):
         )
         self.assertIn(
             "archimedean-3-4-6-4\tgrid\t\tPASS\t"
-            "sample-exact,descriptor,vertex-stars,dual-candidate-checks,strict-validation",
+            "sample-exact,descriptor,vertex-stars,dual-checks,strict-validation",
             output,
         )
         self.assertIn(

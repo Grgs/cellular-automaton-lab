@@ -24,13 +24,11 @@ try:
     )
     from backend.simulation.topology_family_manifest import (
         ARCHIMEDEAN_488_GEOMETRY,
-        DELTOIDAL_HEXAGONAL_GEOMETRY,
         DELTOIDAL_TRIHEXAGONAL_GEOMETRY,
         FLORET_PENTAGONAL_GEOMETRY,
         KAGOME_GEOMETRY,
         PRISMATIC_PENTAGONAL_GEOMETRY,
         RHOMBILLE_GEOMETRY,
-        SNUB_SQUARE_DUAL_GEOMETRY,
         TETRAKIS_SQUARE_GEOMETRY,
         TRIAKIS_TRIANGULAR_GEOMETRY,
     )
@@ -57,13 +55,11 @@ except ModuleNotFoundError:
     )
     from backend.simulation.topology_family_manifest import (
         ARCHIMEDEAN_488_GEOMETRY,
-        DELTOIDAL_HEXAGONAL_GEOMETRY,
         DELTOIDAL_TRIHEXAGONAL_GEOMETRY,
         FLORET_PENTAGONAL_GEOMETRY,
         KAGOME_GEOMETRY,
         PRISMATIC_PENTAGONAL_GEOMETRY,
         RHOMBILLE_GEOMETRY,
-        SNUB_SQUARE_DUAL_GEOMETRY,
         TETRAKIS_SQUARE_GEOMETRY,
         TRIAKIS_TRIANGULAR_GEOMETRY,
     )
@@ -104,13 +100,11 @@ class SimulationTopologyTests(unittest.TestCase):
             (ARCHIMEDEAN_488_GEOMETRY, 3, 3),
             (KAGOME_GEOMETRY, 4, 3),
             (RHOMBILLE_GEOMETRY, 3, 3),
-            (DELTOIDAL_HEXAGONAL_GEOMETRY, 3, 3),
             (TETRAKIS_SQUARE_GEOMETRY, 3, 3),
             (TRIAKIS_TRIANGULAR_GEOMETRY, 3, 3),
             (DELTOIDAL_TRIHEXAGONAL_GEOMETRY, 3, 3),
             (PRISMATIC_PENTAGONAL_GEOMETRY, 3, 3),
             (FLORET_PENTAGONAL_GEOMETRY, 3, 3),
-            (SNUB_SQUARE_DUAL_GEOMETRY, 3, 3),
             (CHAIR_GEOMETRY, 0, 0),
             (HAT_MONOTILE_GEOMETRY, 0, 0),
             (PINWHEEL_GEOMETRY, 0, 0),

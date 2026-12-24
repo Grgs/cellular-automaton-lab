@@ -31,6 +31,7 @@ import { markPage } from "./compare-dom.js";
 import { createCompareCellReadout, type InspectedBoard } from "./compare-cell-readout.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
 import { buildBoardThumbnailSvg, recordBoardStates } from "./compare-thumbnail.js";
+import { matchesTilingSearch } from "./compare-tiling-options.js";
 import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./filmstrip-player.js";
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
@@ -334,6 +335,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     let player = new FilmstripPlayer();
     let unsubscribe: (() => void) | null = null;
     let loadRevision = 0;
+    /** Whether the boards on show count corner neighbors too. */
+    let cornerNeighbors = false;
     let boards: BoardEntry[] = [];
     let lastRenderedIndex = -1;
     let focusedGeometry: string | null = null;
@@ -640,7 +643,11 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     }
 
     function canReuseBoards(filmstrip: SeedFilmstripResult): boolean {
-        if (boards.length === 0 || boards.length !== filmstrip.tilings.length) {
+        if (
+            boards.length === 0 ||
+            boards.length !== filmstrip.tilings.length ||
+            cornerNeighbors !== Boolean(filmstrip.corner_neighbors)
+        ) {
             return false;
         }
         return filmstrip.tilings.every((tiling, index) => {
@@ -990,13 +997,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         });
         const list = element("div", { class: "compare-board-tiling-picker-list" });
         const renderChoices = (): void => {
-            const query = search.value.trim().toLowerCase();
             list.replaceChildren();
             for (const option of options.tilingOptions ?? []) {
-                if (
-                    query &&
-                    !`${option.label} ${option.value} ${option.group}`.toLowerCase().includes(query)
-                )
+                if (!matchesTilingSearch(search.value, option.label, option.value, option.group))
                     continue;
                 const choice = element("button", {
                     class: "compare-board-tiling-choice",
@@ -1197,6 +1200,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 width: spec.width,
                 height: spec.height,
                 ...(spec.patch_depth === undefined ? {} : { patch_depth: spec.patch_depth }),
+                ...(cornerNeighbors ? { corner_neighbors: true } : {}),
             });
             delete entry.error;
         } catch (error) {
@@ -1222,6 +1226,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             boards = filmstrip.tilings.map((tiling) => createBoardEntry(tiling));
             arrangeGallery();
         }
+        cornerNeighbors = Boolean(filmstrip.corner_neighbors);
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
         const nextPlayer = new FilmstripPlayer({
