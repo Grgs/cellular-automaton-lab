@@ -17,7 +17,7 @@ follow-up work that affects future preview releases or the published site.
 
 ### Future release follow-up
 
-- Check the landing page and the wall on a real phone; so far they have only been tried in emulated phone layouts.
+- Check the landing page and the wall on an Android phone, and in Firefox and desktop Safari. An iPhone has been tried.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
 
