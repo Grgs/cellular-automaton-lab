@@ -814,5 +814,69 @@
     },
     "default_rule": "life-b2-s23",
     "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-10-pentagonal",
+    "label": "Type 10 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 266,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-11-pentagonal",
+    "label": "Type 11 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 267,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-13-pentagonal",
+    "label": "Type 13 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 268,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-15-pentagonal",
+    "label": "Type 15 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 269,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
   }
 ]

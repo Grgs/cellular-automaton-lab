@@ -103,6 +103,7 @@ _COORD_PRECISION = 4  # decimals; matches backend's edge-key precision
 _OVERLAP_AREA_TOLERANCE = 1e-3
 _COLLINEAR_TOLERANCE = 1e-4
 _ANGLE_TOLERANCE_DEGREES = 0.5
+_UNIT_AREA_TOLERANCE = 1e-6
 
 
 @dataclass(frozen=True)
@@ -164,6 +165,14 @@ class SketchReport:
     cell_width: float = 0.0
     cell_height: float = 0.0
     lattice_skew_x: float | None = None
+    faces_area: float = 0.0
+    corners_may_meet_sides: bool = False
+
+    @property
+    def fills_the_unit(self) -> bool:
+        """Whether the faces' areas add up to one repeating unit."""
+        unit = self.cell_width * self.cell_height
+        return abs(self.faces_area - unit) <= _UNIT_AREA_TOLERANCE * unit
 
     @property
     def invalid_interior_vertices(self) -> tuple[VertexConfiguration, ...]:
@@ -195,6 +204,11 @@ class SketchReport:
         # An interior vertex has 4+ polygons meeting at it (a boundary
         # corner has 1-2; a boundary edge has 2-3). Require every such
         # interior vertex to have an angle sum within tolerance of 360 deg.
+        if self.corners_may_meet_sides:
+            # Corners on other tiles' sides are part of such a tiling, so edges
+            # and angles prove nothing. Tiles that do not overlap and whose areas
+            # add up to the repeating unit leave no gap anywhere.
+            return not self.overlaps and self.fills_the_unit
         return (
             not self.overlaps
             and not self.t_junctions
@@ -456,6 +470,8 @@ def build_patch(input_data: SketchInput, width: int, height: int) -> tuple[Perio
 
 def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
     """Build a patch and run all the analysis passes; return a structured report."""
+    from shapely.geometry import Polygon  # local import to keep module light
+
     cells = build_patch(input_data, patch_size, patch_size)
 
     kind_counts = dict(Counter(c.kind for c in cells))
@@ -534,6 +550,8 @@ def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
         cell_width=input_data.cell_width,
         cell_height=input_data.cell_height,
         lattice_skew_x=input_data.lattice_skew_x,
+        faces_area=sum(Polygon(face["vertices"]).area for face in input_data.faces),
+        corners_may_meet_sides=input_data.neighbor_mode == "segment-overlap",
     )
 
 
@@ -881,6 +899,7 @@ def _print_report(input_data: SketchInput, report: SketchReport) -> None:
             print(f"  {v.position}: {v.angle_sum_degrees:.2f} deg ({len(v.polygons)} polygons)")
 
     print()
+    print("areas:", "fill the unit" if report.fills_the_unit else "DO NOT ADD UP TO THE UNIT")
     print("RESULT:", "VALID" if report.is_valid else "INVALID")
 
 

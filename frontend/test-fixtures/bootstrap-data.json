@@ -1597,6 +1597,122 @@
       }
     },
     {
+      "tiling_family": "type-10-pentagonal",
+      "label": "Type 10 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 266,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-10-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-11-pentagonal",
+      "label": "Type 11 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 267,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-11-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-13-pentagonal",
+      "label": "Type 13 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 268,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-13-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-15-pentagonal",
+      "label": "Type 15 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 269,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-15-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
       "tiling_family": "penrose-p1",
       "label": "Penrose P1",
       "picker_group": "Aperiodic",
@@ -3085,6 +3201,67 @@
       "max_x": 210.79743643080397,
       "max_y": 290.7733189895667,
       "cell_count_per_unit": 8,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-10-pentagonal",
+      "label": "Type 10 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 150.136892,
+      "unit_height": 172.897721,
+      "min_dimension": 1,
+      "min_x": -62.715705,
+      "min_y": -22.760829,
+      "max_x": 164.954488,
+      "max_y": 177.175808,
+      "cell_count_per_unit": 6,
+      "row_offset_x": 0.0,
+      "lattice_skew_x": -59.625845
+    },
+    {
+      "geometry": "type-11-pentagonal",
+      "label": "Type 11 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 182.5,
+      "unit_height": 189.659563,
+      "min_dimension": 1,
+      "min_x": -18.25,
+      "min_y": -15.804963,
+      "max_x": 200.75,
+      "max_y": 221.26949,
+      "cell_count_per_unit": 8,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-13-pentagonal",
+      "label": "Type 13 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 214.82025,
+      "unit_height": 322.230376,
+      "min_dimension": 1,
+      "min_x": -53.705062,
+      "min_y": -11.349215,
+      "max_x": 268.525313,
+      "max_y": 333.579591,
+      "cell_count_per_unit": 16,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-15-pentagonal",
+      "label": "Type 15 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 225.110058,
+      "unit_height": 461.259088,
+      "min_dimension": 1,
+      "min_x": -56.277514,
+      "min_y": -20.599,
+      "max_x": 260.788573,
+      "max_y": 461.259088,
+      "cell_count_per_unit": 24,
       "row_offset_x": 0.0
     }
   ],

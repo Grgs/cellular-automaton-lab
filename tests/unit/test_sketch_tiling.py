@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from backend.simulation.periodic_face_tilings import NeighborMode
+
 ROOT_DIR = Path(__file__).resolve().parents[2]
 EXAMPLE_PATH = ROOT_DIR / "tools" / "sketch_examples" / "triangular_square_2uniform.py"
 UNIFORM_2_10_PATH = ROOT_DIR / "tools" / "sketch_examples" / "uniform_2_10.py"
@@ -166,6 +168,30 @@ class SketchTilingTests(unittest.TestCase):
         # There should be unmatched interior edges where the missing
         # triangle would have provided the matching edge.
         self.assertGreater(len(report.unmatched_edges), 0)
+
+    def test_corners_may_meet_sides_when_the_sketch_says_so(self) -> None:
+        from tools.sketch_tiling import SketchInput, sketch
+
+        def bricks(neighbor_mode: NeighborMode, tall: float = 1.0) -> SketchInput:
+            return SketchInput(
+                faces=(
+                    {
+                        "slot": "a",
+                        "kind": "brick",
+                        "vertices": [(0, 0), (2, 0), (2, tall), (0, tall)],
+                    },
+                ),
+                cell_width=2.0,
+                cell_height=1.0,
+                lattice_skew_x=0.5,
+                neighbor_mode=neighbor_mode,
+            )
+
+        self.assertFalse(sketch(bricks("edge-match")).is_valid)
+        self.assertTrue(sketch(bricks("segment-overlap")).is_valid)
+        # A strip left open between the rows, then rows that run into each other.
+        self.assertFalse(sketch(bricks("segment-overlap", tall=0.9)).is_valid)
+        self.assertFalse(sketch(bricks("segment-overlap", tall=1.1)).is_valid)
 
     def test_overlapping_faces_are_flagged(self) -> None:
         from tools.sketch_tiling import SketchInput, sketch

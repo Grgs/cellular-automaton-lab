@@ -1,0 +1,105 @@
+{
+  "geometry": "type-11-pentagonal",
+  "label": "Type 11 Pentagonal",
+  "picker_group": "Periodic Mixed",
+  "picker_order": 267,
+  "family": "mixed",
+  "viewport_sync_mode": "backend-sync",
+  "sizing_policy": {
+    "control": "cell_size",
+    "default": 10,
+    "min": 8,
+    "max": 18
+  },
+  "default_rule": "life-b2-s23",
+  "minimum_grid_dimension": 1,
+  "source_urls": [
+    "https://commons.wikimedia.org/wiki/File:P5-type11_chiral_coloring.png"
+  ],
+  "palette": {
+    "geometry": "type-11-pentagonal",
+    "variants": [
+      {
+        "label": "type-11-pentagonal-a00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a00"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-a01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a01"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-a02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a02"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-a03",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a03"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-b00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b00"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-b01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b01"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-b02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b02"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-11-pentagonal-b03",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b03"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      }
+    ]
+  },
+  "preview_data": "toneClay:18,-12 46,-12 60,12 46,12 15,-6;toneClay:18,36 -9,36 -23,12 -9,12 22,30;toneClay:57,30 25,48 12,48 25,24 53,24;toneClay:-20,66 12,48 25,48 12,72 -16,72;toneClay:18,60 46,60 60,84 46,84 15,66;toneStone:15,-6 46,12 53,24 25,24 12,0;toneStone:22,30 -9,12 -16,0 12,0 25,24;toneStone:60,36 46,60 18,60 25,48 57,30;toneStone:-23,60 -9,36 18,36 12,48 -20,66;toneStone:15,66 46,84 53,96 25,96 12,72;toneClay:88,-12 115,-12 129,12 115,12 84,-6;toneClay:88,36 60,36 46,12 60,12 91,30;toneClay:126,30 95,48 81,48 95,24 122,24;toneClay:50,66 81,48 95,48 81,72 53,72;toneClay:88,60 115,60 129,84 115,84 84,66;toneStone:84,-6 115,12 122,24 95,24 81,0;toneStone:91,30 60,12 53,0 81,0 95,24;toneStone:129,36 115,60 88,60 95,48 126,30;toneStone:46,60 60,36 88,36 81,48 50,66;toneStone:84,66 115,84 122,96 95,96 81,72;toneClay:157,36 129,36 115,12 129,12 160,30;toneClay:119,66 150,48 164,48 150,72 122,72;toneStone:115,60 129,36 157,36 150,48 119,66"
+}
