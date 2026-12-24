@@ -31,6 +31,7 @@ import { markPage } from "./compare-dom.js";
 import { createCompareCellReadout, type InspectedBoard } from "./compare-cell-readout.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
 import { buildBoardThumbnailSvg, recordBoardStates } from "./compare-thumbnail.js";
+import { matchesTilingSearch } from "./compare-tiling-options.js";
 import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./filmstrip-player.js";
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
@@ -990,13 +991,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         });
         const list = element("div", { class: "compare-board-tiling-picker-list" });
         const renderChoices = (): void => {
-            const query = search.value.trim().toLowerCase();
             list.replaceChildren();
             for (const option of options.tilingOptions ?? []) {
-                if (
-                    query &&
-                    !`${option.label} ${option.value} ${option.group}`.toLowerCase().includes(query)
-                )
+                if (!matchesTilingSearch(search.value, option.label, option.value, option.group))
                     continue;
                 const choice = element("button", {
                     class: "compare-board-tiling-choice",

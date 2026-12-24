@@ -2,7 +2,10 @@
 
 import { wallLimitMessage } from "./compare-capacity.js";
 import { element as el } from "./compare-dom.js";
-import type { CompareTilingOption as TilingOption } from "./compare-tiling-options.js";
+import {
+    matchesTilingSearch,
+    type CompareTilingOption as TilingOption,
+} from "./compare-tiling-options.js";
 import {
     describeSelection,
     matchingPreset,
@@ -171,13 +174,11 @@ export function createCompareTilingPicker(
     function render(): void {
         familyCounts.clear();
         rows.length = 0;
-        const query = searchInput.value.trim().toLowerCase();
         const byFamily = new Map<string, TilingOption[]>();
         for (const option of tilings) {
-            const matches = [option.label, option.geometry, option.family].some((value) =>
-                value.toLowerCase().includes(query),
-            );
-            if (matches) {
+            if (
+                matchesTilingSearch(searchInput.value, option.label, option.geometry, option.family)
+            ) {
                 const members = byFamily.get(option.family) ?? [];
                 members.push(option);
                 byFamily.set(option.family, members);

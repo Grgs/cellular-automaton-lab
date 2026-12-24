@@ -1,6 +1,6 @@
 {
   "geometry": "trihex-2uniform-3636-3366",
-  "label": "2-uniform Trihex (3.6.3.6; 3^2.6^2)",
+  "label": "#11 (3.6.3.6; 3².6²)",
   "picker_group": "Periodic Mixed",
   "picker_order": 244,
   "family": "mixed",

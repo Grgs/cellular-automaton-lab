@@ -1,6 +1,6 @@
 {
   "geometry": "uniform-2-17-v2-33344-33434",
-  "label": "2-uniform #17 variant 2 (3^3.4^2; 3^2.4.3.4)",
+  "label": "#17 (3³.4²; 3².4.3.4)",
   "picker_group": "Periodic Mixed",
   "picker_order": 255,
   "family": "mixed",
