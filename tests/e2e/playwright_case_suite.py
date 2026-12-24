@@ -1467,6 +1467,18 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board.is-painted").to_have_count(1, timeout=60_000)
         self._expect(".compare-filmstrip-counter").to_have_text("gen 3")
         case.assertEqual([self._board_cells(index) for index in range(4)], before)
+
+        # The drawing can be undone too, and then all of it done again.
+        self._expect(".compare-status").to_contain_text("Filmstrip ready")
+        case.page.keyboard.press("Control+z")
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(0)
+        case.page.keyboard.press("Control+Shift+z")
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(1)
+        case.assertEqual(self._board_cells(0), source)
+        case.page.keyboard.press("Control+Shift+z")
+        self._expect(".compare-filmstrip-board.is-painted").to_have_count(0, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
+        case.assertEqual(self._board_cells(0), source)
         self._expect_clean_console()
 
     def test_wall_painting_survives_adding_and_removing_other_boards(self) -> None:
@@ -2188,6 +2200,18 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.initialize_shared_ui_flow()
+
+    def test_a_phone_held_sideways_shows_the_first_boards_names(self) -> None:
+        for width, height in ((844, 390), (667, 375), (740, 360)):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": height})
+                self._open_wall_at_rest()
+                boards = self.page.locator(".compare-filmstrip-boards").bounding_box()
+                name = self.page.locator(".compare-filmstrip-label").first.bounding_box()
+                assert boards is not None and name is not None
+                self.assertLessEqual(
+                    name["y"] + name["height"], boards["y"] + boards["height"], boards
+                )
 
     def test_enlarged_board_keeps_its_height_on_a_phone_held_sideways(self) -> None:
         self._open_wall_at_rest()

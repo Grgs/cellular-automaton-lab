@@ -86,6 +86,17 @@ describe("comparison wall painting", () => {
         press("z");
         await vi.waitFor(() => expect(seedField.value).toBe("101"));
         await vi.waitFor(() => expect(isPainted()).toBe(true));
+
+        // The drawing itself can still be undone, and all of it redone.
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+        press("z");
+        expect(isPainted()).toBe(false);
+        press("z", true);
+        expect(isPainted()).toBe(true);
+        expect(seedField.value).toBe("101");
+        press("z", true);
+        await vi.waitFor(() => expect(seedField.value).toBe("0"));
+        await vi.waitFor(() => expect(isPainted()).toBe(false));
         expect(filmstripRequest).toHaveBeenCalledTimes(2);
         handle.dispose();
     });

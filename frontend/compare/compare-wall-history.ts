@@ -1,6 +1,6 @@
 import type { SeedFilmstripResult } from "../types/domain.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
-import type { WallPaintings } from "./compare-wall-painting.js";
+import type { PaintAction, WallPaintings } from "./compare-wall-painting.js";
 
 export type CompareWallHistoryOperation = "add" | "remove" | "replace" | "apply" | "open" | "rule";
 
@@ -14,6 +14,8 @@ export interface CompareWallSnapshot {
     readonly frameIndex: number;
     readonly playing: boolean;
     readonly paintings: WallPaintings;
+    /** The drawing that came before, so it can still be undone from here. */
+    readonly undoable: readonly PaintAction[];
 }
 
 export interface CompareWallHistoryEntry {
@@ -66,8 +68,8 @@ function immutableCopy<T>(value: T): T {
 
 export function createCompareWallSnapshot(snapshot: CompareWallSnapshot): CompareWallSnapshot {
     // Paintings are immutable already, and cannot be cloned or frozen.
-    const { paintings, ...rest } = snapshot;
-    return Object.freeze({ ...immutableCopy(rest), paintings });
+    const { paintings, undoable, ...rest } = snapshot;
+    return Object.freeze({ ...immutableCopy(rest), paintings, undoable });
 }
 
 function immutableEntry(entry: CompareWallHistoryEntry): CompareWallHistoryEntry {

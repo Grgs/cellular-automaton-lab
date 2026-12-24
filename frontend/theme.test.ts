@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -21,6 +23,32 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
         },
     } as Storage;
 }
+
+describe("theme colors", () => {
+    const styles = readFileSync("frontend/styles.css", "utf8");
+    const luminance = (hex: string): number => {
+        const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
+            const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+
+    it.each([
+        ["light", /^:root \{(.*?)^\}/ms],
+        ["dark", /^:root\[data-theme="dark"\] \{(.*?)^\}/ms],
+    ])("keeps muted text readable on the %s page", (_theme, block) => {
+        const rules = styles.match(block)?.[1] ?? "";
+        const muted = rules.match(/--muted: (#[0-9a-f]{6})/)![1]!;
+        const page = rules.match(/--page-bg:[^;]*/)![0].match(/#[0-9a-f]{6}/g)!;
+        for (const background of [rules.match(/--bg: (#[0-9a-f]{6})/)![1]!, ...page]) {
+            const [dark = 0, light = 0] = [luminance(muted), luminance(background)].sort(
+                (left, right) => left - right,
+            );
+            expect((light + 0.05) / (dark + 0.05), background).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+});
 
 describe("theme preference", () => {
     it("uses the current light OS preference when dark does not match", () => {

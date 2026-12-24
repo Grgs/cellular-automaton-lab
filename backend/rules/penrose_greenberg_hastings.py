@@ -14,9 +14,10 @@ class PenroseGreenbergHastingsRule(AutomatonRule):
     REFRACTORY = 3
 
     name = "penrose-greenberg-hastings"
-    display_name = "Excitable: Penrose Greenberg-Hastings"
+    display_name = "Excitable: Greenberg-Hastings"
     description = (
-        "A 4-state excitable-wave rule on Penrose P3 rhombs with edge-adjacent activation."
+        "A 4-state excitable-wave rule: a resting cell fires beside an excited one, "
+        "then trails off and recovers."
     )
     states = (
         CellStateDefinition(RESTING, "Resting", "#f8f1e5"),

@@ -64,6 +64,7 @@ function entry(index: number): CompareWallHistoryEntry {
             frameIndex: index,
             playing: false,
             paintings: new Map(),
+            undoable: [],
         }),
         after: createCompareWallSnapshot({
             configuration: config(afterGeometries),
@@ -75,6 +76,7 @@ function entry(index: number): CompareWallHistoryEntry {
             frameIndex: index + 1,
             playing: true,
             paintings: new Map(),
+            undoable: [],
         }),
     };
 }
@@ -94,6 +96,7 @@ describe("compare wall history", () => {
             frameIndex: 3,
             playing: true,
             paintings: new Map(),
+            undoable: [],
         });
 
         sourceGeometries[0] = "mutated";

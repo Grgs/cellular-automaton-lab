@@ -1067,7 +1067,7 @@ describe("createFilmstripView", () => {
 
         expect(liveCells(view, "square")).toEqual(["a", "b", "c"]);
         expect(liveCells(view, "hex")).toEqual(["a"]);
-        expect(onPaintingChange).toHaveBeenCalledExactlyOnceWith("square");
+        expect(onPaintingChange).toHaveBeenCalledExactlyOnceWith("square", false);
         expect(boardFor(view, "square").classList.contains("is-painted")).toBe(true);
         expect(boardFor(view, "hex").classList.contains("is-painted")).toBe(false);
         expect(view.element.classList.contains("compare-filmstrip--speaker")).toBe(false);

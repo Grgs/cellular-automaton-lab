@@ -27,8 +27,11 @@ export interface CompareHistoryControls {
     /** Changes whenever the history is cleared, so late results can tell. */
     epoch(): number;
     record(entry: CompareWallHistoryEntry): void;
-    /** A painting is now the latest change: undo it first, and redo nothing older. */
-    notePainting(): void;
+    /**
+     * A painting is now the latest change, so it is undone first. A new one leaves
+     * nothing to redo; undoing or redoing one does not.
+     */
+    notePainting(byHistory: boolean): void;
     /** Forget everything: called before any edit the history cannot express. */
     clear(): void;
     /** Handle an undo/redo shortcut; true when consumed. */
@@ -146,8 +149,10 @@ export function createCompareHistoryControls(
             history.record(entry);
             offer(`${entry.label}.`, "undo");
         },
-        notePainting(): void {
-            history.dropRedo();
+        notePainting(byHistory): void {
+            if (!byHistory) {
+                history.dropRedo();
+            }
             snackbar.hidden = true;
         },
         clear(): void {

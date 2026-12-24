@@ -32,6 +32,7 @@ import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./fil
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
     createWallPainting,
+    type PaintAction,
     type WallPainting,
     type WallPaintings,
 } from "./compare-wall-painting.js";
@@ -77,7 +78,7 @@ export interface FilmstripViewOptions {
     /** The current rule, for the painting tools. */
     getRule?: () => RuleDefinition | null;
     /** Called after a board was painted, rejoined, or changed by paint undo or redo. */
-    onPaintingChange?: (geometry: string) => void;
+    onPaintingChange?: (geometry: string, byHistory: boolean) => void;
     /** Restart every board from this one's current cells. */
     onApplyToAll?: (geometry: string) => void;
     /** Where the add button goes, such as the wall's bar; above the boards by default. */
@@ -110,6 +111,8 @@ export interface FilmstripLoadOptions {
     preserveBoards?: boolean;
     /** Paintings to carry into this run, e.g. when only the other boards changed. */
     paintings?: WallPaintings;
+    /** The painting changes that led to `paintings`, still to be undone. */
+    undoable?: readonly PaintAction[];
     /** Boards to run from their own edits instead of the shared seed, by geometry. */
     drawings?: ReadonlyMap<string, readonly BoardEdit[]>;
 }
@@ -126,6 +129,8 @@ export interface FilmstripViewController {
     cellsAt(geometry: string, generation: number): Readonly<SparseCells>;
     /** The boards running on their own painting. */
     paintings(): WallPaintings;
+    /** The painting changes that can be undone, oldest first. */
+    undoablePaintings(): readonly PaintAction[];
     /** Put cells on a board, as drawn at this generation; false when nothing changes. */
     drawBoard(geometry: string, generation: number, cells: Readonly<SparseCells>): boolean;
     /** Fit a whole board on screen when some of these cells fall outside its window. */
@@ -345,13 +350,13 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             const entry = entryFor(geometry);
             return entry?.preview ? { tiling: entry.tiling, preview: entry.preview } : null;
         },
-        onChange(geometry): void {
+        onChange(geometry, byHistory): void {
             const entry = entryFor(geometry);
             if (entry) {
                 renderBoard(entry, player.index);
             }
             paintTools.update();
-            options.onPaintingChange?.(geometry);
+            options.onPaintingChange?.(geometry, byHistory);
         },
     });
     const paintTools = createComparePaintTools({
@@ -1220,7 +1225,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             canRestart: () => painting.paintings().size === 0,
         });
         player = nextPlayer;
-        painting.reset(filmstrip.rule_name, loadOptions?.paintings);
+        painting.reset(filmstrip.rule_name, loadOptions?.paintings, loadOptions?.undoable);
         paintTools.reset();
 
         unsubscribe = nextPlayer.subscribe(onPlayerIndex);
@@ -1261,6 +1266,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return entry ? painting.cellsAt(entry.tiling, generation) : {};
         },
         paintings: () => painting.paintings(),
+        undoablePaintings: () => painting.undoable(),
         drawBoard: (geometry, generation, cells) => painting.draw(geometry, generation, cells),
         revealCells,
         seek: (generation) => player.seek(generation),

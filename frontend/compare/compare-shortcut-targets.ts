@@ -16,6 +16,18 @@ export function isInteractiveShortcutTarget(target: EventTarget | null): boolean
     );
 }
 
+/**
+ * A button on or around the wall: just pressed, it keeps the focus, but it has no
+ * use for End. In a side panel or among all tilings, End scrolls the list instead.
+ */
+export function isWallButtonTarget(target: EventTarget | null): boolean {
+    return (
+        target instanceof HTMLElement &&
+        target.closest("button, summary") !== null &&
+        target.closest("aside, .compare-atlas") === null
+    );
+}
+
 /** Text-editing surfaces: they keep their native undo and redo. */
 export function isEditableShortcutTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) {

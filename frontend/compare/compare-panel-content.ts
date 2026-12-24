@@ -115,6 +115,7 @@ import {
 import {
     isEditableShortcutTarget,
     isInteractiveShortcutTarget,
+    isWallButtonTarget,
 } from "./compare-shortcut-targets.js";
 import { createCompareTilingPicker } from "./compare-tiling-picker.js";
 import { createCompareTilingSelection } from "./compare-tiling-selection.js";
@@ -569,12 +570,12 @@ export function createComparePanelContent(
         return tilingLabels.get(geometry) ?? geometry;
     }
 
-    function handlePaintingChange(geometry: string): void {
+    function handlePaintingChange(geometry: string, byHistory: boolean): void {
         const paintings = filmstripView?.paintings();
         const onWall = workspaceStore
             .getState()
             .results.filmstrip?.tilings.some((tiling) => tiling.geometry === geometry);
-        history.notePainting();
+        history.notePainting(byHistory);
         workspaceStore.update((state) => ({
             ...state,
             paintedBoards: [...(paintings?.keys() ?? [])],
@@ -841,6 +842,7 @@ export function createComparePanelContent(
             frameIndex: state.playback.frameIndex,
             playing: state.playback.playing,
             paintings: filmstripView?.paintings() ?? new Map(),
+            undoable: filmstripView?.undoablePaintings() ?? [],
         });
     }
 
@@ -930,6 +932,7 @@ export function createComparePanelContent(
             initialFrame: snapshot.frameIndex,
             autoplay: snapshot.playing,
             paintings: snapshot.paintings,
+            undoable: snapshot.undoable,
         });
         if (disposed || !isCurrent()) {
             return false;
@@ -2334,7 +2337,8 @@ export function createComparePanelContent(
             if (!atlas.isOpen() && filmstripView?.handleToolKey(event)) {
                 return true;
             }
-            if (isInteractiveShortcutTarget(event.target)) {
+            const isFastForward = event.key === "End" && isWallButtonTarget(event.target);
+            if (isInteractiveShortcutTarget(event.target) && !isFastForward) {
                 return false;
             }
             if (event.key === " " || event.key === "Spacebar") {

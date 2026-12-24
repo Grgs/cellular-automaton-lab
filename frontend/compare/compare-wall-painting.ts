@@ -38,10 +38,11 @@ export interface PaintableBoard {
     preview: TopologyPreview;
 }
 
-interface PaintAction {
-    geometry: string;
-    before: BoardTimeline | null;
-    after: BoardTimeline | null;
+/** One painting change. Immutable, so wall history can hold these too. */
+export interface PaintAction {
+    readonly geometry: string;
+    readonly before: BoardTimeline | null;
+    readonly after: BoardTimeline | null;
 }
 
 interface Stroke {
@@ -59,14 +60,14 @@ interface Stroke {
 export interface WallPaintingOptions {
     /** Null while the board is missing or its preview has not arrived. */
     getBoard(geometry: string): PaintableBoard | null;
-    /** A board was painted, rejoined, or changed by undo or redo. */
-    onChange(geometry: string): void;
+    /** A board was painted or rejoined, or changed by undo or redo. */
+    onChange(geometry: string, byHistory: boolean): void;
 }
 
 export interface WallPainting {
     readonly tool: PaintTool;
-    /** Start over for a new run under `ruleName`, optionally with paintings to show. */
-    reset(ruleName: string, paintings?: WallPaintings): void;
+    /** Start over for a new run under `ruleName`, optionally with paintings to show and to undo. */
+    reset(ruleName: string, paintings?: WallPaintings, undoable?: readonly PaintAction[]): void;
     paintings(): WallPaintings;
     /** Run a board from its own edits, as when a new rule takes over a drawing. */
     start(geometry: string, edits: readonly BoardEdit[]): void;
@@ -101,6 +102,8 @@ export interface WallPainting {
     rejoin(geometry: string): void;
     /** Forget a board that left the wall. Earlier strokes can no longer be undone. */
     forget(geometry: string): void;
+    /** The painting changes that can be undone, oldest first. */
+    undoable(): readonly PaintAction[];
     canUndo(): boolean;
     canRedo(): boolean;
     undo(): boolean;
@@ -114,7 +117,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
     let grids = new WeakMap<TopologyPreview, BoardGrid | null>();
     const shapes = new WeakMap<TopologyPreview, BoardShapes>();
     let sharedTimelines = new WeakMap<TopologyFilmstrip, BoardTimeline>();
-    let undoActions: PaintAction[] = [];
+    let undoActions: readonly PaintAction[] = [];
     let redoActions: PaintAction[] = [];
     let stroke: Stroke | null = null;
 
@@ -140,7 +143,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         return shared;
     }
 
-    function show(geometry: string, timeline: BoardTimeline | null): void {
+    function show(geometry: string, timeline: BoardTimeline | null, byHistory = false): void {
         // A fresh map, so paintings handed to wall history never change.
         painted = new Map(painted);
         if (timeline) {
@@ -148,7 +151,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         } else {
             painted.delete(geometry);
         }
-        options.onChange(geometry);
+        options.onChange(geometry, byHistory);
     }
 
     function act(geometry: string, after: BoardTimeline | null): void {
@@ -204,12 +207,12 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
 
     return {
         tool,
-        reset(nextRuleName, paintings = new Map()): void {
+        reset(nextRuleName, paintings = new Map(), undoable = []): void {
             ruleName = nextRuleName;
             painted = new Map(paintings);
             grids = new WeakMap();
             sharedTimelines = new WeakMap();
-            undoActions = [];
+            undoActions = undoable;
             redoActions = [];
             stroke = null;
         },
@@ -322,6 +325,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
                 show(geometry, null);
             }
         },
+        undoable: () => undoActions,
         canUndo: () => undoActions.length > 0,
         canRedo: () => redoActions.length > 0,
         undo(): boolean {
@@ -331,7 +335,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             }
             undoActions = undoActions.slice(0, -1);
             redoActions = [...redoActions, action];
-            show(action.geometry, action.before);
+            show(action.geometry, action.before, true);
             return true;
         },
         redo(): boolean {
@@ -341,7 +345,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             }
             redoActions = redoActions.slice(0, -1);
             undoActions = [...undoActions, action];
-            show(action.geometry, action.after);
+            show(action.geometry, action.after, true);
             return true;
         },
     };
