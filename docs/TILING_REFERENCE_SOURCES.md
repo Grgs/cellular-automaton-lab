@@ -225,6 +225,12 @@ The order is intentional:
   - [Bowtie-Hexagon-Decagon 1](https://tilings.math.uni-bielefeld.de/substitution/bowtie-hexagon-10gon-1/)
   - The site has two more tilings of the same tiles by the same author, with
     larger growth factors.
+- `goodman-strauss-7-fold`
+  - [Goodman-Strauss 7-fold rhomb](https://tilings.math.uni-bielefeld.de/substitution/goodman-strauss-7-fold-rhomb/)
+- `harriss-9-fold`
+  - [Harriss's 9-fold rhomb](https://tilings.math.uni-bielefeld.de/substitution/harrisss-9-fold-rhomb/)
+  - E. Harriss, "Non-Periodic Rhomb Substitution Tilings that Admit Order n
+    Rotational Symmetry", Discrete & Computational Geometry 34 (2005), 523-536.
 - `l-tetromino`
   - [Rep-tile (L-tromino / L-tetromino / P-pentomino are rep-n^2)](https://en.wikipedia.org/wiki/Rep-tile)
   - Shipped as the exact integer-lattice rep-4 substitution of the L-tetromino

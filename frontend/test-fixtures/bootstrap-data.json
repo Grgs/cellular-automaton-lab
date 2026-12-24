@@ -2577,6 +2577,64 @@
       }
     },
     {
+      "tiling_family": "goodman-strauss-7-fold",
+      "label": "Goodman-Strauss 7-Fold",
+      "picker_group": "Aperiodic",
+      "picker_order": 385,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "goodman-strauss-7-fold"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 2,
+        "min": 0,
+        "max": 2
+      }
+    },
+    {
+      "tiling_family": "harriss-9-fold",
+      "label": "Harriss 9-Fold",
+      "picker_group": "Aperiodic",
+      "picker_order": 390,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "harriss-9-fold"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 2,
+        "min": 0,
+        "max": 2
+      }
+    },
+    {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
       "picker_group": "Experimental",
@@ -3784,6 +3842,31 @@
         "girih-bowtie",
         "girih-hexagon",
         "girih-decagon"
+      ]
+    },
+    {
+      "tiling_family": "goodman-strauss-7-fold",
+      "label": "Goodman-Strauss 7-Fold",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "goodman-strauss-7-fold-thin",
+        "goodman-strauss-7-fold-medium",
+        "goodman-strauss-7-fold-wide"
+      ]
+    },
+    {
+      "tiling_family": "harriss-9-fold",
+      "label": "Harriss 9-Fold",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "harriss-9-fold-thin",
+        "harriss-9-fold-narrow",
+        "harriss-9-fold-medium",
+        "harriss-9-fold-wide"
       ]
     }
   ],

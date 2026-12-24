@@ -50,6 +50,8 @@ AMMANN_A4_GEOMETRY = "ammann-a4"
 CONCH_GEOMETRY = "conch"
 DANZER_7_FOLD_GEOMETRY = "danzer-7-fold"
 GIRIH_GEOMETRY = "girih"
+GOODMAN_STRAUSS_7_FOLD_GEOMETRY = "goodman-strauss-7-fold"
+HARRISS_9_FOLD_GEOMETRY = "harriss-9-fold"
 
 THICK_RHOMB_KIND = "thick-rhomb"
 THIN_RHOMB_KIND = "thin-rhomb"
@@ -139,6 +141,13 @@ DANZER_7_FOLD_WIDE_KIND = "danzer-7-fold-wide"
 GIRIH_BOWTIE_KIND = "girih-bowtie"
 GIRIH_HEXAGON_KIND = "girih-hexagon"
 GIRIH_DECAGON_KIND = "girih-decagon"
+GOODMAN_STRAUSS_7_FOLD_THIN_KIND = "goodman-strauss-7-fold-thin"
+GOODMAN_STRAUSS_7_FOLD_MEDIUM_KIND = "goodman-strauss-7-fold-medium"
+GOODMAN_STRAUSS_7_FOLD_WIDE_KIND = "goodman-strauss-7-fold-wide"
+HARRISS_9_FOLD_THIN_KIND = "harriss-9-fold-thin"
+HARRISS_9_FOLD_NARROW_KIND = "harriss-9-fold-narrow"
+HARRISS_9_FOLD_MEDIUM_KIND = "harriss-9-fold-medium"
+HARRISS_9_FOLD_WIDE_KIND = "harriss-9-fold-wide"
 
 PENROSE_P1_TILE_FAMILY = "penrose-p1"
 ROBINSON_TILE_FAMILY = "robinson"
@@ -163,6 +172,8 @@ AMMANN_A4_TILE_FAMILY = "ammann-a4"
 CONCH_TILE_FAMILY = "conch"
 DANZER_7_FOLD_TILE_FAMILY = "danzer-7-fold"
 GIRIH_TILE_FAMILY = "girih"
+GOODMAN_STRAUSS_7_FOLD_TILE_FAMILY = "goodman-strauss-7-fold"
+HARRISS_9_FOLD_TILE_FAMILY = "harriss-9-fold"
 
 
 @dataclass(frozen=True)
@@ -743,6 +754,41 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         # Pieces stick out over the grown tile. See ``backend/simulation/aperiodic_girih.py``.
         implementation_status="true_substitution",
         public_cell_kinds=(GIRIH_BOWTIE_KIND, GIRIH_HEXAGON_KIND, GIRIH_DECAGON_KIND),
+    ),
+    GOODMAN_STRAUSS_7_FOLD_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
+        catalog_label="Goodman-Strauss 7-Fold",
+        reference_label="Goodman-Strauss 7-Fold",
+        picker_group="Aperiodic",
+        picker_order=385,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Rhombs that stick out over the grown rhomb.
+        # See ``backend/simulation/aperiodic_goodman_strauss_7_fold.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(
+            GOODMAN_STRAUSS_7_FOLD_THIN_KIND,
+            GOODMAN_STRAUSS_7_FOLD_MEDIUM_KIND,
+            GOODMAN_STRAUSS_7_FOLD_WIDE_KIND,
+        ),
+    ),
+    HARRISS_9_FOLD_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=HARRISS_9_FOLD_GEOMETRY,
+        catalog_label="Harriss 9-Fold",
+        reference_label="Harriss 9-Fold",
+        picker_group="Aperiodic",
+        picker_order=390,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # Rhombs that stick out over the grown rhomb.
+        # See ``backend/simulation/aperiodic_harriss_9_fold.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(
+            HARRISS_9_FOLD_THIN_KIND,
+            HARRISS_9_FOLD_NARROW_KIND,
+            HARRISS_9_FOLD_MEDIUM_KIND,
+            HARRISS_9_FOLD_WIDE_KIND,
+        ),
     ),
 }
 

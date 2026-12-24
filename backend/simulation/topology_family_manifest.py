@@ -14,6 +14,8 @@ from backend.simulation.aperiodic_family_manifest import (
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
     GIRIH_GEOMETRY,
+    GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
+    HARRISS_9_FOLD_GEOMETRY,
     HAT_MONOTILE_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
@@ -461,6 +463,14 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     GIRIH_GEOMETRY: _translated_aperiodic_family(
         GIRIH_GEOMETRY,
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 3),
+    ),
+    GOODMAN_STRAUSS_7_FOLD_GEOMETRY: _translated_aperiodic_family(
+        GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 2, 0, 2),
+    ),
+    HARRISS_9_FOLD_GEOMETRY: _translated_aperiodic_family(
+        HARRISS_9_FOLD_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 2, 0, 2),
     ),
 }
 
