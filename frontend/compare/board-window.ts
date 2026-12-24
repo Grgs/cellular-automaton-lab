@@ -3,7 +3,8 @@
  *
  * A patch has a ragged edge, so fitting all of it into a tile leaves the cells
  * small and the corners bare. The window shows a given number of cells instead,
- * and closes in further where the patch would not fill it.
+ * and closes in further where the patch would not fill it. A hyperbolic board is
+ * the exception: its rim is part of the picture, so the window holds all of it.
  */
 
 import type { TopologyPreview } from "../types/domain.js";
@@ -16,6 +17,8 @@ const FEWEST_CELLS = 150;
 const EDGE_SAMPLE = 0.4;
 /** Rounded vertices leave hairline gaps; look this far to either side, in cell widths. */
 const GAP = 0.02;
+/** The space around a disk, as a share of its size. */
+const DISK_MARGIN = 0.02;
 
 export interface WindowFrame {
     x: number;
@@ -31,7 +34,7 @@ export interface BoardWindow {
     frame(width: number, height: number, visibleCells: number): WindowFrame;
 }
 
-export function createBoardWindow({ cells, center }: TopologyPreview): BoardWindow {
+export function createBoardWindow({ cells, center, disk }: TopologyPreview): BoardWindow {
     const bounds = computeBounds(cells);
     const fullWidth = Math.max(bounds.maxX - bounds.minX, 1e-6);
     const fullHeight = Math.max(bounds.maxY - bounds.minY, 1e-6);
@@ -94,6 +97,15 @@ export function createBoardWindow({ cells, center }: TopologyPreview): BoardWind
         whole: { x: bounds.minX, y: bounds.minY, width: fullWidth, height: fullHeight },
         frame(width, height, visibleCells): WindowFrame {
             const aspect = width / height;
+            if (disk) {
+                const all = Math.max(fullHeight, fullWidth / aspect) * (1 + 2 * DISK_MARGIN);
+                return {
+                    x: bounds.minX + (fullWidth - all * aspect) / 2,
+                    y: bounds.minY + (fullHeight - all) / 2,
+                    width: all * aspect,
+                    height: all,
+                };
+            }
             const wanted = Math.sqrt((visibleCells * cellArea) / aspect);
             const least = Math.sqrt((FEWEST_CELLS * cellArea) / aspect);
             const shown = Math.min(wanted, Math.max(filledHeight(aspect), least));

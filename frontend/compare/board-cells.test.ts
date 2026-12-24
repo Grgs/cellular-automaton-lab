@@ -54,6 +54,25 @@ describe("board shapes", () => {
         expect(diagonal).toEqual(expect.arrayContaining([at(0, 0), at(1, 1), at(3, 3)]));
     });
 
+    it("does not step over cells far smaller than the average", () => {
+        const { cells, neighbors } = squareBoard();
+        // A sliver between the first two columns of the third row.
+        const [x, y, width] = [1, 2.45, 0.1];
+        const sliver = {
+            id: "sliver",
+            kind: "square",
+            center: { x: x + width / 2, y: y + width / 2 },
+            vertices: [
+                { x, y },
+                { x: x + width, y },
+                { x: x + width, y: y + width },
+                { x, y: y + width },
+            ],
+        };
+        const board = { cells: [sliver, ...cells], neighbors } as unknown as TopologyPreview;
+        expect(createBoardShapes(board).line(at(0, 2) + 1, at(3, 2) + 1)).toContain(0);
+    });
+
     it("outlines the rectangle between two corners, whichever way it was dragged", () => {
         const outline = sorted([
             ...[1, 2, 3, 4].flatMap((x) => [at(x, 1), at(x, 3)]),

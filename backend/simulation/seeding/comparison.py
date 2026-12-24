@@ -36,6 +36,7 @@ from backend.simulation.topology_catalog import (
     SUPPORTED_GEOMETRIES,
     geometry_uses_patch_depth,
     get_topology_variant_for_geometry,
+    is_hyperbolic_geometry,
     minimum_grid_dimension_for_geometry,
     topology_spec_payload,
 )
@@ -235,7 +236,10 @@ def _build_seeded_board(
         # Policy A: place a recognisable shape geometrically (nearest cell).
         seed_size = len(NAMED_PATTERNS[pattern])
         cells_by_id = {
-            cell_id: live_state for cell_id in place_pattern(frame, NAMED_PATTERNS[pattern])
+            cell_id: live_state
+            for cell_id in place_pattern(
+                frame, NAMED_PATTERNS[pattern], on_disk=is_hyperbolic_geometry(geometry)
+            )
         }
     else:
         order = TRAVERSALS[traversal](frame)

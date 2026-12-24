@@ -21,7 +21,11 @@ from backend.simulation.seeding.patches import largest_patch_depth, seeding_fram
 from backend.simulation.seeding.shapes import NAMED_PATTERNS, place_pattern
 from backend.simulation.seeding.traversal import TRAVERSALS, bfs_ring_order
 from backend.simulation.topology import build_topology
-from backend.simulation.topology_catalog import SUPPORTED_GEOMETRIES, topology_spec_payload
+from backend.simulation.topology_catalog import (
+    SUPPORTED_GEOMETRIES,
+    is_hyperbolic_geometry,
+    topology_spec_payload,
+)
 
 # A thumbnail of a very large patch is neither useful nor cheap to ship, so the
 # preview refuses oversized topologies. The frontend also gates on cell_count.
@@ -109,6 +113,10 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
         "neighbors": [sorted(frame.neighbor_indexes_for(index)) for index in range(len(cells))],
     }
 
+    if is_hyperbolic_geometry(geometry):
+        # Its tiles shrink toward a rim, so views show all of it and not a window.
+        result["disk"] = True
+
     # When a traversal is requested, also return the canonical cell-id order so a
     # caller can place a seed bit-string onto this tiling client-side (the same
     # mapping the comparison uses), e.g. for a live seed preview.
@@ -124,6 +132,8 @@ def build_topology_preview(payload: Mapping[str, Any]) -> dict[str, Any]:
     if pattern not in (None, ""):
         if not isinstance(pattern, str) or pattern not in NAMED_PATTERNS:
             raise PublicApiError(f"'pattern' must be one of: {', '.join(sorted(NAMED_PATTERNS))}.")
-        result["shape_cells"] = place_pattern(frame, NAMED_PATTERNS[pattern])
+        result["shape_cells"] = place_pattern(
+            frame, NAMED_PATTERNS[pattern], on_disk=is_hyperbolic_geometry(geometry)
+        )
 
     return result

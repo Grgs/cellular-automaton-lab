@@ -18,6 +18,11 @@ export interface CompareExplainer {
     update(state: CompareExplainerState): void;
 }
 
+const DISK_NOTE =
+    "Every tile is the same size in the hyperbolic plane; a flat page has to shrink them. " +
+    "The tiling goes on forever, but this board stops at the rim, where more than half of " +
+    "its tiles are, so the rim soon changes the middle.";
+
 function explainerItem(title: string, body: string): HTMLElement {
     return el("div", { class: "compare-explainer-item" }, [
         el("span", { class: "compare-explainer-key", textContent: title }),
@@ -89,8 +94,14 @@ export function createCompareExplainer({
                     `${family ? family.replace(/-/g, " ") : "tiling"} · ${tiling.geometry}`,
                 ),
                 ...(option
-                    ? [explainerItem("Evidence", describeTilingEvidence(option.tilingFamily))]
+                    ? [
+                          explainerItem(
+                              "Evidence",
+                              describeTilingEvidence(option.tilingFamily, family),
+                          ),
+                      ]
                     : []),
+                ...(family === "hyperbolic" ? [explainerItem("Rim", DISK_NOTE)] : []),
                 explainerItem(
                     "Drawing",
                     "Changes only this board. Rejoin drops it; Apply to all restarts every board from it.",

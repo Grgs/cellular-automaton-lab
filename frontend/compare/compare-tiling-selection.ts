@@ -16,13 +16,14 @@ export const TILING_PRESETS = [
     ["regular", "Regular"],
     ["mixed", "Mixed"],
     ["aperiodic", "Aperiodic"],
+    ["hyperbolic", "Hyperbolic"],
     ["all", "All"],
     ["none", "None"],
 ] as const;
 
 export type TilingPreset = (typeof TILING_PRESETS)[number][0];
 
-type PresetFamily = "regular" | "mixed" | "aperiodic";
+type PresetFamily = "regular" | "mixed" | "aperiodic" | "hyperbolic";
 
 export interface CompareTilingSelection {
     readonly size: number;
@@ -114,7 +115,9 @@ export function presetFamily(family: string): PresetFamily | null {
     if (family === "mixed" || family === "periodic") {
         return "mixed";
     }
-    return family === "regular" || family === "aperiodic" ? family : null;
+    return family === "regular" || family === "aperiodic" || family === "hyperbolic"
+        ? family
+        : null;
 }
 
 export function selectionForPreset(
@@ -145,6 +148,8 @@ export function matchingPreset(
     const match = TILING_PRESETS.find(([preset]) => {
         const expected = selectionForPreset(preset, tilings);
         return (
+            // A family with no tilings on offer is not what an empty selection means.
+            (expected.size > 0 || preset === "none") &&
             expected.size === selection.size &&
             [...expected].every((geometry) => selection.has(geometry))
         );
@@ -158,7 +163,12 @@ export function describeSelection(
     tilings: readonly TilingOption[],
     compatibleCount: number,
 ): string {
-    const counts: Record<PresetFamily, number> = { regular: 0, mixed: 0, aperiodic: 0 };
+    const counts: Record<PresetFamily, number> = {
+        regular: 0,
+        mixed: 0,
+        aperiodic: 0,
+        hyperbolic: 0,
+    };
     for (const option of tilings) {
         const family = presetFamily(option.family);
         if (family && selection.has(option.geometry)) {
@@ -170,5 +180,6 @@ export function describeSelection(
         ...(counts.regular > 0 ? [`Regular ${counts.regular}`] : []),
         ...(counts.mixed > 0 ? [`Mixed ${counts.mixed}`] : []),
         ...(counts.aperiodic > 0 ? [`Aperiodic ${counts.aperiodic}`] : []),
+        ...(counts.hyperbolic > 0 ? [`Hyperbolic ${counts.hyperbolic}`] : []),
     ].join(" · ");
 }

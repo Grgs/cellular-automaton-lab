@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
 from backend.simulation.aperiodic_support import AperiodicPatch
+from backend.simulation.aperiodic_support.geometry import compatibility_extent
+from backend.simulation.hyperbolic_tilings import RegularTiling
 from backend.simulation.periodic_face_tilings import build_periodic_face_cells
+from backend.simulation.topology_family_manifest import HYPERBOLIC_TILINGS
 from backend.simulation.topology_types import LatticeCell, LatticeTopology, topology_revision
 
 
@@ -64,4 +67,33 @@ def build_periodic_face_topology_cells(
             vertices=cell.vertices,
         )
         for cell in build_periodic_face_cells(geometry, width, height)
+    )
+
+
+_POLYGON_KINDS = {7: "heptagon"}
+
+
+def build_hyperbolic_topology_cells(
+    geometry: str,
+    rings: int,
+) -> tuple[int, int, tuple[LatticeCell, ...]]:
+    sides, around = HYPERBOLIC_TILINGS[geometry]
+    kind = _POLYGON_KINDS[sides]
+    tiles = RegularTiling(sides, around).tiles(rings)
+    ids = [f"{kind}:{tile.ring}:{tile.number}" for tile in tiles]
+    corners = [corner for tile in tiles for corner in tile.corners]
+    return (
+        compatibility_extent([x for x, _ in corners]),
+        compatibility_extent([y for _, y in corners]),
+        tuple(
+            LatticeCell(
+                id=cell_id,
+                kind=kind,
+                neighbors=tuple(ids[neighbor] for neighbor in tile.neighbors),
+                center=tile.center,
+                vertices=tile.corners,
+                tile_family="hyperbolic",
+            )
+            for cell_id, tile in zip(ids, tiles, strict=True)
+        ),
     )

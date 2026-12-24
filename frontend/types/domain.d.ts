@@ -285,6 +285,8 @@ export interface TopologyPreview {
     cells: TopologyPreviewCell[];
     /** Where a comparison's seed lands, so a view can look at the action. */
     center: PointPayload;
+    /** Set for a hyperbolic tiling, whose tiles shrink toward a rim: views show all of it. */
+    disk?: true;
     /** Per cell, the sorted indexes of its neighbors in `cells`. */
     neighbors: number[][];
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */

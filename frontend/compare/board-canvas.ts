@@ -10,7 +10,7 @@
 import type { TopologyPreview } from "../types/domain.js";
 import type { SparseCells } from "./board-timeline.js";
 import type { WindowFrame } from "./board-window.js";
-import { cellPath, type ColorResolver } from "./canvas-cells.js";
+import { cellPath, outlineWidth, type ColorResolver } from "./canvas-cells.js";
 import { kindFills } from "./compare-thumbnail.js";
 
 const LINE_PX = 0.8;
@@ -28,6 +28,8 @@ export interface BoardCanvas {
 interface CanvasCell {
     path: Path2D;
     fill: string;
+    /** The widest outline that suits a cell of this size, in the board's units. */
+    widest: number;
     left: number;
     top: number;
     right: number;
@@ -67,6 +69,7 @@ export function createBoardCanvas(
                         {
                             path: cellPath(vertices),
                             fill: fills.get(kind) ?? "",
+                            widest: outlineWidth(vertices, Infinity),
                             left: Math.min(...xs),
                             top: Math.min(...ys),
                             right: Math.max(...xs),
@@ -83,13 +86,28 @@ export function createBoardCanvas(
         if (!context || !view) {
             return null;
         }
-        const { frame, width } = view;
+        const { frame } = view;
         const scaleX = canvas.width / frame.width;
         const scaleY = canvas.height / frame.height;
         context.setTransform(scaleX, 0, 0, scaleY, -frame.x * scaleX, -frame.y * scaleY);
-        context.lineWidth = (LINE_PX * frame.width) / width;
         return context;
     }
+
+    /** Fill and outline a cell. */
+    function paint(
+        context: CanvasRenderingContext2D,
+        { path, widest }: CanvasCell,
+        fill: string,
+        line: number,
+    ): void {
+        context.fillStyle = resolveColor(fill);
+        context.lineWidth = Math.min(line, widest);
+        context.fill(path);
+        context.stroke(path);
+    }
+
+    /** The usual outline, in the board's units. */
+    const usualLine = (): number => (view ? (LINE_PX * view.frame.width) / view.width : 0);
 
     function paintEmpty(): void {
         if (!view) {
@@ -116,10 +134,9 @@ export function createBoardCanvas(
             ),
         );
         context.strokeStyle = EMPTY_LINE;
-        for (const { path, fill } of inView.values()) {
-            context.fillStyle = resolveColor(fill);
-            context.fill(path);
-            context.stroke(path);
+        const line = usualLine();
+        for (const cell of inView.values()) {
+            paint(context, cell, cell.fill, line);
         }
     }
 
@@ -134,12 +151,11 @@ export function createBoardCanvas(
         context.drawImage(empty, 0, 0);
         context.restore();
         context.strokeStyle = LIVE_LINE;
+        const line = usualLine();
         for (const [id, state] of Object.entries(cells)) {
-            const path = state === 0 ? undefined : inView.get(id)?.path;
-            if (path) {
-                context.fillStyle = resolveColor(colors.get(state) ?? "");
-                context.fill(path);
-                context.stroke(path);
+            const cell = state === 0 ? undefined : inView.get(id);
+            if (cell) {
+                paint(context, cell, colors.get(state) ?? "", line);
             }
         }
     }

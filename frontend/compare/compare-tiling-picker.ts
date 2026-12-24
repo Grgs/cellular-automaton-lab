@@ -20,6 +20,7 @@ const FAMILY_COLORS: Readonly<Record<string, string>> = {
     mixed: "#2f6f4f",
     periodic: "#2f6f4f",
     aperiodic: "#3a5a9f",
+    hyperbolic: "#7a4b8f",
 };
 
 function familyColor(family: string): string {

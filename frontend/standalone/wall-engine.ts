@@ -906,6 +906,7 @@ export function previewFromBoard(
         topology_revision: board.topology_revision,
         topology_spec: board.topology_spec,
         center: { x, y },
+        ...(board.family === "hyperbolic" ? { disk: true as const } : {}),
         cells: board.cells.map(([id, kind, ...points]) => {
             const pairs: { x: number; y: number }[] = [];
             for (let index = 0; index + 1 < points.length; index += 2) {

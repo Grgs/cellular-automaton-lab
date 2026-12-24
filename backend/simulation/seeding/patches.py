@@ -14,6 +14,7 @@ from backend.simulation.rule_context_frames import TopologyFrame, topology_frame
 from backend.simulation.topology_catalog import (
     default_patch_depth_for_tiling_family,
     get_topology_variant_for_geometry,
+    is_hyperbolic_geometry,
 )
 from backend.simulation.topology_types import LatticeTopology
 
@@ -76,6 +77,8 @@ def comparison_patch_depth(geometry: str) -> int:
 
 def seeding_frame_for(topology: LatticeTopology) -> TopologyFrame:
     """Return the board's frame, centered where a comparison places its seed."""
+    if is_hyperbolic_geometry(topology.geometry):
+        return topology_frame_for(topology, center_cell=topology.cells[0].id)
     center_cell = SEED_CENTER_CELLS.get(topology.geometry)
     if center_cell is None or topology.patch_depth != comparison_patch_depth(topology.geometry):
         return topology_frame_for(topology)

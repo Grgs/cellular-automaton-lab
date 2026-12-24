@@ -16,6 +16,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
 from backend.simulation.topology_family_manifest import (
     HEX_GEOMETRY,
+    HYPERBOLIC_TILINGS,
     SQUARE_GEOMETRY,
     TRIANGLE_GEOMETRY,
 )
@@ -23,8 +24,8 @@ from backend.simulation.topology_family_manifest import (
 if TYPE_CHECKING:
     from backend.simulation.topology_types import LatticeCell
 
-BuilderKind = Literal["regular_grid", "periodic_face", "substitution_patch"]
-RenderKind = Literal["regular_grid", "polygon_periodic", "polygon_aperiodic"]
+BuilderKind = Literal["regular_grid", "periodic_face", "substitution_patch", "hyperbolic_disk"]
+RenderKind = Literal["regular_grid", "polygon_periodic", "polygon_aperiodic", "polygon_hyperbolic"]
 TopologyImplementationBuilder = Callable[
     [str, int, int, int | None],
     "TopologyBuildCells",
@@ -154,6 +155,25 @@ def _build_aperiodic_geometry(
     )
 
 
+def _build_hyperbolic_geometry(
+    geometry: str,
+    width: int,
+    height: int,
+    patch_depth: int | None,
+) -> TopologyBuildCells:
+    from backend.simulation.topology_specialized import build_hyperbolic_topology_cells
+
+    del width, height
+    rings = 0 if patch_depth is None else max(0, int(patch_depth))
+    disk_width, disk_height, cells = build_hyperbolic_topology_cells(geometry, rings)
+    return TopologyBuildCells(
+        width=disk_width,
+        height=disk_height,
+        patch_depth=rings,
+        cells=cells,
+    )
+
+
 _PERIODIC_FACE_GEOMETRIES = PERIODIC_FACE_TILING_GEOMETRIES
 
 _APERIODIC_GEOMETRIES = (
@@ -206,6 +226,16 @@ _IMPLEMENTATIONS = {
             estimate_cell_count_ref=None,
         )
         for geometry in _APERIODIC_GEOMETRIES
+    },
+    **{
+        geometry: TopologyImplementationDefinition(
+            geometry_key=geometry,
+            builder_kind="hyperbolic_disk",
+            render_kind="polygon_hyperbolic",
+            builder_ref=_build_hyperbolic_geometry,
+            estimate_cell_count_ref=None,
+        )
+        for geometry in HYPERBOLIC_TILINGS
     },
 }
 

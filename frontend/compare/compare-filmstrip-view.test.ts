@@ -1132,6 +1132,16 @@ describe("createFilmstripView", () => {
         expect(onPaintingChange).not.toHaveBeenCalled();
     });
 
+    it("sets a disk apart and says that its tiling goes on", async () => {
+        const previewTopology = vi.fn(async () => ({ ...squarePreview(), disk: true as const }));
+        const { view } = mountView({ previewTopology });
+        await view.load(twoBoardFilmstrip());
+        const slot = view.element.querySelector(".compare-filmstrip-slot.is-disk");
+        expect(slot?.querySelector(".compare-filmstrip-rim-note")?.textContent).toContain(
+            "stops at the rim",
+        );
+    });
+
     it("offers the tools on the enlarged board and uses them there", async () => {
         const { view } = mountView();
         await view.load(twoBoardFilmstrip());

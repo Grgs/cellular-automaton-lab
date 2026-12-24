@@ -31,6 +31,7 @@ describe("aperiodic-family-registry", () => {
         expect(describeTilingEvidence("pinwheel")).toContain("exact arithmetic");
         expect(describeTilingEvidence("penrose-p3-rhombs")).toContain("projection method");
         expect(describeTilingEvidence("square")).toMatch(/^A repeating tiling/);
+        expect(describeTilingEvidence("hyperbolic-7-3", "hyperbolic")).toMatch(/^Built ring by/);
         expect(describeTilingEvidence("penrose-p3-rhombs")).not.toContain("Experimental");
     });
 

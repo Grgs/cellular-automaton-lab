@@ -12,7 +12,7 @@ import {
     type AtlasBoard,
     type AtlasFate,
 } from "./atlas-board.js";
-import { cellPath, createColorResolver, type ColorResolver } from "./canvas-cells.js";
+import { cellPath, createColorResolver, outlineWidth, type ColorResolver } from "./canvas-cells.js";
 import { element as el, markPage } from "./compare-dom.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import { matchesTilingSearch, type CompareTilingOption } from "./compare-tiling-options.js";
@@ -293,14 +293,16 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             card.paths = board.cells.map(({ vertices }) => cellPath(vertices));
         }
         const { frame } = board;
+        picture.canvas.classList.toggle("is-disk", board.disk);
         const scale = pixels / frame.width;
         context.setTransform(scale, 0, 0, scale, -frame.x * scale, -frame.y * scale);
-        context.lineWidth = Math.max(0.8, pixels / 800) / scale;
+        const line = Math.max(0.8, pixels / 800) / scale;
         context.strokeStyle = "rgba(31, 36, 48, 0.16)";
-        board.cells.forEach(({ fill }, index) => {
+        board.cells.forEach(({ fill, vertices }, index) => {
             const path = card.paths[index];
             if (path) {
                 context.fillStyle = resolveColor(fill);
+                context.lineWidth = outlineWidth(vertices, line);
                 context.fill(path);
                 context.stroke(path);
             }

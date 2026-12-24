@@ -2867,6 +2867,35 @@
       }
     },
     {
+      "tiling_family": "hyperbolic-7-3",
+      "label": "Heptagons {7,3}",
+      "picker_group": "Hyperbolic",
+      "picker_order": 500,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "hyperbolic",
+      "render_kind": "polygon_hyperbolic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "hyperbolic-7-3"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 4,
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
       "picker_group": "Experimental",

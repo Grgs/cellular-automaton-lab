@@ -13,6 +13,7 @@ from backend.simulation.topology import build_topology
 from backend.simulation.topology_catalog import (
     TOPOLOGY_VARIANTS,
     is_aperiodic_geometry,
+    is_hyperbolic_geometry,
 )
 from backend.simulation.topology_validation import (
     TopologyValidationResult,
@@ -31,7 +32,9 @@ def iter_validation_targets() -> Iterator[tuple[str, ValidationParameters]]:
     for definition in TOPOLOGY_VARIANTS:
         if definition.family == "mixed":
             yield definition.geometry_key, {"width": 3, "height": 3, "patch_depth": None}
-        elif is_aperiodic_geometry(definition.geometry_key):
+        elif is_aperiodic_geometry(definition.geometry_key) or is_hyperbolic_geometry(
+            definition.geometry_key
+        ):
             yield definition.geometry_key, {"width": 0, "height": 0, "patch_depth": 3}
 
 

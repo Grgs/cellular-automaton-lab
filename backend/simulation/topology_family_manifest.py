@@ -64,7 +64,8 @@ PICKER_GROUP_ORDER = {
     "Classic": 0,
     "Periodic Mixed": 1,
     "Aperiodic": 2,
-    "Experimental": 3,
+    "Hyperbolic": 3,
+    "Experimental": 4,
 }
 
 SQUARE_GEOMETRY = "square"
@@ -104,6 +105,13 @@ UNIFORM_2_12_GEOMETRY = "uniform-2-12-3262-346"
 # Its regular triangle, square, hexagon, and dodecagon faces make it the
 # catalog's first periodic tiling with four polygon kinds in one topology.
 UNIFORM_34612_GEOMETRY = "uniform-3-4-6-12"
+# Regular polygons that cannot fit together on a flat page: seven sides, three at a corner.
+HYPERBOLIC_73_GEOMETRY = "hyperbolic-7-3"
+
+# Each hyperbolic tiling's polygon: how many sides it has, and how many meet at a corner.
+HYPERBOLIC_TILINGS: dict[str, tuple[int, int]] = {
+    HYPERBOLIC_73_GEOMETRY: (7, 3),
+}
 
 
 @dataclass(frozen=True)
@@ -191,6 +199,24 @@ def _translated_aperiodic_family(
         mode_type=mode_type,
         mode_label=mode_label,
         mode_labels=mode_labels or {},
+    )
+
+
+def _hyperbolic_family(
+    tiling_family: str,
+    label: str,
+    picker_order: int,
+    sizing_policy: SizingPolicyDefinition,
+) -> TopologyFamilyManifestEntry:
+    return _single_variant_family(
+        tiling_family=tiling_family,
+        label=label,
+        picker_group="Hyperbolic",
+        picker_order=picker_order,
+        family="hyperbolic",
+        viewport_sync_mode="presentation-only",
+        sizing_policy=sizing_policy,
+        default_rule="life-b2-s23",
     )
 
 
@@ -471,6 +497,14 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     HARRISS_9_FOLD_GEOMETRY: _translated_aperiodic_family(
         HARRISS_9_FOLD_GEOMETRY,
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 2, 0, 2),
+    ),
+    HYPERBOLIC_73_GEOMETRY: _hyperbolic_family(
+        HYPERBOLIC_73_GEOMETRY,
+        "Heptagons {7,3}",
+        500,
+        # Depth counts rings: 1, 8, 29, 85, 232 and 617 tiles. At 5 rings the
+        # outermost tiles are about 2 pixels wide on a wall board.
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 5),
     ),
 }
 

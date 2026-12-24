@@ -38,6 +38,8 @@ export interface AtlasBoard {
     /** Whether the pattern got to the board's edge first, where a larger board could differ. */
     metEdge: boolean;
     frame: WindowFrame;
+    /** Whether the board is a disk with nothing around it. */
+    disk: boolean;
     /** The cells in view. */
     cells: readonly AtlasCell[];
     /** The states of the cells in view, in the same order. */
@@ -58,8 +60,10 @@ function edgeCells(cells: TopologyPreview["cells"]): ReadonlySet<number> {
             }
             const x = (from.x + to.x) / 2;
             const y = (from.y + to.y) / 2;
-            const dx = ((to.y - from.y) / length) * reach;
-            const dy = ((from.x - to.x) / length) * reach;
+            // Less beside the short sides of small cells, so as not to look past a neighbor.
+            const step = Math.min(reach, length / 8);
+            const dx = ((to.y - from.y) / length) * step;
+            const dy = ((from.x - to.x) / length) * step;
             return finder.at(x + dx, y + dy) < 0 || finder.at(x - dx, y - dy) < 0;
         });
         if (isOpen) {
@@ -168,6 +172,7 @@ export function runAtlasBoard(
         metEdge:
             (fate.kind === "extinct" || fate.kind === "settled") && edgeMetAt <= fate.generation,
         frame,
+        disk: preview.disk === true,
         cells: inView.flatMap((index) => {
             const cell = preview.cells[index];
             return cell ? [{ vertices: cell.vertices, fill: fills.get(cell.kind) ?? "" }] : [];

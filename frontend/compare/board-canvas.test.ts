@@ -22,9 +22,12 @@ const FRAME = { x: 0, y: 0, width: 2, height: 1 };
 
 /** The colors filled on each canvas, in order. */
 let fills: Map<HTMLCanvasElement, string[]>;
+/** The width of every line drawn. */
+let lines: number[];
 
 beforeEach(() => {
     fills = new Map();
+    lines = [];
     vi.stubGlobal(
         "Path2D",
         class {
@@ -41,7 +44,8 @@ beforeEach(() => {
         const context = {
             fillStyle: "",
             fill: () => drawn.push(context.fillStyle),
-            stroke: vi.fn(),
+            lineWidth: 0,
+            stroke: () => lines.push(context.lineWidth),
             setTransform: vi.fn(),
             resetTransform: vi.fn(),
             clearRect: vi.fn(),
@@ -89,6 +93,15 @@ describe("createBoardCanvas", () => {
         board.draw({ a: 2 }, colorOf);
         board.draw({ a: 2 }, () => "another rule");
         expect(drawn()).toEqual(["state-1", "state-2", "another rule"]);
+    });
+
+    it("thins the lines of cells that the usual line would fill", () => {
+        const { board } = setup();
+        board.fit(FRAME, 200, 100);
+        expect(lines).toEqual([0.008, 0.008]);
+        lines = [];
+        board.fit(FRAME, 4, 2);
+        expect(lines).toEqual([0.1, 0.1]);
     });
 
     it("keeps sharp on a screen of another density", () => {
