@@ -335,6 +335,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     let player = new FilmstripPlayer();
     let unsubscribe: (() => void) | null = null;
     let loadRevision = 0;
+    /** Whether the boards on show count corner neighbors too. */
+    let cornerNeighbors = false;
     let boards: BoardEntry[] = [];
     let lastRenderedIndex = -1;
     let focusedGeometry: string | null = null;
@@ -641,7 +643,11 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     }
 
     function canReuseBoards(filmstrip: SeedFilmstripResult): boolean {
-        if (boards.length === 0 || boards.length !== filmstrip.tilings.length) {
+        if (
+            boards.length === 0 ||
+            boards.length !== filmstrip.tilings.length ||
+            cornerNeighbors !== Boolean(filmstrip.corner_neighbors)
+        ) {
             return false;
         }
         return filmstrip.tilings.every((tiling, index) => {
@@ -1194,6 +1200,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 width: spec.width,
                 height: spec.height,
                 ...(spec.patch_depth === undefined ? {} : { patch_depth: spec.patch_depth }),
+                ...(cornerNeighbors ? { corner_neighbors: true } : {}),
             });
             delete entry.error;
         } catch (error) {
@@ -1219,6 +1226,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             boards = filmstrip.tilings.map((tiling) => createBoardEntry(tiling));
             arrangeGallery();
         }
+        cornerNeighbors = Boolean(filmstrip.corner_neighbors);
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
         const nextPlayer = new FilmstripPlayer({

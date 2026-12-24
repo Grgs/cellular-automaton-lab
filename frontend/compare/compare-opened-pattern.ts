@@ -21,6 +21,7 @@ export interface OpenedPattern {
     rule: string;
     topologySpec: TopologySpec;
     cellsById: Readonly<SparseCells>;
+    cornerNeighbors?: true;
 }
 
 export interface FittedPattern {
@@ -40,6 +41,7 @@ export function openedPattern(pattern: PatternPayload | ParsedPattern): OpenedPa
               rule: pattern.rule,
               topologySpec: pattern.topology_spec,
               cellsById: pattern.cells_by_id,
+              ...(pattern.corner_neighbors ? { cornerNeighbors: true } : {}),
           };
 }
 

@@ -849,6 +849,7 @@ export function runFilmstrip(
         traversal: request.traversal || "bfs",
         frame_count: frameCount,
         grid_size: request.grid_size ?? 0,
+        ...(request.corner_neighbors ? { corner_neighbors: true } : {}),
         tilings,
     };
 }

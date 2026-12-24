@@ -10,7 +10,7 @@ import {
     MAX_COMPARE_SEED_LENGTH,
     MIN_COMPARE_GRID_SIZE,
 } from "./compare-limits.js";
-import { SEED_SHAPE_OPTIONS, TRAVERSAL_OPTIONS } from "./compare-options.js";
+import { NEIGHBOR_OPTIONS, SEED_SHAPE_OPTIONS, TRAVERSAL_OPTIONS } from "./compare-options.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 
 export const DEFAULT_SEED = "01100 11000 01000";
@@ -22,6 +22,8 @@ export interface CompareRunConfigForm {
     shapeSelect: HTMLSelectElement;
     traversalSelect: HTMLSelectElement;
     gridInput: HTMLInputElement;
+    /** Whether tiles that only touch at a corner count as neighbors. */
+    neighborSelect: HTMLSelectElement;
     isShapeMode(): boolean;
     gridSize(): number;
     /** The board size an opened pattern brought for this tiling, if any. */
@@ -92,6 +94,16 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             el("option", { value: option.value, textContent: option.label }),
         ),
     );
+    const neighborSelect = el(
+        "select",
+        {
+            class: "compare-field",
+            title: "Which tiles a rule counts, on every board. The square and triangle grids always count corners.",
+        },
+        NEIGHBOR_OPTIONS.map((option) =>
+            el("option", { value: option.value, textContent: option.label }),
+        ),
+    );
     const gridInput = numberField(16, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE);
 
     let boardSizes: Readonly<Record<string, BoardSize>> = {};
@@ -128,6 +140,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
         shapeSelect,
         traversalSelect,
         gridInput,
+        neighborSelect,
         isShapeMode,
         gridSize,
         boardSize: (geometry) => boardSizes[geometry],
@@ -139,6 +152,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             geometries,
             ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
             ...sizesFor(geometries),
+            ...(neighborSelect.value === "" ? {} : { corner_neighbors: true }),
         }),
         write(config): void {
             seedInput.value = config.seed;
@@ -150,6 +164,7 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             }
             gridInput.value = String(config.grid_size);
             boardSizes = config.board_sizes ?? {};
+            neighborSelect.value = config.corner_neighbors ? "corners" : "";
             shapeSelect.value =
                 config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
         },

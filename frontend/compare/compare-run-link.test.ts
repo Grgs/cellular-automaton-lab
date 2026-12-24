@@ -36,6 +36,21 @@ describe("compare-run-link", () => {
         });
     });
 
+    it("records corner neighbors, and leaves links without them as they were", async () => {
+        const { decodeCompareRunFragment, encodeCompareRunFragment } =
+            await import("./compare-run-link.js");
+        const reopen = (config: object) =>
+            decodeCompareRunFragment(
+                `#/compare&${encodeCompareRunFragment(config as CompareRunConfig)}`,
+            );
+
+        expect(reopen(runConfig({ corner_neighbors: true }))?.corner_neighbors).toBe(true);
+        expect(reopen(runConfig())).not.toHaveProperty("corner_neighbors");
+        expect(reopen({ ...runConfig(), corner_neighbors: "no" })).not.toHaveProperty(
+            "corner_neighbors",
+        );
+    });
+
     it("returns null when no run slot is present", async () => {
         const { decodeCompareRunFragment } = await import("./compare-run-link.js");
 

@@ -43,6 +43,12 @@ first needs it, and keeps what it downloaded for the rest of the visit.
   lays the unit out and places seeds, following Python's arithmetic exactly. The
   export fails if a tiling's adjacency does not actually repeat.
 
+The export holds the neighbors a tiling is defined with. When a wall counts
+corner neighbors too, `wall-boards.ts` finds them by matching the corners of the
+exported outlines, for either kind of board. The parity test compares them with
+the distances between the outlines and, for repeating tilings, with the counts
+from the exact neighbor map.
+
 [frontend/standalone/wall-engine.ts](../frontend/standalone/wall-engine.ts)
 steps the rules, for playback, painting, and the Lab. It covers
 every rule; a tiling-specific rule runs only on the tilings it names. Whirlpool

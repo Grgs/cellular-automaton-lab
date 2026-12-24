@@ -50,6 +50,9 @@ interface Place {
 const ANGLE_EPSILON = 1e-9;
 const ROW_BUCKET = 0.25;
 const ANGLE_BUCKET = 1e-9;
+/** Copies of one corner differ by under 1e-7, and different corners by over 0.01. */
+const CORNER_TOLERANCE = 1e-4;
+const CORNER_BUCKET = 1e-3;
 
 /** Python's `sum` of floats, which carries a correction term. */
 function sum(values: readonly number[]): number {
@@ -282,4 +285,78 @@ export function boardAt(tiling: WallTilingHeader, size: WallSize): WallBoard {
         ...board,
         topology_spec: { ...board.topology_spec, ...size },
     };
+}
+
+/** Whether a point lies along one of an outline's sides. */
+function liesOnSide([x, y]: Point, outline: readonly Point[]): boolean {
+    return outline.some(([ax, ay], index) => {
+        const [bx, by] = outline[(index + 1) % outline.length] ?? [ax, ay];
+        const length = Math.hypot(bx - ax, by - ay);
+        const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length;
+        const away = Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / length;
+        return away <= CORNER_TOLERANCE && along >= 0 && along <= length;
+    });
+}
+
+/** Each corner of a board, with the cells that have it as one of theirs. */
+function cornersOf(outlines: readonly Point[][]): { point: Point; cells: number[] }[] {
+    const corners: { point: Point; cells: number[] }[] = [];
+    const buckets = new Map<string, { point: Point; cells: number[] }>();
+    const key = (x: number, y: number): string =>
+        `${Math.floor(x / CORNER_BUCKET)}:${Math.floor(y / CORNER_BUCKET)}`;
+    outlines.forEach((outline, cell) => {
+        for (const [x, y] of outline) {
+            const known = buckets.get(key(x, y));
+            if (known) {
+                known.cells.push(cell);
+                continue;
+            }
+            const corner = { point: [x, y] as Point, cells: [cell] };
+            corners.push(corner);
+            // In every bucket that another copy of it could fall into.
+            for (const dx of [-CORNER_TOLERANCE, CORNER_TOLERANCE]) {
+                for (const dy of [-CORNER_TOLERANCE, CORNER_TOLERANCE]) {
+                    buckets.set(key(x + dx, y + dy), corner);
+                }
+            }
+        }
+    });
+    return corners;
+}
+
+/**
+ * Every cell's neighbors when touching at a corner counts too. Python exports
+ * the ones that share an edge; the rest follow from the outlines.
+ */
+export function touchingNeighbors({
+    cells,
+    neighbors,
+}: Pick<WallBoard, "cells" | "neighbors">): number[][] {
+    const outlines = cells.map(([, , , , ...points]) => {
+        const outline: Point[] = [];
+        for (let index = 0; index + 1 < points.length; index += 2) {
+            outline.push([points[index] ?? 0, points[index + 1] ?? 0]);
+        }
+        return outline;
+    });
+    const touching = neighbors.map((row) => new Set(row));
+    for (const { point, cells: owners } of cornersOf(outlines)) {
+        const around = new Set(owners);
+        for (const owner of owners) {
+            for (const neighbor of neighbors[owner] ?? []) {
+                // Where tiles are not edge to edge, a corner can lie on another tile's side.
+                if (!around.has(neighbor) && liesOnSide(point, outlines[neighbor] ?? [])) {
+                    around.add(neighbor);
+                }
+            }
+        }
+        for (const cell of around) {
+            for (const other of around) {
+                if (other !== cell) {
+                    touching[cell]?.add(other);
+                }
+            }
+        }
+    }
+    return touching.map((row) => [...row].sort((left, right) => left - right));
 }

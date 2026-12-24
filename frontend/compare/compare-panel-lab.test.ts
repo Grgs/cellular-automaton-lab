@@ -68,6 +68,7 @@ function gridFilmstrip(request: FilmstripRequest): SeedFilmstripResult {
         traversal: "bfs",
         frame_count: 1,
         grid_size: request.grid_size ?? SIDE,
+        ...(request.corner_neighbors ? { corner_neighbors: true } : {}),
         tilings: request.geometries.map((geometry) => {
             const { width, height } = request.board_sizes?.[geometry] ?? {
                 width: SIDE,
@@ -111,13 +112,14 @@ function pattern(overrides: Partial<OpenedPattern> = {}): OpenedPattern {
 async function mountLab() {
     const { mountComparePanel } = await import("./compare-panel.js");
     const requestFilmstrip = vi.fn(async (request: FilmstripRequest) => gridFilmstrip(request));
+    const previewTopology = vi.fn(async (request: TopologyPreviewRequest) => gridPreview(request));
     const onRouteChange = vi.fn();
     const handle = mountComparePanel({
         openOnMount: true,
         backend: {
             ...fakeBackend().backend,
             requestFilmstrip,
-            previewTopology: async (request) => gridPreview(request),
+            previewTopology,
         },
         bootstrapData: bootstrapData(),
         onRouteChange,
@@ -130,7 +132,7 @@ async function mountLab() {
             grid_size: SIDE,
             geometries,
         });
-    return { handle, requestFilmstrip, onRouteChange, runWall };
+    return { handle, requestFilmstrip, previewTopology, onRouteChange, runWall };
 }
 
 const isEnlarged = (): boolean => document.querySelector(".compare-filmstrip--speaker") !== null;
@@ -290,6 +292,52 @@ describe("the Lab on the wall", () => {
         const painted = document.querySelectorAll(".compare-filmstrip-board.is-painted");
         expect(painted).toHaveLength(1);
         expect(painted[0]?.querySelector(".compare-filmstrip-count")?.textContent).toBe("4 live");
+        handle.dispose();
+    });
+
+    it("counts corner neighbors on every board, keeping drawings", async () => {
+        const { handle, requestFilmstrip, previewTopology, runWall } = await mountLab();
+        await runWall(["square", "hex"]);
+        paintCell("c:4:4");
+        previewTopology.mockClear();
+        const neighborSelect = document
+            .querySelector('option[value="corners"]')
+            ?.closest("select") as HTMLSelectElement;
+        neighborSelect.value = "corners";
+        neighborSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        await vi.waitFor(() => expect(requestFilmstrip).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+
+        expect(requestFilmstrip.mock.calls.at(-1)?.[0].corner_neighbors).toBe(true);
+        for (const geometry of ["square", "hex"]) {
+            expect(previewTopology).toHaveBeenCalledWith({
+                geometry,
+                width: SIDE,
+                height: SIDE,
+                patch_depth: 0,
+                corner_neighbors: true,
+            });
+        }
+        expect(document.querySelectorAll(".compare-filmstrip-board.is-painted")).toHaveLength(1);
+        expect(document.querySelector(".compare-caption")?.textContent).toContain(
+            "counting corners",
+        );
+        handle.dispose();
+    });
+
+    it("opens a pattern with the neighbors it was made with", async () => {
+        const { handle, requestFilmstrip, runWall } = await mountLab();
+        await runWall(["hex", "square"]);
+        const opened = pattern({ topologySpec: spec("Square"), cornerNeighbors: true });
+
+        // The board on the wall is the same size, but counts its neighbors another way.
+        expect(await handle.openSharedPattern(opened)).toBeNull();
+        expect(boardNames()).toEqual(["Square"]);
+        expect(requestFilmstrip.mock.calls.at(-1)?.[0].corner_neighbors).toBe(true);
+
+        const { cornerNeighbors: _, ...older } = opened;
+        expect(await handle.openSharedPattern(older)).toBeNull();
+        expect(requestFilmstrip.mock.calls.at(-1)?.[0]).not.toHaveProperty("corner_neighbors");
         handle.dispose();
     });
 

@@ -29,6 +29,8 @@ export interface CompareRunConfig {
     pattern?: string;
     /** Tilings whose board has its own size, as an opened pattern's does. */
     board_sizes?: Readonly<Record<string, BoardSize>>;
+    /** Present when tiles that touch at a corner count as neighbors too. */
+    corner_neighbors?: true;
 }
 
 interface HashSlot {
@@ -183,6 +185,9 @@ export function validateRunConfig(value: unknown): CompareRunConfig {
     }
     if (value.board_sizes !== undefined) {
         config.board_sizes = currentBoardSizes(validateBoardSizes(value.board_sizes));
+    }
+    if (value.corner_neighbors === true) {
+        config.corner_neighbors = true;
     }
     return config;
 }

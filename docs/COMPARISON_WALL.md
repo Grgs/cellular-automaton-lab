@@ -13,7 +13,8 @@ The caption above the boards says what the wall shows, and holds the wall, rule,
 - **Seed** chooses a named shape, or **Draw your own…**, which opens Setup at the bit-level seed pad. A custom seed is a string: one digit per cell, outward from the center, with 0 for dead, 1 for live, and higher digits for a rule's other states.
 - **Rule** lists the rules that run on every tiling. While a board is enlarged, it also offers that tiling's own rules, such as Kagome Life; choosing one leaves that board alone on the wall, undoably. It also offers WireWorld then, since that rule needs wires drawn on a board. The **Sparks in WireWorld** wall comes with its own wires.
 - **All tilings** runs the wall's rule and seed on every tiling at once, as described below. **+** adds one tiling by name. Unsupported or duplicate choices are disabled.
-- **More** opens Setup and the Inspector. Setup contains traversal, grid size, and the seed pad. It also says whether the wall matches the settings.
+- **More** opens Setup and the Inspector. Setup contains traversal, grid size, neighbors, and the seed pad. It also says whether the wall matches the settings.
+- **Neighbors**, in Setup, says which tiles a rule counts on every board: those **Sharing an edge**, or those **Touching at a corner too**. The square and triangle grids count corners either way, as they always have, so the second choice puts the other tilings on the same terms. It changes most of them a lot: a rhombus of Rhombille goes from 4 neighbors to 10. The seed lands on the same cells, and the caption says when corners count.
 
 Every selected board starts from the same seed, rule, traversal, and grid-size policy. The backend rejects incompatible combinations even when a request bypasses the UI.
 
@@ -72,7 +73,7 @@ A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an 
 
 ## Save and share
 
-**Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused. If the link names a rule or tiling this version does not have, the status line says so. A link that cannot be read leaves the usual wall and says why.
+**Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused. Run links, board links, pattern files, and saved runs record when corner neighbors count; one without that record counts edges. If the link names a rule or tiling this version does not have, the status line says so. A link that cannot be read leaves the usual wall and says why.
 
 Refreshing the page brings the wall back paused on the same generation, with its drawings, though they can no longer be undone. This uses `sessionStorage`: each tab keeps its own wall until it is closed, and a new visit opens on the featured one. A link in the address opens only if it is not the one this wall came from.
 

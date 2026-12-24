@@ -97,7 +97,8 @@ function isCompareRunConfig(value: unknown): value is CompareRunConfig {
         typeof value.grid_size === "number" &&
         Array.isArray(value.geometries) &&
         value.geometries.every((geometry) => typeof geometry === "string") &&
-        (value.pattern === undefined || typeof value.pattern === "string")
+        (value.pattern === undefined || typeof value.pattern === "string") &&
+        (value.corner_neighbors === undefined || value.corner_neighbors === true)
     );
 }
 

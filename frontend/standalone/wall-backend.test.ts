@@ -103,6 +103,24 @@ describe("wall backend", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    it("counts tiles that touch at a corner only when asked", async () => {
+        // Three triangles in a row, each meeting the next at one point.
+        serve({ "index.json": INDEX, "square.json": { ...BOARD, neighbors: [[], [], []] } });
+        const backend = createWallBackend("https://wall.test/");
+        const size = { geometry: "square", width: 3, height: 3 };
+
+        const corners = await backend.previewTopology({ ...size, corner_neighbors: true });
+        expect(corners.neighbors).toEqual([[1], [0, 2], [1]]);
+        expect((await backend.previewTopology(size)).neighbors).toEqual([[], [], []]);
+
+        const run = await backend.requestFilmstrip({ ...REQUEST, corner_neighbors: true });
+        expect(run.corner_neighbors).toBe(true);
+        expect(run.tilings[0]?.frames[1]).toEqual({ a: 1, b: 2, c: 1 });
+        const usual = await backend.requestFilmstrip(REQUEST);
+        expect(usual).not.toHaveProperty("corner_neighbors");
+        expect(usual.tilings[0]?.frames[1]).toEqual({ b: 2 });
+    });
+
     it("refuses a run outside the export with a reason", async () => {
         serve({ "index.json": INDEX, "square.json": BOARD });
         const backend = createWallBackend("https://wall.test/");

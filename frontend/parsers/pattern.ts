@@ -14,6 +14,7 @@ interface PatternPayloadCandidate {
     topology_spec?: unknown;
     rule?: unknown;
     cells_by_id?: unknown;
+    corner_neighbors?: unknown;
 }
 
 function ensurePatternObject(value: unknown): PatternPayloadCandidate {
@@ -126,6 +127,7 @@ export function parsePatternText(text: string): ParsedPattern {
         },
         rule: parseRuleName(pattern.rule),
         cellsById,
+        ...(pattern.corner_neighbors === true ? { cornerNeighbors: true } : {}),
         patchDepth: 0,
         width: 0,
         height: 0,

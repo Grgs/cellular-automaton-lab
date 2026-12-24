@@ -5,7 +5,7 @@
 
 import type { SimulationBackend } from "../types/backend.js";
 import type { FilmstripRequest } from "../types/domain.js";
-import { boardAt } from "./wall-boards.js";
+import { boardAt, touchingNeighbors } from "./wall-boards.js";
 import {
     boardSizeFor,
     filmstripGeometries,
@@ -67,6 +67,7 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
     void wallIndex();
     const tilings = new Map<string, Promise<WallTilingHeader | null>>();
     const boards = new Map<string, WallBoard>();
+    const touching = new WeakMap<WallBoard, number[][]>();
 
     function loadFile(name: string, geometry: string): Promise<WallTilingHeader | null> {
         let pending = tilings.get(name);
@@ -113,6 +114,16 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
         return board;
     }
 
+    /** The board as a request sees it: its neighbors share an edge, or a corner too. */
+    function withNeighbors(board: WallBoard, cornersToo: boolean | undefined): WallBoard {
+        if (!cornersToo) {
+            return board;
+        }
+        const neighbors = touching.get(board) ?? touchingNeighbors(board);
+        touching.set(board, neighbors);
+        return { ...board, neighbors };
+    }
+
     return {
         async getRules() {
             const index = await wallIndex();
@@ -135,7 +146,9 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
                         return size ? buildBoard(tiling, size) : null;
                     }),
                 );
-                const ready = built.filter((board) => board !== null);
+                const ready = built
+                    .filter((board) => board !== null)
+                    .map((board) => withNeighbors(board, request.corner_neighbors));
                 if (ready.length === loaded.length) {
                     const result = runFilmstrip(index, ready, request);
                     if (result) {
@@ -154,7 +167,10 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
             const size = tiling && previewSize(tiling, request);
             const board = size && (await buildBoard(tiling, size));
             if (board) {
-                const preview = previewFromBoard(board, request);
+                const preview = previewFromBoard(
+                    withNeighbors(board, request.corner_neighbors),
+                    request,
+                );
                 if (preview) {
                     return preview;
                 }

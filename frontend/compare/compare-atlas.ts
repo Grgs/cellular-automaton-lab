@@ -610,6 +610,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             width: spec.width,
             height: spec.height,
             ...(spec.patch_depth === undefined ? {} : { patch_depth: spec.patch_depth }),
+            ...(config.corner_neighbors ? { corner_neighbors: true } : {}),
         });
         // Let the page draw and answer between boards.
         await new Promise((resolve) => setTimeout(resolve));

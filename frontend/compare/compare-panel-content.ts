@@ -270,7 +270,8 @@ export function createComparePanelContent(
     let rulesLoaded = false;
     let disposed = false;
 
-    const { ruleSelect, seedInput, shapeSelect, traversalSelect, gridInput, isShapeMode } = form;
+    const { ruleSelect, seedInput, shapeSelect, traversalSelect, gridInput, neighborSelect } = form;
+    const { isShapeMode } = form;
 
     const seedPreview = createSeedPreview({
         backend: options.backend,
@@ -286,6 +287,7 @@ export function createComparePanelContent(
                 topology_spec: preview.topology_spec,
                 rule: selectedRuleName(),
                 cells_by_id: cellsById,
+                ...(neighborSelect.value === "" ? {} : { corner_neighbors: true }),
             }),
         getTilings: () =>
             allTilings
@@ -335,6 +337,7 @@ export function createComparePanelContent(
         applySetupEdit(redrawPreview);
     });
     traversalSelect.addEventListener("change", () => applySetupEdit(refreshPreview));
+    neighborSelect.addEventListener("change", () => applySetupEdit(redrawPreview));
     gridInput.addEventListener("change", () => applySetupEdit(refreshPreview));
     gridInput.addEventListener("input", () => applySetupEdit());
     // Copy-link and configure collapse into compact dock icons rather than
@@ -846,7 +849,7 @@ export function createComparePanelContent(
         });
     }
 
-    /** Whether two run keys differ at most in their tilings, and in the rule if that is ignored. */
+    /** Whether two run keys differ at most in their tilings, and, if ignored, in the rule and neighbors. */
     function isSameRun(
         leftKey: string | null,
         rightKey: string,
@@ -856,16 +859,19 @@ export function createComparePanelContent(
             return false;
         }
         const [left, right] = [leftKey, rightKey].map((key) => JSON.parse(key) as CompareRunConfig);
-        const shared = (config?: CompareRunConfig): string =>
-            JSON.stringify({
-                ...config,
+        const shared = (config?: CompareRunConfig): string => {
+            // Named fields go last, so that both runs list theirs in one order.
+            const { board_sizes, corner_neighbors, ...rest } = config ?? {};
+            return JSON.stringify({
+                ...rest,
                 geometries: [],
+                ...(ignoreRule ? { rule: "" } : { corner_neighbors }),
                 // The sizes of the boards that both runs have.
                 board_sizes: left?.geometries
                     .filter((geometry) => right?.geometries.includes(geometry))
-                    .map((geometry) => config?.board_sizes?.[geometry] ?? null),
-                ...(ignoreRule ? { rule: "" } : {}),
+                    .map((geometry) => board_sizes?.[geometry] ?? null),
             });
+        };
         return shared(left) === shared(right);
     }
 
@@ -1024,6 +1030,7 @@ export function createComparePanelContent(
             shown &&
             isFilmstripCurrent() &&
             filmstrip?.rule_name === rule.name &&
+            filmstrip.corner_neighbors === pattern.cornerNeighbors &&
             hasBoardSize(shown.topology_spec, size)
         ) {
             filmstripTransport.pause();
@@ -1045,6 +1052,7 @@ export function createComparePanelContent(
             grid_size: form.gridSize(),
             geometries: [geometry],
             board_sizes: { [geometry]: size },
+            ...(pattern.cornerNeighbors ? { corner_neighbors: true } : {}),
         });
         selection.replaceAll([geometry]);
         renderTilingChecklist();
@@ -1187,6 +1195,7 @@ export function createComparePanelContent(
             el("div", { class: "compare-form" }, [
                 labeledField("Traversal", traversalSelect),
                 labeledField("Grid size", gridInput),
+                labeledField("Neighbors", neighborSelect),
             ]),
             seedWorkspace,
         ],
@@ -1476,11 +1485,12 @@ export function createComparePanelContent(
     }
 
     /** A run in words, without its tilings. */
-    function describeRun({ rule, pattern }: CompareRunConfig): string {
+    function describeRun({ rule, pattern, corner_neighbors }: CompareRunConfig): string {
         const seed = SEED_SHAPE_OPTIONS.find(({ value }) => value !== "" && value === pattern);
         // "The acorn seed", but "the R-pentomino seed".
         const name = seed?.label.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
-        return `${ruleByName(rule)?.display_name ?? rule} from ${name ? `the ${name} seed` : "a seed of your own"}`;
+        const counting = corner_neighbors ? ", counting corners," : "";
+        return `${ruleByName(rule)?.display_name ?? rule}${counting} from ${name ? `the ${name} seed` : "a seed of your own"}`;
     }
 
     /** The caption of a wall that is not a featured one. */
@@ -2055,6 +2065,7 @@ export function createComparePanelContent(
             geometries: runConfig.geometries,
             ...(runConfig.pattern === undefined ? {} : { pattern: runConfig.pattern }),
             ...(runConfig.board_sizes === undefined ? {} : { board_sizes: runConfig.board_sizes }),
+            ...(runConfig.corner_neighbors ? { corner_neighbors: true } : {}),
         };
 
         try {
