@@ -439,13 +439,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     }
 
     function matches({ tiling }: Card): boolean {
-        return matchesTilingSearch(
-            search.value,
-            tiling.label,
-            tiling.geometry,
-            tiling.family,
-            tiling.group,
-        );
+        return matchesTilingSearch(search.value, tiling.geometry, tiling);
     }
 
     /** Put each card in the group its fate belongs to. */

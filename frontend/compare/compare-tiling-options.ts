@@ -1,5 +1,6 @@
 import { formerNames } from "../merged-tilings.js";
 import type { AppBootstrapData, TopologyOption } from "../types/domain.js";
+import { tilingSearchWords } from "./tiling-search-words.js";
 
 export interface CompareTilingOption {
     geometry: string;
@@ -13,6 +14,7 @@ export interface CompareTilingOption {
     order: number;
     renderKind: string;
     sizingMode: string;
+    searchWords: readonly string[];
 }
 
 export function comparisonTilingOptions(bootstrapData: AppBootstrapData): CompareTilingOption[] {
@@ -37,6 +39,7 @@ export function comparisonTilingOptions(bootstrapData: AppBootstrapData): Compar
             order: definition.picker_order,
             renderKind: definition.render_kind,
             sizingMode: definition.sizing_mode,
+            searchWords: tilingSearchWords(definition.tiling_family, definition.label),
         }))
         .filter((option): option is CompareTilingOption => option.geometry.length > 0);
 }
@@ -46,24 +49,47 @@ const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 function searchable(text: string): string {
     return text
         .toLowerCase()
-        .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (digit) => `^${SUPERSCRIPTS.indexOf(digit)}`);
+        .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (digit) => `^${SUPERSCRIPTS.indexOf(digit)}`)
+        .replaceAll("-", " ");
+}
+
+/** Whether a word in the text begins with this one. */
+function hasWord(text: string, word: string): boolean {
+    return ` ${text.replace(/[(/{]/g, " ")}`.includes(` ${word}`);
 }
 
 /**
- * Whether a tiling search finds this name or any of the other fields. A name such as "#15 (3⁶; 3³.4²)"
- * is a 2-uniform tiling's published number, so "2-uniform #15" finds it, and so does "3^6"; "3u #4"
- * is a 3-uniform one's.
+ * Whether a tiling search finds this tiling: by part of its name, geometry, family, or group, or
+ * by the beginning of one of its search words. A name such as "#15 (3⁶; 3³.4²)" is a 2-uniform
+ * tiling's published number, so "2-uniform #15" finds it, and so does "3^6"; "3u #4" is a
+ * 3-uniform one's.
  * A geometry also answers to the names of a duplicate that was merged into it.
+ *
+ * Several words also find a tiling that has them apart, so "triangles squares" finds what has both.
+ * That takes words with letters: in "3-uniform #5", the number alone would find other tilings.
  */
 export function matchesTilingSearch(
     query: string,
-    label: string,
-    ...fields: readonly string[]
+    geometry: string,
+    tiling: Pick<CompareTilingOption, "label" | "family" | "group" | "searchWords">,
 ): boolean {
+    const { label } = tiling;
     const wanted = searchable(query.trim());
     const fullName = label.replace(/^#/, "2-uniform #").replace(/^3u #/, "3-uniform #");
-    return [label, fullName, ...fields, ...fields.flatMap(formerNames)].some((field) =>
-        searchable(field).includes(wanted),
+    const names = [
+        label,
+        fullName,
+        geometry,
+        tiling.family,
+        tiling.group,
+        ...formerNames(geometry),
+    ].map(searchable);
+    const words = tiling.searchWords.map(searchable);
+    if (names.some((name) => name.includes(wanted)) || words.some((word) => hasWord(word, wanted)))
+        return true;
+    const parts = query.trim().split(/\s+/).map(searchable);
+    return parts.every(
+        (part) => /[a-z]/.test(part) && [...names, ...words].some((text) => hasWord(text, part)),
     );
 }
 
@@ -77,7 +103,7 @@ export function wallTilingPickerOptions(options: readonly CompareTilingOption[])
         previewKey: option.previewKey,
         renderKind: option.renderKind,
         sizingMode: option.sizingMode,
-        searchAliases: [],
+        searchWords: option.searchWords,
     }));
 }
 

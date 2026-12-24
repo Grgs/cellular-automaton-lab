@@ -106,7 +106,7 @@ export interface TopologyOption {
     previewKey: string;
     renderKind: string;
     sizingMode: string;
-    searchAliases: readonly string[];
+    searchWords: readonly string[];
 }
 
 export interface AdjacencyModeOption {

@@ -20,6 +20,7 @@ function tiling(geometry: string, family: string): CompareTilingOption {
         order: 0,
         renderKind: "polygon",
         sizingMode: "grid",
+        searchWords: [],
     };
 }
 
