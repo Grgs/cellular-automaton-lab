@@ -5,6 +5,10 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+No completed changes yet.
+
+## `v0.7.0` Preview Release Candidate
+
 - **Five hyperbolic tilings: Heptagons {7,3}, Octagons {8,3}, Pentagons {5,4}, Squares {4,5}, and Triangles {3,7}.** The numbers are a tile's sides, then the tiles at each corner. They cannot lie flat, so each board is a round disk. In the hyperbolic plane all tiles of a board are the same size; on the page they shrink toward the rim. The tiling goes on forever but the board stops, with a large share of its tiles in the last ring, so the rim soon changes the middle. Under Life B2/S23 the first two usually stay busy, while the other three die or settle within about ten generations unless **Neighbors** counts corners too. The tiling picker has a new **Hyperbolic** group for them.
 - **One side more**, a new featured wall: the same wave on hexagons, heptagons, and octagons, three at every corner. On the flat grid each ring has 6 tiles more than the last. In the hyperbolic plane the rings go 7, 21, 56, 147 and 8, 32, 120.
 - **Penrose P1 is now the real one:** mostly pentagons, with stars, boats, and thin diamonds between them. Until now the tiling under that name was made of rhombs, with some joined into larger tiles, and had no pentagons at all. Its two constructions, Distributed and Boat-Star, are gone. Links and saved walls that name either open the new tiling at its usual size, where a run can go differently. Patterns drawn on the old tiles do not fit and say so.
