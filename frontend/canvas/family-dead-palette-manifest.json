@@ -2163,6 +2163,81 @@
       ]
     },
     {
+      "geometry": "conch",
+      "variants": [
+        {
+          "label": "conch-sides-1-2",
+          "selector": {"kind": "conch-sides-1-2"},
+          "color": {"token": "toneFlax"}
+        },
+        {
+          "label": "conch-sides-1-3",
+          "selector": {"kind": "conch-sides-1-3"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "conch-sides-1-4",
+          "selector": {"kind": "conch-sides-1-4"},
+          "color": {"token": "toneRose"}
+        },
+        {
+          "label": "conch-sides-2-3",
+          "selector": {"kind": "conch-sides-2-3"},
+          "color": {"token": "toneSand"}
+        },
+        {
+          "label": "conch-sides-2-4",
+          "selector": {"kind": "conch-sides-2-4"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "conch-sides-3-4",
+          "selector": {"kind": "conch-sides-3-4"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "danzer-7-fold",
+      "variants": [
+        {
+          "label": "danzer-7-fold-scalene",
+          "selector": {"kind": "danzer-7-fold-scalene"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "danzer-7-fold-slim",
+          "selector": {"kind": "danzer-7-fold-slim"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "danzer-7-fold-wide",
+          "selector": {"kind": "danzer-7-fold-wide"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "girih",
+      "variants": [
+        {
+          "label": "girih-bowtie",
+          "selector": {"kind": "girih-bowtie"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "girih-hexagon",
+          "selector": {"kind": "girih-hexagon"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "girih-decagon",
+          "selector": {"kind": "girih-decagon"},
+          "color": {"token": "toneCream"}
+        }
+      ]
+    },
+    {
       "geometry": "equithirds",
       "variants": [
         {

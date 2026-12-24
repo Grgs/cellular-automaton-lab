@@ -207,8 +207,24 @@ The order is intentional:
   - [Ammann A4](https://tilings.math.uni-bielefeld.de/substitution/ammann-a4/)
   - The rule picture shows every side in terms of 1 and the square root of 2.
     Each grown tile can be cut into the pictured pieces in only one way.
+- `conch`
+  - [Conch](https://tilings.math.uni-bielefeld.de/substitution/conch/)
+  - The page gives the growth factor as a root of `x^4 - x + 1`. Everything else
+    follows from that and from the order of the two pieces in the rule picture.
+    The other order gives the same tiling turned by half a turn.
+- `danzer-7-fold`
+  - [Danzer's 7-fold original](https://tilings.math.uni-bielefeld.de/substitution/danzers-7-fold-original/)
+  - The arrows in the rule picture give each triangle its hand. One arrow between
+    two slim triangles could point either way as far as the rule goes. The picture
+    and the published patch agree on it.
+  - The site's page named just "Danzer's 7-fold" is a different tiling, and its
+    rule picture does not match its own patch.
 - `equithirds`
   - [Equithirds](https://tilings.math.uni-bielefeld.de/substitution/equithirds/)
+- `girih`
+  - [Bowtie-Hexagon-Decagon 1](https://tilings.math.uni-bielefeld.de/substitution/bowtie-hexagon-10gon-1/)
+  - The site has two more tilings of the same tiles by the same author, with
+    larger growth factors.
 - `l-tetromino`
   - [Rep-tile (L-tromino / L-tetromino / P-pentomino are rep-n^2)](https://en.wikipedia.org/wiki/Rep-tile)
   - Shipped as the exact integer-lattice rep-4 substitution of the L-tetromino
