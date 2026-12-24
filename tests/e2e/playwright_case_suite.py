@@ -2292,16 +2292,17 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         position.to_have_text(re.compile(r"^1 / "))
         expect(boards).to_have_count(4, timeout=60_000)
 
-        # A wall of your own stays as the last page.
+        # A wall of your own stays as the last page. The menu lists it with the others.
+        pages = self.page.locator('select[aria-label="Featured wall"] option').count()
         self.page.locator('select[aria-label="Comparison rule"]').select_option("conway")
         wall.to_have_value("")
         self.page.wait_for_timeout(400)
         self.page.locator(page).hover()
         self.page.mouse.wheel(0, 120)
-        position.to_have_text("1 / 7")
+        position.to_have_text(f"1 / {pages}")
         self.page.wait_for_timeout(400)
         self.page.mouse.wheel(0, -120)
-        position.to_have_text("7 / 7")
+        position.to_have_text(f"{pages} / {pages}")
         self._expect('select[aria-label="Comparison rule"]').to_have_value("conway")
         self._expect_clean_console()
 

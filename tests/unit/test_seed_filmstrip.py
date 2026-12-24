@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 try:
+    from backend.simulation.periodic_neighbor_maps import installed_neighbor_key
     from backend.simulation.seeding import run_seed_filmstrip
     from backend.simulation.seeding.comparison import (
         MAX_COMPARISON_CELLS_PER_TILING,
@@ -20,6 +21,7 @@ try:
     from backend.simulation.topology_preview import build_topology_preview
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from backend.simulation.periodic_neighbor_maps import installed_neighbor_key
     from backend.simulation.seeding import run_seed_filmstrip
     from backend.simulation.seeding.comparison import (
         MAX_COMPARISON_CELLS_PER_TILING,
@@ -178,7 +180,9 @@ class FeaturedWallTests(unittest.TestCase):
     in ``alive`` must have live cells and never return to an earlier generation
     through ``alive_through``, those in ``settled`` must repeat with a period of
     at most 2 from ``settled_by``, and those in ``cycles`` must repeat with
-    exactly their period from ``cycles_by``.
+    exactly their period from ``cycles_by``. Those in ``twins`` must be one tiling
+    to a rule that counts neighbors, and have the same live count in every
+    generation until all of them die out at ``twins_die_at``.
     """
 
     def test_every_featured_wall_does_what_it_says(self) -> None:
@@ -192,6 +196,7 @@ class FeaturedWallTests(unittest.TestCase):
                 claims["alive_through"],
                 claims.get("settled_by", 0) + 2,
                 claims.get("cycles_by", 0) + 2 * max(cycles.values(), default=0),
+                claims.get("twins_die_at", 0),
             )
             filmstrip = run_seed_filmstrip(
                 seed=config["seed"],
@@ -233,6 +238,13 @@ class FeaturedWallTests(unittest.TestCase):
                         next((step for step in range(1, len(tail)) if tail[step] == tail[0]), None),
                         period,
                     )
+            if twins := claims.get("twins"):
+                counts_by_twin = [[len(frame) for frame in frames[twin]] for twin in twins]
+                with self.subTest(wall=wall["label"], twins=twins):
+                    self.assertGreater(len(twins), 1)
+                    self.assertEqual(len({installed_neighbor_key(twin) for twin in twins}), 1)
+                    self.assertTrue(all(counts == counts_by_twin[0] for counts in counts_by_twin))
+                    self.assertEqual(counts_by_twin[0].index(0), claims["twins_die_at"])
 
 
 class FilmstripRequestTests(unittest.TestCase):
