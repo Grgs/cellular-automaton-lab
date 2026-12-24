@@ -2,10 +2,10 @@
   "geometry": "type-15-pentagonal",
   "neighbor_mode": "segment-overlap",
   "base_edge": 52.0,
-  "unit_width": 225.11005834,
-  "unit_height": 461.25908751,
+  "unit_width": 225.110058,
+  "unit_height": 461.259088,
   "min_dimension": 1,
-  "min_x": -56.277515,
+  "min_x": -56.277514,
   "min_y": -20.599,
   "max_x": 260.788573,
   "max_y": 461.259088,
@@ -79,7 +79,7 @@
       "kind": "pentagon",
       "prefix": "p",
       "center": {
-        "x": 66.42912,
+        "x": 66.429121,
         "y": 124.914429
       },
       "vertices": [
@@ -172,7 +172,7 @@
       "kind": "pentagon",
       "prefix": "p",
       "center": {
-        "x": 194.359453,
+        "x": 194.359452,
         "y": 315.745658
       },
       "vertices": [
@@ -546,7 +546,7 @@
       "kind": "pentagon",
       "prefix": "p",
       "center": {
-        "x": 178.98415,
+        "x": 178.984149,
         "y": 12.3594
       },
       "vertices": [
@@ -595,7 +595,7 @@
           "y": 230.629544
         },
         {
-          "x": -56.277515,
+          "x": -56.277514,
           "y": 210.030544
         },
         {
@@ -704,7 +704,7 @@
       "kind": "pentagon",
       "prefix": "p",
       "center": {
-        "x": 81.804423,
+        "x": 81.804424,
         "y": 428.300688
       },
       "vertices": [
