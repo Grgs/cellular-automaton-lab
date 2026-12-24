@@ -104,4 +104,16 @@ describe("compare-storage", () => {
         deleteSavedCompareRun(saved.id, storage);
         expect(isCompareDemoSeen(storage)).toBe(true);
     });
+
+    it("opens saved walls and sets that name a merged tiling with the one that was kept", () => {
+        const storage = memoryStorage();
+        saveCompareRun("Old wall", config({ geometries: ["snub-square-dual", "square"] }), storage);
+        saveTilingSet("Old set", ["deltoidal-hexagonal", "deltoidal-trihexagonal"], storage);
+
+        expect(listSavedCompareRuns(storage)[0]?.config.geometries).toEqual([
+            "cairo-pentagonal",
+            "square",
+        ]);
+        expect(listSavedTilingSets(storage)[0]?.geometries).toEqual(["deltoidal-trihexagonal"]);
+    });
 });

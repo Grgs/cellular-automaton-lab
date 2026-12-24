@@ -9,6 +9,7 @@
  * compare workspace route as its own hash segment.
  */
 
+import { currentBoardSizes, currentGeometries } from "../merged-tilings.js";
 import type { BoardSize } from "../types/domain.js";
 import { MAX_COMPARE_GRID_SIZE, MIN_COMPARE_GRID_SIZE } from "./compare-limits.js";
 
@@ -118,20 +119,14 @@ function validateGeometries(value: unknown): readonly string[] {
             "Run link is invalid: at least one tiling is required.",
         );
     }
-    const geometries: string[] = [];
-    const seen = new Set<string>();
     for (const item of value) {
         if (typeof item !== "string" || item.trim().length === 0) {
             throw new CompareRunLinkDecodeError(
                 "Run link is invalid: tilings must be non-empty strings.",
             );
         }
-        if (!seen.has(item)) {
-            seen.add(item);
-            geometries.push(item);
-        }
     }
-    return geometries;
+    return currentGeometries(value);
 }
 
 const OWN_SIDES = [3, 250] as const;
@@ -187,7 +182,7 @@ export function validateRunConfig(value: unknown): CompareRunConfig {
         config.pattern = validateNonEmptyString(value.pattern, "pattern");
     }
     if (value.board_sizes !== undefined) {
-        config.board_sizes = validateBoardSizes(value.board_sizes);
+        config.board_sizes = currentBoardSizes(validateBoardSizes(value.board_sizes));
     }
     return config;
 }

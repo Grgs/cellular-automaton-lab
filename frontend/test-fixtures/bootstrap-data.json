@@ -437,64 +437,6 @@
       }
     },
     {
-      "tiling_family": "deltoidal-hexagonal",
-      "label": "Deltoidal Hexagonal",
-      "picker_group": "Periodic Mixed",
-      "picker_order": 215,
-      "mode_type": "adjacency",
-      "mode_label": "Mode",
-      "mode_labels": {},
-      "sizing_mode": "grid",
-      "family": "mixed",
-      "render_kind": "polygon_periodic",
-      "viewport_sync_mode": "backend-sync",
-      "supported_adjacency_modes": [
-        "edge"
-      ],
-      "default_adjacency_mode": "edge",
-      "default_rules": {
-        "edge": "life-b2-s23"
-      },
-      "geometry_keys": {
-        "edge": "deltoidal-hexagonal"
-      },
-      "sizing_policy": {
-        "control": "cell_size",
-        "default": 12,
-        "min": 8,
-        "max": 20
-      }
-    },
-    {
-      "tiling_family": "snub-square-dual",
-      "label": "Snub Square Dual",
-      "picker_group": "Periodic Mixed",
-      "picker_order": 220,
-      "mode_type": "adjacency",
-      "mode_label": "Mode",
-      "mode_labels": {},
-      "sizing_mode": "grid",
-      "family": "mixed",
-      "render_kind": "polygon_periodic",
-      "viewport_sync_mode": "backend-sync",
-      "supported_adjacency_modes": [
-        "edge"
-      ],
-      "default_adjacency_mode": "edge",
-      "default_rules": {
-        "edge": "life-b2-s23"
-      },
-      "geometry_keys": {
-        "edge": "snub-square-dual"
-      },
-      "sizing_policy": {
-        "control": "cell_size",
-        "default": 10,
-        "min": 8,
-        "max": 18
-      }
-    },
-    {
       "tiling_family": "kisrhombille",
       "label": "Kisrhombille",
       "picker_group": "Periodic Mixed",
@@ -2394,36 +2336,6 @@
       "max_x": 151.5,
       "max_y": 281.5,
       "cell_count_per_unit": 12,
-      "row_offset_x": 0.0
-    },
-    {
-      "geometry": "deltoidal-hexagonal",
-      "label": "Deltoidal Hexagonal",
-      "metric_model": "pattern",
-      "base_edge": 40.993902,
-      "unit_width": 142.0,
-      "unit_height": 246.0,
-      "min_dimension": 1,
-      "min_x": -26.0,
-      "min_y": -26.0,
-      "max_x": 151.5,
-      "max_y": 220.0,
-      "cell_count_per_unit": 12,
-      "row_offset_x": 0.0
-    },
-    {
-      "geometry": "snub-square-dual",
-      "label": "Snub Square Dual",
-      "metric_model": "pattern",
-      "base_edge": 38.795122,
-      "unit_width": 142.0,
-      "unit_height": 142.0,
-      "min_dimension": 1,
-      "min_x": -35.5,
-      "min_y": -35.5,
-      "max_x": 142.0,
-      "max_y": 142.0,
-      "cell_count_per_unit": 8,
       "row_offset_x": 0.0
     },
     {

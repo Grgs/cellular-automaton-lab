@@ -19,8 +19,7 @@ SKETCHES = Path(__file__).resolve().parents[2] / "tools" / "sketch_examples"
 # A new tiling lands here only on purpose: its shapes are the only thing it adds.
 SAME_NEIGHBORS = {
     frozenset({"archimedean-4-8-8", "pythagorean"}),
-    frozenset({"cairo-pentagonal", "snub-square-dual", "basketweave", "pentagon-crosses"}),
-    frozenset({"deltoidal-trihexagonal", "deltoidal-hexagonal"}),
+    frozenset({"cairo-pentagonal", "basketweave", "pentagon-crosses"}),
     frozenset({"house-pentagonal", "prismatic-pentagonal"}),
 }
 

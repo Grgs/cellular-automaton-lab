@@ -71,7 +71,6 @@ ARCHIMEDEAN_33344_GEOMETRY = "archimedean-3-3-3-4-4"
 ARCHIMEDEAN_33336_GEOMETRY = "archimedean-3-3-3-3-6"
 KAGOME_GEOMETRY = "trihexagonal-3-6-3-6"
 RHOMBILLE_GEOMETRY = "rhombille"
-DELTOIDAL_HEXAGONAL_GEOMETRY = "deltoidal-hexagonal"
 TETRAKIS_SQUARE_GEOMETRY = "tetrakis-square"
 # Square-grid split into congruent 45-45-90 triangles. This is intentionally
 # distinct from the equilateral triangular lattice and gives users a simple
@@ -81,7 +80,6 @@ TRIAKIS_TRIANGULAR_GEOMETRY = "triakis-triangular"
 DELTOIDAL_TRIHEXAGONAL_GEOMETRY = "deltoidal-trihexagonal"
 PRISMATIC_PENTAGONAL_GEOMETRY = "prismatic-pentagonal"
 FLORET_PENTAGONAL_GEOMETRY = "floret-pentagonal"
-SNUB_SQUARE_DUAL_GEOMETRY = "snub-square-dual"
 # 2-uniform tiling #10 [3^6; 3^2.6^2]: hexagons share three alternating
 # edges in a honeycomb arrangement, leaving pure triangular-lattice gaps.
 UNIFORM_2_10_GEOMETRY = "uniform-2-10-36-3262"

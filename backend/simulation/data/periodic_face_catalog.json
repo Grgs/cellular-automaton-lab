@@ -176,38 +176,6 @@
     "minimum_grid_dimension": 1
   },
   {
-    "geometry": "deltoidal-hexagonal",
-    "label": "Deltoidal Hexagonal",
-    "picker_group": "Periodic Mixed",
-    "picker_order": 215,
-    "family": "mixed",
-    "viewport_sync_mode": "backend-sync",
-    "sizing_policy": {
-      "control": "cell_size",
-      "default": 12,
-      "min": 8,
-      "max": 20
-    },
-    "default_rule": "life-b2-s23",
-    "minimum_grid_dimension": 1
-  },
-  {
-    "geometry": "snub-square-dual",
-    "label": "Snub Square Dual",
-    "picker_group": "Periodic Mixed",
-    "picker_order": 220,
-    "family": "mixed",
-    "viewport_sync_mode": "backend-sync",
-    "sizing_policy": {
-      "control": "cell_size",
-      "default": 10,
-      "min": 8,
-      "max": 18
-    },
-    "default_rule": "life-b2-s23",
-    "minimum_grid_dimension": 1
-  },
-  {
     "geometry": "kisrhombille",
     "label": "Kisrhombille",
     "picker_group": "Periodic Mixed",

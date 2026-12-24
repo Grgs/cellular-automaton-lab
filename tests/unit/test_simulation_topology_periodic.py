@@ -20,14 +20,12 @@ try:
     )
     from backend.simulation.topology_family_manifest import (
         ARCHIMEDEAN_488_GEOMETRY,
-        DELTOIDAL_HEXAGONAL_GEOMETRY,
         DELTOIDAL_TRIHEXAGONAL_GEOMETRY,
         FLORET_PENTAGONAL_GEOMETRY,
         KAGOME_GEOMETRY,
         PRISMATIC_PENTAGONAL_GEOMETRY,
         RHOMBILLE_GEOMETRY,
         RIGHT_TRIANGLE_GEOMETRY,
-        SNUB_SQUARE_DUAL_GEOMETRY,
         TETRAKIS_SQUARE_GEOMETRY,
         TRIAKIS_TRIANGULAR_GEOMETRY,
         UNIFORM_2_2_3122_34312_GEOMETRY,
@@ -58,13 +56,11 @@ except ModuleNotFoundError:
     )
     from backend.simulation.topology_family_manifest import (
         ARCHIMEDEAN_488_GEOMETRY,
-        DELTOIDAL_HEXAGONAL_GEOMETRY,
         DELTOIDAL_TRIHEXAGONAL_GEOMETRY,
         FLORET_PENTAGONAL_GEOMETRY,
         KAGOME_GEOMETRY,
         PRISMATIC_PENTAGONAL_GEOMETRY,
         RHOMBILLE_GEOMETRY,
-        SNUB_SQUARE_DUAL_GEOMETRY,
         TETRAKIS_SQUARE_GEOMETRY,
         TRIAKIS_TRIANGULAR_GEOMETRY,
         UNIFORM_2_2_3122_34312_GEOMETRY,
@@ -228,13 +224,11 @@ class SimulationTopologyPeriodicTests(unittest.TestCase):
     ) -> None:
         cases = {
             RHOMBILLE_GEOMETRY: {"rhombus"},
-            DELTOIDAL_HEXAGONAL_GEOMETRY: {"kite"},
             TETRAKIS_SQUARE_GEOMETRY: {"triangle"},
             TRIAKIS_TRIANGULAR_GEOMETRY: {"triangle"},
             DELTOIDAL_TRIHEXAGONAL_GEOMETRY: {"kite"},
             PRISMATIC_PENTAGONAL_GEOMETRY: {"pentagon"},
             FLORET_PENTAGONAL_GEOMETRY: {"pentagon"},
-            SNUB_SQUARE_DUAL_GEOMETRY: {"pentagon"},
             RIGHT_TRIANGLE_GEOMETRY: {"right-triangle"},
         }
 

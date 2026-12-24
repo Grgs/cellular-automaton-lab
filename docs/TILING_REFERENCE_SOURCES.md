@@ -120,8 +120,6 @@ The order is intentional:
   - [Cairo pentagonal tiling](https://en.wikipedia.org/wiki/Cairo_pentagonal_tiling)
 - `rhombille`
   - [Rhombille tiling](https://en.wikipedia.org/wiki/Rhombille_tiling)
-- `deltoidal-hexagonal`
-  - [Deltoidal hexagonal tiling](https://en.wikipedia.org/wiki/Deltoidal_hexagonal_tiling)
 - `tetrakis-square`
   - [Tetrakis square tiling](https://en.wikipedia.org/wiki/Tetrakis_square_tiling)
 - `triakis-triangular`
@@ -142,9 +140,6 @@ The order is intentional:
     Shipped as an edge-to-edge tiling with rational coordinates on a skewed
     two-tile lattice (`lattice_skew_x`); upright + inverted houses interlock so
     inverted tops carry the next row shifted by half a cell.
-- `snub-square-dual`
-  - [Snub square tiling](https://en.wikipedia.org/wiki/Snub_square_tiling)
-  - [Pentagonal tiling](https://en.wikipedia.org/wiki/Pentagonal_tiling)
 - `kisrhombille`
   - [Truncated trihexagonal tiling](https://en.wikipedia.org/wiki/Truncated_trihexagonal_tiling)
 
@@ -304,5 +299,5 @@ The order is intentional:
 
 ## Notes
 
-- Periodic mixed families now default to family-specific citations. `snub-square-dual` still keeps a pentagonal-tiling background reference because the public dual-family material is weaker than the primary snub-square source alone.
+- Periodic mixed families default to family-specific citations.
 - The verifier is allowed to be stronger than the source list here, but not weaker. If a new reference drives a spec change, update this file at the same time.

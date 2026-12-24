@@ -1,3 +1,4 @@
+import { formerNames } from "../merged-tilings.js";
 import type { AppBootstrapData, TopologyOption } from "../types/domain.js";
 
 export interface CompareTilingOption {
@@ -51,6 +52,7 @@ function searchable(text: string): string {
 /**
  * Whether a tiling search finds this name or any of the other fields. A name such as "#15 (3⁶; 3³.4²)"
  * is a 2-uniform tiling's published number, so "2-uniform #15" finds it, and so does "3^6".
+ * A geometry also answers to the names of a duplicate that was merged into it.
  */
 export function matchesTilingSearch(
     query: string,
@@ -59,7 +61,9 @@ export function matchesTilingSearch(
 ): boolean {
     const wanted = searchable(query.trim());
     const name = label.startsWith("#") ? `2-uniform ${label}` : label;
-    return [name, ...fields].some((field) => searchable(field).includes(wanted));
+    return [name, ...fields, ...fields.flatMap(formerNames)].some((field) =>
+        searchable(field).includes(wanted),
+    );
 }
 
 export function wallTilingPickerOptions(options: readonly CompareTilingOption[]): TopologyOption[] {

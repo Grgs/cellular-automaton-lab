@@ -1,3 +1,4 @@
+import { currentPattern } from "../merged-tilings.js";
 import { describeTopologySpec, getTopologyDefinition } from "../topology-catalog.js";
 import { isPlainObject } from "../runtime-validation.js";
 import type { ParsedPattern, TopologySpec } from "../types/domain.js";
@@ -53,13 +54,15 @@ function parseTopologySpec(value: unknown): TopologySpec {
     if (!isPlainObject(value)) {
         throw new PatternValidationError("Pattern field 'topology_spec' must be an object.");
     }
-    const normalized = describeTopologySpec(value);
+    return describeTopologySpec(value);
+}
+
+function requireKnownTiling(normalized: TopologySpec): void {
     if (!getTopologyDefinition(normalized.tiling_family)) {
         throw new PatternValidationError(
             "Pattern field 'topology_spec.tiling_family' is unsupported.",
         );
     }
-    return normalized;
 }
 
 function parseCellsById(cellsById: unknown): Record<string, number> {
@@ -104,7 +107,11 @@ export function parsePatternText(text: string): ParsedPattern {
         throw new PatternValidationError("Pattern file version is not supported.");
     }
 
-    const topologySpec = parseTopologySpec(pattern.topology_spec);
+    const { spec: topologySpec, cells: cellsById } = currentPattern(
+        parseTopologySpec(pattern.topology_spec),
+        parseCellsById(pattern.cells_by_id),
+    );
+    requireKnownTiling(topologySpec);
     const normalizedPattern: ParsedPattern = {
         format: PATTERN_FORMAT,
         version: PATTERN_VERSION,
@@ -118,7 +125,7 @@ export function parsePatternText(text: string): ParsedPattern {
             ),
         },
         rule: parseRuleName(pattern.rule),
-        cellsById: parseCellsById(pattern.cells_by_id),
+        cellsById,
         patchDepth: 0,
         width: 0,
         height: 0,
