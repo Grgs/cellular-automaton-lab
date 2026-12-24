@@ -6,19 +6,17 @@ from backend.simulation.aperiodic_family_manifest import (
     KITE_KIND,
     P1_BOAT_KIND,
     P1_DIAMOND_KIND,
-    P1_PENTAGON_CLUSTER_KIND,
     P1_PENTAGON_KIND,
     P1_STAR_KIND,
     PENROSE_GEOMETRY,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY,
     PENROSE_P1_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     THICK_RHOMB_KIND,
     THIN_RHOMB_KIND,
 )
 from backend.simulation.reference_specs.types import (
+    MetadataRequirement,
     ReferenceDepthExpectation,
     ReferenceFamilySpec,
 )
@@ -95,162 +93,59 @@ SPECS = {
             "with neighbour edges promoted to any pair of cells sharing a vertex.",
         ),
     ),
-    PENROSE_P1_DISTRIBUTED_GEOMETRY: ReferenceFamilySpec(
-        geometry=PENROSE_P1_DISTRIBUTED_GEOMETRY,
-        display_name="Penrose P1 Distributed",
-        source_urls=(
-            "https://en.wikipedia.org/wiki/Penrose_tiling#Original_pentagonal_Penrose_tiling_(P1)",
-            "https://www.math.brown.edu/reschwar/M272/pentagrid.pdf",
-            "https://github.com/aatishb/patterncollider",
-        ),
-        root_seed_policy=(
-            "non-uniform pentagrid offsets (0.3, 0.4, 0.5, 0.6, 0.7) with "
-            "vertex-merge post-pass: scattered sun, star, and boat vertices "
-            "in the underlying P3 rhomb tiling are collapsed into Penrose's "
-            "P1 pentagon, pentagram star, and hexagonal boat prototiles, "
-            "producing a tiling with no concentrated central singularity"
-        ),
-        allowed_public_cell_kinds=_public_cell_kinds(PENROSE_P1_GEOMETRY),
-        required_metadata=(),
-        depth_expectations={
-            0: ReferenceDepthExpectation(
-                exact_total_cells=42,
-                expected_kind_counts=(
-                    (P1_BOAT_KIND, 11),
-                    (P1_DIAMOND_KIND, 13),
-                    (P1_PENTAGON_KIND, 15),
-                    (P1_PENTAGON_CLUSTER_KIND, 3),
-                ),
-                required_kinds=(
-                    P1_PENTAGON_KIND,
-                    P1_PENTAGON_CLUSTER_KIND,
-                    P1_DIAMOND_KIND,
-                    P1_BOAT_KIND,
-                ),
-                required_adjacency_pairs=(
-                    (P1_BOAT_KIND, P1_DIAMOND_KIND),
-                    (P1_BOAT_KIND, P1_PENTAGON_KIND),
-                    (P1_DIAMOND_KIND, P1_PENTAGON_KIND),
-                    (P1_PENTAGON_KIND, P1_PENTAGON_KIND),
-                    (P1_PENTAGON_CLUSTER_KIND, P1_PENTAGON_KIND),
-                ),
-            ),
-            1: ReferenceDepthExpectation(
-                exact_total_cells=107,
-                expected_kind_counts=(
-                    (P1_BOAT_KIND, 24),
-                    (P1_DIAMOND_KIND, 29),
-                    (P1_PENTAGON_KIND, 43),
-                    (P1_PENTAGON_CLUSTER_KIND, 10),
-                    (P1_STAR_KIND, 1),
-                ),
-                required_kinds=(
-                    P1_PENTAGON_KIND,
-                    P1_PENTAGON_CLUSTER_KIND,
-                    P1_DIAMOND_KIND,
-                    P1_BOAT_KIND,
-                    P1_STAR_KIND,
-                ),
-                required_adjacency_pairs=(
-                    (P1_BOAT_KIND, P1_DIAMOND_KIND),
-                    (P1_BOAT_KIND, P1_PENTAGON_KIND),
-                    (P1_BOAT_KIND, P1_PENTAGON_CLUSTER_KIND),
-                    (P1_DIAMOND_KIND, P1_PENTAGON_KIND),
-                    (P1_DIAMOND_KIND, P1_PENTAGON_CLUSTER_KIND),
-                    (P1_PENTAGON_KIND, P1_PENTAGON_KIND),
-                    (P1_PENTAGON_KIND, P1_PENTAGON_CLUSTER_KIND),
-                    (P1_PENTAGON_KIND, P1_STAR_KIND),
-                    (P1_PENTAGON_CLUSTER_KIND, P1_STAR_KIND),
-                ),
-            ),
-            2: ReferenceDepthExpectation(exact_total_cells=272),
-            3: ReferenceDepthExpectation(exact_total_cells=723),
-        },
-        notes=(
-            "Penrose P1 is built in two stages. Stage 1 runs the de Bruijn "
-            "pentagrid construction (de Bruijn 1981; Pattern Collider by "
-            "Aatish Bhatia) with non-uniform offsets ``(0.3, 0.4, 0.5, 0.6, "
-            "0.7)`` that produce a regular P3 rhomb tiling without a "
-            "concentrated central singularity. Stage 2 (``apply_p1_vertex_"
-            "merge``) walks every rhomb-vertex and identifies the four "
-            "canonical Penrose vertex configurations: sun (5 thick rhombs "
-            "at 72-degree apex), star (10 thin rhombs at 36-degree apex), "
-            "and two 3-rhomb boat configurations (one thin + two thick at "
-            "144/108/108 degrees, or two thin + one thick at 144/144/72 "
-            "degrees). Each cluster collapses into the corresponding P1 "
-            "prototile cell (sun -> 10-vertex ``p1-pentagon-cluster``, "
-            "star -> 20-vertex ``p1-star``, boat -> 6-vertex ``p1-boat``). "
-            "Unmerged thick rhombs that don't participate in any cluster "
-            "keep the ``p1-pentagon`` label (rhomb-region MLD "
-            "representative of the pentagonal P1 prototile). Pentagon "
-            "clusters, boats, and stars are distributed throughout the "
-            "patch rather than concentrated at a single special centre; "
-            "every cell renders as a complete polygon and the tiling is "
-            "hole-free, edge-matched, and connected at every depth.",
-        ),
-    ),
-    PENROSE_P1_PBS_GEOMETRY: ReferenceFamilySpec(
-        geometry=PENROSE_P1_PBS_GEOMETRY,
-        display_name="Penrose Pentagon Boat Star",
+    PENROSE_P1_GEOMETRY: ReferenceFamilySpec(
+        geometry=PENROSE_P1_GEOMETRY,
+        display_name=_reference_label(PENROSE_P1_GEOMETRY),
         source_urls=(
             "https://tilings.math.uni-bielefeld.de/substitution/penrose-pentagon-boat-star/",
-            "https://www.math.brown.edu/reschwar/M272/pentagrid.pdf",
+            "https://commons.wikimedia.org/wiki/File:Penrose_Tiling_(P1).svg",
         ),
-        root_seed_policy=(
-            "singular pentagrid crop with all-zero offsets and half-extent 1.6 * phi^d"
-        ),
+        root_seed_policy="one star",
         allowed_public_cell_kinds=_public_cell_kinds(PENROSE_P1_GEOMETRY),
-        required_metadata=(),
+        required_metadata=(
+            MetadataRequirement(kind=P1_BOAT_KIND, fields=("orientation_token",)),
+            MetadataRequirement(kind=P1_DIAMOND_KIND, fields=("orientation_token",)),
+            MetadataRequirement(kind=P1_PENTAGON_KIND, fields=("orientation_token",)),
+            MetadataRequirement(kind=P1_STAR_KIND, fields=("orientation_token",)),
+        ),
         depth_expectations={
             0: ReferenceDepthExpectation(
-                exact_total_cells=29,
-                expected_kind_counts=(
-                    (P1_BOAT_KIND, 14),
-                    (P1_PENTAGON_KIND, 14),
-                    (P1_STAR_KIND, 1),
-                ),
-                required_kinds=(P1_BOAT_KIND, P1_PENTAGON_KIND, P1_STAR_KIND),
-                required_adjacency_pairs=(
-                    (P1_BOAT_KIND, P1_BOAT_KIND),
-                    (P1_BOAT_KIND, P1_PENTAGON_KIND),
-                    (P1_BOAT_KIND, P1_STAR_KIND),
-                ),
+                exact_total_cells=1,
+                expected_kind_counts=((P1_STAR_KIND, 1),),
             ),
             1: ReferenceDepthExpectation(
-                exact_total_cells=127,
+                exact_total_cells=11,
                 expected_kind_counts=(
-                    (P1_BOAT_KIND, 34),
-                    (P1_DIAMOND_KIND, 24),
-                    (P1_PENTAGON_KIND, 68),
+                    (P1_BOAT_KIND, 5),
+                    (P1_PENTAGON_KIND, 5),
                     (P1_STAR_KIND, 1),
                 ),
-                required_kinds=(
-                    P1_BOAT_KIND,
-                    P1_DIAMOND_KIND,
-                    P1_PENTAGON_KIND,
-                    P1_STAR_KIND,
-                ),
-                required_adjacency_pairs=(
-                    (P1_BOAT_KIND, P1_BOAT_KIND),
-                    (P1_BOAT_KIND, P1_DIAMOND_KIND),
-                    (P1_BOAT_KIND, P1_PENTAGON_KIND),
-                    (P1_BOAT_KIND, P1_STAR_KIND),
-                    (P1_DIAMOND_KIND, P1_PENTAGON_KIND),
-                    (P1_PENTAGON_KIND, P1_PENTAGON_KIND),
+                canonical_patch_fixture_key="exact-depth-1",
+            ),
+            2: ReferenceDepthExpectation(
+                exact_total_cells=86,
+                expected_kind_counts=(
+                    (P1_BOAT_KIND, 20),
+                    (P1_DIAMOND_KIND, 10),
+                    (P1_PENTAGON_KIND, 50),
+                    (P1_STAR_KIND, 6),
                 ),
             ),
-            2: ReferenceDepthExpectation(exact_total_cells=411),
-            3: ReferenceDepthExpectation(exact_total_cells=1161),
+            3: ReferenceDepthExpectation(
+                exact_total_cells=621,
+                expected_kind_counts=(
+                    (P1_BOAT_KIND, 100),
+                    (P1_DIAMOND_KIND, 85),
+                    (P1_PENTAGON_KIND, 400),
+                    (P1_STAR_KIND, 36),
+                ),
+                canonical_patch_fixture_key="exact-depth-3",
+            ),
         },
         notes=(
-            "This family uses the singular de Bruijn pentagrid dual directly: "
-            "all five line-family offsets are zero, so the patch is centered "
-            "on one 5-line coincidence whose dual polygon becomes the central "
-            "P1 star. Three-line coincidences emit boats directly, while "
-            "generic 2-line cells yield the diamond and pentagon "
-            "representatives. The result is a deterministic, hole-free, "
-            "connected canonical patch with the full P1 cell vocabulary "
-            "present from depth 1 onward.",
+            "The rule is read from the encyclopedia's picture. Its published patch does not follow "
+            "the matching rules over long distances, so tiles are checked against the Wikimedia "
+            "drawing instead: all 241 match in place, kind, and kind of pentagon.",
         ),
     ),
     PENROSE_P2_GEOMETRY: ReferenceFamilySpec(

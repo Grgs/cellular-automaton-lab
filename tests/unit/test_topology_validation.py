@@ -9,7 +9,7 @@ try:
         DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
         HAT_MONOTILE_GEOMETRY,
         PENROSE_GEOMETRY,
-        PENROSE_P1_PBS_GEOMETRY,
+        PENROSE_P1_GEOMETRY,
         PENROSE_VERTEX_GEOMETRY,
         PINWHEEL_GEOMETRY,
         ROBINSON_TRIANGLES_GEOMETRY,
@@ -45,7 +45,7 @@ except ModuleNotFoundError:
         DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
         HAT_MONOTILE_GEOMETRY,
         PENROSE_GEOMETRY,
-        PENROSE_P1_PBS_GEOMETRY,
+        PENROSE_P1_GEOMETRY,
         PENROSE_VERTEX_GEOMETRY,
         PINWHEEL_GEOMETRY,
         ROBINSON_TRIANGLES_GEOMETRY,
@@ -209,7 +209,7 @@ class TopologyValidationTests(unittest.TestCase):
     def test_new_aperiodic_wave_patches_pass_geometry_and_graph_validation(self) -> None:
         for geometry in (
             HAT_MONOTILE_GEOMETRY,
-            PENROSE_P1_PBS_GEOMETRY,
+            PENROSE_P1_GEOMETRY,
             TUEBINGEN_TRIANGLE_GEOMETRY,
             DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
             SHIELD_GEOMETRY,

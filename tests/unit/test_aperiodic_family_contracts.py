@@ -12,9 +12,6 @@ from backend.bootstrap_data import build_bootstrap_payload, describe_aperiodic_f
 from backend.simulation.aperiodic_family_manifest import (
     APERIODIC_FAMILY_IDS,
     APERIODIC_FAMILY_MANIFEST,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY,
-    PENROSE_P1_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     SPHINX_COMPACT_PAIR_GEOMETRY,
     SPHINX_WIDE_PAIR_GEOMETRY,
@@ -54,9 +51,6 @@ class AperiodicFamilyContractTests(unittest.TestCase):
         }
 
         self.assertEqual(catalog_families, set(APERIODIC_FAMILY_IDS))
-        self.assertNotIn(PENROSE_P1_DISTRIBUTED_GEOMETRY, catalog_families)
-        self.assertNotIn(PENROSE_P1_PBS_GEOMETRY, catalog_families)
-        self.assertIn(PENROSE_P1_GEOMETRY, catalog_families)
         direct_reference_geometries = catalog_geometries.difference(
             {
                 SPHINX_COMPACT_PAIR_GEOMETRY,

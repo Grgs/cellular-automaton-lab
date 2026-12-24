@@ -19,8 +19,6 @@ PENROSE_GEOMETRY = "penrose-p3-rhombs"
 PENROSE_VERTEX_GEOMETRY = "penrose-p3-rhombs-vertex"
 PENROSE_P2_GEOMETRY = "penrose-p2-kite-dart"
 PENROSE_P1_GEOMETRY = "penrose-p1"
-PENROSE_P1_DISTRIBUTED_GEOMETRY = "penrose-p1-pentagon-diamond"
-PENROSE_P1_PBS_GEOMETRY = "penrose-p1-pentagon-boat-star"
 AMMANN_BEENKER_GEOMETRY = "ammann-beenker"
 SPECTRE_GEOMETRY = "spectre"
 TAYLOR_SOCOLAR_GEOMETRY = "taylor-socolar"
@@ -60,7 +58,6 @@ DART_KIND = "dart"
 KITE_HALF_ACUTE_KIND = "kite-half-acute"
 DART_HALF_OBTUSE_KIND = "dart-half-obtuse"
 P1_PENTAGON_KIND = "p1-pentagon"
-P1_PENTAGON_CLUSTER_KIND = "p1-pentagon-cluster"
 P1_DIAMOND_KIND = "p1-diamond"
 P1_BOAT_KIND = "p1-boat"
 P1_STAR_KIND = "p1-star"
@@ -234,29 +231,12 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         picker_group="Aperiodic",
         picker_order=205,
         default_rule="life-b2-s23",
-        builder_kind="compatibility_patch",
-        # Built by the de Bruijn multigrid construction in
-        # ``backend/simulation/aperiodic_penrose_multigrid.py`` followed by a
-        # P3 -> P1 vertex-merge pass over a non-singular pentagrid with
-        # offsets ``(0.3, 0.4, 0.5, 0.6, 0.7)``. The vertex-merge pass detects
-        # canonical Penrose vertex configurations (sun, star, two boat
-        # variants) and collapses each into the corresponding P1 prototile,
-        # giving a patch that distributes pentagons, diamonds, boats, and
-        # stars across the crop without the centered singular ring present
-        # in the all-zero pentagrid manifestation. The
-        # ``p1-pentagon-cluster`` kind is the 10-vertex decagonal cell
-        # emitted at each sun-vertex merge (canonical P1 pentagon
-        # position); ``p1-pentagon`` is reserved for unmerged thick
-        # rhombs that don't participate in any cluster (rhomb-region MLD
-        # representatives of the pentagonal P1 prototile).
-        implementation_status="canonical_patch",
-        public_cell_kinds=(
-            P1_PENTAGON_KIND,
-            P1_PENTAGON_CLUSTER_KIND,
-            P1_DIAMOND_KIND,
-            P1_BOAT_KIND,
-            P1_STAR_KIND,
-        ),
+        builder_kind="substitution_recipe",
+        # Growth by the golden ratio squared. The three kinds of pentagon, which differ
+        # only in how they grow, share one cell kind.
+        # See ``backend/simulation/aperiodic_penrose_p1.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(P1_PENTAGON_KIND, P1_DIAMOND_KIND, P1_BOAT_KIND, P1_STAR_KIND),
     ),
     PENROSE_P2_GEOMETRY: AperiodicFamilyManifestEntry(
         geometry=PENROSE_P2_GEOMETRY,
@@ -811,8 +791,6 @@ EXPERIMENTAL_APERIODIC_FAMILY_IDS: tuple[str, ...] = tuple(
 # cell kinds, picker metadata). Map each variant back to the owning family.
 _VARIANT_GEOMETRY_FAMILY: dict[str, str] = {
     PENROSE_VERTEX_GEOMETRY: PENROSE_GEOMETRY,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY: PENROSE_P1_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY: PENROSE_P1_GEOMETRY,
     SPHINX_COMPACT_PAIR_GEOMETRY: SPHINX_GEOMETRY,
     SPHINX_WIDE_PAIR_GEOMETRY: SPHINX_GEOMETRY,
 }
@@ -822,7 +800,7 @@ def manifest_family_geometry(geometry: str) -> str:
     """Return the catalog family geometry that owns ``geometry``'s manifest entry.
 
     Most geometries own their own entry and map to themselves. Seed/construction
-    variant geometries (e.g. the Sphinx pair seeds, the Penrose P1 sub-modes)
+    variant geometries (e.g. the Sphinx pair seeds)
     map back to the base family that carries the shared manifest metadata.
     """
     return _VARIANT_GEOMETRY_FAMILY.get(geometry, geometry)

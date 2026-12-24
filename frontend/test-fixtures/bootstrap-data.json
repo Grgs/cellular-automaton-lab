@@ -1949,34 +1949,28 @@
       "label": "Penrose P1",
       "picker_group": "Aperiodic",
       "picker_order": 205,
-      "mode_type": "construction",
-      "mode_label": "Construction",
-      "mode_labels": {
-        "distributed": "Distributed",
-        "boat-star": "Boat-Star"
-      },
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
       "sizing_mode": "patch_depth",
       "family": "aperiodic",
       "render_kind": "polygon_aperiodic",
       "viewport_sync_mode": "presentation-only",
       "supported_adjacency_modes": [
-        "distributed",
-        "boat-star"
+        "edge"
       ],
-      "default_adjacency_mode": "distributed",
+      "default_adjacency_mode": "edge",
       "default_rules": {
-        "distributed": "life-b2-s23",
-        "boat-star": "life-b2-s23"
+        "edge": "life-b2-s23"
       },
       "geometry_keys": {
-        "distributed": "penrose-p1-pentagon-diamond",
-        "boat-star": "penrose-p1-pentagon-boat-star"
+        "edge": "penrose-p1"
       },
       "sizing_policy": {
         "control": "patch_depth",
-        "default": 4,
+        "default": 3,
         "min": 0,
-        "max": 6
+        "max": 4
       }
     },
     {
@@ -3999,11 +3993,10 @@
       "tiling_family": "penrose-p1",
       "label": "Penrose P1",
       "experimental": false,
-      "implementation_status": "canonical_patch",
+      "implementation_status": "true_substitution",
       "promotion_blocker": null,
       "public_cell_kinds": [
         "p1-pentagon",
-        "p1-pentagon-cluster",
         "p1-diamond",
         "p1-boat",
         "p1-star"

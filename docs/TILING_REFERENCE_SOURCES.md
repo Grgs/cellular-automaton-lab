@@ -200,13 +200,12 @@ The order is intentional:
 - `penrose-p3-rhombs-vertex`
   - [Penrose rhomb](https://tilings.math.uni-bielefeld.de/substitution/penrose-rhomb/)
 - `penrose-p1`
-  - `distributed` mode (`penrose-p1-pentagon-diamond` implementation geometry)
-    - [Penrose tiling: original pentagonal tiling (P1)](https://en.wikipedia.org/wiki/Penrose_tiling#Original_pentagonal_Penrose_tiling_(P1))
-    - [Pentagrid and Penrose tilings](https://www.math.brown.edu/reschwar/M272/pentagrid.pdf)
-    - [Pattern Collider](https://github.com/aatishb/patterncollider)
-  - `boat-star` mode (`penrose-p1-pentagon-boat-star` implementation geometry)
-    - [Penrose Pentagon Boat Star](https://tilings.math.uni-bielefeld.de/substitution/penrose-pentagon-boat-star/)
-    - [Pentagrid and Penrose tilings](https://www.math.brown.edu/reschwar/M272/pentagrid.pdf)
+  - [Penrose Pentagon Boat Star](https://tilings.math.uni-bielefeld.de/substitution/penrose-pentagon-boat-star/)
+  - [Penrose Tiling (P1)](https://commons.wikimedia.org/wiki/File:Penrose_Tiling_(P1).svg)
+  - The rule comes from the first page. Its picture does not say which kind each new
+    pentagon is, or which end of a diamond grows a star. The page's own patch is not a
+    Penrose tiling over long distances, so check against the second source, whose three
+    pentagon colors match.
 - `penrose-p2-kite-dart`
   - [Penrose kite-dart](https://tilings.math.uni-bielefeld.de/substitution/penrose-kite-dart/)
 - `ammann-beenker`

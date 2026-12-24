@@ -59,6 +59,21 @@ const MERGED_TILINGS = new Map<string, MergedTiling>([
     ],
 ]);
 
+/**
+ * Ids that Penrose P1 had for its two former constructions, made of rhombs. Its tiles are
+ * different now, so a link opens it at its usual size, and patterns drawn on the old tiles do
+ * not fit it.
+ */
+const RENAMED_TILINGS = new Map([
+    ["penrose-p1-pentagon-diamond", "penrose-p1"],
+    ["penrose-p1-pentagon-boat-star", "penrose-p1"],
+]);
+
+/** A tiling's id today, if only its id changed. */
+export function renamedTiling(name: string): string {
+    return RENAMED_TILINGS.get(name) ?? name;
+}
+
 const CELL_ID = /^(.*):(-?\d+):(-?\d+)$/;
 
 /** The names a tiling's removed duplicate had. */
@@ -70,7 +85,9 @@ export function formerNames(geometry: string): string[] {
 
 /** These tilings as they are in the catalog today, each once. */
 export function currentGeometries(geometries: readonly string[]): string[] {
-    return [...new Set(geometries.map((name) => MERGED_TILINGS.get(name)?.into ?? name))];
+    return [
+        ...new Set(geometries.map((name) => MERGED_TILINGS.get(name)?.into ?? renamedTiling(name))),
+    ];
 }
 
 /** One more unit each way, for the cells that lie in the unit before their own. */
@@ -86,7 +103,9 @@ export function currentBoardSizes(
         const merged = MERGED_TILINGS.get(geometry);
         return merged ? [[merged.into, currentSize(size, merged)] as const] : [];
     });
-    const kept = Object.entries(sizes).filter(([geometry]) => !MERGED_TILINGS.has(geometry));
+    const kept = Object.entries(sizes).filter(
+        ([geometry]) => !MERGED_TILINGS.has(geometry) && !RENAMED_TILINGS.has(geometry),
+    );
     return Object.fromEntries([...moved, ...kept]);
 }
 

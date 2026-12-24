@@ -33,8 +33,7 @@ from backend.simulation.aperiodic_family_manifest import (
     HEPTAGONAL_7_FOLD_GEOMETRY,
     L_TETROMINO_GEOMETRY,
     P_PENTOMINO_GEOMETRY,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY,
+    PENROSE_P1_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PINWHEEL_2_1_GEOMETRY,
     PINWHEEL_GEOMETRY,
@@ -61,7 +60,6 @@ from backend.simulation.aperiodic_heptagonal_7_fold import build_heptagonal_7_fo
 from backend.simulation.aperiodic_l_tetromino import build_l_tetromino_patch
 from backend.simulation.aperiodic_p_pentomino import build_p_pentomino_patch
 from backend.simulation.aperiodic_penrose_p1 import build_penrose_p1_patch
-from backend.simulation.aperiodic_penrose_p1_pbs import build_penrose_p1_pbs_patch
 from backend.simulation.aperiodic_penrose_p2 import build_penrose_p2_patch
 from backend.simulation.aperiodic_pinwheel import build_pinwheel_patch
 from backend.simulation.aperiodic_pinwheel_2_1 import build_pinwheel_2_1_patch
@@ -92,8 +90,7 @@ class AperiodicFamilyDefinition:
 
 
 _APERIODIC_PATCH_BUILDERS: dict[str, AperiodicPatchBuilder] = {
-    PENROSE_P1_DISTRIBUTED_GEOMETRY: build_penrose_p1_patch,
-    PENROSE_P1_PBS_GEOMETRY: build_penrose_p1_pbs_patch,
+    PENROSE_P1_GEOMETRY: build_penrose_p1_patch,
     PENROSE_P2_GEOMETRY: build_penrose_p2_patch,
     AMMANN_BEENKER_GEOMETRY: build_ammann_beenker_patch,
     SPECTRE_GEOMETRY: build_spectre_patch,

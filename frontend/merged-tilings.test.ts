@@ -61,6 +61,34 @@ describe("merged tilings", () => {
         expect(kites.cellsById).toEqual({ "k:s10:2:1": 1 });
     });
 
+    it("open Penrose P1 under its two former ids, at its usual size", async () => {
+        const { validateRunConfig } = await import("./compare/compare-run-link.js");
+        const { describeTopologySpec } = await import("./topology-catalog.js");
+        const former = ["penrose-p1-pentagon-diamond", "penrose-p1-pentagon-boat-star"];
+        const config = validateRunConfig({
+            seed: "101",
+            rule: "conway",
+            traversal: "bfs",
+            grid_size: 8,
+            geometries: ["square", ...former],
+            board_sizes: Object.fromEntries(
+                former.map((name) => [name, { width: 8, height: 8, patch_depth: 6 }]),
+            ),
+        });
+        expect(config.geometries).toEqual(["square", "penrose-p1"]);
+        expect(config.board_sizes).toEqual({});
+        expect(
+            describeTopologySpec({
+                tiling_family: "penrose-p1-pentagon-boat-star",
+                patch_depth: 2,
+            }),
+        ).toMatchObject({
+            tiling_family: "penrose-p1",
+            adjacency_mode: "edge",
+            sizing_mode: "patch_depth",
+        });
+    });
+
     it("leave other tilings' patterns alone", async () => {
         const { parsePatternText } = await import("./parsers/pattern.js");
         const pattern = parsePatternText(patternText("cairo-pentagonal", { "p:c:0:1": 1 }));

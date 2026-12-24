@@ -73,16 +73,12 @@ _APERIODIC_DEFAULT_DEPTHS: dict[str, int] = {
     "dodecagonal-square-triangle": 4,
     "penrose-p3-rhombs": 1,
     "penrose-p2-kite-dart": 1,
-    "penrose-p1": 0,
+    "penrose-p1": 1,
     "hyperbolic-7-3": 3,
     "hyperbolic-8-3": 2,
     "hyperbolic-5-4": 3,
     "hyperbolic-4-5": 4,
     "hyperbolic-3-7": 6,
-}
-
-_APERIODIC_PREVIEW_GEOMETRY_ALIASES = {
-    "penrose-p1": "penrose-p1-pentagon-diamond",
 }
 
 
@@ -416,9 +412,8 @@ def _aperiodic_polygon_data(geometry: str, depth: int) -> tuple[str, int, int]:
     from backend.simulation.topology import build_topology
     from backend.simulation.topology_catalog import is_hyperbolic_geometry
 
-    build_geometry = _APERIODIC_PREVIEW_GEOMETRY_ALIASES.get(geometry, geometry)
-    patch = build_topology(build_geometry, 0, 0, depth)
-    selector_fields = _load_palette_selector_fields(build_geometry)
+    patch = build_topology(geometry, 0, 0, depth)
+    selector_fields = _load_palette_selector_fields(geometry)
 
     # Aperiodic cells always carry vertex polygons; narrow the optional type
     # so mypy stops complaining about ``None`` iteration on the bbox walk.
@@ -445,7 +440,7 @@ def _aperiodic_polygon_data(geometry: str, depth: int) -> tuple[str, int, int]:
     origin_y = (_VIEWBOX_H - rendered_h) / 2 - min(all_y) * scale
 
     # Whole numbers would bend the small tiles at a disk's rim out of shape.
-    decimals = 1 if is_hyperbolic_geometry(build_geometry) else None
+    decimals = 1 if is_hyperbolic_geometry(geometry) else None
 
     def tx(x: float, y: float) -> tuple[float, float]:
         return round(x * scale + origin_x, decimals), round(y * scale + origin_y, decimals)
@@ -456,7 +451,7 @@ def _aperiodic_polygon_data(geometry: str, depth: int) -> tuple[str, int, int]:
     fills: set[str] = set()
     for cell in cells:
         fallback_index = str(_color_index_for_cell(cell, selector_fields, value_to_index))
-        fill = _palette_fill_for_source(build_geometry, cell, fallback_index)
+        fill = _palette_fill_for_source(geometry, cell, fallback_index)
         fills.add(fill)
         coords = " ".join(f"{x},{y}" for x, y in (tx(v[0], v[1]) for v in cell.vertices or ()))
         parts.append(f"{fill}:{coords}")

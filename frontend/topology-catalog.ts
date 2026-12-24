@@ -1,3 +1,4 @@
+import { renamedTiling } from "./merged-tilings.js";
 import type {
     AdjacencyModeOption,
     BootstrappedTopologyDefinition,
@@ -66,40 +67,6 @@ const TOPOLOGY_BY_FAMILY = new Map<string, TopologyDefinition>(
     FRONTEND_TOPOLOGY_CATALOG.map((definition) => [definition.tiling_family, definition]),
 );
 
-const PENROSE_P1_FAMILY = "penrose-p1";
-type TopologyFamilyAlias = Readonly<{
-    tiling_family: string;
-    adjacency_mode: string;
-}>;
-const LEGACY_TOPOLOGY_FAMILY_ALIASES: Readonly<Record<string, TopologyFamilyAlias>> = {
-    "penrose-p1-pentagon-diamond": Object.freeze({
-        tiling_family: PENROSE_P1_FAMILY,
-        adjacency_mode: "distributed",
-    }),
-    "penrose-p1-pentagon-boat-star": Object.freeze({
-        tiling_family: PENROSE_P1_FAMILY,
-        adjacency_mode: "boat-star",
-    }),
-};
-
-function canonicalizeTopologyIdentity(
-    tilingFamily: string | null | undefined,
-    adjacencyMode: string | null = null,
-): { tilingFamily: string; adjacencyMode: string | null } {
-    const normalizedFamily = String(tilingFamily || "");
-    const alias = LEGACY_TOPOLOGY_FAMILY_ALIASES[normalizedFamily];
-    if (!alias) {
-        return {
-            tilingFamily: normalizedFamily,
-            adjacencyMode,
-        };
-    }
-    return {
-        tilingFamily: alias.tiling_family,
-        adjacencyMode: alias.adjacency_mode,
-    };
-}
-
 function definitionFromSpecOrFamily(
     topologySpecOrFamily: string | Partial<TopologySpec> | null | undefined,
 ): TopologyDefinition | null {
@@ -116,8 +83,7 @@ export function listTopologyDefinitions(): readonly TopologyDefinition[] {
 export function getTopologyDefinition(
     tilingFamily: string | null | undefined,
 ): TopologyDefinition | null {
-    const canonical = canonicalizeTopologyIdentity(tilingFamily);
-    return TOPOLOGY_BY_FAMILY.get(canonical.tilingFamily) ?? null;
+    return TOPOLOGY_BY_FAMILY.get(renamedTiling(String(tilingFamily ?? ""))) ?? null;
 }
 
 export function getTopologySizingPolicy(
@@ -134,12 +100,11 @@ export function resolveAdjacencyMode(
     tilingFamily: string | null | undefined,
     adjacencyMode: string | null = null,
 ): string {
-    const canonical = canonicalizeTopologyIdentity(tilingFamily, adjacencyMode);
-    const definition = getTopologyDefinition(canonical.tilingFamily);
+    const definition = getTopologyDefinition(tilingFamily);
     if (!definition) {
         return "edge";
     }
-    const normalized = String(canonical.adjacencyMode ?? "");
+    const normalized = String(adjacencyMode ?? "");
     if (definition.supported_adjacency_modes.includes(normalized)) {
         return normalized;
     }
@@ -150,15 +115,11 @@ export function resolveTopologyVariantKey(
     tilingFamily: string | null | undefined,
     adjacencyMode: string | null = null,
 ): string {
-    const canonical = canonicalizeTopologyIdentity(tilingFamily, adjacencyMode);
-    const definition = getTopologyDefinition(canonical.tilingFamily);
+    const definition = getTopologyDefinition(tilingFamily);
     if (!definition) {
         return "square";
     }
-    const resolvedAdjacencyMode = resolveAdjacencyMode(
-        canonical.tilingFamily,
-        canonical.adjacencyMode,
-    );
+    const resolvedAdjacencyMode = resolveAdjacencyMode(tilingFamily, adjacencyMode);
     return (
         definition.geometry_keys[resolvedAdjacencyMode] ||
         definition.geometry_keys[definition.default_adjacency_mode] ||
@@ -167,12 +128,8 @@ export function resolveTopologyVariantKey(
 }
 
 export function describeTopologySpec(topologySpec: Partial<TopologySpec> = {}): TopologySpec {
-    const canonical = canonicalizeTopologyIdentity(
-        topologySpec.tiling_family || "square",
-        topologySpec.adjacency_mode || null,
-    );
-    const tilingFamily = canonical.tilingFamily;
-    const adjacencyMode = resolveAdjacencyMode(tilingFamily, canonical.adjacencyMode);
+    const tilingFamily = renamedTiling(topologySpec.tiling_family || "square");
+    const adjacencyMode = resolveAdjacencyMode(tilingFamily, topologySpec.adjacency_mode || null);
     const definition = getTopologyDefinition(tilingFamily) || getTopologyDefinition("square");
     return {
         tiling_family: tilingFamily,
