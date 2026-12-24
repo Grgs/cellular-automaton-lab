@@ -869,6 +869,21 @@
       ]
     },
     {
+      "geometry": "uniform-2-8-dual",
+      "variants": [
+        {
+          "label": "uniform-2-8-dual-kite",
+          "selector": {"kind": "kite"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-8-dual-pentagon",
+          "selector": {"kind": "pentagon"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
       "geometry": "uniform-2-9-3464-33434",
       "variants": [
         {
@@ -884,6 +899,21 @@
         {
           "label": "uniform-2-9-3464-33434-triangle",
           "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-9-dual",
+      "variants": [
+        {
+          "label": "uniform-2-9-dual-kite",
+          "selector": {"kind": "kite"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-9-dual-pentagon",
+          "selector": {"kind": "pentagon"},
           "color": {"token": "toneClay"}
         }
       ]
@@ -964,6 +994,21 @@
       ]
     },
     {
+      "geometry": "uniform-2-12-dual",
+      "variants": [
+        {
+          "label": "uniform-2-12-dual-pentagon",
+          "selector": {"kind": "pentagon"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "uniform-2-12-dual-trapezoid",
+          "selector": {"kind": "trapezoid"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
       "geometry": "uniform-2-19-v1-36-346",
       "variants": [
         {
@@ -1040,6 +1085,36 @@
           "label": "uniform-2-3-44-33344-triangle",
           "selector": {"kind": "triangle"},
           "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-3-dual",
+      "variants": [
+        {
+          "label": "uniform-2-3-dual-pentagon",
+          "selector": {"kind": "pentagon"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "uniform-2-3-dual-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-4-dual",
+      "variants": [
+        {
+          "label": "uniform-2-4-dual-pentagon",
+          "selector": {"kind": "pentagon"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "uniform-2-4-dual-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
         }
       ]
     },

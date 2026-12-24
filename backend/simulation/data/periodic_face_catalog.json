@@ -448,8 +448,40 @@
     "minimum_grid_dimension": 1
   },
   {
+    "geometry": "uniform-2-8-dual",
+    "label": "#8 Dual",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
     "geometry": "uniform-2-9-3464-33434",
     "label": "#9 (3.4.6.4; 3\u00b2.4.3.4)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 247,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-9-dual",
+    "label": "#9 Dual",
     "picker_group": "Periodic Mixed",
     "picker_order": 247,
     "family": "mixed",
@@ -514,6 +546,22 @@
   {
     "geometry": "uniform-2-12-3262-346",
     "label": "#12 (3\u00b2.6\u00b2; 3\u2074.6)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 249,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-12-dual",
+    "label": "#12 Dual",
     "picker_group": "Periodic Mixed",
     "picker_order": 249,
     "family": "mixed",
@@ -610,6 +658,38 @@
   {
     "geometry": "uniform-2-3-44-33344",
     "label": "#3 (4\u2074; 3\u00b3.4\u00b2)",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 254,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-3-dual",
+    "label": "#3 Dual",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 254,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 12,
+      "min": 8,
+      "max": 20
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "uniform-2-4-dual",
+    "label": "#4 Dual",
     "picker_group": "Periodic Mixed",
     "picker_order": 254,
     "family": "mixed",

@@ -74,9 +74,13 @@ The order is intentional:
 - `uniform-2-8-3464-33344`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #8 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n8.svg)
+- `uniform-2-8-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-9-3464-33434`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #9 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n9.svg)
+- `uniform-2-9-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-3-4-6-12`
   - [3-4-6-12 tiling](https://en.wikipedia.org/wiki/3-4-6-12_tiling)
 - `uniform-2-13-36-32412`
@@ -84,8 +88,12 @@ The order is intentional:
   - [2-uniform #13 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n13.svg)
 - `uniform-2-12-3262-346`
   - [2-uniform #12 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n12.svg)
+- `uniform-2-12-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-3-44-33344`
   - [2-uniform #3 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n3.svg)
+- `uniform-2-3-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-10-36-3262`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #10 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n10.svg)
@@ -107,6 +115,8 @@ The order is intentional:
 - `uniform-2-4-v1-44-33344`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #4 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n4.svg)
+- `uniform-2-4-dual`
+  - [Chart of all twenty 2-uniform duals](https://commons.wikimedia.org/wiki/File:2-Co-Uniform_Tilings.png)
 - `uniform-2-19-v1-36-346`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #19 variant 1 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n19.svg)
