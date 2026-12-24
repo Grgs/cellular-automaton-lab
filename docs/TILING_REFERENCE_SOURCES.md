@@ -68,6 +68,15 @@ The order is intentional:
 - `uniform-2-18-36-33434`
   - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
   - [2-uniform #18 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n18.svg)
+- `uniform-2-5-3464-3426`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #5 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n5.svg)
+- `uniform-2-8-3464-33344`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #8 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n8.svg)
+- `uniform-2-9-3464-33434`
+  - [List of k-uniform tilings](https://en.wikipedia.org/wiki/List_of_k-uniform_tilings)
+  - [2-uniform #9 reference image](https://commons.wikimedia.org/wiki/File:2-uniform_n9.svg)
 - `uniform-3-4-6-12`
   - [3-4-6-12 tiling](https://en.wikipedia.org/wiki/3-4-6-12_tiling)
 - `uniform-2-13-36-32412`

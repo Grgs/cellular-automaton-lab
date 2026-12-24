@@ -930,6 +930,93 @@
       }
     },
     {
+      "tiling_family": "uniform-2-5-3464-3426",
+      "label": "2-uniform #5 (3.4.6.4; 3.4^2.6)",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 247,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "uniform-2-5-3464-3426"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 12,
+        "min": 8,
+        "max": 20
+      }
+    },
+    {
+      "tiling_family": "uniform-2-8-3464-33344",
+      "label": "2-uniform #8 (3.4.6.4; 3^3.4^2)",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 247,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "uniform-2-8-3464-33344"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 12,
+        "min": 8,
+        "max": 20
+      }
+    },
+    {
+      "tiling_family": "uniform-2-9-3464-33434",
+      "label": "2-uniform #9 (3.4.6.4; 3^2.4.3.4)",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 247,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "uniform-2-9-3464-33434"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 12,
+        "min": 8,
+        "max": 20
+      }
+    },
+    {
       "tiling_family": "uniform-3-4-6-12",
       "label": "2-uniform 3-4-6-12",
       "picker_group": "Periodic Mixed",
@@ -2564,6 +2651,51 @@
       "max_x": 246.066642,
       "max_y": 142.066642,
       "cell_count_per_unit": 22,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "uniform-2-5-3464-3426",
+      "label": "2-uniform #5 (3.4.6.4; 3.4^2.6)",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 246.066642,
+      "unit_height": 426.199926,
+      "min_dimension": 1,
+      "min_x": -45.033321,
+      "min_y": -26.0,
+      "max_x": 246.066642,
+      "max_y": 426.199926,
+      "cell_count_per_unit": 36,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "uniform-2-8-3464-33344",
+      "label": "2-uniform #8 (3.4.6.4; 3^3.4^2)",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 194.066642,
+      "unit_height": 336.133284,
+      "min_dimension": 1,
+      "min_x": -45.033321,
+      "min_y": -26.0,
+      "max_x": 194.066642,
+      "max_y": 336.133284,
+      "cell_count_per_unit": 30,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "uniform-2-9-3464-33434",
+      "label": "2-uniform #9 (3.4.6.4; 3^2.4.3.4)",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 194.066642,
+      "unit_height": 336.133284,
+      "min_dimension": 1,
+      "min_x": -45.033321,
+      "min_y": -26.0,
+      "max_x": 194.066642,
+      "max_y": 336.133284,
+      "cell_count_per_unit": 30,
       "row_offset_x": 0.0
     },
     {

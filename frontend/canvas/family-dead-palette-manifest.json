@@ -936,6 +936,66 @@
       ]
     },
     {
+      "geometry": "uniform-2-5-3464-3426",
+      "variants": [
+        {
+          "label": "uniform-2-5-3464-3426-hexagon",
+          "selector": {"kind": "hexagon"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "uniform-2-5-3464-3426-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-5-3464-3426-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-8-3464-33344",
+      "variants": [
+        {
+          "label": "uniform-2-8-3464-33344-hexagon",
+          "selector": {"kind": "hexagon"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "uniform-2-8-3464-33344-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-8-3464-33344-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "uniform-2-9-3464-33434",
+      "variants": [
+        {
+          "label": "uniform-2-9-3464-33434-hexagon",
+          "selector": {"kind": "hexagon"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "uniform-2-9-3464-33434-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "uniform-2-9-3464-33434-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
       "geometry": "uniform-3-4-6-12",
       "variants": [
         {
