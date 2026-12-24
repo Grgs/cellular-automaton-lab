@@ -12,7 +12,8 @@ import {
     type AtlasBoard,
     type AtlasFate,
 } from "./atlas-board.js";
-import { element as el } from "./compare-dom.js";
+import { cellPath, createColorResolver, type ColorResolver } from "./canvas-cells.js";
+import { element as el, markPage } from "./compare-dom.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
 import type { CompareTilingOption } from "./compare-tiling-options.js";
 import { FilmstripPlayer } from "./filmstrip-player.js";
@@ -173,13 +174,6 @@ function isBlocked(button: HTMLButtonElement): boolean {
     return button.getAttribute("aria-disabled") === "true";
 }
 
-function pathOf(vertices: readonly { x: number; y: number }[]): Path2D {
-    const path = new Path2D();
-    vertices.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
-    path.closePath();
-    return path;
-}
-
 export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     const heading = el("h2", { textContent: "All tilings", tabindex: "-1" });
     const summary = el("p", { class: "compare-atlas-summary" });
@@ -282,23 +276,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
 
     const isOpen = (): boolean => !root.hidden;
 
-    /** CSS colors, custom properties included, as the canvas takes them. */
-    function resolver(): (color: string) => string {
-        const probe = el("span", { hidden: true });
-        root.append(probe);
-        const known = new Map<string, string>();
-        const resolve = (color: string): string => {
-            let resolved = known.get(color);
-            if (resolved === undefined) {
-                probe.style.color = color;
-                resolved = getComputedStyle(probe).color || color;
-                known.set(color, resolved);
-            }
-            return resolved;
-        };
-        return resolve;
-    }
-    let resolveColor: (color: string) => string = (color) => color;
+    let resolveColor: ColorResolver = (color) => color;
 
     /** Draw a card's empty board, for every generation to go over. */
     function prepare(card: Card, picture: Picture): void {
@@ -312,7 +290,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             return;
         }
         if (card.paths.length === 0) {
-            card.paths = board.cells.map(({ vertices }) => pathOf(vertices));
+            card.paths = board.cells.map(({ vertices }) => cellPath(vertices));
         }
         const { frame } = board;
         const scale = pixels / frame.width;
@@ -419,6 +397,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         }
         closeCard = card;
         closeView.hidden = card === null;
+        markPage(root, "is-atlas-close-open", card !== null);
         // The list keeps its place behind it.
         scroller.inert = card !== null;
         if (card) {
@@ -648,7 +627,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         controller?.abort();
         controller = new AbortController();
         const { signal } = controller;
-        resolveColor = resolver();
+        resolveColor = createColorResolver(root);
         failed = 0;
         cards = new Map(
             options.tilings
@@ -742,6 +721,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         }
         window.clearTimeout(rerun);
         root.hidden = true;
+        markPage(root, "is-atlas-open", false);
         player?.pause();
         lookAt(null);
         options.onClose(compare);
@@ -768,6 +748,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 return;
             }
             root.hidden = false;
+            markPage(root, "is-atlas-open", true);
             scroller.scrollTop = 0;
             if (!follow() && player) {
                 options.onPlayer(player);

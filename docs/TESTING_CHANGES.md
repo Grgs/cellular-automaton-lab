@@ -156,6 +156,11 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
   is removed, enlarged, or replaced. Otherwise playback stops for good.
 - **Keep the browser engine equal to Python.** Painted boards run only in the
   browser, so a difference shows up as a board that behaves unlike Python's.
+- **Keep a generation cheap to draw.** A canvas shows each board's cells; the SVG over
+  it only finds and marks them. A style that depends on `data-state` or `is-live`, or
+  `.compare-content:has(...)`, makes the browser go over every cell at each generation.
+  Mark the page's root with `markPage` instead. In browser tests the SVG says what a
+  cell is, and `_drawn_color` what is on screen.
 - **Dispose every mounted panel in tests.** Tests in one Vitest file share a `window`,
   so a leaked `hashchange` listener can fail a later, unrelated test.
 

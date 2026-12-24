@@ -985,11 +985,11 @@
     box-shadow: var(--shadow);
 }
 /* All tilings has its own bar at the bottom, with the way back to the wall. */
-.compare-content:has(.compare-atlas:not([hidden])) .compare-history-snackbar {
+.compare-content.is-atlas-open .compare-history-snackbar {
     bottom: calc(100% + 64px);
 }
 /* With a board enlarged its tools are there, so the message joins the bar. */
-.compare-content:has(.compare-filmstrip--speaker) .compare-history-snackbar {
+.compare-content.has-enlarged-board .compare-history-snackbar {
     position: static;
     order: -1;
     flex: 1 1 100%;
@@ -998,7 +998,7 @@
     box-shadow: none;
 }
 .compare-history-snackbar[hidden],
-.compare-content:has(.compare-board-tiling-picker) .compare-history-snackbar {
+.compare-content.is-picking-tiling .compare-history-snackbar {
     display: none;
 }
 .compare-history-message {
@@ -1280,16 +1280,25 @@
     color: var(--tone-shadow, #6d756f);
 }
 .compare-filmstrip-slot .compare-thumb {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
     border-radius: 0;
     background: transparent;
-    stroke: rgba(31, 36, 48, 0.14);
 }
-.compare-filmstrip-slot .compare-thumb .is-live {
-    stroke: rgba(248, 241, 229, 0.4);
+/* The canvas shows the cells. The SVG over it finds the one under the pointer,
+   and draws only the marks around cells. */
+.compare-board-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.compare-filmstrip-slot .compare-thumb polygon {
+    fill: none;
+    pointer-events: all;
 }
 /* The board's name, and the button that enlarges it. */
 .compare-filmstrip-board-chrome {
@@ -1981,14 +1990,14 @@
     .compare-hero-tools .compare-board-action {
         padding: 6px 10px;
     }
-    .compare-content:has(.compare-filmstrip--speaker) .compare-caption {
+    .compare-content.has-enlarged-board .compare-caption {
         flex-wrap: nowrap;
         gap: 8px;
     }
-    .compare-content:has(.compare-filmstrip--speaker) .compare-caption-about {
+    .compare-content.has-enlarged-board .compare-caption-about {
         flex: 0 1 auto;
     }
-    .compare-content:has(.compare-filmstrip--speaker) .compare-caption-run {
+    .compare-content.has-enlarged-board .compare-caption-run {
         flex: 1 1 340px;
     }
 }
@@ -2410,18 +2419,18 @@
         grid-area: 1 / 1 / -1 / 2;
     }
     .compare-atlas-close:not([hidden]) + .compare-atlas-tray,
-    .compare-content:has(.compare-atlas-close:not([hidden])) .compare-caption {
+    .compare-content.is-atlas-close-open .compare-caption {
         display: none;
     }
 }
 /* An enlarged board needs the height more than its wall's description. */
-.compare-content:has(.compare-filmstrip--speaker) .compare-caption {
+.compare-content.has-enlarged-board .compare-caption {
     padding: 6px 14px 0;
 }
-.compare-content:has(.compare-filmstrip--speaker) .compare-caption-description {
+.compare-content.has-enlarged-board .compare-caption-description {
     display: none;
 }
-.compare-content:has(.compare-filmstrip--speaker) .compare-featured-select {
+.compare-content.has-enlarged-board .compare-featured-select {
     font-size: 16px;
 }
 .compare-setup-sidebar.compare-config-sheet,

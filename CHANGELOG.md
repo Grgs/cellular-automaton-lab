@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- Large walls play more smoothly, above all on big screens and slower computers. Boards are now painted on a canvas, so a generation redraws only its live cells instead of every cell.
 - Refreshing the page keeps your wall as it was, paused: its tilings, rule, seed, generation, and everything drawn on its boards. Undo starts afresh. Each browser tab keeps its own wall, and a new visit still opens on the featured one.
 - After undoing **Apply to all**, or another change to the wall, the drawing that came before it can be undone as well.
 - The End key fast-forwards the wall right after a click on one of its buttons too.

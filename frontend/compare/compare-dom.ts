@@ -1,5 +1,13 @@
 export type ElementAttrs = Record<string, string | number | boolean | null | undefined>;
 
+/**
+ * Note something about the whole page on its root, for styles elsewhere on it.
+ * `.compare-content:has(...)` would search every cell of every board at each change.
+ */
+export function markPage(part: Element, name: string, isOn: boolean): void {
+    part.closest(".compare-content")?.classList.toggle(name, isOn);
+}
+
 export function element<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     attrs: ElementAttrs = {},

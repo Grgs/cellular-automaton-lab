@@ -108,6 +108,8 @@ Boards and playback:
   `createFilmstripView(...)`: board tiles, gallery and enlarged layouts, the pointer strokes that paint boards, and zooming, moving, and inspecting the enlarged one. [board-camera.ts](../frontend/compare/board-camera.ts) keeps its view, and [board-cells.ts](../frontend/compare/board-cells.ts) finds cells under a point and the cells of a line, box, or filled area.
 - [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
   Shared frame index, and the clock with its playback controls.
+- [frontend/compare/board-canvas.ts](../frontend/compare/board-canvas.ts)
+  Paints a wall board's cells on a canvas, under the SVG that finds and marks them.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)
   Draws a board as SVG from a topology preview.
 - [frontend/compare/compare-seed-pad.ts](../frontend/compare/compare-seed-pad.ts) and [frontend/compare/compare-seed-preview.ts](../frontend/compare/compare-seed-preview.ts)

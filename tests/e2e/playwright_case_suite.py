@@ -78,17 +78,33 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
 
     def _board_cells(self, index: int) -> list[str]:
-        """The non-dead cells one board shows, with their colours."""
+        """The non-dead cells one board shows, with their states."""
         case = self._case()
         cells: list[str] = (
             case.page.locator(".compare-filmstrip-board")
             .nth(index)
             .locator("polygon.is-live")
             .evaluate_all(
-                "cells => cells.map(cell => `${cell.dataset.cellId} ${cell.getAttribute('fill')}`)"
+                "cells => cells.map(cell => `${cell.dataset.cellId} ${cell.dataset.state}`)"
             )
         )
         return cells
+
+    def _drawn_color(self, cell: Any) -> str:
+        """The color the board's canvas shows in the middle of a cell."""
+        color: str = cell.evaluate(
+            """cell => {
+                const box = cell.getBoundingClientRect();
+                const canvas = cell.closest(".compare-filmstrip-slot").querySelector("canvas");
+                const area = canvas.getBoundingClientRect();
+                const [r, g, b] = canvas.getContext("2d").getImageData(
+                    (box.x + box.width / 2 - area.x) * canvas.width / area.width,
+                    (box.y + box.height / 2 - area.y) * canvas.height / area.height, 1, 1
+                ).data;
+                return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+            }"""
+        )
+        return color
 
     def _expect_clean_console(self) -> None:
         case = self._case()
@@ -2063,9 +2079,30 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         first_live = (
             case.page.locator(".compare-filmstrip-board").first.locator("polygon.is-live").first
         )
-        expect(first_live).to_have_attribute("fill", "#2f80ed")
+        expect(first_live).to_have_attribute("data-state", "1")
+        case.assertEqual(self._drawn_color(first_live), "#2f80ed")
         case.page.get_by_role("button", name="Step forward one generation").click()
-        expect(first_live).to_have_attribute("fill", "#d64e4e")
+        expect(first_live).to_have_attribute("data-state", "2")
+        case.assertEqual(self._drawn_color(first_live), "#d64e4e")
+
+    def test_wall_board_shows_what_is_drawn_on_it(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        cell = self._empty_cell(0)
+        empty = self._drawn_color(cell)
+        cell.click()
+        expect(cell).to_have_attribute("data-state", "1")
+        drawn = self._drawn_color(cell)
+        case.assertNotEqual(drawn, empty)
+
+        # Enlarging the board draws it anew at another size, with the same cells. The
+        # seed stays in the middle; a cell near an edge can end up out of view.
+        seed = case.page.locator(".compare-filmstrip-board").first.locator(
+            f'polygon.is-live:not([data-cell-id="{cell.get_attribute("data-cell-id")}"])'
+        )
+        case.page.locator(".compare-filmstrip-board-chrome").first.click()
+        self._expect(".compare-filmstrip-board.is-hero").to_be_visible()
+        case.assertEqual(self._drawn_color(seed.first), drawn)
 
     def test_wireworld_wall_keeps_sparking(self) -> None:
         case = self._case()
@@ -2084,7 +2121,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         boards = case.page.locator(".compare-filmstrip-board")
         expect(boards).to_have_count(4)
         for index in range(4):
-            heads = boards.nth(index).locator('polygon.is-live[fill="#2f80ed"]')
+            heads = boards.nth(index).locator('polygon.is-live[data-state="1"]')
             expect(heads.first).to_be_visible()
 
         # A seed shape has no wires; the caption says so instead of just stopping.

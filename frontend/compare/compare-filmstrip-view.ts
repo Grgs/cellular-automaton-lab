@@ -23,11 +23,14 @@ import type {
 } from "../types/domain.js";
 import type { BoardEdit, SparseCells } from "./board-timeline.js";
 import { createBoardCamera } from "./board-camera.js";
+import { createBoardCanvas, type BoardCanvas } from "./board-canvas.js";
 import { createBoardWindow, type BoardWindow, type WindowFrame } from "./board-window.js";
+import { createColorResolver } from "./canvas-cells.js";
 import { boardPatternCells, boardPatterns, randomCells } from "./compare-board-patterns.js";
+import { markPage } from "./compare-dom.js";
 import { createCompareCellReadout, type InspectedBoard } from "./compare-cell-readout.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
-import { buildBoardThumbnailSvg, updateBoardThumbnailSvg } from "./compare-thumbnail.js";
+import { buildBoardThumbnailSvg, recordBoardStates } from "./compare-thumbnail.js";
 import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./filmstrip-player.js";
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
@@ -45,7 +48,6 @@ const STROKE_SAMPLE_PX = 4;
 const CELL_PX = 13;
 const GALLERY_CELLS = 620;
 const HERO_CELLS = 1200;
-const LINE_PX = 0.8;
 /** The space between boards, and under each for its caption, as in compare-panel.css. */
 const BOARD_GAP = 6;
 const CAPTION_HEIGHT = 40;
@@ -204,6 +206,8 @@ interface BoardEntry {
     /** The cells a run plays for: once they are empty, the board is done. */
     watched?: ReadonlySet<string>;
     error?: string;
+    /** The cells as seen; `svg` lies over them to find cells and mark them. */
+    canvas?: BoardCanvas;
     svg?: SVGSVGElement;
 }
 
@@ -404,6 +408,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     const areaResizes =
         typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => arrangeGallery());
     areaResizes?.observe(boardsArea);
+    // Looked up once: the board tones and the rules' colors are the same in both themes.
+    const resolveColor = createColorResolver(root);
 
     function heroEntry(): BoardEntry | undefined {
         return focusedGeometry === null ? undefined : entryFor(focusedGeometry);
@@ -457,6 +463,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         if (!openTilingPicker) return false;
         openTilingPicker.remove();
         openTilingPicker = null;
+        markPage(root, "is-picking-tiling", false);
         return true;
     }
 
@@ -479,7 +486,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const frame = isHero ? camera.frame(home, entry.window.whole) : home;
         entry.frame = frame;
         entry.svg.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
-        entry.svg.setAttribute("stroke-width", String((LINE_PX * frame.width) / width));
+        entry.canvas?.fit(frame, width, height);
         entry.allCells ??= new Set(entry.preview.cells.map(({ id }) => id));
         entry.shown = new Set(
             entry.preview.cells.filter(({ center }) => isInside(center, frame)).map(({ id }) => id),
@@ -597,6 +604,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     function applyFocusLayout(): void {
         const speaker = focusedGeometry !== null;
         root.classList.toggle("compare-filmstrip--speaker", speaker);
+        markPage(root, "has-enlarged-board", speaker);
         for (const entry of boards) {
             const isHero = speaker && entry.tiling.geometry === focusedGeometry;
             const isSelected = entry.tiling.geometry === selectedGeometry;
@@ -701,20 +709,17 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const cellsById = painting.cellsAt(entry.tiling, index);
         const label = `${boardName(entry.tiling)} generation ${index}`;
         if (!entry.svg) {
-            entry.svg = buildBoardThumbnailSvg(preview, cellsById, {
-                size: thumbSize,
-                liveColor: getLiveColor(),
-                label,
-            });
-            entry.slot.replaceChildren(entry.svg);
+            entry.svg = buildBoardThumbnailSvg(preview, {}, { size: thumbSize, label });
+            recordBoardStates(entry.svg, cellsById, label);
+            entry.canvas = createBoardCanvas(preview, resolveColor);
+            entry.canvas.draw(cellsById, getLiveColor());
+            entry.slot.replaceChildren(entry.canvas.element, entry.svg);
             fitBoard(entry);
         } else {
-            updateBoardThumbnailSvg(entry.svg, cellsById, {
-                liveColor: getLiveColor(),
-                label,
-            });
-            if (entry.svg.parentElement !== entry.slot) {
-                entry.slot.replaceChildren(entry.svg);
+            recordBoardStates(entry.svg, cellsById, label);
+            entry.canvas?.draw(cellsById, getLiveColor());
+            if (entry.canvas && entry.svg.parentElement !== entry.slot) {
+                entry.slot.replaceChildren(entry.canvas.element, entry.svg);
             }
         }
         if (readout.isShown() && entry.tiling.geometry === focusedGeometry) {
@@ -937,6 +942,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         focusedGeometry = null;
         resetHeroView();
         root.classList.remove("compare-filmstrip--speaker");
+        markPage(root, "has-enlarged-board", false);
         // The selected-tiling actions belong to the Inspector in gallery and
         // loading states. Return the same DOM node before old board slots are
         // replaced so it never becomes detached during a wall transition.
@@ -1046,6 +1052,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         picker.append(header, search, list);
         anchor.append(picker);
         openTilingPicker = picker;
+        markPage(root, "is-picking-tiling", true);
         renderChoices();
         search.focus();
     }

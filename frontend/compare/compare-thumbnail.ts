@@ -2,8 +2,7 @@ import type { PointPayload, TopologyPreview, TopologyPreviewCell } from "../type
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const polygonIndexes = new WeakMap<SVGSVGElement, Map<string, SVGPolygonElement>>();
-const renderedStates = new WeakMap<SVGSVGElement, Record<string, number>>();
-const emptyFills = new WeakMap<SVGPolygonElement, string>();
+const renderedStates = new WeakMap<SVGSVGElement, Readonly<Record<string, number>>>();
 
 /** Empty cells are tinted by shape, from the largest kind of cell to the smallest. */
 const KIND_FILLS = [
@@ -150,7 +149,6 @@ export function buildBoardThumbnailSvg(
         if (state !== 0) {
             polygon.classList.add("is-live");
         }
-        emptyFills.set(polygon, emptyFill);
         polygonIndex.set(cell.id, polygon);
         svg.append(polygon);
     }
@@ -183,35 +181,33 @@ export function markBoardCells(
     }
 }
 
-export function updateBoardThumbnailSvg(
+/**
+ * Note the cells' states on a board whose colors are drawn elsewhere. `data-state`
+ * and the class say what each cell is; no style reads them, so this costs the
+ * browser no styling or drawing.
+ */
+export function recordBoardStates(
     svg: SVGSVGElement,
-    cellsById: Record<string, number>,
-    options: Pick<ThumbnailOptions, "liveColor" | "label"> = {},
+    cellsById: Readonly<Record<string, number>>,
+    label: string,
 ): void {
     const polygonIndex = polygonIndexes.get(svg);
-    const previous = renderedStates.get(svg);
-    if (!polygonIndex || !previous) {
-        throw new Error("Board thumbnail was not created by buildBoardThumbnailSvg().");
-    }
-    const liveColor = options.liveColor ?? DEFAULTS.liveColor;
-    const changedIds = new Set([...Object.keys(previous), ...Object.keys(cellsById)]);
-    for (const cellId of changedIds) {
-        const previousState = previous[cellId] ?? 0;
-        const nextState = cellsById[cellId] ?? 0;
-        const polygon = polygonIndex.get(cellId);
-        if (!polygon) {
-            continue;
+    const previous = renderedStates.get(svg) ?? {};
+    const record = (cellId: string, state: number): void => {
+        const polygon = polygonIndex?.get(cellId);
+        if (polygon && (previous[cellId] ?? 0) !== state) {
+            polygon.setAttribute("data-state", String(state));
+            polygon.classList.toggle("is-live", state !== 0);
         }
-        const nextFill =
-            nextState === 0 ? (emptyFills.get(polygon) ?? KIND_FILLS[0]!) : liveColor(nextState);
-        if (previousState === nextState && polygon.getAttribute("fill") === nextFill) {
-            continue;
+    };
+    for (const cellId in previous) {
+        if (!cellsById[cellId]) {
+            record(cellId, 0);
         }
-        polygon.setAttribute("fill", nextFill);
-        polygon.classList.toggle("is-live", nextState !== 0);
     }
-    if (options.label !== undefined) {
-        svg.setAttribute("aria-label", options.label);
+    for (const cellId in cellsById) {
+        record(cellId, cellsById[cellId] ?? 0);
     }
-    renderedStates.set(svg, { ...cellsById });
+    svg.setAttribute("aria-label", label);
+    renderedStates.set(svg, cellsById);
 }
