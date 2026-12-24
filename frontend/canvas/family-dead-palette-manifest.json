@@ -2238,6 +2238,51 @@
       ]
     },
     {
+      "geometry": "goodman-strauss-7-fold",
+      "variants": [
+        {
+          "label": "goodman-strauss-7-fold-thin",
+          "selector": {"kind": "goodman-strauss-7-fold-thin"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "goodman-strauss-7-fold-medium",
+          "selector": {"kind": "goodman-strauss-7-fold-medium"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "goodman-strauss-7-fold-wide",
+          "selector": {"kind": "goodman-strauss-7-fold-wide"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "harriss-9-fold",
+      "variants": [
+        {
+          "label": "harriss-9-fold-thin",
+          "selector": {"kind": "harriss-9-fold-thin"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "harriss-9-fold-narrow",
+          "selector": {"kind": "harriss-9-fold-narrow"},
+          "color": {"token": "toneTan"}
+        },
+        {
+          "label": "harriss-9-fold-medium",
+          "selector": {"kind": "harriss-9-fold-medium"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "harriss-9-fold-wide",
+          "selector": {"kind": "harriss-9-fold-wide"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
       "geometry": "equithirds",
       "variants": [
         {

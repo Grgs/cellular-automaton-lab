@@ -394,6 +394,8 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     conch: ["parallelogram", "parallelograms", "spiral", "substitution"],
     "danzer-7-fold": ["triangle", "triangles", "heptagonal", "sevenfold", "wheel", "substitution"],
     girih: ["bowtie", "hexagon", "decagon", "islamic", "fivefold", "pentagonal", "substitution"],
+    "goodman-strauss-7-fold": ["rhomb", "rhombs", "heptagonal", "sevenfold", "substitution"],
+    "harriss-9-fold": ["rhomb", "rhombs", "enneagonal", "ninefold", "substitution"],
     equithirds: ["triangle", "triangles", "thirds", "substitution"],
     "robinson-triangles": ["triangle", "triangles", "thick thin", "substitution"],
     "tuebingen-triangle": ["tubingen", "triangle", "triangles", "thick thin", "substitution"],

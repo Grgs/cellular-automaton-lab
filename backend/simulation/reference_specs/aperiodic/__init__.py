@@ -13,6 +13,8 @@ from . import (
     enneagonal_9_fold,
     equithirds,
     girih,
+    goodman_strauss_7_fold,
+    harriss_9_fold,
     hat_monotile,
     hendecagonal_11_fold,
     heptagonal_7_fold,
@@ -62,6 +64,8 @@ APERIODIC_REFERENCE_FAMILY_SPECS: dict[str, ReferenceFamilySpec] = {
     **conch.SPECS,
     **danzer_7_fold.SPECS,
     **girih.SPECS,
+    **goodman_strauss_7_fold.SPECS,
+    **harriss_9_fold.SPECS,
 }
 
 __all__ = ["APERIODIC_REFERENCE_FAMILY_SPECS"]
