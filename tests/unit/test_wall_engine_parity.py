@@ -91,6 +91,9 @@ writeFileSync(outputPath, JSON.stringify({
 DENSE_BITS = "".join("1" if (index * index + index // 3) % 7 < 3 else "0" for index in range(600))
 # Digits above 1 are a multi-state rule's other states, and live cells elsewhere.
 STATE_DIGITS = "".join(str((index * 7 + index // 5) % 5) for index in range(90))
+# Fills the largest of these boards, all but a few cells: no other seed here surrounds
+# a WireWorld conductor with 7 heads, or a dead cell with 11 live ones.
+CROWDED_DIGITS = ("1" * 12 + "0" + "1" * 8 + "3") * 180
 
 
 def _filmstrip(rule: str, **overrides: object) -> dict[str, Any]:
@@ -210,17 +213,19 @@ class WallEngineParityTests(unittest.TestCase):
 
     def test_every_rule_matches_python_at_every_generation(self) -> None:
         self.assertGreaterEqual(len(self.rules), 15)
+        seeds: tuple[dict[str, Any], ...] = (
+            *({"pattern": pattern} for pattern in NAMED_PATTERNS),
+            {"seed": DENSE_BITS},
+            {"seed": DENSE_BITS, "traversal": "row-major"},
+            {"seed": "01100 11000 01000"},
+            {"seed": STATE_DIGITS},
+            {"seed": CROWDED_DIGITS, "frames": 12},
+        )
         self._assert_filmstrips_match(
             [
                 _filmstrip(rule, geometries=geometries, **seed)
                 for rule, geometries in self.rules.items()
-                for seed in (
-                    *({"pattern": pattern} for pattern in NAMED_PATTERNS),
-                    {"seed": DENSE_BITS},
-                    {"seed": DENSE_BITS, "traversal": "row-major"},
-                    {"seed": "01100 11000 01000"},
-                    {"seed": STATE_DIGITS},
-                )
+                for seed in seeds
             ]
             + [
                 # Boards too small for the seed: some of its cells land together.
