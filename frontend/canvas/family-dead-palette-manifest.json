@@ -2132,24 +2132,33 @@
       "variants": [
         {
           "label": "ammann-a3-six-corner",
-          "selector": {
-            "kind": "ammann-a3-six-corner"
-          },
+          "selector": {"kind": "ammann-a3-six-corner"},
           "color": {"token": "toneCream"}
         },
         {
           "label": "ammann-a3-eight-corner",
-          "selector": {
-            "kind": "ammann-a3-eight-corner"
-          },
+          "selector": {"kind": "ammann-a3-eight-corner"},
           "color": {"token": "toneClay"}
         },
         {
           "label": "ammann-a3-ten-corner",
-          "selector": {
-            "kind": "ammann-a3-ten-corner"
-          },
+          "selector": {"kind": "ammann-a3-ten-corner"},
           "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "ammann-a4",
+      "variants": [
+        {
+          "label": "ammann-a4-six-corner",
+          "selector": {"kind": "ammann-a4-six-corner"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "ammann-a4-eight-corner",
+          "selector": {"kind": "ammann-a4-eight-corner"},
+          "color": {"token": "toneClay"}
         }
       ]
     },
@@ -2158,16 +2167,12 @@
       "variants": [
         {
           "label": "equithirds-equilateral",
-          "selector": {
-            "kind": "equithirds-equilateral"
-          },
+          "selector": {"kind": "equithirds-equilateral"},
           "color": {"token": "toneClay"}
         },
         {
           "label": "equithirds-obtuse",
-          "selector": {
-            "kind": "equithirds-obtuse"
-          },
+          "selector": {"kind": "equithirds-obtuse"},
           "color": {"token": "toneCream"}
         }
       ]

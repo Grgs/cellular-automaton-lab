@@ -4,6 +4,7 @@ from backend.simulation.reference_specs.types import ReferenceFamilySpec
 
 from . import (
     ammann_a3,
+    ammann_a4,
     ammann_beenker,
     chair,
     dodecagonal_square_triangle,
@@ -54,6 +55,7 @@ APERIODIC_REFERENCE_FAMILY_SPECS: dict[str, ReferenceFamilySpec] = {
     **socolar_hexagonal.SPECS,
     **equithirds.SPECS,
     **ammann_a3.SPECS,
+    **ammann_a4.SPECS,
 }
 
 __all__ = ["APERIODIC_REFERENCE_FAMILY_SPECS"]

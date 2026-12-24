@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A3_GEOMETRY,
+    AMMANN_A4_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
     CHAIR_GEOMETRY,
@@ -441,6 +442,10 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     AMMANN_A3_GEOMETRY: _translated_aperiodic_family(
         AMMANN_A3_GEOMETRY,
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 5, 0, 6),
+    ),
+    AMMANN_A4_GEOMETRY: _translated_aperiodic_family(
+        AMMANN_A4_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 3),
     ),
 }
 

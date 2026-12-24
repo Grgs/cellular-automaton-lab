@@ -68,6 +68,7 @@ class AmmannA3Tests(unittest.TestCase):
         polygons = [Polygon(cell.vertices) for cell in build_ammann_a3_patch(4).cells]
         whole = unary_union([polygon.buffer(1e-6) for polygon in polygons])
         self.assertIsInstance(whole, Polygon)
+        self.assertEqual(len(whole.interiors), 0)
         self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=2)
 
 

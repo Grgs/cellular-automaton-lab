@@ -203,6 +203,10 @@ The order is intentional:
   - [Ammann A3](https://tilings.math.uni-bielefeld.de/substitution/ammann-a3/)
   - The rule picture shows every side as a power of the golden ratio. Each grown
     tile can be cut into the pictured pieces in only one way.
+- `ammann-a4`
+  - [Ammann A4](https://tilings.math.uni-bielefeld.de/substitution/ammann-a4/)
+  - The rule picture shows every side in terms of 1 and the square root of 2.
+    Each grown tile can be cut into the pictured pieces in only one way.
 - `equithirds`
   - [Equithirds](https://tilings.math.uni-bielefeld.de/substitution/equithirds/)
 - `l-tetromino`

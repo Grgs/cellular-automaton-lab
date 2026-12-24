@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from backend.simulation.aperiodic_ammann_a3 import build_ammann_a3_patch
+from backend.simulation.aperiodic_ammann_a4 import build_ammann_a4_patch
 from backend.simulation.aperiodic_ammann_beenker import build_ammann_beenker_patch
 from backend.simulation.aperiodic_chair import build_chair_patch
 from backend.simulation.aperiodic_dodecagonal_square_triangle import (
@@ -13,6 +14,7 @@ from backend.simulation.aperiodic_enneagonal_9_fold import build_enneagonal_9_fo
 from backend.simulation.aperiodic_equithirds import build_equithirds_patch
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A3_GEOMETRY,
+    AMMANN_A4_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
     CHAIR_GEOMETRY,
@@ -108,6 +110,7 @@ _APERIODIC_PATCH_BUILDERS: dict[str, AperiodicPatchBuilder] = {
     SOCOLAR_HEXAGONAL_GEOMETRY: build_socolar_hexagonal_patch,
     EQUITHIRDS_GEOMETRY: build_equithirds_patch,
     AMMANN_A3_GEOMETRY: build_ammann_a3_patch,
+    AMMANN_A4_GEOMETRY: build_ammann_a4_patch,
 }
 
 _APERIODIC_FAMILIES: dict[str, AperiodicFamilyDefinition] = {
