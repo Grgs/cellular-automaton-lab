@@ -255,6 +255,7 @@ jobs:
           python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
 
       - name: Install Node dependencies
+        id: node-dependencies
         run: npm ci
 
       # Every tiling and rule, frame by frame: tracing would more than double its time,
@@ -262,16 +263,18 @@ jobs:
       - name: Run browser engine parity tests
         run: |
           python -m pytest -q -s tests/unit/test_wall_engine_parity.py \
-            -n auto --dist load --maxschedchunk 1
+            -n auto --dist load --durations=15
 
+      # Runs after a parity failure too, so that one does not hide others.
       - name: Run unit tests with coverage
+        if: ${{ !cancelled() && steps.node-dependencies.outcome == 'success' }}
         run: |
           set -o pipefail
           COVERAGE_FILE=.coverage.unit.parallel python -m pytest -q -s tests/unit \
             --ignore=tests/unit/test_aperiodic_pinwheel_2_1.py \
             --ignore=tests/unit/test_wall_engine_parity.py \
             --cov=backend --cov=tools --cov-config=pyproject.toml --cov-context=test --cov-report= \
-            -n auto --dist loadfile | tee coverage-unit.txt
+            -n auto --dist loadfile --durations=15 | tee coverage-unit.txt
           COVERAGE_FILE=.coverage.unit.serial python -m pytest -q -s \
             tests/unit/test_aperiodic_pinwheel_2_1.py \
             --cov=backend --cov=tools --cov-config=pyproject.toml --cov-context=test --cov-report= | tee -a coverage-unit.txt
