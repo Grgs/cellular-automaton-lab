@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from tools.release_check import CheckResult, _check_version_shape, collect_checks
 
-NEXT_RELEASE_VERSION = "v0.6.0"
+NEXT_RELEASE_VERSION = "v0.7.0"
 
 
 def _completed(stdout: str = "", returncode: int = 0) -> subprocess.CompletedProcess[str]:

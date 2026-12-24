@@ -95,7 +95,7 @@ Python exports the tilings, then Vite prints the local address to open. `npm run
 
 ## Preview status
 
-The latest tagged public release is the `v0.6.0` preview. The project is ready
+The latest tagged public release is the `v0.7.0` preview. The project is ready
 for evaluation, local experimentation, and contribution, but it does not promise
 long-term API or feature stability yet.
 

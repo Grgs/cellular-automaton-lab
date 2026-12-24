@@ -4,10 +4,8 @@ Active work. Completed work lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Public Release Follow-up
 
-The `v0.6.0` public preview is the latest tagged release. The December 2026
-redesign (the browser runs every tiling and rule, the Lab is an enlarged wall
-board, Flask and Pyodide are gone) is on `main` and the deployed site, and is
-listed under Unreleased in the changelog until the next tag.
+The `v0.7.0` public preview is the latest tagged release. Keep this section for
+follow-up work that affects future preview releases or the published site.
 
 ### Current preview limitations
 
@@ -29,6 +27,7 @@ listed under Unreleased in the changelog until the next tag.
 
 ## Later
 
+- Let a drawing be redone after undoing past it. Draw on a board after adding a tiling, undo both, then redo both: the tiling comes back, but the drawing does not. A wall snapshot keeps the drawings that can be undone, and not those that can be redone.
 - Fill the remaining tiling gaps, in this order:
   - The remaining convex pentagon types would add only shapes, going by their published examples: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7.
   - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
