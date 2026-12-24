@@ -188,7 +188,7 @@ function pickerOption(value: string, label: string): TopologyOption {
         previewKey: value,
         renderKind: "square",
         sizingMode: "grid",
-        searchAliases: [],
+        searchWords: [],
     };
 }
 

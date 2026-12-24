@@ -70,8 +70,13 @@ describe("merged tilings", () => {
 
     it("are found by their old names", async () => {
         const { matchesTilingSearch } = await import("./compare/compare-tiling-options.js");
-        const cairo = ["Cairo Pentagonal", "cairo-pentagonal"] as const;
-        expect(matchesTilingSearch("snub square dual", ...cairo)).toBe(true);
-        expect(matchesTilingSearch("deltoidal hex", ...cairo)).toBe(false);
+        const cairo = {
+            label: "Cairo Pentagonal",
+            family: "mixed",
+            group: "Periodic Mixed",
+            searchWords: [],
+        };
+        expect(matchesTilingSearch("snub square dual", "cairo-pentagonal", cairo)).toBe(true);
+        expect(matchesTilingSearch("deltoidal hex", "cairo-pentagonal", cairo)).toBe(false);
     });
 });

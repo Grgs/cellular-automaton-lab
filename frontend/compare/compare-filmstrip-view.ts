@@ -1019,8 +1019,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const renderChoices = (): void => {
             list.replaceChildren();
             for (const option of options.tilingOptions ?? []) {
-                if (!matchesTilingSearch(search.value, option.label, option.value, option.group))
-                    continue;
+                if (!matchesTilingSearch(search.value, option.value, option)) continue;
                 const choice = element("button", {
                     class: "compare-board-tiling-choice",
                     type: "button",

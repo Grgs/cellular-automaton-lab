@@ -177,9 +177,7 @@ export function createCompareTilingPicker(
         rows.length = 0;
         const byFamily = new Map<string, TilingOption[]>();
         for (const option of tilings) {
-            if (
-                matchesTilingSearch(searchInput.value, option.label, option.geometry, option.family)
-            ) {
+            if (matchesTilingSearch(searchInput.value, option.geometry, option)) {
                 const members = byFamily.get(option.family) ?? [];
                 members.push(option);
                 byFamily.set(option.family, members);

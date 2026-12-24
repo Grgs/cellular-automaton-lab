@@ -40,7 +40,7 @@ The app is a static site. Python runs only at build time: it generates the tilin
 - [frontend/bootstrap-data.ts](../frontend/bootstrap-data.ts)
   `installBootstrapData(...)` and the catalog the page starts from.
 - [frontend/topology-catalog.ts](../frontend/topology-catalog.ts)
-  Topology definition lookup and picker metadata.
+  Topology definition lookup.
 - [frontend/controls/tiling-preview.ts](../frontend/controls/tiling-preview.ts)
   Tiling thumbnails for the board picker.
 - [frontend/pattern-io.ts](../frontend/pattern-io.ts) and [frontend/parsers/pattern.ts](../frontend/parsers/pattern.ts)

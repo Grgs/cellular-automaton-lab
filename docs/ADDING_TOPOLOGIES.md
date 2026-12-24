@@ -149,6 +149,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 1. Add or choose the family id.
    - Keep ids stable, lowercase, and kebab-case.
    - Treat ids as persistence and pattern-file surface once released. If a duplicate has to go, list it in [frontend/merged-tilings.ts](../frontend/merged-tilings.ts), so links, saved walls, and patterns that name it open the one that was kept.
+   - Add search words in [frontend/compare/tiling-search-words.ts](../frontend/compare/tiling-search-words.ts): the shapes of its tiles, and other names people know it by. The shapes in a label such as `#15 (3⁶; 3³.4²)` are read from its numbers.
 2. For a periodic face tiling, add catalog metadata in [backend/simulation/data/periodic_face_catalog/<geometry-key>.json](../backend/simulation/data/periodic_face_catalog/).
    - Set the label, picker order, default rule, sizing policy, source URLs, palette, and exact picker preview beside the descriptor.
    - Keep the label short enough for the tiling picker, which shows about 15 characters. A label that starts with `#` is a 2-uniform tiling's published number, as in `#15 (3⁶; 3³.4²)`; tiling search relies on that to find it under "2-uniform". In the same way, `3u #4 (3⁶; 3².6²; 6³)` is found under "3-uniform".

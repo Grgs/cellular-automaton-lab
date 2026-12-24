@@ -18,7 +18,7 @@ const DODECAGONAL_OPTION: TopologyOption = {
     previewKey: "dodecagonal-square-triangle",
     renderKind: "polygon_aperiodic",
     sizingMode: "patch_depth",
-    searchAliases: ["square triangle"],
+    searchWords: [],
 };
 
 const HEX_OPTION: TopologyOption = {
@@ -30,7 +30,7 @@ const HEX_OPTION: TopologyOption = {
     previewKey: "hex",
     renderKind: "regular_grid",
     sizingMode: "grid",
-    searchAliases: [],
+    searchWords: [],
 };
 
 describe("controls/tiling-preview lazy polygon data", () => {
