@@ -2518,7 +2518,8 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
         self._expect(".compare-status").to_contain_text("Opened a pattern", timeout=60_000)
         shared = sorted(self._board_cells(0))
-        slot.click(position={"x": 90, "y": 90})
+        # A cell by name: opening the link may still be zooming out to show it all.
+        self.page.locator('.is-hero [data-cell-id="c:20:20"]').click()
         edited = sorted(self._board_cells(0))
         self.assertNotEqual(edited, shared)
 
