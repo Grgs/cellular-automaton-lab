@@ -7,11 +7,11 @@
         { "name": "js-entry", "patterns": ["assets/index-*.js"], "raw": 21200, "gzip": 7900 },
         { "name": "js-runtime", "patterns": ["assets/app-runtime-*.js"], "raw": 32400, "gzip": 10200 },
         { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 200500, "gzip": 55000 },
-        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 23200000, "gzip": 4900000 },
+        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 20000000, "gzip": 4300000 },
         { "name": "js-async", "patterns": ["assets/*.js"], "raw": 209000, "gzip": 63300 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 14100, "gzip": 3800 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }
     ],
-    "total": { "raw": 23800000, "gzip": 5200000 }
+    "total": { "raw": 20700000, "gzip": 4500000 }
 }

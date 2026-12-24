@@ -44,7 +44,7 @@ class TopologyImplementationRegistryTests(unittest.TestCase):
         )
         self.assertEqual(render_kind_for_geometry("robinson-triangles"), "polygon_aperiodic")
         for geometry in (
-            "penrose-p1-pentagon-boat-star",
+            "penrose-p1",
             "hat-monotile",
             "tuebingen-triangle",
             "dodecagonal-square-triangle",
@@ -72,7 +72,7 @@ class TopologyImplementationRegistryTests(unittest.TestCase):
         self.assertIn("deltoidal-trihexagonal", geometries)
         self.assertIn("chair", geometries)
         self.assertIn("robinson-triangles", geometries)
-        self.assertIn("penrose-p1-pentagon-boat-star", geometries)
+        self.assertIn("penrose-p1", geometries)
         self.assertIn("hat-monotile", geometries)
         self.assertIn("tuebingen-triangle", geometries)
         self.assertIn("dodecagonal-square-triangle", geometries)

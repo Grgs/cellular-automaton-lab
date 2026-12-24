@@ -22,9 +22,7 @@ from backend.simulation.aperiodic_family_manifest import (
     L_TETROMINO_GEOMETRY,
     P_PENTOMINO_GEOMETRY,
     PENROSE_GEOMETRY,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY,
     PENROSE_P1_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     PINWHEEL_2_1_GEOMETRY,
@@ -52,8 +50,6 @@ DEFAULT_TOPOLOGY_PATCH_DEPTH = 4
 
 EDGE_ADJACENCY = "edge"
 VERTEX_ADJACENCY = "vertex"
-PENROSE_P1_DISTRIBUTED_MODE = "distributed"
-PENROSE_P1_BOAT_STAR_MODE = "boat-star"
 COMPACT_SEED = "compact"
 WIDE_SEED = "wide"
 
@@ -293,30 +289,7 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     ),
     PENROSE_P1_GEOMETRY: _translated_aperiodic_family(
         PENROSE_P1_GEOMETRY,
-        # The de Bruijn pentagrid construction is approximately linear in
-        # cell count: 29 / 127 / 411 / 1161 / 3247 / 8995 / 24277 cells at
-        # depths 0..6, with build times of <0.01s through ~1s respectively.
-        # Same depth range as P3 since both use a pentagrid bounded by
-        # ``half_extent = base * phi^d``.
-        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 6),
-        variants=(
-            _variant(
-                PENROSE_P1_DISTRIBUTED_GEOMETRY,
-                PENROSE_P1_DISTRIBUTED_MODE,
-                APERIODIC_FAMILY_MANIFEST[PENROSE_P1_GEOMETRY].default_rule,
-            ),
-            _variant(
-                PENROSE_P1_PBS_GEOMETRY,
-                PENROSE_P1_BOAT_STAR_MODE,
-                APERIODIC_FAMILY_MANIFEST[PENROSE_P1_GEOMETRY].default_rule,
-            ),
-        ),
-        mode_type="construction",
-        mode_label="Construction",
-        mode_labels={
-            PENROSE_P1_DISTRIBUTED_MODE: "Distributed",
-            PENROSE_P1_BOAT_STAR_MODE: "Boat-Star",
-        },
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 4),
     ),
     PENROSE_P2_GEOMETRY: _translated_aperiodic_family(
         PENROSE_P2_GEOMETRY,

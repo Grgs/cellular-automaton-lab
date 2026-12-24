@@ -7,9 +7,7 @@ from backend.payload_types import (
 )
 from backend.simulation.aperiodic_family_manifest import (
     PENROSE_GEOMETRY,
-    PENROSE_P1_DISTRIBUTED_GEOMETRY,
     PENROSE_P1_GEOMETRY,
-    PENROSE_P1_PBS_GEOMETRY,
 )
 from backend.simulation.topology_catalog_build import build_topology_catalog
 from backend.simulation.topology_catalog_data import (
@@ -35,8 +33,6 @@ from backend.simulation.topology_family_manifest import (
     DEFAULT_TOPOLOGY_PATCH_DEPTH,
     GEOMETRY_MINIMUM_GRID_DIMENSIONS,
     PATCH_DEPTH_CONTROL,
-    PENROSE_P1_BOAT_STAR_MODE,
-    PENROSE_P1_DISTRIBUTED_MODE,
     PICKER_GROUP_ORDER,
 )
 from backend.simulation.topology_implementation_registry import render_kind_for_geometry
@@ -94,15 +90,10 @@ TOPOLOGY_DEFAULT_RULES = {
     definition.tiling_family: dict(definition.default_rules) for definition in TOPOLOGY_CATALOG
 }
 
+# Two ids that Penrose P1 had for its former constructions.
 _LEGACY_TOPOLOGY_FAMILY_ALIASES = {
-    PENROSE_P1_DISTRIBUTED_GEOMETRY: (
-        PENROSE_P1_GEOMETRY,
-        PENROSE_P1_DISTRIBUTED_MODE,
-    ),
-    PENROSE_P1_PBS_GEOMETRY: (
-        PENROSE_P1_GEOMETRY,
-        PENROSE_P1_BOAT_STAR_MODE,
-    ),
+    "penrose-p1-pentagon-diamond": PENROSE_P1_GEOMETRY,
+    "penrose-p1-pentagon-boat-star": PENROSE_P1_GEOMETRY,
 }
 
 
@@ -130,10 +121,8 @@ def canonicalize_topology_identity(
     tiling_family: str,
     adjacency_mode: str | None = None,
 ) -> tuple[str, str | None]:
-    alias = _LEGACY_TOPOLOGY_FAMILY_ALIASES.get(str(tiling_family))
-    if alias is None:
-        return str(tiling_family), adjacency_mode
-    return alias
+    family = str(tiling_family)
+    return _LEGACY_TOPOLOGY_FAMILY_ALIASES.get(family, family), adjacency_mode
 
 
 def normalize_adjacency_mode(tiling_family: str, adjacency_mode: str | None = None) -> str:

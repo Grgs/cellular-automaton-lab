@@ -51,7 +51,7 @@ const WORDS: Readonly<Record<string, readonly string[]>> = {
     "uniform-2-8-dual": ["kites", "pentagons"],
     "uniform-2-9-dual": ["kites", "pentagons"],
     "uniform-2-12-dual": ["trapezoids", "pentagons"],
-    "penrose-p1": [...RHOMBS, "hexagons", "stars", "fivefold"],
+    "penrose-p1": ["pentagons", "stars", "boats", "diamonds", "fivefold"],
     "penrose-p2-kite-dart": ["kites", "darts", "fivefold"],
     "penrose-p3-rhombs": [...RHOMBS, "thick thin", "fat skinny", "fivefold"],
     "ammann-beenker": [...RHOMBS, "squares", "eightfold", "8 fold"],
