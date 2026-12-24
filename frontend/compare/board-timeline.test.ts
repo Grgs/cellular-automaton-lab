@@ -46,6 +46,24 @@ describe("board timeline", () => {
         expect(grid.toSparse(shared.cellsAt(8))).toEqual(ACROSS);
     });
 
+    it("is the same after a trip through its edits", () => {
+        const grid = lifeGrid();
+        const drawn = BoardTimeline.shared(grid, [ACROSS])
+            .paintedAt(5, grid.fromSparse({ "0:0": 1, "0:1": 1, "1:0": 1 }))
+            // Earlier than the drawing before it, which it replaces from here on.
+            .paintedAt(3, grid.fromSparse(ACROSS))
+            .paintedAt(8, grid.fromSparse({ "4:4": 3 }));
+
+        const copy = BoardTimeline.fromEdits(
+            lifeGrid(),
+            JSON.parse(JSON.stringify(drawn.edits())) as ReturnType<typeof drawn.edits>,
+        );
+
+        for (let generation = 0; generation <= 10; generation += 1) {
+            expect(copy.cellsAt(generation)).toEqual(drawn.cellsAt(generation));
+        }
+    });
+
     it("settles when a board repeats, freezes, or dies out", () => {
         const grid = lifeGrid();
         const blinker = BoardTimeline.shared(grid, [ACROSS]);

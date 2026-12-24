@@ -20,7 +20,7 @@ import type {
     SeedFilmstripResult,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
-import { clearShareFragment } from "../share-link.js";
+import { clearShareFragment, readShareBodyFromHash } from "../share-link.js";
 import { element as el, type ElementAttrs } from "./compare-dom.js";
 import { createCompareMoreMenu, flashStatus } from "./compare-dock-controls.js";
 import { buildFilmstripCellsPattern, PATTERN_FORMAT, PATTERN_VERSION } from "./compare-patterns.js";
@@ -34,6 +34,7 @@ import {
 import {
     buildCompareRunUrl,
     CompareRunLinkDecodeError,
+    readCompareRunBodyFromHash,
     type CompareRunConfig,
 } from "./compare-run-link.js";
 import {
@@ -54,7 +55,7 @@ import {
     FEATURED_COMPARE_DEMO_STILL_FRAME,
     SEED_SHAPE_OPTIONS,
 } from "./compare-options.js";
-import { featuredWallFor } from "./compare-featured-walls.js";
+import { FEATURED_WALLS, featuredWallFor } from "./compare-featured-walls.js";
 import { createWallCaption } from "./compare-wall-caption.js";
 import { bindWallPaging, type PageTurn } from "./wall-paging.js";
 import { createCompareAtlas } from "./compare-atlas.js";
@@ -67,7 +68,8 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
-import type { SparseCells } from "./board-timeline.js";
+import type { BoardEdit } from "./board-timeline.js";
+import { readWallSession, writeWallSession, type WallSession } from "./wall-session.js";
 import type { WallPaintings } from "./compare-wall-painting.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
 // `?inline` keeps the stylesheet inside this chunk (not an emitted .css asset)
@@ -215,6 +217,8 @@ export interface ComparePanelContentHandle {
     runFeaturedDemo(config: CompareRunConfig, options?: { paused?: boolean }): Promise<void>;
     /** Apply a default wall config and build the filmstrip, waiting on its seed. */
     runDefaultFilmstrip(config: CompareRunConfig): Promise<void>;
+    /** Put back the wall this tab showed before a refresh; false when there is none. */
+    restoreSession(): Promise<boolean>;
     /** Show a run-link load problem in the status line (e.g. an unreadable link). */
     reportRunLinkError(message: string): void;
     /** Execute an explicit command from shell chrome without toggling dock controls. */
@@ -1809,6 +1813,79 @@ export function createComparePanelContent(
         });
     }
 
+    /** The run or board link in the address. */
+    function addressLink(): string | null {
+        const { hash } = window.location;
+        return readCompareRunBodyFromHash(hash) ?? readShareBodyFromHash(hash);
+    }
+
+    /** What a refresh should bring back; null when it is what a refresh shows anyway. */
+    function currentSession(): WallSession | null {
+        const { results, playback } = workspaceStore.getState();
+        const shown = configurationForCurrentFilmstrip();
+        // A change still on its way to the boards counts, if it can run.
+        const isRunnable = selection.size > 0 && wallProblem() === null;
+        const config = isRunnable ? currentRunConfig() : shown;
+        const isShown = isSameRun(results.filmstripKey, runConfigKey(config));
+        const drawings = Object.fromEntries(
+            [...((isShown && filmstripView?.paintings()) || [])]
+                .filter(([geometry]) => config.geometries.includes(geometry))
+                .map(([geometry, timeline]) => [geometry, timeline.edits()]),
+        );
+        const link = addressLink();
+        const ownWall = caption.ownWall();
+        const isLandingWall =
+            link === null &&
+            ownWall === null &&
+            featuredWallFor(config) === FEATURED_WALLS[0] &&
+            Object.keys(drawings).length === 0;
+        return isLandingWall
+            ? null
+            : {
+                  link,
+                  config,
+                  generation: isShown ? playback.frameIndex : 0,
+                  speed: filmstripTransport.speed(),
+                  drawings,
+                  ownWall,
+              };
+    }
+
+    /** Called as the page goes away, which a phone may announce only by hiding it. */
+    function saveSession(): void {
+        // Until there are boards, what an earlier page saved is still the latest.
+        if (workspaceStore.getState().results.filmstrip) {
+            writeWallSession(currentSession());
+        }
+    }
+    function saveSessionIfHidden(): void {
+        if (document.visibilityState === "hidden") {
+            saveSession();
+        }
+    }
+    window.addEventListener("pagehide", saveSession);
+    document.addEventListener("visibilitychange", saveSessionIfHidden);
+
+    async function restoreSession(): Promise<boolean> {
+        const session = readWallSession(addressLink());
+        if (!session) {
+            return false;
+        }
+        try {
+            await applyRunConfig(session.config, { keepAddress: true });
+        } catch {
+            // None of its tilings are in this version.
+            return false;
+        }
+        caption.keepOwnWall(session.ownWall);
+        void runFilmstrip({
+            initialFrame: session.generation,
+            speedMultiplier: session.speed,
+            drawings: new Map(Object.entries(session.drawings)),
+        });
+        return true;
+    }
+
     let wallTurn = 0;
     /** Move the boards out one way and the next wall in behind them. */
     async function turnWallTo(config: CompareRunConfig, by: PageTurn): Promise<void> {
@@ -1920,18 +1997,23 @@ export function createComparePanelContent(
         { geometries, rule }: CompareRunConfig,
         carried: WallPaintings,
         frameIndex: number,
-    ): Map<string, SparseCells> {
+    ): Map<string, readonly BoardEdit[]> {
         const states = new Set(ruleByName(rule)?.states?.map(({ value }) => value));
         return new Map(
             [...(filmstripView?.paintings().keys() ?? [])]
                 .filter((geometry) => geometries.includes(geometry) && !carried.has(geometry))
                 .map((geometry) => [
                     geometry,
-                    Object.fromEntries(
-                        Object.entries(filmstripView?.cellsAt(geometry, frameIndex) ?? {}).map(
-                            ([id, state]) => [id, states.has(state) ? state : 1],
-                        ),
-                    ),
+                    [
+                        {
+                            generation: 0,
+                            cells: Object.fromEntries(
+                                Object.entries(
+                                    filmstripView?.cellsAt(geometry, frameIndex) ?? {},
+                                ).map(([id, state]) => [id, states.has(state) ? state : 1]),
+                            ),
+                        },
+                    ],
                 ]),
         );
     }
@@ -1997,7 +2079,7 @@ export function createComparePanelContent(
             );
             const drawings = isSameRun(results.filmstripKey, requestKey, { ignoreRule: true })
                 ? drawingsForRule(runConfig, paintings, clock.frameIndex)
-                : new Map<string, SparseCells>();
+                : new Map<string, readonly BoardEdit[]>();
             const resume: FilmstripLoadOptions = isSameRun(results.filmstripKey, requestKey)
                 ? { initialFrame: clock.frameIndex, autoplay: clock.playing }
                 : {};
@@ -2021,9 +2103,9 @@ export function createComparePanelContent(
             }));
             await loadFilmstrip(filmstrip, {
                 ...resume,
+                drawings,
                 ...(playback ?? {}),
                 paintings,
-                drawings,
                 ...(hadFilmstrip ? { preserveBoards: true } : {}),
             });
             if (signal.aborted || !operationCoordinator.owns(ticket)) {
@@ -2205,6 +2287,7 @@ export function createComparePanelContent(
         followAddress,
         runFeaturedDemo,
         runDefaultFilmstrip,
+        restoreSession,
         reportRunLinkError(message: string): void {
             statusLine.textContent = message;
         },
@@ -2284,6 +2367,8 @@ export function createComparePanelContent(
             boardActions.dispose();
             stopFlashingStatus();
             window.removeEventListener("hashchange", followAddress);
+            window.removeEventListener("pagehide", saveSession);
+            document.removeEventListener("visibilitychange", saveSessionIfHidden);
             window.removeEventListener("resize", onWallCapacityChange);
             seedPad.dispose();
             seedPreview.dispose();

@@ -95,6 +95,8 @@ Wall content and state:
   Setup and Inspector panel widths, collapse state, and narrow-screen drawers.
 - [frontend/compare/compare-storage.ts](../frontend/compare/compare-storage.ts) and [frontend/compare/compare-saved-controls.ts](../frontend/compare/compare-saved-controls.ts)
   Saved runs, saved tiling sets, and the demo-seen flag in `localStorage`.
+- [frontend/compare/wall-session.ts](../frontend/compare/wall-session.ts)
+  The wall a tab showed, in `sessionStorage`, so that a refresh brings it back.
 - [frontend/compare/compare-options.ts](../frontend/compare/compare-options.ts)
   Seed shapes, traversals, and the featured demo the landing page plays.
 - [frontend/compare/compare-featured-walls.ts](../frontend/compare/compare-featured-walls.ts) and [config/featured-walls.json](../config/featured-walls.json)

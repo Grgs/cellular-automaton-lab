@@ -11,6 +11,7 @@ import { createBoardShapes, type BoardShapes } from "./board-cells.js";
 import {
     BoardTimeline,
     createBoardGrid,
+    type BoardEdit,
     type BoardGrid,
     type SparseCells,
 } from "./board-timeline.js";
@@ -67,8 +68,8 @@ export interface WallPainting {
     /** Start over for a new run under `ruleName`, optionally with paintings to show. */
     reset(ruleName: string, paintings?: WallPaintings): void;
     paintings(): WallPaintings;
-    /** Run a board from its own cells, as when a new rule takes over a drawing. */
-    start(geometry: string, cells: Readonly<SparseCells>): void;
+    /** Run a board from its own edits, as when a new rule takes over a drawing. */
+    start(geometry: string, edits: readonly BoardEdit[]): void;
     /** A board's non-zero cells at any generation, with a stroke in progress included. */
     cellsAt(tiling: TopologyFilmstrip, generation: number): Readonly<SparseCells>;
     /**
@@ -213,11 +214,11 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             stroke = null;
         },
         paintings: () => painted,
-        start(geometry, cells): void {
+        start(geometry, edits): void {
             const board = options.getBoard(geometry);
             const grid = board && gridFor(board.preview);
             if (grid) {
-                show(geometry, BoardTimeline.shared(grid, [cells]));
+                show(geometry, BoardTimeline.fromEdits(grid, edits));
             }
         },
         cellsAt(tiling, generation): Readonly<SparseCells> {

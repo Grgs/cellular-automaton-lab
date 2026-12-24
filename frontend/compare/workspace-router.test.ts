@@ -4,11 +4,12 @@ import { installFrontendGlobals } from "../test-helpers/bootstrap.js";
 import type {
     AppBootstrapData,
     FilmstripRequest,
+    RuleDefinition,
     SeedFilmstripResult,
     TopologySpec,
 } from "../types/domain.js";
 import type { SimulationBackend } from "../types/backend.js";
-import { FEATURED_COMPARE_DEMO_STILL_FRAME } from "./compare-options.js";
+import { FEATURED_COMPARE_DEMO, FEATURED_COMPARE_DEMO_STILL_FRAME } from "./compare-options.js";
 
 function bootstrapData(): AppBootstrapData {
     const topology = (
@@ -157,12 +158,13 @@ describe("mountWorkspaceRouter", () => {
         options: {
             wallTrigger?: HTMLButtonElement;
             labTrigger?: HTMLButtonElement;
+            backend?: SimulationBackend;
         } = {},
     ): Promise<void> {
         const { mountWorkspaceRouter } = await import("./workspace-router.js");
         handles.push(
             mountWorkspaceRouter({
-                backend: fakeBackend(),
+                backend: options.backend ?? fakeBackend(),
                 bootstrapData: bootstrapData(),
                 ...(options.wallTrigger ? { wallTrigger: options.wallTrigger } : {}),
                 ...(options.labTrigger ? { labTrigger: options.labTrigger } : {}),
@@ -415,6 +417,88 @@ describe("mountWorkspaceRouter", () => {
         });
         const raw = window.localStorage.getItem("cellular-automaton-lab.compare.v1");
         expect(raw).toBeNull();
+    });
+
+    describe("after a refresh", () => {
+        const SESSION_KEY = "cellular-automaton-lab.wall-session.v1";
+        const run = (seed: string, geometries: string[]) => ({
+            seed,
+            rule: "conway",
+            traversal: "bfs",
+            grid_size: 8,
+            geometries,
+        });
+        const seedField = () =>
+            document.querySelector<HTMLInputElement>('input.compare-field[type="text"]')?.value;
+        const boardCount = () => document.querySelectorAll(".compare-filmstrip-board").length;
+
+        beforeEach(() => window.sessionStorage.clear());
+        afterEach(() => window.sessionStorage.clear());
+
+        async function openLink(seed: string, geometries: string[]): Promise<void> {
+            const { encodeCompareRunFragment } = await import("./compare-run-link.js");
+            window.location.hash = `#${encodeCompareRunFragment(run(seed, geometries))}`;
+        }
+
+        /** Leave the page as a browser does, and load it again. */
+        async function refresh(): Promise<void> {
+            window.dispatchEvent(new Event("pagehide"));
+            handles.pop()?.dispose();
+            await mount();
+        }
+
+        it("keeps what became of a link, until another link is opened", async () => {
+            await openLink("101", ["square", "hat-monotile"]);
+            await mount();
+            await vi.waitFor(() => expect(boardCount()).toBe(2), 5000);
+            document.querySelectorAll<HTMLElement>(".compare-filmstrip-board-chrome")[1]?.click();
+            document.querySelector<HTMLButtonElement>('[aria-label^="Remove selected"]')?.click();
+            await vi.waitFor(() => expect(boardCount()).toBe(1));
+
+            await refresh();
+            await vi.waitFor(() => expect(boardCount()).toBe(1), 5000);
+            expect(seedField()).toBe("101");
+
+            window.dispatchEvent(new Event("pagehide"));
+            handles.pop()?.dispose();
+            await openLink("111", ["square", "penrose-p3-rhombs"]);
+            await mount();
+            await vi.waitFor(() => expect(boardCount()).toBe(2), 5000);
+            expect(seedField()).toBe("111");
+        });
+
+        it("lands as usual when the featured wall was left as it was", async () => {
+            const featuredRule: RuleDefinition = {
+                name: FEATURED_COMPARE_DEMO.rule,
+                display_name: "Featured",
+                description: "",
+                default_paint_state: 1,
+                supports_randomize: true,
+                states: [],
+                rule_protocol: "universal-v1",
+                supports_all_topologies: true,
+                compatible_tiling_families: null,
+            };
+            await mount({
+                backend: { ...fakeBackend(), getRules: async () => ({ rules: [featuredRule] }) },
+            });
+            await vi.waitFor(() => expect(boardCount()).toBe(4), 5000);
+            window.dispatchEvent(new Event("pagehide"));
+            expect(window.sessionStorage.getItem(SESSION_KEY)).toBeNull();
+        });
+
+        it.each([
+            ["not JSON", "{"],
+            ["another shape", '{"config":{"rule":7}}'],
+            [
+                "only tilings that are gone",
+                JSON.stringify({ link: null, config: run("101", ["gone"]) }),
+            ],
+        ])("lands as usual when what was saved is %s", async (_kind, saved) => {
+            window.sessionStorage.setItem(SESSION_KEY, saved);
+            await mount();
+            await vi.waitFor(() => expect(boardCount()).toBe(4), 5000);
+        });
     });
 
     it("disposes the panel and the loading veil", async () => {
