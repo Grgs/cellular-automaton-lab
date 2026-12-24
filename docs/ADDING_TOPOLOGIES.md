@@ -17,13 +17,12 @@ Settle these before writing code:
 
 - **Is the exact construction available?** You need coordinates, a substitution
   with child placements, or reference code. If the rule exists only as a
-  diagram, do not guess it. The Ammann A2 chair and the GLB binary tiling were
-  rejected for this reason. `dodecagonal-square-triangle` was recovered from a
+  diagram, do not guess it. `dodecagonal-square-triangle` was recovered from a
   figure only because a published patch was available to check every tile
   against; see [its contract](contracts/dodecagonal-square-triangle-generator/README.md).
-- **Does it change the neighbor graph?** Cellular automata only see adjacency.
-  The square Fibonacci tiling was rejected because its graph is an ordinary
-  square grid.
+- **Does it change the neighbor graph?** Cellular automata only see adjacency,
+  so a tiling whose graph matches an existing one adds a new shape but no new
+  behavior.
 - **Is it the same tiling, not a relative?** Different constructions can give
   different prototiles. Label the one you ship precisely, as with
   "Socolar 12-fold (rhombs)".

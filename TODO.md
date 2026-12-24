@@ -29,6 +29,12 @@ listed under Unreleased in the changelog until the next tag.
 
 ## Later
 
+- Fill the remaining tiling gaps, in this order:
+  - The rest of the twenty 2-uniform tilings: #5, #6, #8, #9, #17, #20, and whichever of #14 and #15 is not `triangular-square-2uniform`.
+  - Convex pentagon tilings: types 8 and 9, then 3, then 10 to 13 and 15. Compare neighbor graphs first, since several pentagon tilings already look alike to a rule.
+  - More aperiodic tilings, starting with those that have exact coordinates or reference code. Candidates are Ammann A3 and A4, Danzer's 7-fold, Goodman-Strauss 7-fold, Harriss's 9-fold, Equithirds, Conch, and Bowtie-Hexagon-Decagon.
+  - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
+  - A chosen few of the 3-uniform tilings, and hyperbolic tilings such as {7,3}, which need new geometry and drawing work.
 - Revisit `pinwheel` verification with stronger substitution-matrix and direct local-patch invariants, now that its contiguity is derived from exact segment-overlap neighbors on the exact-affine path.
 - Explore larger-sample or quotient-surface periodic proofs if the current finite-sample verifier ever stops being discriminating enough for the catalog.
 - Extend Shield decoration rendering beyond the current dead-state accenting if decoration metadata becomes authoritative across more visual states.
