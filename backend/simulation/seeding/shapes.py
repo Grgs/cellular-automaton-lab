@@ -57,7 +57,8 @@ def _place_on_disk(frame: TopologyFrame, offsets: tuple[tuple[int, int], ...]) -
     """Walk each offset from the middle tile, a tile's width per step.
 
     Tiles shrink toward the rim, so steps are measured in the hyperbolic plane, where
-    all tiles have one size, and not on the page.
+    all tiles have one size, and not on the page. Two offsets can be nearest to one tile,
+    as when four squares meet a middle square's corners; the later takes the next nearest.
     """
     middle = min(frame.cells, key=lambda cell: cell.shell_rank)
     pitch = min(
@@ -73,10 +74,12 @@ def _place_on_disk(frame: TopologyFrame, offsets: tuple[tuple[int, int], ...]) -
     for dx, dy in offsets:
         target = disk_point((dx - mean_x) * pitch, (dy - mean_y) * pitch)
         nearest = min(
-            frame.cells,
+            (cell for cell in frame.cells if cell.id not in cells_by_id),
             key=lambda cell: round(disk_distance(cell.center, target), _DISTANCE_DECIMALS),
         )
         cells_by_id[nearest.id] = 1
+        if len(cells_by_id) == frame.cell_count:
+            break
     return cells_by_id
 
 

@@ -2896,6 +2896,122 @@
       }
     },
     {
+      "tiling_family": "hyperbolic-8-3",
+      "label": "Octagons {8,3}",
+      "picker_group": "Hyperbolic",
+      "picker_order": 501,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "hyperbolic",
+      "render_kind": "polygon_hyperbolic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "hyperbolic-8-3"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 3,
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
+      "tiling_family": "hyperbolic-5-4",
+      "label": "Pentagons {5,4}",
+      "picker_group": "Hyperbolic",
+      "picker_order": 502,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "hyperbolic",
+      "render_kind": "polygon_hyperbolic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "hyperbolic-5-4"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 4,
+        "min": 0,
+        "max": 5
+      }
+    },
+    {
+      "tiling_family": "hyperbolic-4-5",
+      "label": "Squares {4,5}",
+      "picker_group": "Hyperbolic",
+      "picker_order": 503,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "hyperbolic",
+      "render_kind": "polygon_hyperbolic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "hyperbolic-4-5"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 5,
+        "min": 0,
+        "max": 6
+      }
+    },
+    {
+      "tiling_family": "hyperbolic-3-7",
+      "label": "Triangles {3,7}",
+      "picker_group": "Hyperbolic",
+      "picker_order": 504,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "hyperbolic",
+      "render_kind": "polygon_hyperbolic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "hyperbolic-3-7"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 8,
+        "min": 0,
+        "max": 10
+      }
+    },
+    {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
       "picker_group": "Experimental",

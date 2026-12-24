@@ -105,12 +105,21 @@ UNIFORM_2_12_GEOMETRY = "uniform-2-12-3262-346"
 # Its regular triangle, square, hexagon, and dodecagon faces make it the
 # catalog's first periodic tiling with four polygon kinds in one topology.
 UNIFORM_34612_GEOMETRY = "uniform-3-4-6-12"
-# Regular polygons that cannot fit together on a flat page: seven sides, three at a corner.
+# Regular polygons that cannot fit together on a flat page. The numbers are a tile's
+# sides, then the tiles at each corner.
 HYPERBOLIC_73_GEOMETRY = "hyperbolic-7-3"
+HYPERBOLIC_83_GEOMETRY = "hyperbolic-8-3"
+HYPERBOLIC_54_GEOMETRY = "hyperbolic-5-4"
+HYPERBOLIC_45_GEOMETRY = "hyperbolic-4-5"
+HYPERBOLIC_37_GEOMETRY = "hyperbolic-3-7"
 
 # Each hyperbolic tiling's polygon: how many sides it has, and how many meet at a corner.
 HYPERBOLIC_TILINGS: dict[str, tuple[int, int]] = {
     HYPERBOLIC_73_GEOMETRY: (7, 3),
+    HYPERBOLIC_83_GEOMETRY: (8, 3),
+    HYPERBOLIC_54_GEOMETRY: (5, 4),
+    HYPERBOLIC_45_GEOMETRY: (4, 5),
+    HYPERBOLIC_37_GEOMETRY: (3, 7),
 }
 
 
@@ -505,6 +514,31 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
         # Depth counts rings: 1, 8, 29, 85, 232 and 617 tiles. At 5 rings the
         # outermost tiles are about 2 pixels wide on a wall board.
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 5),
+    ),
+    # The usual board of each has between 161 and 298 tiles, and the largest about 600.
+    HYPERBOLIC_83_GEOMETRY: _hyperbolic_family(
+        HYPERBOLIC_83_GEOMETRY,
+        "Octagons {8,3}",
+        501,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 4),
+    ),
+    HYPERBOLIC_54_GEOMETRY: _hyperbolic_family(
+        HYPERBOLIC_54_GEOMETRY,
+        "Pentagons {5,4}",
+        502,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 5),
+    ),
+    HYPERBOLIC_45_GEOMETRY: _hyperbolic_family(
+        HYPERBOLIC_45_GEOMETRY,
+        "Squares {4,5}",
+        503,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 5, 0, 6),
+    ),
+    HYPERBOLIC_37_GEOMETRY: _hyperbolic_family(
+        HYPERBOLIC_37_GEOMETRY,
+        "Triangles {3,7}",
+        504,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 8, 0, 10),
     ),
 }
 

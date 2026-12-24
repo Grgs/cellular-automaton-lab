@@ -385,6 +385,20 @@ The order is intentional:
   - [Heptagonal tiling](https://en.wikipedia.org/wiki/Heptagonal_tiling)
   - [Picture of the tiling in the Poincaré disk](https://commons.wikimedia.org/wiki/File:H2_tiling_237-1.png)
   - [OEIS A001354](https://oeis.org/A001354), tiles in each ring
+- `hyperbolic-8-3`
+  - [Octagonal tiling](https://en.wikipedia.org/wiki/Octagonal_tiling)
+  - [Picture](https://commons.wikimedia.org/wiki/File:H2_tiling_238-1.png)
+- `hyperbolic-5-4`
+  - [Order-4 pentagonal tiling](https://en.wikipedia.org/wiki/Order-4_pentagonal_tiling)
+  - [Picture](https://commons.wikimedia.org/wiki/File:H2_tiling_245-1.png)
+  - [OEIS A054888](https://oeis.org/A054888), tiles in each ring
+- `hyperbolic-4-5`
+  - [Order-5 square tiling](https://en.wikipedia.org/wiki/Order-5_square_tiling)
+  - [Picture](https://commons.wikimedia.org/wiki/File:H2_tiling_245-4.png)
+  - [OEIS A377322](https://oeis.org/A377322), tiles in each ring
+- `hyperbolic-3-7`
+  - [Order-7 triangular tiling](https://en.wikipedia.org/wiki/Order-7_triangular_tiling)
+  - [Picture](https://commons.wikimedia.org/wiki/File:H2_tiling_237-4.png)
 
 ## Notes
 

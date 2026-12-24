@@ -70,7 +70,7 @@ def build_periodic_face_topology_cells(
     )
 
 
-_POLYGON_KINDS = {7: "heptagon"}
+_POLYGON_KINDS = {3: "triangle", 4: "square", 5: "pentagon", 7: "heptagon", 8: "octagon"}
 
 
 def build_hyperbolic_topology_cells(

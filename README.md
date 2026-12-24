@@ -26,12 +26,12 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 
 | Compare | Explore | Extend |
 |:--|:--|:--|
-| Run one seed on several tilings in lockstep, then inspect how their populations diverge. | Move through 99 shipped tiling families, from square and hex grids to Penrose, Pinwheel, Hat, Turtle, and Spectre patches, and heptagons in the hyperbolic plane. | Add rules and topologies behind one shared `next_state(ctx)` protocol instead of building a new simulator for every lattice. |
+| Run one seed on several tilings in lockstep, then inspect how their populations diverge. | Move through 103 shipped tiling families, from square and hex grids to Penrose, Pinwheel, Hat, Turtle, and Spectre patches, and five tilings of the hyperbolic plane. | Add rules and topologies behind one shared `next_state(ctx)` protocol instead of building a new simulator for every lattice. |
 
 ### Highlights
 
 - a comparison wall with synchronized playback, speaker view, drawing on any running board, saved runs, and portable run links
-- 99 tiling families: 3 regular grids, 63 periodic mixed tilings, 32 aperiodic patches, and 1 hyperbolic tiling
+- 103 tiling families: 3 regular grids, 63 periodic mixed tilings, 32 aperiodic patches, and 5 hyperbolic tilings
 - 15 built-in Life-like, mixed-tiling, excitable, and signal rules
 - painting on any board with pen, line, box, and fill, with undo/redo, presets, and pattern files
 - sparse patterns keyed by stable topology cell IDs

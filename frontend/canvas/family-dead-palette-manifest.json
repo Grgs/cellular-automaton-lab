@@ -3113,6 +3113,46 @@
           "color": {"token": "toneLinen"}
         }
       ]
+    },
+    {
+      "geometry": "hyperbolic-8-3",
+      "variants": [
+        {
+          "label": "hyperbolic-8-3-octagon",
+          "selector": {"kind": "octagon"},
+          "color": {"token": "toneLinen"}
+        }
+      ]
+    },
+    {
+      "geometry": "hyperbolic-5-4",
+      "variants": [
+        {
+          "label": "hyperbolic-5-4-pentagon",
+          "selector": {"kind": "pentagon"},
+          "color": {"token": "toneLinen"}
+        }
+      ]
+    },
+    {
+      "geometry": "hyperbolic-4-5",
+      "variants": [
+        {
+          "label": "hyperbolic-4-5-square",
+          "selector": {"kind": "square"},
+          "color": {"token": "toneLinen"}
+        }
+      ]
+    },
+    {
+      "geometry": "hyperbolic-3-7",
+      "variants": [
+        {
+          "label": "hyperbolic-3-7-triangle",
+          "selector": {"kind": "triangle"},
+          "color": {"token": "toneLinen"}
+        }
+      ]
     }
   ]
 }

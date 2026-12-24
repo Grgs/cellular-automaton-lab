@@ -75,6 +75,10 @@ _APERIODIC_DEFAULT_DEPTHS: dict[str, int] = {
     "penrose-p2-kite-dart": 1,
     "penrose-p1": 0,
     "hyperbolic-7-3": 3,
+    "hyperbolic-8-3": 2,
+    "hyperbolic-5-4": 3,
+    "hyperbolic-4-5": 4,
+    "hyperbolic-3-7": 6,
 }
 
 _APERIODIC_PREVIEW_GEOMETRY_ALIASES = {
