@@ -42,13 +42,7 @@ SPECS = {
                 (("kite", "kite", "kite", "kite"), 40),
                 (("kite", "kite", "kite", "kite", "kite", "kite"), 12),
             ),
-            expected_dual_candidate_geometries=(
-                "archimedean-3-4-6-4",
-                "uniform-2-5-3464-3426",
-                "uniform-2-6-v2-3426-3636",
-                "uniform-2-7-v1-3426-3636",
-            ),
-            expected_dual_structure_signature=((3, 28), (4, 40), (6, 12)),
+            expected_dual_geometry="archimedean-3-4-6-4",
         ),
     ),
 }

@@ -107,6 +107,7 @@ SPECS = {
                     117,
                 ),
             ),
+            expected_dual_geometry="type-7-pentagonal",
         ),
     ),
 }

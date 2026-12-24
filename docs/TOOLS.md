@@ -118,6 +118,17 @@ python -m tools tilings sketch tools/sketch_examples/triangular_square_2uniform.
 python -m tools tilings sketch path/to/sketch.py --svg out.svg --json out.json
 ```
 
+### `python -m tools tilings neighbors`
+
+Report which periodic tilings have the same neighbors, or whether a sketch adds new ones.
+
+Compares the whole repeating pattern of cells, contacts, and corners, mirrored or not, so the answer is exact. Tilings with the same neighbors are one tiling to a rule that counts them. Also lists duals. Run it on a sketch before installing it.
+
+```powershell
+python -m tools tilings neighbors
+python -m tools tilings neighbors path/to/sketch.py
+```
+
 ### `python -m tools tilings inspect-svg`
 
 Inspect polygon geometry and translation candidates in a reference SVG.

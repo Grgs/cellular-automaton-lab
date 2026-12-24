@@ -26,8 +26,7 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - deterministic signature
   - exact interior vertex-configuration set
   - exact interior vertex-configuration frequencies
-  - reciprocal dual-family edge-count / vertex-valence compatibility for unambiguous pairs
-  - dual-candidate class and interior-valence signature checks for the currently ambiguous catalog groups
+  - reciprocal duals, for the pairs that name each other in `expected_dual_geometry`: the corners of one are joined exactly as the cells of the other neighbor
 - Additional periodic-face checks:
   - `metric_model == "pattern"`
   - `cell_count_per_unit` matches the number of loaded face templates
@@ -36,7 +35,8 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - descriptor `id_pattern` round-trips generated cell ids
   - same-slot cells repeat by `unit_width` / `unit_height`
   - odd-row horizontal offsets match `row_offset_x`
-  - reciprocal dual-family edge-count / vertex-valence compatibility for the periodic pairs that have an unambiguous dual already present in the catalog
+  - every cell meets each of its neighbors in one stretch of edge, and the neighbors around every cell and corner close up
+  - tilings with the same neighbors are listed in `tests/unit/test_periodic_neighbor_maps.py`, so a new one has to be added there on purpose
 
 ## Aperiodic Substitution Families
 

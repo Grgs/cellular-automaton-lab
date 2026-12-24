@@ -7,6 +7,7 @@ from tools import (
     compare_seed,
     generate_tiling_preview,
     inspect_tiling_svg,
+    neighbor_patterns,
     regenerate_periodic_catalog,
     report_tiling_verification_strength,
     scaffold_aperiodic_family,
@@ -77,6 +78,13 @@ def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         doc=command_doc("tilings", "sketch"),
         target_main=sketch_tiling.main,
         parser_factory=sketch_tiling.build_parser,
+    )
+    add_passthrough_command(
+        subparsers,
+        name="neighbors",
+        doc=command_doc("tilings", "neighbors"),
+        target_main=neighbor_patterns.main,
+        parser_factory=neighbor_patterns.build_parser,
     )
     add_passthrough_command(
         subparsers,

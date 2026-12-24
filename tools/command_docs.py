@@ -154,6 +154,16 @@ COMMANDS: Final[tuple[CommandDoc, ...]] = (
         ),
     ),
     CommandDoc(
+        ("tilings", "neighbors"),
+        "tilings",
+        "Report which periodic tilings have the same neighbors, or whether a sketch adds new ones.",
+        "Compares the whole repeating pattern of cells, contacts, and corners, mirrored or not, so the answer is exact. Tilings with the same neighbors are one tiling to a rule that counts them. Also lists duals. Run it on a sketch before installing it.",
+        (
+            "python -m tools tilings neighbors",
+            "python -m tools tilings neighbors path/to/sketch.py",
+        ),
+    ),
+    CommandDoc(
         ("tilings", "inspect-svg"),
         "tilings",
         "Inspect polygon geometry and translation candidates in a reference SVG.",

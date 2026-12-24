@@ -159,6 +159,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
    - Regular grids belong near [backend/simulation/topology_regular.py](../backend/simulation/topology_regular.py).
    - Periodic mixed tilings: add [backend/simulation/data/periodic_face_patterns/<geometry-key>.json](../backend/simulation/data/periodic_face_patterns/) with the face template vertices, unit cell dimensions (`unit_width`, `unit_height`), renderer `min_dimension`, slot vocabulary, and bounding extents. The filename must match the descriptor's `geometry` value. Descriptor presence automatically registers the periodic implementation.
    - Before hand-editing the JSON descriptor, **sketch the candidate faces in a Python file and run them through [tools/sketch_tiling.py](../tools/sketch_tiling.py)** to catch overlaps, T-junctions, unmatched edges, and per-vertex angle-sum mistakes before any of the manifest/registry wiring is in place. Pass `--json backend/simulation/data/periodic_face_patterns/<geometry-key>.json` to write the descriptor directly to its final location. See the example under [tools/sketch_examples/](../tools/sketch_examples/) for the input format.
+   - Run `python -m tools tilings neighbors path/to/sketch.py` before installing. It says whether an installed tiling already has the same neighbors, in which case every rule that counts neighbors treats the two as one tiling and only the shapes are new. If you add it anyway, list the pair in [tests/unit/test_periodic_neighbor_maps.py](../tests/unit/test_periodic_neighbor_maps.py). The check says nothing about whether the shapes are right.
    - Aperiodic families usually get a focused `backend/simulation/aperiodic_*.py` module plus registry wiring.
 5. Preserve topology contracts.
    - Cell ids must be deterministic and stable for the same topology spec.
@@ -177,7 +178,6 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
 8. Add reference, invariant, and known-deviation documentation as needed.
    - Add a `ReferenceFamilySpec` to the appropriate file under [backend/simulation/reference_specs/](../backend/simulation/reference_specs/) (`regular.py`, `periodic/<family>.py`, or `aperiodic/<family>.py`). Include cell counts, degree histograms, adjacency pairs, and an SHA-prefix signature derived from `verify_reference_tilings.py`.
    - If the tiling is the dual of an existing one, add `expected_dual_geometry` to both the primal and dual `PeriodicDescriptorExpectation` entries to keep the duality relationship machine-checked.
-   - A new pentagonal tiling usually joins an ambiguous dual class. If `regenerate-catalog` fails verification there, add the geometry to `expected_dual_candidate_geometries` in `reference_specs/periodic/archimedean.py`.
 
 ## Automatic Coverage
 

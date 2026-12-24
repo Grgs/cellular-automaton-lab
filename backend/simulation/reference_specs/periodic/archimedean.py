@@ -105,11 +105,7 @@ SPECS = {
             expected_interior_vertex_configuration_frequencies=(
                 (("hexagon", "square", "triangle", "square"), 82),
             ),
-            expected_dual_candidate_geometries=(
-                "deltoidal-hexagonal",
-                "deltoidal-trihexagonal",
-            ),
-            expected_dual_structure_signature=((4, 82),),
+            expected_dual_geometry="deltoidal-trihexagonal",
         ),
     ),
     "archimedean-4-6-12": ReferenceFamilySpec(
@@ -183,16 +179,7 @@ SPECS = {
             expected_interior_vertex_configuration_frequencies=(
                 (("square", "triangle", "square", "triangle", "triangle"), 53),
             ),
-            expected_dual_candidate_geometries=(
-                "basketweave",
-                "cairo-pentagonal",
-                "house-pentagonal",
-                "pentagon-crosses",
-                "prismatic-pentagonal",
-                "snub-square-dual",
-                "type-7-pentagonal",
-            ),
-            expected_dual_structure_signature=((5, 53),),
+            expected_dual_geometry="cairo-pentagonal",
         ),
     ),
     "archimedean-3-3-3-4-4": ReferenceFamilySpec(
@@ -227,16 +214,7 @@ SPECS = {
             expected_interior_vertex_configuration_frequencies=(
                 (("square", "square", "triangle", "triangle", "triangle"), 55),
             ),
-            expected_dual_candidate_geometries=(
-                "basketweave",
-                "cairo-pentagonal",
-                "house-pentagonal",
-                "pentagon-crosses",
-                "prismatic-pentagonal",
-                "snub-square-dual",
-                "type-7-pentagonal",
-            ),
-            expected_dual_structure_signature=((5, 55),),
+            expected_dual_geometry="prismatic-pentagonal",
         ),
     ),
     "archimedean-3-3-3-3-6": ReferenceFamilySpec(

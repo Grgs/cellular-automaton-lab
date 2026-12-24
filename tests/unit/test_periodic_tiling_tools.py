@@ -268,7 +268,7 @@ FACES: list[dict[str, Any]] = [
             contents["backend/simulation/reference_specs/periodic/legacy_square_reference.py"],
         )
 
-    def test_existing_reference_path_ignores_dual_candidate_mentions(self) -> None:
+    def test_existing_reference_path_ignores_dual_mentions(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             reference_dir = root / "backend/simulation/reference_specs/periodic"
@@ -276,7 +276,7 @@ FACES: list[dict[str, Any]] = [
             (reference_dir / "candidate_reference.py").write_text(
                 'SPECS = {"other": ReferenceFamilySpec(geometry="other", '
                 "periodic_descriptor=PeriodicDescriptorExpectation("
-                'expected_dual_candidate_geometries=("tool-test-square",)))}\n',
+                'expected_dual_geometry="tool-test-square"))}\n',
                 encoding="utf-8",
             )
             actual = reference_dir / "tool_test_square.py"
