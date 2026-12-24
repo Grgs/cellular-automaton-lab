@@ -2218,6 +2218,26 @@
       ]
     },
     {
+      "geometry": "girih",
+      "variants": [
+        {
+          "label": "girih-bowtie",
+          "selector": {"kind": "girih-bowtie"},
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "girih-hexagon",
+          "selector": {"kind": "girih-hexagon"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "girih-decagon",
+          "selector": {"kind": "girih-decagon"},
+          "color": {"token": "toneCream"}
+        }
+      ]
+    },
+    {
       "geometry": "equithirds",
       "variants": [
         {

@@ -393,6 +393,7 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "ammann-a4": ["ammann", "silver ratio", "substitution"],
     conch: ["parallelogram", "parallelograms", "spiral", "substitution"],
     "danzer-7-fold": ["triangle", "triangles", "heptagonal", "sevenfold", "wheel", "substitution"],
+    girih: ["bowtie", "hexagon", "decagon", "islamic", "fivefold", "pentagonal", "substitution"],
     equithirds: ["triangle", "triangles", "thirds", "substitution"],
     "robinson-triangles": ["triangle", "triangles", "thick thin", "substitution"],
     "tuebingen-triangle": ["tubingen", "triangle", "triangles", "thick thin", "substitution"],

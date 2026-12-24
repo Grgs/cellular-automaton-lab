@@ -25,6 +25,7 @@ from backend.simulation.aperiodic_family_manifest import (
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
+    GIRIH_GEOMETRY,
     HAT_MONOTILE_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
@@ -49,6 +50,7 @@ from backend.simulation.aperiodic_family_manifest import (
     TURTLE_MONOTILE_GEOMETRY,
     manifest_family_geometry,
 )
+from backend.simulation.aperiodic_girih import build_girih_patch
 from backend.simulation.aperiodic_hat import build_hat_patch
 from backend.simulation.aperiodic_hendecagonal_11_fold import build_hendecagonal_11_fold_patch
 from backend.simulation.aperiodic_heptagonal_7_fold import build_heptagonal_7_fold_patch
@@ -117,6 +119,7 @@ _APERIODIC_PATCH_BUILDERS: dict[str, AperiodicPatchBuilder] = {
     AMMANN_A4_GEOMETRY: build_ammann_a4_patch,
     CONCH_GEOMETRY: build_conch_patch,
     DANZER_7_FOLD_GEOMETRY: build_danzer_7_fold_patch,
+    GIRIH_GEOMETRY: build_girih_patch,
 }
 
 _APERIODIC_FAMILIES: dict[str, AperiodicFamilyDefinition] = {

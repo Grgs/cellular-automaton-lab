@@ -49,6 +49,7 @@ AMMANN_A3_GEOMETRY = "ammann-a3"
 AMMANN_A4_GEOMETRY = "ammann-a4"
 CONCH_GEOMETRY = "conch"
 DANZER_7_FOLD_GEOMETRY = "danzer-7-fold"
+GIRIH_GEOMETRY = "girih"
 
 THICK_RHOMB_KIND = "thick-rhomb"
 THIN_RHOMB_KIND = "thin-rhomb"
@@ -135,6 +136,9 @@ CONCH_SIDES_3_4_KIND = "conch-sides-3-4"
 DANZER_7_FOLD_SCALENE_KIND = "danzer-7-fold-scalene"
 DANZER_7_FOLD_SLIM_KIND = "danzer-7-fold-slim"
 DANZER_7_FOLD_WIDE_KIND = "danzer-7-fold-wide"
+GIRIH_BOWTIE_KIND = "girih-bowtie"
+GIRIH_HEXAGON_KIND = "girih-hexagon"
+GIRIH_DECAGON_KIND = "girih-decagon"
 
 PENROSE_P1_TILE_FAMILY = "penrose-p1"
 ROBINSON_TILE_FAMILY = "robinson"
@@ -158,6 +162,7 @@ AMMANN_A3_TILE_FAMILY = "ammann-a3"
 AMMANN_A4_TILE_FAMILY = "ammann-a4"
 CONCH_TILE_FAMILY = "conch"
 DANZER_7_FOLD_TILE_FAMILY = "danzer-7-fold"
+GIRIH_TILE_FAMILY = "girih"
 
 
 @dataclass(frozen=True)
@@ -725,6 +730,19 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
             DANZER_7_FOLD_SLIM_KIND,
             DANZER_7_FOLD_WIDE_KIND,
         ),
+    ),
+    GIRIH_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=GIRIH_GEOMETRY,
+        catalog_label="Girih",
+        reference_label="Girih",
+        picker_group="Aperiodic",
+        picker_order=380,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # A bowtie, a hexagon, and a decagon, with growth by the golden ratio squared.
+        # Pieces stick out over the grown tile. See ``backend/simulation/aperiodic_girih.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(GIRIH_BOWTIE_KIND, GIRIH_HEXAGON_KIND, GIRIH_DECAGON_KIND),
     ),
 }
 
