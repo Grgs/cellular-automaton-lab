@@ -182,7 +182,8 @@ class FeaturedWallTests(unittest.TestCase):
     at most 2 from ``settled_by``, and those in ``cycles`` must repeat with
     exactly their period from ``cycles_by``. Those in ``twins`` must be one tiling
     to a rule that counts neighbors, and have the same live count in every
-    generation until all of them die out at ``twins_die_at``.
+    generation until all of them die out at ``twins_die_at``. ``fronts`` lists how many
+    cells are in state 1, a wave's front, in each generation from the first.
     """
 
     def test_every_featured_wall_does_what_it_says(self) -> None:
@@ -237,6 +238,13 @@ class FeaturedWallTests(unittest.TestCase):
                     self.assertEqual(
                         next((step for step in range(1, len(tail)) if tail[step] == tail[0]), None),
                         period,
+                    )
+            for geometry, front in claims.get("fronts", {}).items():
+                with self.subTest(wall=wall["label"], geometry=geometry, front=front):
+                    self.assertLessEqual(len(front), len(frames[geometry]))
+                    self.assertEqual(
+                        [list(frame.values()).count(1) for frame in frames[geometry][: len(front)]],
+                        front,
                     )
             if twins := claims.get("twins"):
                 counts_by_twin = [[len(frame) for frame in frames[twin]] for twin in twins]
