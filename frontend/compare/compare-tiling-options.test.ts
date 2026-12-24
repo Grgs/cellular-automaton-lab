@@ -27,6 +27,12 @@ describe("tiling search", () => {
         expect(found("2-uniform").filter((label) => label.endsWith(" Dual"))).toHaveLength(5);
     });
 
+    it("finds the 3-uniform tilings by either name", () => {
+        expect(found("3-uniform")).toHaveLength(9);
+        expect(found("3-uniform")).toEqual(found("3u #"));
+        expect(found("3-uniform #22")).toEqual(["3u #22 (3.4.6.4; 3.4².6; 4⁴)"]);
+    });
+
     it("finds one by its number, with or without the full name", () => {
         expect(found("#15")).toEqual(["#15 (3⁶; 3³.4²)"]);
         expect(found(" 2-Uniform #15 ")).toEqual(["#15 (3⁶; 3³.4²)"]);

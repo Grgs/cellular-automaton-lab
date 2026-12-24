@@ -51,7 +51,8 @@ function searchable(text: string): string {
 
 /**
  * Whether a tiling search finds this name or any of the other fields. A name such as "#15 (3⁶; 3³.4²)"
- * is a 2-uniform tiling's published number, so "2-uniform #15" finds it, and so does "3^6".
+ * is a 2-uniform tiling's published number, so "2-uniform #15" finds it, and so does "3^6"; "3u #4"
+ * is a 3-uniform one's.
  * A geometry also answers to the names of a duplicate that was merged into it.
  */
 export function matchesTilingSearch(
@@ -60,8 +61,8 @@ export function matchesTilingSearch(
     ...fields: readonly string[]
 ): boolean {
     const wanted = searchable(query.trim());
-    const name = label.startsWith("#") ? `2-uniform ${label}` : label;
-    return [name, ...fields, ...fields.flatMap(formerNames)].some((field) =>
+    const fullName = label.replace(/^#/, "2-uniform #").replace(/^3u #/, "3-uniform #");
+    return [label, fullName, ...fields, ...fields.flatMap(formerNames)].some((field) =>
         searchable(field).includes(wanted),
     );
 }

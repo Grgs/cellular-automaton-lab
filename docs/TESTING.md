@@ -400,7 +400,7 @@ pull request and on direct pushes to `main`:
 | --- | --- | --- |
 | Build Site | — | Static site build, bundle-size budget |
 | Frontend, Backend, And Tooling | — | Pre-push hooks, typed-source rules, typecheck, Vitest coverage, mypy, dead code, tiling validate/verify, generated-file freshness, Playwright suite integrity, doc links |
-| Backend Unit Coverage | — | Python unit tests and the 75% coverage threshold |
+| Backend Unit Coverage | — | Python unit tests and the 75% coverage threshold; browser engine parity runs in its own step, not counted toward coverage |
 | Backend Unit Tests (Windows) | — | Python unit tests on Windows (not a required check) |
 | Playwright Browser | Build Site | Smoke test and browser suite against the built site |
 | Build / Deploy GitHub Pages Demo | quality gates | `main` and manual runs only |

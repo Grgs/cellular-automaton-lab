@@ -257,11 +257,19 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      # Every tiling and rule, frame by frame: tracing would more than double its time,
+      # and one worker for the whole file would leave the others idle.
+      - name: Run browser engine parity tests
+        run: |
+          python -m pytest -q -s tests/unit/test_wall_engine_parity.py \
+            -n auto --dist load --maxschedchunk 1
+
       - name: Run unit tests with coverage
         run: |
           set -o pipefail
           COVERAGE_FILE=.coverage.unit.parallel python -m pytest -q -s tests/unit \
             --ignore=tests/unit/test_aperiodic_pinwheel_2_1.py \
+            --ignore=tests/unit/test_wall_engine_parity.py \
             --cov=backend --cov=tools --cov-config=pyproject.toml --cov-context=test --cov-report= \
             -n auto --dist loadfile | tee coverage-unit.txt
           COVERAGE_FILE=.coverage.unit.serial python -m pytest -q -s \
