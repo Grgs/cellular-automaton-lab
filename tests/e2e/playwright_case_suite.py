@@ -2438,6 +2438,98 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         for count in self.page.locator(".compare-filmstrip-count").all_text_contents():
             self.assertRegex(count, r"^[1-9]\d* live$")
 
+    def test_a_refresh_keeps_your_wall_and_drawings(self) -> None:
+        self._open_wall_at_rest()
+        labels = self.page.locator(".compare-filmstrip-label")
+        expect(labels).to_have_count(4, timeout=60_000)
+        boards = self.page.locator(".compare-filmstrip-board")
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        counter = self.page.locator(".compare-filmstrip-counter")
+
+        # Two drawings on one board, generations apart, and one on another.
+        slot = boards.nth(1).locator(".compare-filmstrip-slot")
+        slot.click(position={"x": 60, "y": 60})
+        for _ in range(3):
+            self.page.keyboard.press("ArrowRight")
+        slot.click(position={"x": 90, "y": 60})
+        boards.nth(2).locator(".compare-filmstrip-slot").click(position={"x": 60, "y": 60})
+        painted.to_have_count(2)
+        self.page.keyboard.press("ArrowRight")
+        # Without the last board it is a wall of the user's own.
+        boards.nth(3).locator(".compare-filmstrip-board-chrome").click()
+        self.page.get_by_role("button", name=re.compile("^Remove selected")).click()
+        expect(labels).to_have_count(3)
+
+        def shown() -> list[object]:
+            return [
+                labels.all_inner_texts(),
+                counter.inner_text(),
+                self.page.locator(".compare-filmstrip-count").all_inner_texts(),
+            ]
+
+        before = shown()
+        # Refreshing twice in a row must not lose it either.
+        for _ in range(2):
+            self.reload_page(wait_until="load")
+            expect(labels).to_have_count(3, timeout=60_000)
+            painted.to_have_count(2, timeout=60_000)
+            expect(counter).to_have_text(str(before[1]))
+            self.assertEqual(shown(), before)
+        # Before the second drawing, the first one is still what the board shows.
+        for _ in range(2):
+            self.page.keyboard.press("ArrowLeft")
+        rewound = shown()
+        self.reload_page(wait_until="load")
+        painted.to_have_count(2, timeout=60_000)
+        expect(counter).to_have_text(str(rewound[1]))
+        self.assertEqual(shown(), rewound)
+
+        # An enlarged board stays enlarged, and a drawing can still be given up.
+        boards.nth(1).locator(".compare-filmstrip-board-chrome").click()
+        self._expect(".is-hero.is-painted").to_have_count(1)
+        self.reload_page(wait_until="load")
+        self._expect(".is-hero.is-painted").to_have_count(1, timeout=60_000)
+        self.page.locator(".is-hero").get_by_role("button", name="Rejoin").click()
+        painted.to_have_count(1)
+
+        # Another tab, or a new visit, starts on the featured wall.
+        visit = self.context.new_page()
+        visit.goto(f"{self.host.base_url}/", wait_until="load")
+        expect(visit.locator(".compare-filmstrip-label")).to_have_count(4, timeout=60_000)
+        visit.close()
+        self._expect_clean_console()
+
+    def test_a_refresh_keeps_a_shared_board_as_it_was_edited(self) -> None:
+        self._open_wall_at_rest()
+        slot = self.page.locator(".compare-filmstrip-board .compare-filmstrip-slot").first
+        self._select_compare_board(0)
+        slot.click(position={"x": 60, "y": 60})
+        self._expect(".is-hero.is-painted").to_have_count(1)
+        self.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        tools = self.page.locator(".compare-board-actions")
+        tools.locator("summary").click()
+        tools.get_by_role("button", name="Copy link").click()
+        self._expect(".compare-status").to_contain_text("Copied a link")
+        link = str(self.page.evaluate("navigator.clipboard.readText()"))
+
+        # The link is newer than the wall this tab had, so it opens.
+        self.page.goto("about:blank")
+        self.goto_page(link, wait_until="load")
+        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("Opened a pattern", timeout=60_000)
+        shared = sorted(self._board_cells(0))
+        slot.click(position={"x": 90, "y": 90})
+        edited = sorted(self._board_cells(0))
+        self.assertNotEqual(edited, shared)
+
+        # Refreshed, the address still names the link, but the drawing on it is newer.
+        self.assertIn("share=", self.page.url)
+        self.reload_page(wait_until="load")
+        self._expect(".is-hero.is-painted").to_have_count(1, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("Filmstrip ready")
+        self.assertEqual(sorted(self._board_cells(0)), edited)
+        self._expect_clean_console()
+
     def test_lab_deep_link_enlarges_a_board_of_the_wall(self) -> None:
         self.goto_page(f"{self.host.base_url}/#/lab", wait_until="load")
 

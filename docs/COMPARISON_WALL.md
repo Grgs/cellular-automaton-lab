@@ -74,6 +74,8 @@ A board link (`#share=v1.…`), a pattern file, or a pasted pattern opens on an 
 
 **Share** copies a run link: a `#/compare&run=v1.<base64url-json>` URL. Opening it restores the setup and rebuilds the wall, paused. If the link names a rule or tiling this version does not have, the status line says so. A link that cannot be read leaves the usual wall and says why.
 
+Refreshing the page brings the wall back paused on the same generation, with its drawings, though they can no longer be undone. This uses `sessionStorage`: each tab keeps its own wall until it is closed, and a new visit opens on the featured one. A link in the address opens only if it is not the one this wall came from.
+
 Saved runs and saved tiling sets use browser `localStorage`, so they remain local to the current browser and device. Run links are the portable format.
 
 ## Routes and limits

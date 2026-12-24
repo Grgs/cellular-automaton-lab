@@ -11,6 +11,12 @@ import type { TopologyPreview } from "../types/domain.js";
 
 export type SparseCells = Record<string, number>;
 
+/** What a board showed from a generation on: its first cells, or a drawing. */
+export interface BoardEdit {
+    readonly generation: number;
+    readonly cells: Readonly<SparseCells>;
+}
+
 /** Cycles up to this long count as settled; longer ones are still worth watching. */
 const LONGEST_SETTLED_PERIOD = 12;
 
@@ -112,6 +118,23 @@ export class BoardTimeline {
     static shared(grid: BoardGrid, frames: readonly Readonly<SparseCells>[]): BoardTimeline {
         const known = frames.length > 0 ? frames : [{}];
         return new BoardTimeline(grid, 0, known.map(grid.fromSparse), null);
+    }
+
+    /** The timeline that `edits()` described: the board's first cells, then each drawing. */
+    static fromEdits(grid: BoardGrid, [first, ...drawings]: readonly BoardEdit[]): BoardTimeline {
+        return drawings.reduce<BoardTimeline>(
+            (timeline, { generation, cells }) =>
+                timeline.paintedAt(generation, grid.fromSparse(cells)),
+            BoardTimeline.shared(grid, first ? [first.cells] : []),
+        );
+    }
+
+    /** All it takes to rebuild this timeline, oldest first. */
+    edits(): BoardEdit[] {
+        return [
+            ...(this.earlier?.edits() ?? []),
+            { generation: this.start, cells: this.grid.toSparse(this.cellsAt(this.start)) },
+        ];
     }
 
     cellsAt(generation: number): Uint8Array {

@@ -166,7 +166,8 @@ function validateBoardSizes(value: unknown): Record<string, BoardSize> {
     );
 }
 
-function validateConfig(value: unknown): CompareRunConfig {
+/** A run read from outside the app; throws when it is not one. */
+export function validateRunConfig(value: unknown): CompareRunConfig {
     if (!isRecord(value)) {
         throw new CompareRunLinkDecodeError(DAMAGED_LINK);
     }
@@ -236,7 +237,7 @@ export function decodeCompareRunFragment(hash: string): CompareRunConfig | null 
         }
         throw new CompareRunLinkDecodeError(DAMAGED_LINK);
     }
-    return validateConfig(parsed);
+    return validateRunConfig(parsed);
 }
 
 export function buildCompareRunUrl(config: CompareRunConfig, currentUrl: string): string {

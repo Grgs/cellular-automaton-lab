@@ -21,7 +21,7 @@ import type {
     TopologyPreview,
     TopologySpec,
 } from "../types/domain.js";
-import type { SparseCells } from "./board-timeline.js";
+import type { BoardEdit, SparseCells } from "./board-timeline.js";
 import { createBoardCamera } from "./board-camera.js";
 import { createBoardWindow, type BoardWindow, type WindowFrame } from "./board-window.js";
 import { boardPatternCells, boardPatterns, randomCells } from "./compare-board-patterns.js";
@@ -110,8 +110,8 @@ export interface FilmstripLoadOptions {
     preserveBoards?: boolean;
     /** Paintings to carry into this run, e.g. when only the other boards changed. */
     paintings?: WallPaintings;
-    /** Boards to run from their own cells instead of the shared seed, by geometry. */
-    drawings?: ReadonlyMap<string, Readonly<SparseCells>>;
+    /** Boards to run from their own edits instead of the shared seed, by geometry. */
+    drawings?: ReadonlyMap<string, readonly BoardEdit[]>;
 }
 
 export interface FilmstripViewController {
@@ -1165,7 +1165,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
 
     async function ensurePreview(
         entry: BoardEntry,
-        drawing: Readonly<SparseCells> | undefined,
+        drawing: readonly BoardEdit[] | undefined,
         isCurrent: () => boolean,
     ): Promise<void> {
         const show = (): void => {

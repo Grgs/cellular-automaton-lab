@@ -283,6 +283,19 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
         await panel.runFeaturedDemo(FEATURED_COMPARE_DEMO);
     }
 
+    /** Put back the wall this tab showed before a refresh, if it had one of its own. */
+    async function restoreSession(): Promise<boolean> {
+        if (!(await panel?.restoreSession())) {
+            return false;
+        }
+        // The wall has moved on from the link in the address, so that stays closed.
+        const { hash } = window.location;
+        lastAppliedRunBody = readCompareRunBodyFromHash(hash);
+        lastOpenedShareBody = readShareBodyFromHash(hash);
+        demoConsidered = true;
+        return true;
+    }
+
     /** Show what the address names on a panel that is already open. */
     async function showAddress(): Promise<void> {
         if (await openSharedBoardIfPresent()) {
@@ -323,7 +336,9 @@ export function mountWorkspaceRouter(options: MountWorkspaceRouterOptions): Work
                     openOnMount: true,
                     onRouteChange: () => showRoute(resolveShellRoute(window.location.hash)),
                 });
-                await showAddress();
+                if (!(await restoreSession())) {
+                    await showAddress();
+                }
             } finally {
                 panelLoadPromise = null;
                 loadingVeil.hidden = true;

@@ -65,6 +65,8 @@ export interface FilmstripTransportController {
     pause(): void;
     /** Set the playback speed multiplier (must match a speed-selector option). */
     setSpeed(multiplier: number): void;
+    /** The speed multiplier in use. */
+    speed(): number;
     /** Toggle play/pause on the attached player (used by keyboard idioms). */
     toggle(): void;
     /** Step the attached player by `delta` frames (used by keyboard idioms). */
@@ -346,6 +348,7 @@ export function createFilmstripTransport(
             cancelFastForward();
             currentPlayer?.pause();
         },
+        speed: () => Number(speedSelect.value) || 1,
         setSpeed(multiplier: number): void {
             const value = String(multiplier);
             if (SPEED_OPTIONS.some((option) => String(option.value) === value)) {

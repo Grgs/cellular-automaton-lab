@@ -142,6 +142,9 @@ Keep these behaviors intact. Each has been broken before or is easy to break:
   opened once and kept only while its board stays enlarged; otherwise a reload
   would replace the wall with it again. `replaceState` fires no `hashchange`,
   so code that uses it must tell the router (`onRouteChange`).
+- **A refresh must bring back what was on the wall.** It is saved as the page goes
+  away, and only once there are boards, so refreshing twice in a row keeps it.
+  State a user would miss belongs in `WallSession`.
 - **Setting a `<select>` from code fires no `change` event.** Refresh any
   dependent preview explicitly.
 - **Update paint undo state before announcing a change.** The undo and redo

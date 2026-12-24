@@ -43,6 +43,8 @@ export interface ComparePanelHandle {
     followAddress(): void;
     runFeaturedDemo(config: CompareRunConfig, options?: { paused?: boolean }): Promise<void>;
     runDefaultFilmstrip(config: CompareRunConfig): Promise<void>;
+    /** Put back the wall this tab showed before a refresh; false when there is none. */
+    restoreSession(): Promise<boolean>;
     reportRunLinkError(message: string): void;
     executeMenuCommand(command: CompareMenuCommand): void;
     dispose(): void;
@@ -158,6 +160,7 @@ export function mountComparePanel(options: MountComparePanelOptions): ComparePan
         followAddress: () => content.followAddress(),
         runFeaturedDemo: (config, options) => content.runFeaturedDemo(config, options),
         runDefaultFilmstrip: (config) => content.runDefaultFilmstrip(config),
+        restoreSession: () => content.restoreSession(),
         reportRunLinkError: (message) => content.reportRunLinkError(message),
         executeMenuCommand: (command) => content.executeMenuCommand(command),
         dispose(): void {

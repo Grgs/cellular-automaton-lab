@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- Refreshing the page keeps your wall as it was, paused: its tilings, rule, seed, generation, and everything drawn on its boards. Undo starts afresh. Each browser tab keeps its own wall, and a new visit still opens on the featured one.
 - On a full wall, **Open in the Lab** in All tilings now asks which tiling to swap out, and **Undo** brings it back. On phones, where four tilings fill the wall, it used to be unavailable for all the others.
 - The undo message no longer covers **Compare these** in All tilings.
 - A damaged run link now shows the usual wall and says why, instead of an empty page. A run link that names a rule or tiling this version does not have still says so once its boards are ready.

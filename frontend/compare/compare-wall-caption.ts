@@ -23,6 +23,10 @@ export interface WallCaptionOptions {
 export interface WallCaption {
     element: HTMLElement;
     show(config: CompareRunConfig): void;
+    /** The user's own wall behind the featured one on show, if there is one. */
+    ownWall(): CompareRunConfig | null;
+    /** Offer this as the user's own wall. */
+    keepOwnWall(config: CompareRunConfig | null): void;
     /** Go to the next wall, or the previous one. */
     turn(by: PageTurn): void;
 }
@@ -132,6 +136,11 @@ export function createWallCaption(options: WallCaptionOptions): WallCaption {
             shownPage = currentPage();
             showPosition();
             description.textContent = wall?.description ?? options.describeOwnWall(config);
+        },
+        ownWall: () => (wallSelect.value === "" ? null : ownWall),
+        keepOwnWall(config): void {
+            ownWall = config;
+            showPosition();
         },
         turn,
     };
