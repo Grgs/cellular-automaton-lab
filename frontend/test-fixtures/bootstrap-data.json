@@ -2519,6 +2519,35 @@
       }
     },
     {
+      "tiling_family": "danzer-7-fold",
+      "label": "Danzer 7-Fold",
+      "picker_group": "Aperiodic",
+      "picker_order": 375,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "danzer-7-fold"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 2,
+        "min": 0,
+        "max": 2
+      }
+    },
+    {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
       "picker_group": "Experimental",
@@ -3702,6 +3731,18 @@
         "conch-sides-2-3",
         "conch-sides-2-4",
         "conch-sides-3-4"
+      ]
+    },
+    {
+      "tiling_family": "danzer-7-fold",
+      "label": "Danzer 7-Fold",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "danzer-7-fold-scalene",
+        "danzer-7-fold-slim",
+        "danzer-7-fold-wide"
       ]
     }
   ],

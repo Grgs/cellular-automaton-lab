@@ -2198,6 +2198,26 @@
       ]
     },
     {
+      "geometry": "danzer-7-fold",
+      "variants": [
+        {
+          "label": "danzer-7-fold-scalene",
+          "selector": {"kind": "danzer-7-fold-scalene"},
+          "color": {"token": "toneCream"}
+        },
+        {
+          "label": "danzer-7-fold-slim",
+          "selector": {"kind": "danzer-7-fold-slim"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "danzer-7-fold-wide",
+          "selector": {"kind": "danzer-7-fold-wide"},
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
       "geometry": "equithirds",
       "variants": [
         {

@@ -9,6 +9,7 @@ from backend.simulation.aperiodic_family_manifest import (
     APERIODIC_FAMILY_MANIFEST,
     CHAIR_GEOMETRY,
     CONCH_GEOMETRY,
+    DANZER_7_FOLD_GEOMETRY,
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
@@ -451,6 +452,10 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     CONCH_GEOMETRY: _translated_aperiodic_family(
         CONCH_GEOMETRY,
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 6, 0, 6),
+    ),
+    DANZER_7_FOLD_GEOMETRY: _translated_aperiodic_family(
+        DANZER_7_FOLD_GEOMETRY,
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 2, 0, 2),
     ),
 }
 

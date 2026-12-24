@@ -58,7 +58,7 @@ Want to skip the setup and just see the app? Open the
 
 ## Use the topology library from Python
 
-The catalog of 86 tilings and the simulation engine work as a plain Python
+The catalog of 87 tilings and the simulation engine work as a plain Python
 library; you don't need the frontend to drive them.
 
 ```python

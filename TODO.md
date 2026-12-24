@@ -31,7 +31,7 @@ listed under Unreleased in the changelog until the next tag.
 
 - Fill the remaining tiling gaps, in this order:
   - The remaining convex pentagon types would add only shapes, going by their published examples: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7.
-  - More aperiodic tilings, starting with those that have exact coordinates or reference code. Candidates are Danzer's 7-fold, Goodman-Strauss 7-fold, Harriss's 9-fold, and Bowtie-Hexagon-Decagon.
+  - More aperiodic tilings, starting with those that have exact coordinates or reference code. Candidates are Goodman-Strauss 7-fold, Harriss's 9-fold, and Bowtie-Hexagon-Decagon.
   - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
   - A chosen few of the 3-uniform tilings, and hyperbolic tilings such as {7,3}, which need new geometry and drawing work.
 - Revisit `pinwheel` verification with stronger substitution-matrix and direct local-patch invariants, now that its contiguity is derived from exact segment-overlap neighbors on the exact-affine path.

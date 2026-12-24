@@ -8,6 +8,7 @@ from . import (
     ammann_beenker,
     chair,
     conch,
+    danzer_7_fold,
     dodecagonal_square_triangle,
     enneagonal_9_fold,
     equithirds,
@@ -58,6 +59,7 @@ APERIODIC_REFERENCE_FAMILY_SPECS: dict[str, ReferenceFamilySpec] = {
     **ammann_a3.SPECS,
     **ammann_a4.SPECS,
     **conch.SPECS,
+    **danzer_7_fold.SPECS,
 }
 
 __all__ = ["APERIODIC_REFERENCE_FAMILY_SPECS"]

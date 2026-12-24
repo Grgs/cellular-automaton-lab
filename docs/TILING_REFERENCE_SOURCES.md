@@ -212,6 +212,13 @@ The order is intentional:
   - The page gives the growth factor as a root of `x^4 - x + 1`. Everything else
     follows from that and from the order of the two pieces in the rule picture.
     The other order gives the same tiling turned by half a turn.
+- `danzer-7-fold`
+  - [Danzer's 7-fold original](https://tilings.math.uni-bielefeld.de/substitution/danzers-7-fold-original/)
+  - The arrows in the rule picture give each triangle its hand. One arrow between
+    two slim triangles could point either way as far as the rule goes. The picture
+    and the published patch agree on it.
+  - The site's page named just "Danzer's 7-fold" is a different tiling, and its
+    rule picture does not match its own patch.
 - `equithirds`
   - [Equithirds](https://tilings.math.uni-bielefeld.de/substitution/equithirds/)
 - `l-tetromino`
