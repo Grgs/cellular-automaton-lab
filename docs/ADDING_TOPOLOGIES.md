@@ -149,7 +149,7 @@ If the family is approximate, finite-sample-only, visually provisional, or inten
    - Treat ids as persistence and pattern-file surface once released. If a duplicate has to go, list it in [frontend/merged-tilings.ts](../frontend/merged-tilings.ts), so links, saved walls, and patterns that name it open the one that was kept.
 2. For a periodic face tiling, add catalog metadata in [backend/simulation/data/periodic_face_catalog/<geometry-key>.json](../backend/simulation/data/periodic_face_catalog/).
    - Set the label, picker order, default rule, sizing policy, source URLs, palette, and exact picker preview beside the descriptor.
-   - Keep the label short enough for the tiling picker, which shows about 15 characters. A label that starts with `#` is a 2-uniform tiling's published number, as in `#15 (3⁶; 3³.4²)`; tiling search relies on that to find it under "2-uniform".
+   - Keep the label short enough for the tiling picker, which shows about 15 characters. A label that starts with `#` is a 2-uniform tiling's published number, as in `#15 (3⁶; 3³.4²)`; tiling search relies on that to find it under "2-uniform". In the same way, `3u #4 (3⁶; 3².6²; 6³)` is found under "3-uniform".
    - Run `python -m tools tilings regenerate-catalog`; do not edit the generated aggregate or central manifest.
 3. Wire the implementation in [backend/simulation/topology_implementation_registry.py](../backend/simulation/topology_implementation_registry.py) only for a new builder class.
    - Pick `builder_kind`.
