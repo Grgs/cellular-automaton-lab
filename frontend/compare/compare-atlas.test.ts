@@ -188,6 +188,56 @@ describe("the atlas", () => {
         handle.dispose();
     });
 
+    it("asks what to swap out when the wall is full, and swaps only that", async () => {
+        vi.stubGlobal("innerWidth", 480);
+        const { handle } = await openAtlas();
+        const swaps = () => document.querySelector<HTMLElement>(".compare-atlas-close-swaps")!;
+        const onWall = () =>
+            cards()
+                .filter((each) => each.classList.contains("is-on-wall"))
+                .map(({ dataset }) => dataset.geometry!);
+        const absent = () => cards().find((each) => !each.classList.contains("is-on-wall"))!;
+        while (onWall().length < 4) {
+            pick(absent().dataset.geometry!).click();
+        }
+        const before = onWall();
+        const geometry = absent().dataset.geometry!;
+
+        look(geometry).click();
+        const open = closeButton("Open in the Lab");
+        expect(open.getAttribute("aria-disabled")).toBe("false");
+        expect(swaps().hidden).toBe(true);
+        expect(closeButton("Put on the wall").getAttribute("aria-disabled")).toBe("true");
+
+        open.click();
+        expect(swaps().hidden).toBe(false);
+        expect(swaps().querySelectorAll("button")).toHaveLength(4);
+        expect(document.activeElement).toBe(swaps().querySelector("button"));
+        expect(onWall()).toEqual(before);
+
+        // Escape takes back the question, and nothing else.
+        escape();
+        expect(swaps().hidden).toBe(true);
+        expect(closeView().hidden).toBe(false);
+        expect(document.activeElement).toBe(open);
+
+        open.click();
+        closeButton("Square").click();
+        expect(atlas().hidden).toBe(true);
+        await vi.waitFor(() =>
+            expect(document.querySelectorAll(".compare-filmstrip-board.is-hero")).toHaveLength(1),
+        );
+        expect(window.location.hash).toContain(`focus=${geometry}`);
+        expect(document.querySelectorAll(".compare-filmstrip-board")).toHaveLength(4);
+        expect(onWall()).toHaveLength(4);
+        openButton().click();
+        expect(new Set(onWall())).toEqual(
+            new Set([...before.filter((each) => each !== "square"), geometry]),
+        );
+        handle.dispose();
+        vi.unstubAllGlobals();
+    });
+
     it("filters by name", async () => {
         const { handle } = await openAtlas();
         const search = document.querySelector<HTMLInputElement>(".compare-atlas-search")!;

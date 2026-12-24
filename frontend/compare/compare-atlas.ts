@@ -79,14 +79,17 @@ export interface CompareAtlasOptions {
     isOnWall(geometry: string): boolean;
     /** Why the wall cannot change at all now; null when it can. */
     whyLocked(): string | null;
-    /** Why the wall has no room for a tiling; null when it has. */
-    whyDoesNotFit(geometry: string): string | null;
+    /** Why the wall has no room for a tiling, or for it in another's place; null when it has. */
+    whyDoesNotFit(geometry: string, replacing?: string): string | null;
     /** The wall's limits, shown when no other tiling fits. */
     wallLimit(): string;
     /** Put a tiling on the wall, or take it off. */
     onToggle(geometry: string): void;
-    /** Enlarge a tiling's board at this generation, putting it on the wall first if need be. */
-    onOpenInLab(geometry: string, generation: number): void;
+    /**
+     * Enlarge a tiling's board at this generation, putting it on the wall first if need be,
+     * in the place of `replacing` when the wall is full.
+     */
+    onOpenInLab(geometry: string, generation: number, replacing?: string): void;
     /** Back to the wall; `compare` when the user asked to see their choice run. */
     onClose(compare: boolean): void;
     prefersStill(): boolean;
@@ -100,7 +103,10 @@ export interface CompareAtlas {
     open(): void;
     /** Returns false when it was not open. */
     close(): boolean;
-    /** From one tiling to all of them, or from there to the wall; false when not open. */
+    /**
+     * From choosing a tiling to swap out to the one looked at, from there to all
+     * of them, or from there to the wall; false when not open.
+     */
     stepBack(): boolean;
     /** The run, or which tilings are on the wall, may have changed. */
     refresh(): void;
@@ -230,6 +236,20 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
     const closePick = softButton("");
     const closeLab = softButton("Open in the Lab");
     const closeNote = el("p", { class: "compare-atlas-close-note" });
+    /** On a full wall, the tilings that this one could take the place of. */
+    const closeSwaps = el("div", {
+        class: "compare-atlas-close-swaps",
+        role: "group",
+        "aria-label": "Open it in place of",
+        hidden: true,
+    });
+    const closeAbout = el("div", { class: "compare-atlas-close-about" }, [
+        closeName,
+        closeFate,
+        el("div", { class: "compare-atlas-close-actions" }, [closePick, closeLab]),
+        closeNote,
+        closeSwaps,
+    ]);
     const closeView = el(
         "div",
         { class: "compare-atlas-close", hidden: true, role: "group", "aria-label": "One tiling" },
@@ -239,12 +259,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 el("div", { class: "compare-atlas-close-turn" }, [previous, next]),
             ]),
             el("div", { class: "compare-atlas-close-board" }, [closePicture.canvas]),
-            el("div", { class: "compare-atlas-close-about" }, [
-                closeName,
-                closeFate,
-                el("div", { class: "compare-atlas-close-actions" }, [closePick, closeLab]),
-                closeNote,
-            ]),
+            closeAbout,
         ],
     );
     const root = el(
@@ -399,6 +414,9 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
 
     /** Show one tiling large over the others, or all of them again. */
     function lookAt(card: Card | null): void {
+        if (card !== closeCard) {
+            closeSwaps.hidden = true;
+        }
         closeCard = card;
         closeView.hidden = card === null;
         // The list keeps its place behind it.
@@ -476,6 +494,44 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
         edgeNote.hidden = !visible.some(({ board }) => board?.metEdge);
     }
 
+    /** The tilings on a full wall that this one could take the place of. */
+    function swapsFor(geometry: string): CompareTilingOption[] {
+        return options.isOnWall(geometry) || !options.whyDoesNotFit(geometry)
+            ? []
+            : options.tilings.filter(
+                  (other) =>
+                      options.isOnWall(other.geometry) &&
+                      !options.whyDoesNotFit(geometry, other.geometry),
+              );
+    }
+
+    /** Enlarge the one looked at, asking first what to swap out for it on a full wall. */
+    function openInLab(): void {
+        if (!closeCard || isBlocked(closeLab)) {
+            return;
+        }
+        const { geometry } = closeCard.tiling;
+        const open = (replacing?: string): void =>
+            options.onOpenInLab(geometry, player?.index ?? 0, replacing);
+        const swaps = swapsFor(geometry);
+        if (swaps.length === 0) {
+            open();
+            return;
+        }
+        closeSwaps.replaceChildren(
+            el("p", { textContent: "Open it in place of" }),
+            ...swaps.map((other) => {
+                const swap = softButton(other.label);
+                swap.addEventListener("click", () => open(other.geometry));
+                return swap;
+            }),
+        );
+        closeSwaps.hidden = false;
+        closeSwaps.querySelector("button")?.focus();
+        // A short screen scrolls; the choices are the last thing on it.
+        closeAbout.scrollTop = closeAbout.scrollHeight;
+    }
+
     /** Mark the cards on the wall, and list them in the tray. */
     function refreshChoices(): void {
         const locked = options.whyLocked();
@@ -501,8 +557,9 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
                 closePick.textContent = isChosen ? "Take off the wall" : "Put on the wall";
                 closePick.setAttribute("aria-disabled", String(blocked !== null));
                 closePick.title = title;
-                closeLab.setAttribute("aria-disabled", String(noRoom !== null));
-                closeLab.title = noRoom ?? "Enlarge it to zoom, draw, and inspect cells";
+                const cannotOpen = locked ?? (swapsFor(geometry).length > 0 ? null : noRoom);
+                closeLab.setAttribute("aria-disabled", String(cannotOpen !== null));
+                closeLab.title = cannotOpen ?? "Enlarge it to zoom, draw, and inspect cells";
                 closeNote.textContent = noRoom ?? "";
             }
         }
@@ -515,6 +572,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             return;
         }
         listed = nowListed;
+        closeSwaps.hidden = true;
         chosen.replaceChildren(
             el("span", {
                 class: "compare-atlas-chosen-label",
@@ -700,11 +758,7 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             toggle(closeCard.tiling, closePick);
         }
     });
-    closeLab.addEventListener("click", () => {
-        if (closeCard && !isBlocked(closeLab)) {
-            options.onOpenInLab(closeCard.tiling.geometry, player?.index ?? 0);
-        }
-    });
+    closeLab.addEventListener("click", openInLab);
 
     return {
         element: root,
@@ -725,7 +779,14 @@ export function createCompareAtlas(options: CompareAtlasOptions): CompareAtlas {
             heading.focus({ preventScroll: true });
         },
         close: () => close(),
-        stepBack: () => lookAtAll() || close(),
+        stepBack(): boolean {
+            if (!closeSwaps.hidden) {
+                closeSwaps.hidden = true;
+                closeLab.focus();
+                return true;
+            }
+            return lookAtAll() || close();
+        },
         refresh(): void {
             if (!isOpen()) {
                 return;

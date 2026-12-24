@@ -2300,9 +2300,11 @@
     justify-content: space-between;
 }
 .compare-atlas-close-turn,
-.compare-atlas-close-actions {
+.compare-atlas-close-actions,
+.compare-atlas-close-swaps {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
 }
 .compare-atlas-close-turn button {
@@ -2326,6 +2328,7 @@
     font-size: 20px;
     outline: none;
 }
+.compare-atlas-close-swaps[hidden],
 .compare-atlas-close-note:empty {
     display: none;
 }

@@ -2364,6 +2364,40 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         self._expect(".compare-filmstrip-label").to_have_count(5)
         self._expect_clean_console()
 
+    def test_a_full_phone_wall_swaps_a_tiling_out_for_the_lab(self) -> None:
+        self.page.set_viewport_size({"width": 360, "height": 640})
+        self._open_wall_at_rest()
+        names = self.page.locator(".compare-filmstrip-label")
+        expect(names).to_have_count(4, timeout=60_000)
+        before = names.all_inner_texts()
+        # A drawing on the board that leaves comes back with it.
+        self.page.locator(".compare-filmstrip-board .compare-filmstrip-slot").first.click()
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        painted.to_have_count(1)
+
+        self.page.click(".compare-tilings-open")
+        self.page.fill(".compare-atlas-search", "rhombille")
+        self.page.locator(
+            '.compare-atlas-card[data-geometry="rhombille"] .compare-atlas-look'
+        ).click()
+        self.page.get_by_role("button", name="Open in the Lab").click()
+        swaps = self.page.get_by_role("group", name="Open it in place of")
+        expect(swaps.get_by_role("button")).to_have_count(4)
+        for swap in swaps.get_by_role("button").all():
+            # A fraction of a pixel can be cut off where the list scrolls.
+            expect(swap).to_be_in_viewport(ratio=0.95)
+        swaps.get_by_role("button", name=before[0], exact=True).click()
+
+        self._expect(".compare-atlas").not_to_be_visible()
+        self._expect(".is-hero .compare-filmstrip-label").to_have_text("Rhombille", timeout=60_000)
+        expect(names).to_have_count(4)
+        self.assertNotIn(before[0], names.all_inner_texts())
+        undo = self.page.locator(".compare-history-snackbar button")
+        undo.click()
+        expect(names).to_have_text(before, timeout=60_000)
+        painted.to_have_count(1)
+        self._expect_clean_console()
+
     def test_bare_url_lands_on_wall_and_autoplays_demo_once(self) -> None:
         # The comparison wall is the landing view; a first visit autoplays the
         # curated featured demo, and the demo-seen flag makes it a one-time event.
