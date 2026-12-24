@@ -1,0 +1,85 @@
+{
+  "geometry": "type-10-pentagonal",
+  "label": "Type 10 Pentagonal",
+  "picker_group": "Periodic Mixed",
+  "picker_order": 266,
+  "family": "mixed",
+  "viewport_sync_mode": "backend-sync",
+  "sizing_policy": {
+    "control": "cell_size",
+    "default": 10,
+    "min": 8,
+    "max": 18
+  },
+  "default_rule": "life-b2-s23",
+  "minimum_grid_dimension": 1,
+  "source_urls": [
+    "https://commons.wikimedia.org/wiki/File:P5-type10.svg"
+  ],
+  "palette": {
+    "geometry": "type-10-pentagonal",
+    "variants": [
+      {
+        "label": "type-10-pentagonal-a00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a00"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-10-pentagonal-a01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a01"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-10-pentagonal-b00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b00"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-10-pentagonal-b01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b01"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-10-pentagonal-c00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c00"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-10-pentagonal-c01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c01"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      }
+    ]
+  },
+  "preview_data": "toneClay:-4,16 -25,-6 -20,-14 0,-16 18,-4;toneClay:-3,36 18,58 13,66 -7,68 -25,56;toneStone:2,10 18,-4 38,-6 44,1 28,26;toneCream:12,51 -3,36 -4,16 2,10 28,26;toneClay:-4,88 -25,66 -20,58 0,56 18,68;toneStone:2,82 18,68 38,66 44,73 28,98;toneClay:58,16 38,-6 43,-14 63,-16 80,-4;toneClay:60,36 80,58 76,66 56,68 38,56;toneStone:65,10 80,-4 100,-6 107,1 90,26;toneStone:53,42 38,56 18,58 12,51 28,26;toneCream:44,1 58,16 60,36 53,42 28,26;toneCream:74,51 60,36 58,16 65,10 90,26;toneClay:58,88 38,66 43,58 63,56 80,68;toneStone:65,82 80,68 100,66 107,73 90,98;toneClay:121,16 100,-6 105,-14 125,-16 143,-4;toneClay:123,36 143,58 138,66 118,68 100,56;toneStone:116,42 100,56 80,58 74,51 90,26;toneCream:107,1 121,16 123,36 116,42 90,26;toneClay:121,88 100,66 105,58 125,56 143,68"
+}

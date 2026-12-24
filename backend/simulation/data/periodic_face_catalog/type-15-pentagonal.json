@@ -1,0 +1,265 @@
+{
+  "geometry": "type-15-pentagonal",
+  "label": "Type 15 Pentagonal",
+  "picker_group": "Periodic Mixed",
+  "picker_order": 269,
+  "family": "mixed",
+  "viewport_sync_mode": "backend-sync",
+  "sizing_policy": {
+    "control": "cell_size",
+    "default": 10,
+    "min": 8,
+    "max": 18
+  },
+  "default_rule": "life-b2-s23",
+  "minimum_grid_dimension": 1,
+  "source_urls": [
+    "https://commons.wikimedia.org/wiki/File:P5-type15-chiral_coloring.png"
+  ],
+  "palette": {
+    "geometry": "type-15-pentagonal",
+    "variants": [
+      {
+        "label": "type-15-pentagonal-a00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a00"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a01"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a02"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a03",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a03"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a04",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a04"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a05",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a05"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a06",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a06"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-a07",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a07"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b00"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b01"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b02"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b03",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b03"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b04",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b04"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b05",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b05"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b06",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b06"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-b07",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "b07"
+        },
+        "color": {
+          "token": "toneStone"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c00"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c01"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c02"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c03",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c03"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c04",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c04"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c05",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c05"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c06",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c06"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      },
+      {
+        "label": "type-15-pentagonal-c07",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "c07"
+        },
+        "color": {
+          "token": "toneCream"
+        }
+      }
+    ]
+  },
+  "preview_data": "toneCream:-7,-6 4,0 -1,3 -13,0 -13,-6;toneCream:11,-6 22,0 16,3 4,0 4,-6;toneClay:-1,21 -8,10 -1,10 7,18 4,24;toneClay:13,15 16,21 7,30 1,30 7,18;toneClay:-10,60 -13,54 -5,46 2,46 -5,57;toneClay:7,60 4,54 13,46 19,46 13,57;toneClay:4,54 11,66 4,66 -5,57 -1,51;toneStone:13,15 7,18 -1,10 -1,3 10,10;toneStone:1,30 -10,36 -10,30 -1,21 4,24;toneStone:18,30 7,36 7,30 16,21 22,24;toneStone:2,46 13,39 13,46 4,54 -1,51;toneStone:-10,60 -5,57 4,66 4,72 -7,66;toneStone:7,60 13,57 22,66 22,72 11,66;toneCream:10,10 -1,3 4,0 16,3 16,10;toneCream:7,30 7,36 -5,39 -10,36 1,30;toneCream:-5,46 -5,39 7,36 13,39 2,46;toneCream:-7,66 4,72 -1,75 -13,72 -13,66;toneCream:11,66 22,72 16,75 4,72 4,66;toneCream:28,-6 39,0 34,3 22,0 22,-6;toneCream:46,-6 57,0 51,3 39,0 39,-6;toneClay:16,21 10,10 16,10 25,18 22,24;toneClay:34,21 27,10 34,10 42,18 39,24;toneClay:30,15 34,21 25,30 18,30 25,18;toneClay:48,15 51,21 42,30 36,30 42,18;toneClay:25,60 22,54 30,46 37,46 30,57;toneClay:42,60 39,54 48,46 54,46 48,57;toneClay:22,54 28,66 22,66 13,57 16,51;toneClay:39,54 46,66 39,66 30,57 34,51;toneStone:30,15 25,18 16,10 16,3 27,10;toneStone:48,15 42,18 34,10 34,3 45,10;toneStone:36,30 25,36 25,30 34,21 39,24;toneStone:54,30 42,36 42,30 51,21 57,24;toneStone:19,46 30,39 30,46 22,54 16,51;toneStone:37,46 48,39 48,46 39,54 34,51;toneStone:25,60 30,57 39,66 39,72 28,66;toneStone:42,60 48,57 57,66 57,72 46,66;toneCream:27,10 16,3 22,0 34,3 34,10;toneCream:45,10 34,3 39,0 51,3 51,10;toneCream:25,30 25,36 13,39 7,36 18,30;toneCream:42,30 42,36 30,39 25,36 36,30;toneCream:13,46 13,39 25,36 30,39 19,46;toneCream:30,46 30,39 42,36 48,39 37,46;toneCream:28,66 39,72 34,75 22,72 22,66;toneCream:46,66 57,72 51,75 39,72 39,66;toneCream:63,-6 74,0 69,3 57,0 57,-6;toneCream:81,-6 92,0 86,3 74,0 74,-6;toneClay:51,21 45,10 51,10 60,18 57,24;toneClay:69,21 62,10 69,10 78,18 74,24;toneClay:66,15 69,21 60,30 54,30 60,18;toneClay:83,15 86,21 78,30 71,30 78,18;toneClay:60,60 57,54 66,46 72,46 66,57;toneClay:78,60 74,54 83,46 90,46 83,57;toneClay:57,54 63,66 57,66 48,57 51,51;toneClay:74,54 81,66 74,66 66,57 69,51;toneStone:66,15 60,18 51,10 51,3 62,10;toneStone:83,15 78,18 69,10 69,3 80,10;toneStone:71,30 60,36 60,30 69,21 74,24;toneStone:89,30 78,36 78,30 86,21 92,24;toneStone:54,46 66,39 66,46 57,54 51,51;toneStone:72,46 83,39 83,46 74,54 69,51;toneStone:60,60 66,57 74,66 74,72 63,66;toneStone:78,60 83,57 92,66 92,72 81,66;toneCream:62,10 51,3 57,0 69,3 69,10;toneCream:80,10 69,3 74,0 86,3 86,10;toneCream:60,30 60,36 48,39 42,36 54,30;toneCream:78,30 78,36 66,39 60,36 71,30;toneCream:48,46 48,39 60,36 66,39 54,46;toneCream:66,46 66,39 78,36 83,39 72,46;toneCream:63,66 74,72 69,75 57,72 57,66;toneCream:81,66 92,72 86,75 74,72 74,66;toneCream:98,-6 109,0 104,3 92,0 92,-6;toneCream:116,-6 127,0 121,3 109,0 109,-6;toneClay:86,21 80,10 86,10 95,18 92,24;toneClay:104,21 97,10 104,10 113,18 109,24;toneClay:101,15 104,21 95,30 89,30 95,18;toneClay:118,15 121,21 113,30 106,30 113,18;toneClay:95,60 92,54 101,46 107,46 101,57;toneClay:113,60 109,54 118,46 125,46 118,57;toneClay:92,54 98,66 92,66 83,57 86,51;toneClay:109,54 116,66 109,66 101,57 104,51;toneStone:101,15 95,18 86,10 86,3 97,10;toneStone:118,15 113,18 104,10 104,3 115,10;toneStone:106,30 95,36 95,30 104,21 109,24;toneStone:124,30 113,36 113,30 121,21 127,24;toneStone:90,46 101,39 101,46 92,54 86,51;toneStone:107,46 118,39 118,46 109,54 104,51;toneStone:95,60 101,57 109,66 109,72 98,66;toneStone:113,60 118,57 127,66 127,72 116,66;toneCream:97,10 86,3 92,0 104,3 104,10;toneCream:115,10 104,3 109,0 121,3 121,10;toneCream:95,30 95,36 83,39 78,36 89,30;toneCream:113,30 113,36 101,39 95,36 106,30;toneCream:83,46 83,39 95,36 101,39 90,46;toneCream:101,46 101,39 113,36 118,39 107,46;toneCream:98,66 109,72 104,75 92,72 92,66;toneCream:116,66 127,72 121,75 109,72 109,66"
+}

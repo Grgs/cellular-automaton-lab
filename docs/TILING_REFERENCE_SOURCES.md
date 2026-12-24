@@ -143,6 +143,14 @@ The order is intentional:
 - `type-7-pentagonal`
   - [Pentagonal tiling](https://en.wikipedia.org/wiki/Pentagonal_tiling)
   - [Type 7 pentagonal tiling](https://www.mathartroom.com/wallpaper/pentagon_tiling/type07/)
+- `type-10-pentagonal`
+  - [Type 10 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type10.svg)
+- `type-11-pentagonal`
+  - [Type 11 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type11_chiral_coloring.png)
+- `type-13-pentagonal`
+  - [Type 13 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type13-chiral_coloring.png)
+- `type-15-pentagonal`
+  - [Type 15 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type15-chiral_coloring.png)
 - `house-pentagonal`
   - [Pentagonal tiling](https://en.wikipedia.org/wiki/Pentagonal_tiling)
   - The "house" / home-plate pentagon (unit square + symmetric 45-degree roof;

@@ -351,6 +351,10 @@ const TILING_SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "prismatic-pentagonal": ["pentagon", "pentagons", "pentagonal", "prism"],
     "floret-pentagonal": ["pentagon", "pentagons", "pentagonal", "flower"],
     "type-7-pentagonal": ["pentagon", "pentagons", "pentagonal", "type 7"],
+    "type-10-pentagonal": ["pentagon", "pentagons", "convex pentagon", "monohedral", "james"],
+    "type-11-pentagonal": ["pentagon", "pentagons", "convex pentagon", "monohedral", "rice"],
+    "type-13-pentagonal": ["pentagon", "pentagons", "convex pentagon", "monohedral", "rice"],
+    "type-15-pentagonal": ["pentagon", "pentagons", "convex pentagon", "monohedral", "mann"],
     "penrose-p1": [
         "penrose",
         "p1",

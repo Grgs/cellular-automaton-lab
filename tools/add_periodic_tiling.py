@@ -73,6 +73,7 @@ def _existing_reference_path(root: Path, geometry: str) -> Path | None:
 
 
 def _parse_palette(values: list[str], kinds: tuple[str, ...]) -> dict[str, str]:
+    """Read ``kind=token``, or ``kind:prefix=token`` for the slots that start with a prefix."""
     tokens = {kind: _DEFAULT_TOKENS[kind] for kind in kinds if kind in _DEFAULT_TOKENS}
     for value in values:
         if "=" not in value:
@@ -81,7 +82,7 @@ def _parse_palette(values: list[str], kinds: tuple[str, ...]) -> dict[str, str]:
         if not kind or not token:
             raise ValueError(f"Invalid palette mapping '{value}'; expected kind=token.")
         tokens[kind] = token
-    missing = sorted(set(kinds) - set(tokens))
+    missing = sorted(set(kinds) - {key.partition(":")[0] for key in tokens})
     if missing:
         raise ValueError(
             "Missing palette tokens for: " + ", ".join(missing) + ". Pass --palette kind=token."
@@ -94,7 +95,26 @@ def _palette_entry(
     kinds: tuple[str, ...],
     tokens: dict[str, str],
     existing: dict[str, Any] | None,
+    slots: tuple[tuple[str, str], ...] = (),
 ) -> dict[str, Any]:
+    by_slot = {key: token for key, token in tokens.items() if ":" in key}
+    if by_slot:
+        slot_variants = []
+        for face_kind, slot in slots:
+            slot_token = next(
+                (value for key, value in by_slot.items() if f"{face_kind}:{slot}".startswith(key)),
+                tokens.get(face_kind),
+            )
+            if slot_token is None:
+                raise ValueError(f"No palette token covers slot '{slot}' of kind '{face_kind}'.")
+            slot_variants.append(
+                {
+                    "label": f"{geometry}-{slot}",
+                    "selector": {"kind": face_kind, "slot": slot},
+                    "color": {"token": slot_token},
+                }
+            )
+        return {"geometry": geometry, "variants": slot_variants}
     if existing is not None:
         variants = existing.get("variants")
         if isinstance(variants, list):
@@ -124,6 +144,7 @@ def _metadata_payload(
     geometry: str,
     label: str,
     kinds: tuple[str, ...],
+    slots: tuple[tuple[str, str], ...],
     metadata: InstallMetadata,
     descriptor: PreviewDescriptor,
     existing: dict[str, Any] | None,
@@ -139,6 +160,7 @@ def _metadata_payload(
         kinds,
         metadata.palette_tokens,
         existing_palette if isinstance(existing_palette, dict) else None,
+        slots,
     )
     return {
         "geometry": geometry,
@@ -217,6 +239,7 @@ def build_install_plan(
         geometry=geometry,
         label=input_data.label,
         kinds=kinds,
+        slots=tuple((str(face["kind"]), str(face["slot"])) for face in input_data.faces),
         metadata=metadata,
         descriptor=cast(PreviewDescriptor, descriptor),
         existing=existing_metadata,
@@ -321,7 +344,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-cell-size", type=int, default=8)
     parser.add_argument("--max-cell-size", type=int, default=20)
     parser.add_argument("--default-rule", default="life-b2-s23")
-    parser.add_argument("--palette", action="append", default=[], metavar="KIND=TOKEN")
+    parser.add_argument(
+        "--palette", action="append", default=[], metavar="KIND[:SLOT_PREFIX]=TOKEN"
+    )
     parser.add_argument("--patch-size", type=int, default=4)
     parser.add_argument("--allow-strip", action="store_true")
     return parser

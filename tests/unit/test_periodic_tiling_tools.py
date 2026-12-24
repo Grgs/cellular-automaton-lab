@@ -20,6 +20,8 @@ from tools.add_periodic_tiling import (
     InstallMetadata,
     PlannedWrite,
     _existing_reference_path,
+    _palette_entry,
+    _parse_palette,
     apply_install_plan,
     build_install_plan,
 )
@@ -267,6 +269,18 @@ FACES: list[dict[str, Any]] = [
             "rebased-square.svg",
             contents["backend/simulation/reference_specs/periodic/legacy_square_reference.py"],
         )
+
+    def test_palette_can_color_slots_by_their_first_letters(self) -> None:
+        slots = (("pentagon", "a00"), ("pentagon", "b00"), ("pentagon", "a01"))
+        tokens = _parse_palette(["pentagon:a=toneClay", "pentagon:b=toneStone"], ("pentagon",))
+        entry = _palette_entry("sample", ("pentagon",), tokens, None, slots)
+        self.assertEqual(
+            [(v["selector"]["slot"], v["color"]["token"]) for v in entry["variants"]],
+            [("a00", "toneClay"), ("b00", "toneStone"), ("a01", "toneClay")],
+        )
+        partial = _parse_palette(["mystery:a=toneClay"], ("mystery",))
+        with self.assertRaisesRegex(ValueError, "slot 'b00'"):
+            _palette_entry("sample", ("mystery",), partial, None, (("mystery", "b00"),))
 
     def test_existing_reference_path_ignores_dual_mentions(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
