@@ -20,6 +20,7 @@ from typing import Any, Final
 
 from backend.rules import RuleRegistry
 from backend.simulation import (
+    aperiodic_ammann_beenker,
     aperiodic_enneagonal_9_fold,
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
@@ -28,6 +29,7 @@ from backend.simulation import (
     aperiodic_tridecagonal_13_fold,
 )
 from backend.simulation.aperiodic_family_manifest import (
+    AMMANN_BEENKER_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
@@ -97,6 +99,11 @@ LINE_GRID_TILINGS: Final[dict[str, dict[str, Any]]] = {
 # ``frontend/standalone/wall-windows.ts`` tests.
 WINDOW_TILINGS: Final[dict[str, list[dict[str, Any]]]] = {
     SOCOLAR_HEXAGONAL_GEOMETRY: aperiodic_socolar_hexagonal.describe_tile_classes(),
+}
+# The same for tilings whose large tiles split into smaller ones, with what
+# ``frontend/standalone/wall-splits.ts`` splits.
+SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
+    AMMANN_BEENKER_GEOMETRY: aperiodic_ammann_beenker.describe_splits(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
@@ -201,10 +208,12 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     header = _tiling_header(geometry)
     grids = LINE_GRID_TILINGS.get(geometry)
     windows = WINDOW_TILINGS.get(geometry)
+    splits = SPLIT_TILINGS.get(geometry)
     return {
         **header,
         **({"grids": grids} if grids else {}),
         **({"windows": windows} if windows else {}),
+        **({"splits": splits} if splits else {}),
         "topology_spec": {**header["topology_spec"], "patch_depth": depth},
         "patch_depths": list(patch_depths(geometry)),
         "topology_revision": preview["topology_revision"],

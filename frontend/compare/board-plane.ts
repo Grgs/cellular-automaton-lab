@@ -7,6 +7,7 @@ import {
     createTiledPlane,
     type WallPlane,
 } from "../standalone/wall-plane.js";
+import { createSplitTiles } from "../standalone/wall-splits.js";
 import { createWindowTiles } from "../standalone/wall-windows.js";
 import type { TopologyPreview } from "../types/domain.js";
 
@@ -18,6 +19,7 @@ export function createPlane(
     if (copies) {
         return createRepeatingPlane(preview, copies);
     }
-    const tiles = createGridTiles(preview) ?? createWindowTiles(preview);
+    const tiles =
+        createGridTiles(preview) ?? createWindowTiles(preview) ?? createSplitTiles(preview);
     return tiles && createTiledPlane(preview, tiles);
 }

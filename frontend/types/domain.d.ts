@@ -330,6 +330,36 @@ export interface TileWindow {
     limits: [direction: number, p: number, q: number][];
 }
 
+/** What a tile looks like and is called, seen from its own corner. */
+export interface SplitShape {
+    /** How its ids start, before the points that name it. */
+    prefix: string;
+    kind: string;
+    /** Its corners, in order; it bends inward at none of them. */
+    outline: [x: number, y: number][];
+    /** The points in its ids. */
+    named: [x: number, y: number][];
+    /** Set when ids have those as decimals, as in `abs:-2.414214:0.0:-1.0:0.0`. */
+    decimals?: true;
+}
+
+/**
+ * How the large tiles of a never-repeating tiling split into smaller ones. Each tile is
+ * listed once for every way it can be turned, and split after growing.
+ */
+export interface TilingSplits {
+    /** How many times larger tiles are before they split. */
+    growth: number;
+    tiles: {
+        /** The tiles it splits into, as places in this list, and where they lie in it. */
+        pieces: [tile: number, x: number, y: number][];
+        /** Missing for the other half of a tile, which its first half stands for. */
+        shape?: SplitShape;
+    }[];
+    /** The tiles around the middle, which are there again each time that they split. */
+    start: [tile: number, x: number, y: number][];
+}
+
 export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
@@ -346,6 +376,8 @@ export interface TopologyPreview {
     grids?: TilingGrids;
     /** The same, for a tiling whose tiles are where a test of their place says so. */
     windows?: TileWindow[];
+    /** The same, for a tiling whose large tiles split into smaller ones. */
+    splits?: TilingSplits;
     /** Set when tiles that touch at a corner count as neighbors too. */
     corner_neighbors?: true;
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */

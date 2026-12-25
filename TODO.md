@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 27 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 26 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -36,9 +36,11 @@ view asks in place of the repeated block.
 
 ### 1. Large tiles split into smaller ones, and larger patches keep every tile in place
 
-The first one also builds the shared way up to larger tiles and down to those in view.
+Ammann-Beenker is done, and with it the shared way from huge tiles down to those in view
+([wall-splits.ts](frontend/standalone/wall-splits.ts)). It expects tiles without inward
+corners that meet side to side, and tiles around the middle that are there again after
+every split; some of these need more.
 
-- Ammann-Beenker
 - Goodman-Strauss 7-Fold, Harriss 9-Fold, and Binary Rhombs, which share a generator
 - Ammann A2
 - Ammann A4
