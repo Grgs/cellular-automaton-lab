@@ -69,9 +69,18 @@ def describe_splits() -> dict[str, Any]:
     names = tuple(_AB_SUBSTITUTIONS)
 
     def point(coefficients: tuple[int, ...], orientation: int) -> list[float]:
-        place = _ab_vector(coefficients, orientation, 1.0)
-        # Rounding only clears what is left of a cosine that should be zero.
-        return [round(place.x, 15) + 0.0, round(place.y, 15) + 0.0]
+        # Whole steps counted first, and no cosines, whose last digit depends on the
+        # platform: this way the export is the same everywhere.
+        steps = [0] * 4
+        for index, coefficient in enumerate(coefficients):
+            direction = (orientation + index) % 8
+            steps[direction % 4] += coefficient if direction < 4 else -coefficient
+        across, up_right, up, up_left = steps
+        diagonal = math.sqrt(0.5)
+        return [
+            across + (up_right - up_left) * diagonal,
+            up + (up_right + up_left) * diagonal,
+        ]
 
     def tile(name: str, orientation: int) -> dict[str, Any]:
         if name == "rhomb":
