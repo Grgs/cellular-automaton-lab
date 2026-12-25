@@ -342,10 +342,10 @@ The order is intentional:
     `Q(sqrt(3))` acceptance windows for 13 tile classes (2 hexagon orientation
     families x 2 deep-hole subtypes with equilateral-triangle windows, 6 rhomb
     orientations with parallelogram windows, 3 square orientations with square
-    windows). The windows were extracted from the Tilings Encyclopedia's
-    published Socolar patch (2353 tiles exact-snapped to the module) and
-    verified in exact arithmetic: regenerating the patch region reproduces the
-    encyclopedia patch tile-for-tile, and every module coset point is
+    windows). The windows' shapes and middle come from the Tilings Encyclopedia's
+    published Socolar patch (2353 tiles exact-snapped to the module), and their
+    full size from the tiling's symmetry: regenerating the patch region reproduces
+    the encyclopedia patch tile-for-tile, and every module coset point is
     classified correctly. A 338-tile literature sample is vendored at
     `backend/simulation/data/socolar_hexagonal_literature_sample.json` and
     diffed tile-for-tile by `tests/unit/test_aperiodic_socolar_hexagonal.py`.

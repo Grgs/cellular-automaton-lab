@@ -24,6 +24,7 @@ from backend.simulation import (
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
     aperiodic_socolar_12_fold,
+    aperiodic_socolar_hexagonal,
     aperiodic_tridecagonal_13_fold,
 )
 from backend.simulation.aperiodic_family_manifest import (
@@ -33,6 +34,7 @@ from backend.simulation.aperiodic_family_manifest import (
     PENROSE_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
+    SOCOLAR_HEXAGONAL_GEOMETRY,
     THICK_RHOMB_KIND,
     THIN_RHOMB_KIND,
     TRIDECAGONAL_13_FOLD_GEOMETRY,
@@ -90,6 +92,11 @@ LINE_GRID_TILINGS: Final[dict[str, dict[str, Any]]] = {
     TRIDECAGONAL_13_FOLD_GEOMETRY: _line_grids(aperiodic_tridecagonal_13_fold.TILING),
     PENROSE_GEOMETRY: _PENROSE_LINE_GRIDS,
     PENROSE_VERTEX_GEOMETRY: {**_PENROSE_LINE_GRIDS, "corners": True},
+}
+# The same for tilings whose tiles are where a test of their place says so, with what
+# ``frontend/standalone/wall-windows.ts`` tests.
+WINDOW_TILINGS: Final[dict[str, list[dict[str, Any]]]] = {
+    SOCOLAR_HEXAGONAL_GEOMETRY: aperiodic_socolar_hexagonal.describe_tile_classes(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
@@ -193,9 +200,11 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     kinds = sorted({cell["kind"] for cell in preview["cells"]})
     header = _tiling_header(geometry)
     grids = LINE_GRID_TILINGS.get(geometry)
+    windows = WINDOW_TILINGS.get(geometry)
     return {
         **header,
         **({"grids": grids} if grids else {}),
+        **({"windows": windows} if windows else {}),
         "topology_spec": {**header["topology_spec"], "patch_depth": depth},
         "patch_depths": list(patch_depths(geometry)),
         "topology_revision": preview["topology_revision"],

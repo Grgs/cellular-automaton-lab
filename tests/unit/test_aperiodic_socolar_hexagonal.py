@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import sys
 import unittest
 from collections import Counter
 from pathlib import Path
+
+import shapely
+from shapely.geometry import Polygon
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -19,11 +23,16 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_socolar_hexagonal import (
     _CLASSES,
     _class_tiles,
+    _dot30_q3_times4,
     _module_xy,
     _reduced_base,
+    _star,
     build_socolar_hexagonal_patch,
+    describe_tile_classes,
+    socolar_hexagonal_radius,
 )
 
+_FIXTURE_PATH = ROOT / "frontend" / "test-fixtures" / "socolar-windows.json"
 _SAMPLE_PATH = ROOT / "backend" / "simulation" / "data" / "socolar_hexagonal_literature_sample.json"
 
 # Deterministic cut-and-project ball cell counts at radius 4 + 0.75*d.
@@ -122,6 +131,42 @@ class SocolarHexagonalStructureTests(unittest.TestCase):
         shallow = {cell.id for cell in build_socolar_hexagonal_patch(1).cells}
         deep = {cell.id for cell in build_socolar_hexagonal_patch(4).cells}
         self.assertTrue(shallow.issubset(deep))
+
+    def test_large_patch_has_no_gaps_or_overlaps(self) -> None:
+        # Windows cut to the encyclopedia's patch first left gaps 38 edges out.
+        depth = 60
+        patch = build_socolar_hexagonal_patch(depth)
+        inside = [
+            cell
+            for cell in patch.cells
+            if math.hypot(*cell.center) < socolar_hexagonal_radius(depth) - 2
+        ]
+        self.assertGreater(len(inside), 5900)
+        for cell in inside:
+            self.assertEqual(len(cell.neighbors), len(cell.vertices), cell.id)
+        tiles = [Polygon(cell.vertices) for cell in patch.cells]
+        covered = shapely.union_all(tiles, grid_size=1e-6)
+        self.assertAlmostEqual(sum(tile.area for tile in tiles), covered.area, places=2)
+
+    def test_no_center_can_lie_on_the_edge_of_its_window(self) -> None:
+        # Both sides of the test are whole multiples, so what is left over from
+        # dividing by 12 already tells them apart, for every place there is.
+        for spec in _CLASSES:
+            for steps in itertools.product(range(6), repeat=4):
+                place = tuple(
+                    start
+                    + sum(n * basis[axis] for n, basis in zip(steps, spec["basis"], strict=True))
+                    for axis, start in enumerate(spec["base"])
+                )
+                for direction, limit in spec["window"].items():
+                    found = _dot30_q3_times4(_star(place), direction)
+                    self.assertTrue(
+                        any((a - b) % 12 for a, b in zip(found, limit, strict=True)),
+                        (spec["kind"], spec["rot"], direction, place),
+                    )
+
+    def test_browser_tests_use_these_windows(self) -> None:
+        self.assertEqual(json.loads(_FIXTURE_PATH.read_text()), describe_tile_classes())
 
     def test_kind_frequencies_approach_perron_ratios(self) -> None:
         # Rhomb and square frequencies both converge to sqrt(3) x the hexagon

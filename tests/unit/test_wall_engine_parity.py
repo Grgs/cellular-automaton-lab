@@ -37,6 +37,7 @@ from tools.standalone_wall_data import (
     LINE_GRID_TILINGS,
     MAX_GRID_SIZE,
     MIN_GRID_SIZE,
+    WINDOW_TILINGS,
     patch_depths,
     write_wall_data,
 )
@@ -57,6 +58,7 @@ const { boardAt, touchingNeighbors } = await load("wall-boards");
 const { createBoardCopies } = await load("wall-copies");
 const { createGridTiles } = await load("wall-grids");
 const { createRepeatingPlane, createTiledPlane, planeCells } = await load("wall-plane");
+const { createWindowTiles } = await load("wall-windows");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
@@ -64,13 +66,13 @@ const { filmstrips, previews, touching, copies, planes, tiles } = JSON.parse(rea
 const planeFor = ({ corner_neighbors, ...request }) => {
     const tiling = read(request.geometry);
     const shown = board(tiling, engine.previewSize(tiling, request));
-    const { repeats, grids } = shown;
+    const { repeats, grids, windows } = shown;
     const preview = {
-        ...engine.previewFromBoard(shown, request), repeats, grids, corner_neighbors,
+        ...engine.previewFromBoard(shown, request), repeats, grids, windows, corner_neighbors,
     };
     return repeats
         ? createRepeatingPlane(preview, createBoardCopies(preview))
-        : createTiledPlane(preview, createGridTiles(preview));
+        : createTiledPlane(preview, createGridTiles(preview) ?? createWindowTiles(preview));
 };
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
@@ -680,17 +682,21 @@ class WallEngineParityTests(WallEngineTestCase):
         self.assertEqual(results["previews"], [None] * len(previews))
 
 
-class LineGridTilingParityTests(WallEngineTestCase):
-    geometries = tuple(LINE_GRID_TILINGS)
+class ComputedTilingParityTests(WallEngineTestCase):
+    geometries = (*LINE_GRID_TILINGS, *WINDOW_TILINGS)
+    # Where two depths more than the board's is not much larger. The first gaps of
+    # windows that were a little too small lay just past depth 44.
+    larger_depths: ClassVar[dict[str, int]] = {"socolar-hexagonal": 60}
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
 
     def test_tiles_computed_past_the_edge_are_those_of_a_larger_patch(self) -> None:
         requests: list[dict[str, Any]] = []
         patches = []
-        for geometry in LINE_GRID_TILINGS:
+        for geometry in self.geometries:
             patch = build_aperiodic_patch(
-                self.sharing_edges.get(geometry, geometry), comparison_patch_depth(geometry) + 2
+                self.sharing_edges.get(geometry, geometry),
+                self.larger_depths.get(geometry, comparison_patch_depth(geometry) + 2),
             )
             for corners in (False, True):
                 patches.append(patch)
@@ -716,7 +722,9 @@ class LineGridTilingParityTests(WallEngineTestCase):
                 self.assertGreater(len(patch.cells), 3 * len(board["cells"]))
                 # A tile's own name leads back to it.
                 self._assert_same(actual["named"], keys)
-                if LINE_GRID_TILINGS[request["geometry"]].get("ids_count_lines"):
+                if request["geometry"] in WINDOW_TILINGS:
+                    self.assertEqual(actual["names"], request["ids"])
+                elif LINE_GRID_TILINGS[request["geometry"]].get("ids_count_lines"):
                     # It is Python's own, but for a tile on the line between two sectors.
                     for cell, name in zip(patch.cells, actual["names"], strict=True):
                         sectors = (math.atan2(*reversed(cell.center)) / math.pi * 5 - 1) / 2
@@ -769,7 +777,7 @@ class LineGridTilingParityTests(WallEngineTestCase):
         } | {"penrose-greenberg-hastings": "1"}
         planes: list[dict[str, Any]] = []
         expected: list[list[dict[str, int]]] = []
-        for geometry in LINE_GRID_TILINGS:
+        for geometry in self.geometries:
             preview, sharing = (
                 build_topology_preview({"geometry": shown, "grid_size": 16})
                 for shown in (geometry, self.sharing_edges.get(geometry, geometry))
@@ -831,7 +839,7 @@ class LineGridTilingParityTests(WallEngineTestCase):
             ]
             for runs in (expected, actual)
         ]
-        reached = dict.fromkeys(LINE_GRID_TILINGS, 0)
+        reached = dict.fromkeys(self.geometries, 0)
         for request, wanted, found in zip(planes, *by_number, strict=True):
             with self.subTest(request["rule"], geometry=request["geometry"]):
                 self.assertFalse(any(None in frame for frame in wanted))
