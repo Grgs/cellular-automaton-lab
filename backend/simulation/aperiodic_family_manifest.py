@@ -624,20 +624,19 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         geometry=SOCOLAR_HEXAGONAL_GEOMETRY,
         catalog_label="Socolar (hexagon-square-rhomb)",
         reference_label="Socolar (hexagon-square-rhomb)",
-        picker_group="Experimental",
+        picker_group="Aperiodic",
         picker_order=350,
         default_rule="life-b2-s23",
         builder_kind="substitution_recipe",
         # canonical_patch because the generator is an exact cut-and-project
-        # construction, not an iterated substitution.
+        # construction, not an iterated substitution. Manual visual review accepted
+        # it against the Tilings Encyclopedia's patch on December 24, 2026,
+        # promoting the family out of Experimental.
         implementation_status="canonical_patch",
         public_cell_kinds=(
             SOCOLAR_HEXAGONAL_HEXAGON_KIND,
             SOCOLAR_HEXAGONAL_SQUARE_KIND,
             SOCOLAR_HEXAGONAL_RHOMB_KIND,
-        ),
-        promotion_blocker=(
-            "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review."
         ),
     ),
     EQUITHIRDS_GEOMETRY: AperiodicFamilyManifestEntry(

@@ -9,9 +9,6 @@ follow-up work that affects future preview releases or the published site.
 
 ### Current preview limitations
 
-- Keep `socolar-hexagonal` in the `Experimental` picker group until its
-  implemented cut-and-project geometry receives independent manual visual
-  review.
 - Keep finite-sample verifier boundaries and exact-path render tolerances documented in the known-deviation notes until stronger verification replaces them.
 - Remove the Pillow `CVE-2026-137940` waiver from `WAIVED_PIP_VULNS` in [tools/run_supply_chain_audit.py](tools/run_supply_chain_audit.py) once a fixed Pillow release can be installed.
 
@@ -20,10 +17,6 @@ follow-up work that affects future preview releases or the published site.
 - Check the landing page and the wall on an Android phone, and in Firefox and desktop Safari. An iPhone has been tried.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
-
-## Next
-
-- Complete and record the independent manual visual review of `socolar-hexagonal`, then decide whether to promote it out of `Experimental`.
 
 ## Later
 

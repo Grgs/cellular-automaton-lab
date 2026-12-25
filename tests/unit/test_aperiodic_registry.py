@@ -57,6 +57,9 @@ class AperiodicRegistryTests(unittest.TestCase):
     def test_shield_no_longer_has_a_promotion_blocker(self) -> None:
         self.assertIsNone(APERIODIC_IMPLEMENTATION_CONTRACTS["shield"].promotion_blocker)
 
+    def test_socolar_hexagonal_no_longer_has_a_promotion_blocker(self) -> None:
+        self.assertIsNone(APERIODIC_IMPLEMENTATION_CONTRACTS["socolar-hexagonal"].promotion_blocker)
+
     def test_taylor_socolar_patch_builder_matches_topology_builder_output(self) -> None:
         patch = build_aperiodic_patch("taylor-socolar", 2)
         topology = build_topology("taylor-socolar", 0, 0, patch_depth=2)

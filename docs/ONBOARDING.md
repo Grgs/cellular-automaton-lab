@@ -142,9 +142,8 @@ keep `tests/unit/test_wall_engine_parity.py` passing, or the wall will not offer
 - **Don't edit the canonical reference fixtures by hand** -- same; use
   `python -m tools fixtures reference`.
 - **Don't promote an aperiodic family out of `Experimental` without manual
-  visual review** against an independent published reference.
-  `socolar-hexagonal` is currently gated this way; see
-  [`docs/TILING_KNOWN_DEVIATIONS.md`](TILING_KNOWN_DEVIATIONS.md).
+  visual review** against an independent published reference. The steps are in
+  [MAINTENANCE.md](MAINTENANCE.md#promoting-or-demoting-a-tiling-family).
 
 ## Asking for more
 
