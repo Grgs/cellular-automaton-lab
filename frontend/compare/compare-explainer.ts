@@ -11,6 +11,8 @@ export interface CompareExplainerState {
     frameIndex: number;
     /** The inspected board's non-zero cells at this generation. */
     cells: Readonly<Record<string, number>>;
+    /** Whether some of them may lie off the board. */
+    isEndless?: boolean;
 }
 
 export interface CompareExplainer {
@@ -80,7 +82,7 @@ export function createCompareExplainer({
 
     return {
         element: panel,
-        update({ inspectedGeometry, filmstrip, frameIndex, cells }): void {
+        update({ inspectedGeometry, filmstrip, frameIndex, cells, isEndless }): void {
             const tiling = inspectedGeometry
                 ? filmstrip?.tilings.find((entry) => entry.geometry === inspectedGeometry)
                 : undefined;
@@ -94,7 +96,10 @@ export function createCompareExplainer({
             show("Focused board", [
                 explainerItem("Board", tiling.label || tiling.geometry),
                 explainerItem("Generation", `${frameIndex}`),
-                explainerItem("Live count", `${liveCells} on the whole board`),
+                explainerItem(
+                    "Live count",
+                    `${liveCells} ${isEndless ? "in the whole pattern" : "on the whole board"}`,
+                ),
                 explainerItem(
                     "Current tiling",
                     `${family ? family.replace(/-/g, " ") : "tiling"} · ${tiling.geometry}`,

@@ -135,7 +135,7 @@ describe("kaleidoscope painting", () => {
 
         const cells = Object.fromEntries(lit(0).map((id) => [id, 1]));
         expect(painting.draw("square", 0, cells)).toBe(true);
-        expect(painting.isKaleidoscope("square", 0)).toBe(false);
+        expect(painting.runAt("square", 0)).toBe("board");
         expect(isSymmetrical(lit(32))).toBe(false);
     });
 
@@ -168,7 +168,7 @@ describe("kaleidoscope painting", () => {
         const edits = painting.paintings().get("square")!.edits();
         painting.reset("conway");
         painting.start("square", JSON.parse(JSON.stringify(edits)) as typeof edits);
-        expect(painting.isKaleidoscope("square", 5)).toBe(true);
+        expect(painting.runAt("square", 5)).toBe("kaleidoscope");
         expect(lit(30)).toEqual(later);
     });
 
@@ -190,6 +190,111 @@ describe("kaleidoscope painting", () => {
         painting.tool.kaleidoscope = true;
         draw("one", "c");
         expect(cells("one")).toEqual({ a: 1, c: 1 });
+    });
+});
+
+describe("painting without an edge", () => {
+    const SIZE = 12;
+    const GLIDER = { "3:2": 1, "4:3": 1, "2:4": 1, "3:4": 1, "4:4": 1 };
+
+    function setupPlane() {
+        const square = squareBoard(SIZE);
+        const painting = createWallPainting({ getBoard: () => square, onChange: vi.fn() });
+        painting.reset("conway");
+        const lit = (generation: number): string[] =>
+            Object.keys(painting.cellsAt(square.tiling, generation)).sort();
+        const plane = painting.planeOf("square")!;
+        const around = (reach: number): ReadonlySet<number> => {
+            const units = Array.from({ length: 2 * reach + 1 }, (_, unit) => unit - reach);
+            return new Set(
+                units.flatMap((x) => units.map((y) => plane.keyOf(`${x}:${y}`) ?? Number.NaN)),
+            );
+        };
+        return { painting, square, plane, lit, around };
+    }
+
+    it("lets a pattern travel off the board, and keeps it when the board is drawn on", () => {
+        const { painting, square, lit } = setupPlane();
+        painting.draw("square", 0, GLIDER, "endless");
+        // One cell each way every fourth generation, long past the board's 12.
+        expect(lit(400)).toEqual(["102:104", "103:102", "103:104", "104:103", "104:104"]);
+        expect(painting.populationAt(square.tiling, 400)).toBe(5);
+        expect(painting.populationAt(square.tiling, 400, new Set(["0:0", "3:4"]))).toBe(0);
+
+        painting.beginStroke("square", 400, "5:5", { toggle: true });
+        painting.endStroke();
+        expect(painting.runAt("square", 400)).toBe("endless");
+        expect(lit(400)).toHaveLength(6);
+        expect(lit(401)).toHaveLength(5);
+    });
+
+    it("draws on cells off the board, with every tool", () => {
+        const { painting, plane, lit, around } = setupPlane();
+        painting.draw("square", 0, {}, "endless");
+        const key = (id: string): number => plane.keyOf(id)!;
+        painting.tool.kind = "rectangle";
+        const path = [-6, -5, -4].flatMap((x) =>
+            [-6, -5, -4].flatMap((y) => (x === -5 && y === -5 ? [] : [key(`${x}:${y}`)])),
+        );
+        painting.beginStroke("square", 0, "-6:-6", { toggle: false, onPlane: around(20) });
+        painting.extendStroke("-4:-4", path);
+        painting.endStroke();
+        expect(lit(0)).toHaveLength(8);
+
+        // Inside the box there is one cell; outside, only the view ends the fill.
+        painting.tool.kind = "fill";
+        painting.beginStroke("square", 0, "-5:-5", { toggle: false, onPlane: around(20) });
+        painting.endStroke();
+        expect(lit(0)).toHaveLength(9);
+        painting.beginStroke("square", 0, "0:0", { toggle: false, onPlane: around(20) });
+        painting.endStroke();
+        expect(lit(0)).toHaveLength(41 * 41);
+        painting.undo();
+
+        painting.tool.kind = "eraser";
+        painting.tool.brushSize = 2;
+        painting.beginStroke("square", 0, "-5:-5", { toggle: false, onPlane: around(20) });
+        painting.endStroke();
+        expect(lit(0)).toEqual([]);
+    });
+
+    it("comes back from the edits a refresh saves, and carries cells off the board", () => {
+        const { painting, lit } = setupPlane();
+        painting.draw("square", 3, { ...GLIDER, "-40:7": 1, nowhere: 1 }, "endless");
+        const later = lit(100);
+        const edits = painting.paintings().get("square")!.edits();
+        expect(edits.at(-1)).toMatchObject({ generation: 3, endless: true });
+        expect(edits.at(-1)?.cells).toEqual({ ...GLIDER, "-40:7": 1 });
+        painting.reset("conway");
+        painting.start("square", JSON.parse(JSON.stringify(edits)) as typeof edits);
+        expect(lit(100)).toEqual(later);
+    });
+
+    it("stops a drawing that has grown too large", () => {
+        const { painting, square, lit } = setupPlane();
+        painting.reset("penrose-greenberg-hastings");
+        // A long wall of a wave, not far from the limit.
+        const wall = Array.from({ length: 1500 }, (_, x) => [`${x}:0`, 1] as const);
+        painting.draw("square", 0, Object.fromEntries(wall), "endless");
+        const live = (generation: number): number =>
+            painting.populationAt(square.tiling, generation);
+        // Three rings of a wave: 24 more cells in each generation.
+        expect(live(10) - live(9)).toBe(24);
+        expect(painting.isFull("square", 10)).toBe(false);
+        const last = Array.from({ length: 100 }, (_, generation) => generation).find((generation) =>
+            painting.isFull("square", generation),
+        )!;
+        expect(live(last)).toBeLessThanOrEqual(10_000);
+        expect(live(last) + 24).toBeGreaterThan(10_000);
+        expect(lit(last + 5)).toEqual(lit(last));
+        expect(painting.isSettled("square", last + 5)).toBe(true);
+    });
+
+    it("is an ordinary board where there is nothing past the edge", () => {
+        const { painting } = setup();
+        expect(painting.planeOf("one")).toBeNull();
+        painting.draw("one", 0, { b: 1 }, "endless");
+        expect(painting.runAt("one", 0)).toBe("board");
     });
 });
 

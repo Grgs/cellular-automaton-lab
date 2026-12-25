@@ -5,11 +5,14 @@
  * in view, so the work grows with what is on screen and not with how far the view
  * has moved. As on a wall board, the empty tiling is a layer of its own, painted
  * only when the view changes, and where it only moves, just the part that is new.
+ *
+ * A drawing that is there only once is painted cell by cell instead, without the
+ * cells that are out of view.
  */
 
 import type { PointPayload, TopologyPreview } from "../types/domain.js";
 import type { CellPlace } from "./board-cells.js";
-import type { EndlessTiling } from "./board-endless.js";
+import type { EndlessPlace, EndlessTiling } from "./board-endless.js";
 import type { SparseCells } from "./board-timeline.js";
 import type { WindowFrame } from "./board-window.js";
 import {
@@ -30,12 +33,19 @@ const SAME_EDGE = 1e-3;
 /** How close two scales are when the view has only moved. */
 const SAME_SCALE = 1e-9;
 
+/** A live cell of a drawing that is there only once. */
+export interface LoneCell extends EndlessPlace {
+    readonly state: number;
+}
+
 export interface EndlessCanvas {
     readonly element: HTMLCanvasElement;
     /** Show this part of the tiling, at this size in CSS pixels. */
     fit(frame: WindowFrame, width: number, height: number): void;
     /** Show these cells, given by their ids on the board, in every block. */
     draw(cells: Readonly<SparseCells>, colorOf: (state: number) => string): void;
+    /** Show these cells and no copies of them. */
+    drawOnce(cells: readonly LoneCell[], colorOf: (state: number) => string): void;
     /** Point out a cell and its neighbors; null for none. */
     mark(cell: CellPlace | null): void;
 }
@@ -53,8 +63,15 @@ interface BlockCell {
     id: string;
     fill: string;
     vertices: readonly PointPayload[];
-    /** Its edges, by their place in the block's list; a neighbor shares them. */
-    edges: readonly number[];
+    edges: readonly CellEdge[];
+}
+
+/** An edge by its place in the block's list, which the cell on its other side shares. */
+interface CellEdge {
+    index: number;
+    /** How many blocks away from the listed edge this cell has it. */
+    columns: number;
+    rows: number;
 }
 
 /** What is on screen, in whole canvas pixels, so that a moved view can reuse them. */
@@ -84,6 +101,26 @@ interface Layer {
     lines: Map<number, Path2D>;
 }
 
+function pathIn<K>(paths: Map<K, Path2D>, key: K): Path2D {
+    const path = paths.get(key) ?? new Path2D();
+    paths.set(key, path);
+    return path;
+}
+
+function addEdge(path: Path2D, { from, to }: Pick<Edge, "from" | "to">): void {
+    path.moveTo(from.x, from.y);
+    path.lineTo(to.x, to.y);
+}
+
+/** Edges as wide as each other, near enough, are painted together. */
+function lineKey({ widest }: Edge): number {
+    return Number(widest.toPrecision(3));
+}
+
+function movedBy({ x, y }: PointPayload, by: PointPayload): PointPayload {
+    return { x: x + by.x, y: y + by.y };
+}
+
 export function createEndlessCanvas(
     preview: TopologyPreview,
     tiling: EndlessTiling,
@@ -103,52 +140,62 @@ export function createEndlessCanvas(
         }
         const { id, kind, vertices } = cell;
         const widest = outlineWidth(vertices, Infinity);
-        const own = vertices.flatMap((from, corner): number[] => {
+        const own = vertices.flatMap((from, corner): CellEdge[] => {
             const to = vertices[(corner + 1) % vertices.length] ?? from;
             return [edgeBetween(from, to, widest)];
         });
         return [{ id, fill: fillOf.get(kind) ?? "", vertices, edges: own }];
     });
+    const blockCells = new Map(
+        tiling.block.flatMap((index) => {
+            const cell = block.find(({ id }) => id === preview.cells[index]?.id);
+            return cell ? [[index, cell] as const] : [];
+        }),
+    );
+    /** How far a cell reaches from its center, at most. */
+    const reach = Math.max(
+        0,
+        ...tiling.block.flatMap((index) => {
+            const { center, vertices } = preview.cells[index] ?? { center: null, vertices: [] };
+            return vertices.map(({ x, y }) =>
+                center ? Math.hypot(x - center.x, y - center.y) : 0,
+            );
+        }),
+    );
     const background = layerOf(block, ({ fill }) => fill);
     let live = layerOf([], () => "");
     let shown = "";
+    /** Set while the drawing is there only once. */
+    let once: { cells: readonly LoneCell[]; colorOf: (state: number) => string } | null = null;
     let marked: CellPlace | null = null;
     let view: View | null = null;
 
     /** The edge's place in the list. Drawn from both sides, it would come out darker. */
-    function edgeBetween(from: PointPayload, to: PointPayload, widest: number): number {
+    function edgeBetween(from: PointPayload, to: PointPayload, widest: number): CellEdge {
         const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
         const middleOf = (edge: Edge): PointPayload => ({
             x: (edge.from.x + edge.to.x) / 2,
             y: (edge.from.y + edge.to.y) / 2,
         });
-        const known = edges.findIndex((edge) => tiling.gap(middle, middleOf(edge)) < same);
-        const edge = edges[known];
-        if (edge) {
-            const { x, y } = middleOf(edge);
-            edge.widest = Math.min(edge.widest, widest);
-            edge.isSeam = Math.hypot(x - middle.x, y - middle.y) >= same;
-            return known;
+        for (const [index, edge] of edges.entries()) {
+            const { columns, rows, gap } = tiling.blocksBetween(middleOf(edge), middle);
+            if (gap < same) {
+                edge.widest = Math.min(edge.widest, widest);
+                edge.isSeam = columns !== 0 || rows !== 0;
+                return { index, columns, rows };
+            }
         }
-        return edges.push({ from, to, widest, isSeam: false }) - 1;
+        const index = edges.push({ from, to, widest, isSeam: false }) - 1;
+        return { index, columns: 0, rows: 0 };
     }
 
     function layerOf(cells: readonly BlockCell[], colorOf: (cell: BlockCell) => string): Layer {
         const layer: Layer = { fills: new Map(), seams: new Map(), lines: new Map() };
-        const pathIn = <K>(paths: Map<K, Path2D>, key: K): Path2D => {
-            const path = paths.get(key) ?? new Path2D();
-            paths.set(key, path);
-            return path;
-        };
-        const addEdge = (path: Path2D, { from, to }: Edge): void => {
-            path.moveTo(from.x, from.y);
-            path.lineTo(to.x, to.y);
-        };
         const colorsBeside = new Map<number, string>();
         for (const cell of cells) {
             const color = colorOf(cell);
             addCell(pathIn(layer.fills, color), cell.vertices);
-            for (const index of cell.edges) {
+            for (const { index } of cell.edges) {
                 const edge = edges[index];
                 if (edge?.isSeam && colorsBeside.get(index) === color) {
                     addEdge(pathIn(layer.seams, color), edge);
@@ -159,10 +206,75 @@ export function createEndlessCanvas(
         for (const index of colorsBeside.keys()) {
             const edge = edges[index];
             if (edge) {
-                addEdge(pathIn(layer.lines, Number(edge.widest.toPrecision(3))), edge);
+                addEdge(pathIn(layer.lines, lineKey(edge)), edge);
             }
         }
         return layer;
+    }
+
+    /** Paint the cells in view of a drawing that is there only once. */
+    function paintOnce(
+        context: CanvasRenderingContext2D,
+        at: View,
+        { cells, colorOf }: NonNullable<typeof once>,
+    ): void {
+        const { scale, left, top, pixel } = at;
+        const { width, height } = element;
+        const margin = reach + pixel;
+        const inView = cells.filter(
+            ({ center: { x, y } }) =>
+                x >= left / scale - margin &&
+                x <= (left + width) / scale + margin &&
+                y >= top / scale - margin &&
+                y <= (top + height) / scale + margin,
+        );
+        const [first] = inView;
+        if (!first) {
+            return;
+        }
+        // Measured from a cell in view, as a path's numbers are less exact far away.
+        const originOf = ({ columns, rows }: Pick<EndlessPlace, "columns" | "rows">) =>
+            tiling.offsetOf(columns, rows);
+        const origin = originOf(first);
+        const fills = new Map<string, Path2D>();
+        const lines = new Map<number, Path2D>();
+        const drawn = new Set<string>();
+        for (const { index, columns, rows, state } of inView) {
+            const cell = blockCells.get(index);
+            if (!cell) {
+                continue;
+            }
+            const { x, y } = originOf({ columns, rows });
+            const by = { x: x - origin.x, y: y - origin.y };
+            addCell(
+                pathIn(fills, colorOf(state)),
+                cell.vertices.map((vertex) => movedBy(vertex, by)),
+            );
+            for (const own of cell.edges) {
+                const edge = edges[own.index];
+                const place = { columns: columns + own.columns, rows: rows + own.rows };
+                const key = `${own.index}:${place.columns}:${place.rows}`;
+                if (edge && !drawn.has(key)) {
+                    drawn.add(key);
+                    const shift = originOf(place);
+                    const edgeBy = { x: shift.x - origin.x, y: shift.y - origin.y };
+                    addEdge(pathIn(lines, lineKey(edge)), {
+                        from: movedBy(edge.from, edgeBy),
+                        to: movedBy(edge.to, edgeBy),
+                    });
+                }
+            }
+        }
+        place(context, at, origin);
+        for (const [color, path] of fills) {
+            context.fillStyle = resolveColor(color);
+            context.fill(path);
+        }
+        context.strokeStyle = LIVE_LINE;
+        for (const [widest, path] of lines) {
+            context.lineWidth = Math.min(LINE_PX * pixel, widest);
+            context.stroke(path);
+        }
     }
 
     /** Set a canvas up to draw what is this far from the board. */
@@ -288,7 +400,11 @@ export function createEndlessCanvas(
             context.resetTransform();
             context.clearRect(0, 0, element.width, element.height);
             context.drawImage(empty, 0, 0);
-            paint(context, view, live, LIVE_LINE);
+            if (once) {
+                paintOnce(context, view, once);
+            } else {
+                paint(context, view, live, LIVE_LINE);
+            }
             paintMarks(context, view);
         }
     }
@@ -321,11 +437,16 @@ export function createEndlessCanvas(
             const lit = block.filter(({ id }) => (cells[id] ?? 0) !== 0);
             const colorOfCell = ({ id }: BlockCell): string => colorOf(cells[id] ?? 0);
             const next = lit.map((cell) => `${cell.id} ${colorOfCell(cell)}`).join();
-            if (next !== shown) {
+            if (next !== shown || once) {
                 shown = next;
+                once = null;
                 live = layerOf(lit, colorOfCell);
                 paintCells();
             }
+        },
+        drawOnce(cells, colorOf): void {
+            once = { cells, colorOf };
+            paintCells();
         },
         mark(cell): void {
             if (cell !== marked) {

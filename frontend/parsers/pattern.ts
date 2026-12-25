@@ -16,6 +16,7 @@ interface PatternPayloadCandidate {
     cells_by_id?: unknown;
     corner_neighbors?: unknown;
     kaleidoscope?: unknown;
+    endless?: unknown;
 }
 
 function ensurePatternObject(value: unknown): PatternPayloadCandidate {
@@ -130,6 +131,7 @@ export function parsePatternText(text: string): ParsedPattern {
         cellsById,
         ...(pattern.corner_neighbors === true ? { cornerNeighbors: true } : {}),
         ...(pattern.kaleidoscope === true ? { kaleidoscope: true } : {}),
+        ...(pattern.endless === true ? { endless: true } : {}),
         patchDepth: 0,
         width: 0,
         height: 0,

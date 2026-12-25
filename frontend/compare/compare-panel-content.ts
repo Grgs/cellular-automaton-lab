@@ -68,7 +68,7 @@ import {
     type FilmstripViewController,
 } from "./compare-filmstrip-view.js";
 import { createFilmstripTransport } from "./compare-transport.js";
-import type { BoardEdit } from "./board-timeline.js";
+import { runFlags, type BoardEdit } from "./board-timeline.js";
 import { readWallSession, writeWallSession, type WallSession } from "./wall-session.js";
 import type { WallPaintings } from "./compare-wall-painting.js";
 import { createCompareSavedControls } from "./compare-saved-controls.js";
@@ -109,6 +109,7 @@ import { createCompareSetupCommit, WAIT_FOR_WALL_UPDATE } from "./compare-setup-
 import { createCompareExplainer, createComparisonHelp } from "./compare-explainer.js";
 import {
     MAX_SEED_LENGTH,
+    countLiveBits,
     normalizeSeedBits,
     reconstructSeedBits,
     seedFit,
@@ -604,6 +605,10 @@ export function createComparePanelContent(
         }
         const cells = filmstripView.cellsAt(geometry, filmstripView.currentFrameIndex());
         const seed = reconstructSeedBits(tiling.seed_order, cells);
+        if (Object.keys(cells).length > 0 && countLiveBits(seed) === 0) {
+            statusLine.textContent = "This pattern has left its board, so there is none to share.";
+            return;
+        }
         if (seed.length > MAX_SEED_LENGTH) {
             statusLine.textContent =
                 "This pattern reaches too far out to share with the other boards.";
@@ -961,7 +966,7 @@ export function createComparePanelContent(
                   filmstrip,
                   tiling,
                   filmstripView.cellsAt(tiling.geometry, filmstripView.currentFrameIndex()),
-                  filmstripView.isKaleidoscope(tiling.geometry, filmstripView.currentFrameIndex()),
+                  filmstripView.runAt(tiling.geometry, filmstripView.currentFrameIndex()),
               )
             : null;
     }
@@ -1016,9 +1021,14 @@ export function createComparePanelContent(
         }
 
         const { geometry, label } = tiling;
-        const { size, cells, seed } = fitted;
-        // A cropped board could cut a kaleidoscope between two copies.
-        const isKaleidoscope = pattern.kaleidoscope === true && !fitted.isCropped;
+        const { size, cells, seed, run } = fitted;
+        const showCells = (): void => {
+            // Some of its cells may lie off the board.
+            if (run === "endless") {
+                filmstripView?.openEndless();
+            }
+            filmstripView?.revealCells(geometry, cells);
+        };
         const readyMessage = [
             `Opened a pattern on ${label}.`,
             ...(fitted.isCropped ? ["Its board is too large to show whole."] : []),
@@ -1038,10 +1048,10 @@ export function createComparePanelContent(
         ) {
             filmstripTransport.pause();
             filmstripView.seek(0);
-            filmstripView.drawBoard(geometry, 0, cells, isKaleidoscope);
+            filmstripView.drawBoard(geometry, 0, cells, run);
             replaceFocusInHash(geometry, { keepShare: fromAddress });
             filmstripView.focus(geometry);
-            filmstripView.revealCells(geometry, cells);
+            showCells();
             statusLine.textContent = readyMessage;
             return null;
         }
@@ -1065,9 +1075,9 @@ export function createComparePanelContent(
         const key = runConfigKey(currentRunConfig());
         // Its seed puts the same cells there, but runs them with the board's rim.
         const drawings = new Map([
-            [geometry, [{ generation: 0, cells, kaleidoscope: true }]],
+            [geometry, [{ generation: 0, cells, ...runFlags(run) }]],
         ] as const);
-        await runFilmstrip(isKaleidoscope ? { drawings } : undefined, {
+        await runFilmstrip(run === "board" ? undefined : { drawings }, {
             readyMessage,
             ...(before
                 ? {
@@ -1088,7 +1098,7 @@ export function createComparePanelContent(
             replaceFocusInHash(focusedBoard);
             return operation.error ?? "The board could not be built.";
         }
-        filmstripView?.revealCells(geometry, cells);
+        showCells();
         return null;
     }
 
@@ -1401,6 +1411,9 @@ export function createComparePanelContent(
             frameIndex,
             cells:
                 (inspectedGeometry && filmstripView?.cellsAt(inspectedGeometry, frameIndex)) || {},
+            isEndless:
+                inspectedGeometry !== null &&
+                filmstripView?.runAt(inspectedGeometry, frameIndex) === "endless",
         });
     storeRenderSubscriptions.push(
         subscribeSelector(workspaceStore, selectExplainerState, updateExplainer),
@@ -1857,6 +1870,7 @@ export function createComparePanelContent(
                   generation: isShown ? playback.frameIndex : 0,
                   speed: filmstripTransport.speed(),
                   drawings,
+                  endless: isShown && filmstripView?.isEndless() ? selectedBoardGeometry() : null,
                   ownWall,
               };
     }
@@ -1892,6 +1906,15 @@ export function createComparePanelContent(
             initialFrame: session.generation,
             speedMultiplier: session.speed,
             drawings: new Map(Object.entries(session.drawings)),
+        }).then(() => {
+            const { focusedBoard, playback } = workspaceStore.getState();
+            if (session.endless !== null && focusedBoard === session.endless && filmstripView) {
+                filmstripView.openEndless();
+                filmstripView.revealCells(
+                    focusedBoard,
+                    filmstripView.cellsAt(focusedBoard, playback.frameIndex),
+                );
+            }
         });
         return true;
     }
@@ -2022,9 +2045,7 @@ export function createComparePanelContent(
                                     filmstripView?.cellsAt(geometry, frameIndex) ?? {},
                                 ).map(([id, state]) => [id, states.has(state) ? state : 1]),
                             ),
-                            ...(filmstripView?.isKaleidoscope(geometry, frameIndex)
-                                ? { kaleidoscope: true as const }
-                                : {}),
+                            ...runFlags(filmstripView?.runAt(geometry, frameIndex) ?? "board"),
                         },
                     ],
                 ]),

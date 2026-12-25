@@ -18,6 +18,8 @@ export interface WallSession {
     speed: number;
     /** What was drawn on the boards that run on their own, by geometry. */
     drawings: Readonly<Record<string, readonly BoardEdit[]>>;
+    /** The enlarged board, when it is shown without its edge. */
+    endless: string | null;
     /** The user's own wall, while a featured one is shown. */
     ownWall: CompareRunConfig | null;
 }
@@ -81,6 +83,7 @@ export function readWallSession(link: string | null): WallSession | null {
             generation: isGeneration(saved.generation) ? saved.generation : 0,
             speed: Number(saved.speed) || 1,
             drawings: Object.fromEntries(Object.entries(drawings).filter(isDrawing)),
+            endless: typeof saved.endless === "string" ? saved.endless : null,
             ownWall: saved.ownWall ? validateRunConfig(saved.ownWall) : null,
         };
     } catch {

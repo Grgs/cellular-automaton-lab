@@ -8,16 +8,42 @@
 
 import { createBoardCopies, type BoardCopies } from "../standalone/wall-copies.js";
 import { isSameEverywhere, stepperFor, type StepBoard } from "../standalone/wall-engine.js";
+import {
+    createWallPlane,
+    planeCells,
+    samePlaneCells,
+    type PlaneCells,
+    type WallPlane,
+} from "../standalone/wall-plane.js";
 import type { TopologyPreview } from "../types/domain.js";
 
 export type SparseCells = Record<string, number>;
 
+/**
+ * What a drawing runs on: the board, with its rim; or the endless tiling, where it
+ * is either repeated as a kaleidoscope or there once, with cells that may lie off
+ * the board.
+ */
+export type BoardRun = "board" | "kaleidoscope" | "endless";
+
+/** How links, files, and saved walls record what a drawing runs on. */
+export interface RunFlags {
+    readonly kaleidoscope?: true;
+    readonly endless?: true;
+}
+
+export function runOf({ kaleidoscope, endless }: RunFlags): BoardRun {
+    return kaleidoscope ? "kaleidoscope" : endless ? "endless" : "board";
+}
+
+export function runFlags(run: BoardRun): RunFlags {
+    return run === "board" ? {} : { [run]: true };
+}
+
 /** What a board showed from a generation on: its first cells, or a drawing. */
-export interface BoardEdit {
+export interface BoardEdit extends RunFlags {
     readonly generation: number;
     readonly cells: Readonly<SparseCells>;
-    /** Present when the cells repeat and run as on the endless tiling. */
-    readonly kaleidoscope?: true;
 }
 
 /** Cycles up to this long count as settled; longer ones are still worth watching. */
@@ -34,8 +60,12 @@ export interface BoardGrid {
     indexesOf(cellIds: ReadonlySet<string>): readonly number[];
     /** Null where a cell has no copies that run alike: the tiling or the rule rules them out. */
     copies(): BoardCopies | null;
+    /** The endless tiling the board is a part of; null wherever `copies` is. */
+    plane(): WallPlane | null;
     /** The next generation, of the board or of the endless pattern it is a part of. */
     step(cells: Uint8Array, isKaleidoscope?: boolean): Uint8Array;
+    /** The next generation of a drawing on the plane; null when it is too large to run. */
+    stepPlane(cells: PlaneCells): PlaneCells | null;
 }
 
 /** Null when the browser cannot run this rule. */
@@ -64,6 +94,14 @@ export function createBoardGrid(preview: TopologyPreview, ruleName: string): Boa
             copies = isSameEverywhere(ruleName) ? createBoardCopies(preview) : null;
         }
         return copies;
+    };
+    let plane: WallPlane | null | undefined;
+    const planeOnce = (): WallPlane | null => {
+        if (plane === undefined) {
+            const found = copiesOnce();
+            plane = found && createWallPlane(preview, found);
+        }
+        return plane;
     };
     let endless: StepBoard | null = null;
     const endlessBoard = (): StepBoard =>
@@ -104,8 +142,24 @@ export function createBoardGrid(preview: TopologyPreview, ruleName: string): Boa
             return sparse;
         },
         copies: copiesOnce,
+        plane: planeOnce,
         step: (cells, isKaleidoscope) => stepper(cells, isKaleidoscope ? endlessBoard() : board),
+        stepPlane: (cells) => planeOnce()?.step(cells, stepper) ?? null,
     };
+}
+
+/** One generation: a state for every cell of the board, or the live cells of the plane. */
+export type Frame = Uint8Array | PlaneCells;
+
+export function isOnPlane(frame: Frame): frame is PlaneCells {
+    return "states" in frame;
+}
+
+function sameFrames(left: Frame, right: Frame): boolean {
+    if (isOnPlane(left) || isOnPlane(right)) {
+        return isOnPlane(left) && isOnPlane(right) && samePlaneCells(left, right);
+    }
+    return left.every((state, index) => state === right[index]);
 }
 
 export class BoardTimeline {
@@ -113,11 +167,13 @@ export class BoardTimeline {
     /** The generation of `frames[0]`. */
     private readonly start: number;
     /** Consecutive generations; more are stepped on demand. Never empty. */
-    private readonly frames: Uint8Array[];
+    private readonly frames: Frame[];
     /** What the board showed before `start`. */
     private readonly earlier: BoardTimeline | null;
-    /** Whether `frames` are a part of an endless pattern, so that the rim has no effect. */
-    private readonly isKaleidoscope: boolean;
+    /** What `frames` run on; only on the board does its rim have an effect. */
+    private readonly run: BoardRun;
+    /** Set once the drawing has grown too large to step any further. */
+    private isFull = false;
     /**
      * Live cells in `frames`, by the same offset; filled as they are asked for.
      * One list per set of cells counted, and one under the timeline for all of them.
@@ -127,34 +183,37 @@ export class BoardTimeline {
     private constructor(
         grid: BoardGrid,
         start: number,
-        frames: Uint8Array[],
+        frames: Frame[],
         earlier: BoardTimeline | null,
-        isKaleidoscope = false,
+        run: BoardRun = "board",
     ) {
         this.grid = grid;
         this.start = start;
         this.frames = frames;
         this.earlier = earlier;
-        this.isKaleidoscope =
-            isKaleidoscope && frames.every((cells) => grid.copies()?.isRepeating(cells) === true);
+        const isPossible =
+            run === "kaleidoscope"
+                ? frames.every(
+                      (cells) => !isOnPlane(cells) && grid.copies()?.isRepeating(cells) === true,
+                  )
+                : run === "board" || frames.every(isOnPlane);
+        this.run = isPossible ? run : "board";
     }
 
     /** The run every board shares; `frames` are the generations already known. */
-    static shared(
-        grid: BoardGrid,
-        frames: readonly Readonly<SparseCells>[],
-        isKaleidoscope = false,
-    ): BoardTimeline {
+    static shared(grid: BoardGrid, frames: readonly Readonly<SparseCells>[]): BoardTimeline {
         const known = frames.length > 0 ? frames : [{}];
-        return new BoardTimeline(grid, 0, known.map(grid.fromSparse), null, isKaleidoscope);
+        return new BoardTimeline(grid, 0, known.map(grid.fromSparse), null);
     }
 
     /** The timeline that `edits()` described: the board's first cells, then each drawing. */
     static fromEdits(grid: BoardGrid, [first, ...drawings]: readonly BoardEdit[]): BoardTimeline {
+        const { cells = {}, ...flags } = first ?? {};
+        const start = new BoardTimeline(grid, 0, [frameOf(grid, cells, flags)], null, runOf(flags));
         return drawings.reduce<BoardTimeline>(
-            (timeline, { generation, cells, kaleidoscope }) =>
-                timeline.paintedAt(generation, grid.fromSparse(cells), kaleidoscope),
-            BoardTimeline.shared(grid, first ? [first.cells] : [], first?.kaleidoscope),
+            (timeline, { generation, cells: drawn, ...drawnFlags }) =>
+                timeline.paintedAt(generation, frameOf(grid, drawn, drawnFlags), runOf(drawnFlags)),
+            start,
         );
     }
 
@@ -164,30 +223,85 @@ export class BoardTimeline {
             ...(this.earlier?.edits() ?? []),
             {
                 generation: this.start,
-                cells: this.grid.toSparse(this.cellsAt(this.start)),
-                ...(this.isKaleidoscope ? { kaleidoscope: true as const } : {}),
+                cells: this.sparseAt(this.start),
+                ...runFlags(this.run),
             },
         ];
     }
 
+    /** The board's cells; a drawing on the plane may have more. */
     cellsAt(generation: number): Uint8Array {
+        const frame = this.frameAt(generation);
+        if (!isOnPlane(frame)) {
+            return frame;
+        }
+        const cells = this.grid.fromSparse({});
+        const plane = this.grid.plane();
+        frame.keys.forEach((key, at) => {
+            const index = plane?.indexOf(key);
+            if (index !== undefined) {
+                cells[index] = frame.states[at] ?? 0;
+            }
+        });
+        return cells;
+    }
+
+    /** The live cells by where they are on the plane; null when the tiling has none. */
+    planeAt(generation: number): PlaneCells | null {
+        const frame = this.frameAt(generation);
+        const plane = this.grid.plane();
+        if (isOnPlane(frame) || !plane) {
+            return isOnPlane(frame) ? frame : null;
+        }
+        const live: [number, number][] = [];
+        frame.forEach((state, index) => {
+            if (state !== 0) {
+                live.push([plane.keyAt({ index, columns: 0, rows: 0 }), state]);
+            }
+        });
+        return planeCells(live);
+    }
+
+    /** All live cells by their ids, those off the board included. */
+    sparseAt(generation: number): SparseCells {
+        const frame = this.frameAt(generation);
+        return isOnPlane(frame) ? sparseFrom(this.grid.plane(), frame) : this.grid.toSparse(frame);
+    }
+
+    private frameAt(generation: number): Frame {
         if (generation < this.start && this.earlier) {
-            return this.earlier.cellsAt(generation);
+            return this.earlier.frameAt(generation);
         }
         const offset = Math.max(0, generation - this.start);
         let latest = this.frames[this.frames.length - 1] ?? new Uint8Array();
-        while (this.frames.length <= offset) {
-            latest = this.grid.step(latest, this.isKaleidoscope);
-            this.frames.push(latest);
+        while (this.frames.length <= offset && !this.isFull) {
+            const next = isOnPlane(latest)
+                ? this.grid.stepPlane(latest)
+                : this.grid.step(latest, this.run === "kaleidoscope");
+            if (next) {
+                latest = next;
+                this.frames.push(next);
+            } else {
+                this.isFull = true;
+            }
         }
         return this.frames[offset] ?? latest;
     }
 
-    /** Whether the board shows a kaleidoscope drawing at `generation`. */
-    isKaleidoscopeAt(generation: number): boolean {
-        return generation < this.start && this.earlier
-            ? this.earlier.isKaleidoscopeAt(generation)
-            : this.isKaleidoscope;
+    /** What the board runs on at `generation`. */
+    runAt(generation: number): BoardRun {
+        return generation < this.start && this.earlier ? this.earlier.runAt(generation) : this.run;
+    }
+
+    /** What the latest drawing runs on, and so everything after it. */
+    latestRun(): BoardRun {
+        return this.run;
+    }
+
+    /** Whether the drawing cannot go past `generation`, because it has grown too large. */
+    isFullAt(generation: number): boolean {
+        this.frameAt(generation + 1);
+        return this.isFull && generation - this.start >= this.frames.length - 1;
     }
 
     /** How many cells, or how many of those in `within`, are not dead at `generation`. */
@@ -202,6 +316,11 @@ export class BoardTimeline {
         if (known !== undefined) {
             return known;
         }
+        const frame = this.frameAt(generation);
+        if (!within && isOnPlane(frame)) {
+            counts[offset] = frame.keys.length;
+            return frame.keys.length;
+        }
         const cells = this.cellsAt(generation);
         const states = within ? this.grid.indexesOf(within).map((index) => cells[index]) : cells;
         let count = 0;
@@ -214,13 +333,22 @@ export class BoardTimeline {
         return count;
     }
 
+    /** Whether another timeline of this board has the same live cells at `generation`. */
+    showsSameAt(generation: number, other: BoardTimeline): boolean {
+        const [own, others] = [this.frameAt(generation), other.frameAt(generation)];
+        if (isOnPlane(own) === isOnPlane(others)) {
+            return sameFrames(own, others);
+        }
+        const [left, right] = [this.planeAt(generation), other.planeAt(generation)];
+        return left !== null && right !== null && samePlaneCells(left, right);
+    }
+
     /** Whether the board has died out, frozen, or started repeating by `generation`. */
     isSettledAt(generation: number): boolean {
-        const cells = this.cellsAt(generation);
+        const frame = this.frameAt(generation);
         const oldest = Math.max(0, generation - LONGEST_SETTLED_PERIOD);
         for (let earlier = generation - 1; earlier >= oldest; earlier -= 1) {
-            const before = this.cellsAt(earlier);
-            if (cells.every((state, index) => state === before[index])) {
+            if (sameFrames(frame, this.frameAt(earlier))) {
                 return true;
             }
         }
@@ -228,9 +356,31 @@ export class BoardTimeline {
     }
 
     /** The same board with `cells` drawn on it at `generation`. */
-    paintedAt(generation: number, cells: Uint8Array, isKaleidoscope = false): BoardTimeline {
+    paintedAt(generation: number, cells: Frame, run: BoardRun = "board"): BoardTimeline {
         // An edit at or before this one's start replaces it outright.
         const earlier = this.start >= generation && this.earlier ? this.earlier : this;
-        return new BoardTimeline(this.grid, generation, [cells], earlier, isKaleidoscope);
+        return new BoardTimeline(this.grid, generation, [cells], earlier, run);
     }
+}
+
+/** The live cells of a plane by their ids. */
+export function sparseFrom(plane: WallPlane | null, { keys, states }: PlaneCells): SparseCells {
+    const sparse: SparseCells = {};
+    if (plane) {
+        keys.forEach((key, at) => (sparse[plane.idOf(key)] = states[at] ?? 0));
+    }
+    return sparse;
+}
+
+/** Cells given by their ids, as what they run on takes them. */
+export function frameOf(grid: BoardGrid, cells: Readonly<SparseCells>, flags: RunFlags): Frame {
+    const plane = runOf(flags) === "endless" ? grid.plane() : null;
+    return plane
+        ? planeCells(
+              Object.entries(cells).flatMap(([id, state]) => {
+                  const key = plane.keyOf(id);
+                  return key === undefined ? [] : [[key, state] as const];
+              }),
+          )
+        : grid.fromSparse(cells);
 }

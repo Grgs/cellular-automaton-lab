@@ -27,6 +27,8 @@ export interface FilmstripPlayerOptions {
     hasLeft?: (index: number) => boolean;
     /** Whether a finished run may start over; otherwise it plays on to the limit. */
     canRestart?: () => boolean;
+    /** Whether the boards cannot be run past this generation. */
+    isStuck?: (index: number) => boolean;
 }
 
 /** Where every run ends, settled or not. */
@@ -132,7 +134,7 @@ export class FilmstripPlayer {
                 return;
             }
         }
-        if (this.indexValue >= LAST_GENERATION) {
+        if (this.indexValue >= LAST_GENERATION || this.options.isStuck?.(this.indexValue)) {
             this.setPlaying(false);
             return;
         }
