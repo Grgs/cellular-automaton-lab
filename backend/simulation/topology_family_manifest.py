@@ -3,10 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from backend.simulation.aperiodic_family_manifest import (
+    AMMANN_A2_GEOMETRY,
     AMMANN_A3_GEOMETRY,
     AMMANN_A4_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
+    BINARY_RHOMBS_GEOMETRY,
     CHAIR_GEOMETRY,
     CONCH_GEOMETRY,
     DANZER_7_FOLD_GEOMETRY,
@@ -479,6 +481,16 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     HARRISS_9_FOLD_GEOMETRY: _translated_aperiodic_family(
         HARRISS_9_FOLD_GEOMETRY,
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 2, 0, 2),
+    ),
+    AMMANN_A2_GEOMETRY: _translated_aperiodic_family(
+        AMMANN_A2_GEOMETRY,
+        # 4, 12, 52, 220 and 932 tiles.
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 4),
+    ),
+    BINARY_RHOMBS_GEOMETRY: _translated_aperiodic_family(
+        BINARY_RHOMBS_GEOMETRY,
+        # 5, 20, 75, 275 and 1,000 tiles.
+        SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 4, 0, 4),
     ),
     HYPERBOLIC_73_GEOMETRY: _hyperbolic_family(
         HYPERBOLIC_73_GEOMETRY,

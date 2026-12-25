@@ -25,7 +25,8 @@ from backend.simulation.aperiodic_support import AperiodicPatch
 
 RULE = RhombSubstitution(
     n=7,
-    sixth_power=(-1, 1, -1, 1, -1, 1),
+    next_power=(-1, 1, -1, 1, -1, 1),
+    growth=(0, 0, 1, -1),
     kinds={
         1: GOODMAN_STRAUSS_7_FOLD_THIN_KIND,
         3: GOODMAN_STRAUSS_7_FOLD_WIDE_KIND,

@@ -31,7 +31,7 @@ Cellular Automaton Lab is a browser-based playground built around topology-first
 ### Highlights
 
 - a comparison wall with synchronized playback, speaker view, drawing on any running board, saved runs, and portable run links
-- 108 tiling families: 3 regular grids, 68 periodic mixed tilings, 32 aperiodic patches, and 5 hyperbolic tilings
+- 110 tiling families: 3 regular grids, 68 periodic mixed tilings, 34 aperiodic patches, and 5 hyperbolic tilings
 - 15 built-in Life-like, mixed-tiling, excitable, and signal rules
 - painting on any board with pen, line, box, and fill, with undo/redo, presets, and pattern files
 - sparse patterns keyed by stable topology cell IDs

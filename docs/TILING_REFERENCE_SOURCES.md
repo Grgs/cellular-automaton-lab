@@ -242,6 +242,15 @@ The order is intentional:
   - The app representative patch starts from two substituted chair supertiles
     arranged as a 3x2 rectangle so the default view is wider while preserving
     the same inflation-by-2 chair substitution.
+- `ammann-a2`
+  - [Ammann Chair](https://tilings.math.uni-bielefeld.de/substitution/ammann-chair/)
+  - The rule picture shows every side as a power of the square root of the golden
+    ratio. A grown large tile can be cut into the pictured pieces in only one way.
+- `binary-rhombs`
+  - [Godreche-Lancon-Billard Binary](https://tilings.math.uni-bielefeld.de/substitution/binary/)
+  - C. Godreche and F. Lancon, "A simple example of a non-Pisot tiling with
+    five-fold symmetry", J. Physique I 2 (1992), 207-220.
+  - The arrows in the rule picture say how each piece stands.
 - `ammann-a3`
   - [Ammann A3](https://tilings.math.uni-bielefeld.de/substitution/ammann-a3/)
   - The rule picture shows every side as a power of the golden ratio. Each grown

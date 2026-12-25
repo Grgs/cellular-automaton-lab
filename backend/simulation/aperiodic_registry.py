@@ -3,9 +3,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from backend.simulation.aperiodic_ammann_a2 import build_ammann_a2_patch
 from backend.simulation.aperiodic_ammann_a3 import build_ammann_a3_patch
 from backend.simulation.aperiodic_ammann_a4 import build_ammann_a4_patch
 from backend.simulation.aperiodic_ammann_beenker import build_ammann_beenker_patch
+from backend.simulation.aperiodic_binary_rhombs import build_binary_rhombs_patch
 from backend.simulation.aperiodic_chair import build_chair_patch
 from backend.simulation.aperiodic_conch import build_conch_patch
 from backend.simulation.aperiodic_danzer_7_fold import build_danzer_7_fold_patch
@@ -15,10 +17,12 @@ from backend.simulation.aperiodic_dodecagonal_square_triangle import (
 from backend.simulation.aperiodic_enneagonal_9_fold import build_enneagonal_9_fold_patch
 from backend.simulation.aperiodic_equithirds import build_equithirds_patch
 from backend.simulation.aperiodic_family_manifest import (
+    AMMANN_A2_GEOMETRY,
     AMMANN_A3_GEOMETRY,
     AMMANN_A4_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     APERIODIC_FAMILY_MANIFEST,
+    BINARY_RHOMBS_GEOMETRY,
     CHAIR_GEOMETRY,
     CONCH_GEOMETRY,
     DANZER_7_FOLD_GEOMETRY,
@@ -123,6 +127,8 @@ _APERIODIC_PATCH_BUILDERS: dict[str, AperiodicPatchBuilder] = {
     GIRIH_GEOMETRY: build_girih_patch,
     GOODMAN_STRAUSS_7_FOLD_GEOMETRY: build_goodman_strauss_7_fold_patch,
     HARRISS_9_FOLD_GEOMETRY: build_harriss_9_fold_patch,
+    AMMANN_A2_GEOMETRY: build_ammann_a2_patch,
+    BINARY_RHOMBS_GEOMETRY: build_binary_rhombs_patch,
 }
 
 _APERIODIC_FAMILIES: dict[str, AperiodicFamilyDefinition] = {

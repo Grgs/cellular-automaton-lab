@@ -21,7 +21,7 @@ follow-up work that affects future preview releases or the published site.
 ## Later
 
 - Fill the remaining tiling gaps, in this order:
-  - The Ammann A2 chair and the GLB binary tiling, which need an exact construction, and the square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
+  - The square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
   - More of the 3-uniform tilings. Nine of the 61 are here, chosen for a neighbor mix unlike the others. The exact coordinates of the rest are [published](https://chequesoto.info/tilings.html).
 - Revisit `pinwheel` verification with stronger substitution-matrix and direct local-patch invariants, now that its contiguity is derived from exact segment-overlap neighbors on the exact-affine path.
 - Explore larger-sample or quotient-surface periodic proofs if the current finite-sample verifier ever stops being discriminating enough for the catalog.

@@ -6,13 +6,13 @@ stands on its bottom corner, and its sides leave there along ``z**d`` and
 of a rhomb's two such corners can be the bottom one. That settles how every rhomb
 stands from its place alone, with no marks on the tiles.
 
-Growing by ``2 + 2*cos(180/n)`` replaces a rhomb by whole rhombs. They have its area
-but not its outline: they stick out over the upper sides and leave the same room
-along the lower ones. Even and odd sides each have one fixed shape, so grown
-neighbors still meet exactly.
+Growing replaces a rhomb by whole rhombs. They have the grown rhomb's area but not its
+outline: they stick out over some sides and leave the same room along others. Even and
+odd sides each have one fixed shape, so grown neighbors still meet exactly.
 
-A corner is six whole numbers, its steps along ``1, z, ..., z**5``, so everything
-stays exact until the final coordinates.
+A corner is a few whole numbers, its steps along ``1, z, z**2`` and so on, up to the
+last power that the lower ones cannot make. Everything stays exact until the final
+coordinates.
 """
 
 from __future__ import annotations
@@ -31,10 +31,7 @@ from backend.simulation.aperiodic_support import (
     rounded_point,
 )
 
-Corner = tuple[int, int, int, int, int, int]
-
-ORIGIN: Corner = (0, 0, 0, 0, 0, 0)
-_UNIT: Corner = (1, 0, 0, 0, 0, 0)
+Corner = tuple[int, ...]
 
 
 class Rhomb(NamedTuple):
@@ -46,31 +43,40 @@ class Rhomb(NamedTuple):
 
 
 def _add(left: Corner, right: Corner) -> Corner:
-    a, b, c, d, e, f = (x + y for x, y in zip(left, right, strict=True))
-    return (a, b, c, d, e, f)
+    return tuple(x + y for x, y in zip(left, right, strict=True))
 
 
 @dataclass(frozen=True)
 class RhombSubstitution:
-    """One rule: ``n``, ``z**6`` in lower powers, and the pieces of each rhomb."""
+    """One rule: how much it grows, and the pieces of each rhomb.
+
+    ``next_power`` is the first power of z past a corner's own steps, written in those
+    steps. Growing multiplies by the sum of z to each of the ``growth`` powers.
+    """
 
     n: int
-    sixth_power: Corner
+    next_power: Corner
+    growth: tuple[int, ...]
     kinds: dict[int, str]
     tile_family: str
     children: dict[int, tuple[Rhomb, ...]]
     seed: tuple[Rhomb, ...]
 
+    @property
+    def origin(self) -> Corner:
+        return (0,) * len(self.next_power)
+
     def turn(self, corner: Corner, steps: int) -> Corner:
         for _ in range(steps % (2 * self.n)):
-            a, b, c, d, e, f = corner
-            p, q, r, s, t, u = (f * count for count in self.sixth_power)
-            corner = (p, a + q, b + r, c + s, d + t, e + u)
+            wrapped = tuple(corner[-1] * count for count in self.next_power)
+            corner = _add((0, *corner[:-1]), wrapped)
         return corner
 
     def grow(self, corner: Corner) -> Corner:
-        """Multiply by ``2 + z + 1/z``."""
-        return _add(_add(corner, corner), _add(self.turn(corner, 1), self.turn(corner, -1)))
+        grown = self.origin
+        for power in self.growth:
+            grown = _add(grown, self.turn(corner, power))
+        return grown
 
     def substitute(self, rhomb: Rhomb) -> tuple[Rhomb, ...]:
         origin = self.grow(rhomb.corner)
@@ -84,8 +90,9 @@ class RhombSubstitution:
         )
 
     def outline(self, rhomb: Rhomb) -> tuple[Corner, Corner, Corner, Corner]:
-        first = self.turn(_UNIT, rhomb.direction)
-        second = self.turn(_UNIT, rhomb.direction + rhomb.angle)
+        unit = (1, *self.origin[1:])
+        first = self.turn(unit, rhomb.direction)
+        second = self.turn(unit, rhomb.direction + rhomb.angle)
         right = _add(rhomb.corner, first)
         return (rhomb.corner, right, _add(right, second), _add(rhomb.corner, second))
 

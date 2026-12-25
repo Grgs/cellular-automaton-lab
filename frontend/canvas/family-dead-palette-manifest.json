@@ -2541,6 +2541,36 @@
       ]
     },
     {
+      "geometry": "ammann-a2",
+      "variants": [
+        {
+          "label": "ammann-a2-small",
+          "selector": {"kind": "ammann-a2-small"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "ammann-a2-large",
+          "selector": {"kind": "ammann-a2-large"},
+          "color": {"token": "toneCream"}
+        }
+      ]
+    },
+    {
+      "geometry": "binary-rhombs",
+      "variants": [
+        {
+          "label": "binary-rhombs-thin",
+          "selector": {"kind": "binary-rhombs-thin"},
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "binary-rhombs-wide",
+          "selector": {"kind": "binary-rhombs-wide"},
+          "color": {"token": "toneCream"}
+        }
+      ]
+    },
+    {
       "geometry": "ammann-a3",
       "variants": [
         {

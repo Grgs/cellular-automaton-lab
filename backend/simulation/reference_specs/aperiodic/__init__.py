@@ -3,9 +3,11 @@ from __future__ import annotations
 from backend.simulation.reference_specs.types import ReferenceFamilySpec
 
 from . import (
+    ammann_a2,
     ammann_a3,
     ammann_a4,
     ammann_beenker,
+    binary_rhombs,
     chair,
     conch,
     danzer_7_fold,
@@ -66,6 +68,8 @@ APERIODIC_REFERENCE_FAMILY_SPECS: dict[str, ReferenceFamilySpec] = {
     **girih.SPECS,
     **goodman_strauss_7_fold.SPECS,
     **harriss_9_fold.SPECS,
+    **ammann_a2.SPECS,
+    **binary_rhombs.SPECS,
 }
 
 __all__ = ["APERIODIC_REFERENCE_FAMILY_SPECS"]

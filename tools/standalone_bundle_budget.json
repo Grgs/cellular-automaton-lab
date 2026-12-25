@@ -6,12 +6,12 @@
         { "name": "build-manifest", "patterns": ["build-manifest.json"], "raw": 33300, "gzip": 6000 },
         { "name": "js-entry", "patterns": ["assets/index-*.js"], "raw": 21200, "gzip": 7900 },
         { "name": "js-runtime", "patterns": ["assets/app-runtime-*.js"], "raw": 32400, "gzip": 10200 },
-        { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 204800, "gzip": 56500 },
-        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 20000000, "gzip": 4300000 },
+        { "name": "tiling-preview", "patterns": ["assets/tiling-preview-data-*.js"], "raw": 209900, "gzip": 57900 },
+        { "name": "wall-data", "patterns": ["wall-data/*"], "raw": 20400000, "gzip": 4300000 },
         { "name": "js-async", "patterns": ["assets/*.js"], "raw": 209000, "gzip": 63300 },
         { "name": "css", "patterns": ["assets/*.css"], "raw": 14100, "gzip": 3800 },
         { "name": "favicon", "patterns": ["assets/favicon-*"], "raw": 5000 },
         { "name": "other", "patterns": ["*"], "raw": 1000 }
     ],
-    "total": { "raw": 20700000, "gzip": 4500000 }
+    "total": { "raw": 21100000, "gzip": 4500000 }
 }

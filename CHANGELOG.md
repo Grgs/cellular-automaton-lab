@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **Two more aperiodic tilings: Ammann A2 and Binary Rhombs.** Ammann A2, also called the Ammann chair, has one L shape in two sizes. A large tile splits into one of each, over and over. Binary Rhombs has the two rhombs of Penrose P3 in another arrangement, found by Godrèche, Lançon, and Billard: the corners that meet at a point are either all 36° or 108°, or all 72° or 144°.
 - **Socolar (hexagon-square-rhomb) is no longer Experimental.** Compared by eye with the published picture, its tiles are the same. It is now in the **Aperiodic** group of the tiling picker, and the empty Experimental group is gone.
 - **Five more pentagon tilings: types 3, 6, 8, 9, and 12.** Each covers the plane with copies of one five-sided tile. Only their shapes are new: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7. As long as a rule counts only tiles that share an edge, matching patterns on such tilings live and die alike.
 - For contributors: `tilings sketch` no longer reports gaps along the jagged border of a tiling whose tiles meet edge to edge. The 68 periodic tilings have 60 different patterns.

@@ -6,11 +6,12 @@ import unittest
 from shapely import unary_union
 from shapely.geometry import Polygon
 
+from backend.simulation import aperiodic_binary_rhombs as binary
 from backend.simulation import aperiodic_goodman_strauss_7_fold as goodman_strauss
 from backend.simulation import aperiodic_harriss_9_fold as harriss
-from backend.simulation.aperiodic_rhomb_substitution import ORIGIN, Rhomb, RhombSubstitution
+from backend.simulation.aperiodic_rhomb_substitution import Rhomb, RhombSubstitution
 
-RULES = (goodman_strauss.RULE, harriss.RULE)
+RULES = (goodman_strauss.RULE, harriss.RULE, binary.RULE)
 
 
 def _polygon(rule: RhombSubstitution, rhomb: Rhomb) -> Polygon:
@@ -20,7 +21,7 @@ def _polygon(rule: RhombSubstitution, rhomb: Rhomb) -> Polygon:
 class RhombSubstitutionTests(unittest.TestCase):
     def test_exact_turns_match_real_ones(self) -> None:
         for rule in RULES:
-            corner = (2, -1, 0, 3, 1, -2)
+            corner = (2, -1, 0, 3, 1, -2)[: len(rule.origin)]
             turned = rule.position(rule.turn(corner, 1))
             angle = math.pi / rule.n
             expected = rule.position(corner) * complex(math.cos(angle), math.sin(angle))
@@ -33,9 +34,9 @@ class RhombSubstitutionTests(unittest.TestCase):
 
     def test_every_rhomb_grows_without_gaps_or_overlaps(self) -> None:
         for rule in RULES:
-            growth = (2 + 2 * math.cos(math.pi / rule.n)) ** 2
+            growth = abs(rule.position(rule.grow((1, *rule.origin[1:])))) ** 2
             for angle in rule.kinds:
-                rhombs: tuple[Rhomb, ...] = (Rhomb(angle, ORIGIN, 0),)
+                rhombs: tuple[Rhomb, ...] = (Rhomb(angle, rule.origin, 0),)
                 area = _polygon(rule, rhombs[0]).area
                 for step in (1, 2):
                     with self.subTest(n=rule.n, angle=angle, step=step):
@@ -60,6 +61,28 @@ class RhombSubstitutionTests(unittest.TestCase):
                 self.assertEqual(len(whole.interiors), 0)
                 total = sum(polygon.area for polygon in polygons)
                 self.assertAlmostEqual(whole.area, total, places=2)
+
+    def test_growth_is_the_published_factor(self) -> None:
+        factors = {
+            7: 2 + 2 * math.cos(math.pi / 7),
+            9: 2 + 2 * math.cos(math.pi / 9),
+            5: math.sqrt(2 * (5 + math.sqrt(5))) / 2,
+        }
+        for rule in RULES:
+            grown = rule.position(rule.grow((1, *rule.origin[1:])))
+            self.assertAlmostEqual(abs(grown), factors[rule.n])
+
+    def test_corners_in_the_binary_tiling_are_of_one_sort(self) -> None:
+        # In tenths of a full turn, the corners at one point are all odd or all even.
+        rule = binary.RULE
+        corners: dict[tuple[int, ...], list[int]] = {}
+        for rhomb in rule.patch(4):
+            sizes = (rhomb.angle, rule.n - rhomb.angle) * 2
+            for corner, size in zip(rule.outline(rhomb), sizes, strict=True):
+                corners.setdefault(corner, []).append(size)
+        for sizes_here in corners.values():
+            self.assertEqual(len({size % 2 for size in sizes_here}), 1)
+            self.assertLessEqual(sum(sizes_here), 2 * rule.n)
 
 
 if __name__ == "__main__":
