@@ -12,19 +12,30 @@ import {
 } from "./compare-limits.js";
 import { NEIGHBOR_OPTIONS, SEED_SHAPE_OPTIONS, TRAVERSAL_OPTIONS } from "./compare-options.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
+import { hasWires, isWireRun, needsWires, WIRE_CHOICE, WIRE_SEED } from "./compare-wire-seed.js";
 
 export const DEFAULT_SEED = "01100 11000 01000";
 
 export interface CompareRunConfigForm {
     ruleSelect: HTMLSelectElement;
     seedInput: HTMLInputElement;
-    /** "" = bit-string seed; otherwise a named shape (Policy A). */
+    /** "" = the seed field's bits; otherwise a named shape (Policy A), or Wire. */
     shapeSelect: HTMLSelectElement;
     traversalSelect: HTMLSelectElement;
     gridInput: HTMLInputElement;
     /** Whether tiles that only touch at a corner count as neighbors. */
     neighborSelect: HTMLSelectElement;
+    /** Whether the seed comes from the menu, and not from the seed field. */
     isShapeMode(): boolean;
+    /** The bits that run; Wire's own when it is chosen. */
+    seed(): string;
+    /** The named shape that runs, or "" for bits. */
+    pattern(): string;
+    /**
+     * Offer Wire if the chosen rule needs it. Unless the seed has to stay, also
+     * choose it then, and go back to the seed before it for any other rule.
+     */
+    followRule(options: { keepSeed: boolean }): void;
     gridSize(): number;
     /** The board size an opened pattern brought for this tiling, if any. */
     boardSize(geometry: string): BoardSize | undefined;
@@ -87,6 +98,22 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
             el("option", { value: option.value, textContent: option.label }),
         ),
     );
+    const wireOption = el("option", { value: WIRE_CHOICE, textContent: "Wire" });
+    /** The last seed chosen that was not Wire. */
+    let otherSeed = shapeSelect.value;
+    shapeSelect.addEventListener("change", () => {
+        if (shapeSelect.value !== WIRE_CHOICE) {
+            otherSeed = shapeSelect.value;
+        }
+        // The seed pad cannot draw wires, so drawing starts from some.
+        if (
+            shapeSelect.value === "" &&
+            needsWires(ruleSelect.value) &&
+            !hasWires(seedInput.value)
+        ) {
+            seedInput.value = WIRE_SEED;
+        }
+    });
     const traversalSelect = el(
         "select",
         { class: "compare-field" },
@@ -119,6 +146,37 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
     };
 
     const isShapeMode = (): boolean => shapeSelect.value !== "";
+    const isWire = (): boolean => shapeSelect.value === WIRE_CHOICE;
+    const seed = (): string => (isWire() ? WIRE_SEED : seedInput.value);
+    const pattern = (): string => (isWire() ? "" : shapeSelect.value);
+
+    /** List Wire only for a rule that needs it. Taking it away unselects it. */
+    function offerWire(): void {
+        if (!needsWires(ruleSelect.value)) {
+            wireOption.remove();
+        } else if (!wireOption.parentElement) {
+            shapeSelect.options[0]?.after(wireOption);
+        }
+    }
+
+    function followRule({ keepSeed }: { keepSeed: boolean }): void {
+        const wasWire = isWire();
+        if (!wasWire) {
+            otherSeed = shapeSelect.value;
+        }
+        offerWire();
+        if (needsWires(ruleSelect.value)) {
+            if (!keepSeed && (isShapeMode() || !hasWires(seedInput.value))) {
+                shapeSelect.value = WIRE_CHOICE;
+            }
+        } else if (wasWire && keepSeed) {
+            shapeSelect.value = "";
+            seedInput.value = WIRE_SEED;
+        } else if (wasWire) {
+            shapeSelect.value = otherSeed;
+        }
+    }
+
     const gridSize = (): number =>
         clampNumber(gridInput.value, MIN_COMPARE_GRID_SIZE, MAX_COMPARE_GRID_SIZE, 16);
 
@@ -142,31 +200,41 @@ export function createCompareRunConfigForm(): CompareRunConfigForm {
         gridInput,
         neighborSelect,
         isShapeMode,
+        seed,
+        pattern,
+        followRule,
         gridSize,
         boardSize: (geometry) => boardSizes[geometry],
         runConfig: (rule, geometries) => ({
-            seed: seedInput.value,
+            seed: seed(),
             rule,
             traversal: traversalSelect.value,
             grid_size: gridSize(),
             geometries,
-            ...(isShapeMode() ? { pattern: shapeSelect.value } : {}),
+            ...(pattern() ? { pattern: pattern() } : {}),
             ...sizesFor(geometries),
             ...(neighborSelect.value === "" ? {} : { corner_neighbors: true }),
         }),
         write(config): void {
-            seedInput.value = config.seed;
             if (selectHasValue(ruleSelect, config.rule)) {
                 ruleSelect.value = config.rule;
             }
+            offerWire();
             if (selectHasValue(traversalSelect, config.traversal)) {
                 traversalSelect.value = config.traversal;
             }
             gridInput.value = String(config.grid_size);
             boardSizes = config.board_sizes ?? {};
             neighborSelect.value = config.corner_neighbors ? "corners" : "";
+            if (wireOption.parentElement && isWireRun(config)) {
+                // The seed field keeps the user's own bits.
+                shapeSelect.value = WIRE_CHOICE;
+                return;
+            }
+            seedInput.value = config.seed;
             shapeSelect.value =
                 config.pattern && selectHasValue(shapeSelect, config.pattern) ? config.pattern : "";
+            otherSeed = shapeSelect.value;
         },
         wallProblem,
     };

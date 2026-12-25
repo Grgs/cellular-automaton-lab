@@ -798,7 +798,7 @@ describe("comparison wall runs", () => {
         handle.dispose();
     });
 
-    it("runs the WireWorld wall from its wires, and says why a seed shape stops", async () => {
+    it("runs the WireWorld wall from its wires, and says what to do when a seed has none", async () => {
         const { mountComparePanel } = await import("./compare-panel.js");
         const { backend } = fakeBackend();
         const requestFilmstrip = vi.fn(async (_request: FilmstripRequest) => twoBoardFilmstrip());
@@ -825,11 +825,22 @@ describe("comparison wall runs", () => {
         const seedSelect = document.querySelector<HTMLSelectElement>(
             'select[aria-label="Comparison seed"]',
         )!;
+        expect(seedSelect.value).toBe("wire");
         seedSelect.value = "acorn";
         seedSelect.dispatchEvent(new Event("change", { bubbles: true }));
         await vi.waitFor(() => expect(caption()).toContain("WireWorld needs wires"));
-        // The wall it sends you to has to exist.
-        expect(caption()).toContain(sparks?.textContent);
+        // The seed it sends you to has to exist, and brings the wires back.
+        expect(caption()).toContain("Choose Wire as the seed");
+        seedSelect.value = "wire";
+        seedSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        await vi.waitFor(() => expect(caption()).not.toContain("needs wires"));
+        await vi.waitFor(() =>
+            expect(requestFilmstrip.mock.calls.at(-1)?.[0]).toMatchObject({
+                rule: "wireworld",
+                seed: request?.seed,
+            }),
+        );
+        expect(requestFilmstrip.mock.calls.at(-1)?.[0].pattern).toBeUndefined();
         handle.dispose();
     });
 });

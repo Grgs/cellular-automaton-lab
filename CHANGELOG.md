@@ -5,6 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **WireWorld on any wall.** The Rule menu now always lists it, not only in the Lab, and the Seed menu has a new choice for it, **Wire**: one electron on a patch of wire. Choosing the rule chooses that seed too, since from a seed shape it stops after two generations, and choosing another rule brings your seed back. **All tilings** can now show WireWorld on every tiling. Links and saved walls are unaffected.
 - **Two more aperiodic tilings: Ammann A2 and Binary Rhombs.** Ammann A2, also called the Ammann chair, has one L shape in two sizes. A large tile splits into one of each, over and over. Binary Rhombs has the two rhombs of Penrose P3 in another arrangement, found by Godrèche, Lançon, and Billard: the corners that meet at a point are either all 36° or 108°, or all 72° or 144°.
 - **Socolar (hexagon-square-rhomb) is no longer Experimental.** Compared by eye with the published picture, its tiles are the same. It is now in the **Aperiodic** group of the tiling picker, and the empty Experimental group is gone.
 - **Five more pentagon tilings: types 3, 6, 8, 9, and 12.** Each covers the plane with copies of one five-sided tile. Only their shapes are new: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7. As long as a rule counts only tiles that share an edge, matching patterns on such tilings live and die alike.
