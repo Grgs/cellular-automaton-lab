@@ -21,12 +21,13 @@ from backend.simulation.aperiodic_family_manifest import (
     HARRISS_9_FOLD_TILE_FAMILY,
     HARRISS_9_FOLD_WIDE_KIND,
 )
-from backend.simulation.aperiodic_rhomb_substitution import ORIGIN, Rhomb, RhombSubstitution
+from backend.simulation.aperiodic_rhomb_substitution import Rhomb, RhombSubstitution
 from backend.simulation.aperiodic_support import AperiodicPatch
 
 RULE = RhombSubstitution(
     n=9,
-    sixth_power=(-1, 0, 0, 1, 0, 0),
+    next_power=(-1, 0, 0, 1, 0, 0),
+    growth=(0, 0, 1, -1),
     kinds={
         1: HARRISS_9_FOLD_THIN_KIND,
         3: HARRISS_9_FOLD_MEDIUM_KIND,
@@ -103,8 +104,8 @@ RULE = RhombSubstitution(
     },
     seed=(
         Rhomb(3, (-1, 0, 0, -1, 0, 0), 0),
-        Rhomb(5, ORIGIN, 4),
-        Rhomb(5, ORIGIN, 12),
+        Rhomb(5, (0, 0, 0, 0, 0, 0), 4),
+        Rhomb(5, (0, 0, 0, 0, 0, 0), 12),
         Rhomb(5, (0, 0, 1, 0, 1, -1), 8),
     ),
 )

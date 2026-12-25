@@ -34,18 +34,7 @@ Recent cleanup also split several former pressure points:
 
 ## Active Priorities
 
-### 1. Experimental Aperiodic Promotion
-
-The repo exposes per-family implementation contracts. `socolar-hexagonal`
-currently remains in the `Experimental` picker group pending independent manual
-visual review of its cut-and-project implementation.
-
-Next action:
-
-- Complete and record that review before changing its picker group.
-- Keep product status, verification status, and known-deviation docs aligned in the same change.
-
-### 2. Verification Report Consumption
+### 1. Verification Report Consumption
 
 `tools/report_tiling_verification_strength.py` can already produce detailed and JSON output, but there is no current consumer for a CI artifact.
 
@@ -54,7 +43,7 @@ Next action:
 - Publish the report as a CI artifact only when there is a reviewer, release, or dashboard workflow that uses it.
 - Until then, keep it as an on-demand maintainer diagnostic.
 
-### 3. Wall Panel Growth Control (watch only)
+### 2. Wall Panel Growth Control (watch only)
 
 `frontend/compare/compare-panel-content.ts` composes the wall from focused modules, but it is the largest module in the frontend. When a feature adds to it, move that feature's state and DOM into a module of its own beside it, as the board actions, paint tools, and saved runs already are.
 

@@ -2774,6 +2774,36 @@
       }
     },
     {
+      "tiling_family": "socolar-hexagonal",
+      "label": "Socolar (hexagon-square-rhomb)",
+      "picker_group": "Aperiodic",
+      "picker_order": 350,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "socolar-hexagonal"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 3,
+        "min": 0,
+        "max": 8,
+        "unsafe_max": 60
+      }
+    },
+    {
       "tiling_family": "equithirds",
       "label": "Equithirds",
       "picker_group": "Aperiodic",
@@ -2800,6 +2830,35 @@
         "default": 3,
         "min": 0,
         "max": 5
+      }
+    },
+    {
+      "tiling_family": "ammann-a2",
+      "label": "Ammann A2",
+      "picker_group": "Aperiodic",
+      "picker_order": 358,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "ammann-a2"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 4,
+        "min": 0,
+        "max": 4
       }
     },
     {
@@ -3006,6 +3065,35 @@
       }
     },
     {
+      "tiling_family": "binary-rhombs",
+      "label": "Binary Rhombs",
+      "picker_group": "Aperiodic",
+      "picker_order": 395,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "patch_depth",
+      "family": "aperiodic",
+      "render_kind": "polygon_aperiodic",
+      "viewport_sync_mode": "presentation-only",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "binary-rhombs"
+      },
+      "sizing_policy": {
+        "control": "patch_depth",
+        "default": 4,
+        "min": 0,
+        "max": 4
+      }
+    },
+    {
       "tiling_family": "hyperbolic-7-3",
       "label": "Heptagons {7,3}",
       "picker_group": "Hyperbolic",
@@ -3148,36 +3236,6 @@
         "default": 8,
         "min": 0,
         "max": 10
-      }
-    },
-    {
-      "tiling_family": "socolar-hexagonal",
-      "label": "Socolar (hexagon-square-rhomb)",
-      "picker_group": "Experimental",
-      "picker_order": 350,
-      "mode_type": "adjacency",
-      "mode_label": "Mode",
-      "mode_labels": {},
-      "sizing_mode": "patch_depth",
-      "family": "aperiodic",
-      "render_kind": "polygon_aperiodic",
-      "viewport_sync_mode": "presentation-only",
-      "supported_adjacency_modes": [
-        "edge"
-      ],
-      "default_adjacency_mode": "edge",
-      "default_rules": {
-        "edge": "life-b2-s23"
-      },
-      "geometry_keys": {
-        "edge": "socolar-hexagonal"
-      },
-      "sizing_policy": {
-        "control": "patch_depth",
-        "default": 3,
-        "min": 0,
-        "max": 8,
-        "unsafe_max": 60
       }
     }
   ],
@@ -4473,9 +4531,9 @@
     {
       "tiling_family": "socolar-hexagonal",
       "label": "Socolar (hexagon-square-rhomb)",
-      "experimental": true,
+      "experimental": false,
       "implementation_status": "canonical_patch",
-      "promotion_blocker": "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review.",
+      "promotion_blocker": null,
       "public_cell_kinds": [
         "socolar-hexagonal-hexagon",
         "socolar-hexagonal-square",
@@ -4491,6 +4549,17 @@
       "public_cell_kinds": [
         "equithirds-equilateral",
         "equithirds-obtuse"
+      ]
+    },
+    {
+      "tiling_family": "ammann-a2",
+      "label": "Ammann A2",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "ammann-a2-small",
+        "ammann-a2-large"
       ]
     },
     {
@@ -4578,6 +4647,17 @@
         "harriss-9-fold-narrow",
         "harriss-9-fold-medium",
         "harriss-9-fold-wide"
+      ]
+    },
+    {
+      "tiling_family": "binary-rhombs",
+      "label": "Binary Rhombs",
+      "experimental": false,
+      "implementation_status": "true_substitution",
+      "promotion_blocker": null,
+      "public_cell_kinds": [
+        "binary-rhombs-thin",
+        "binary-rhombs-wide"
       ]
     }
   ],

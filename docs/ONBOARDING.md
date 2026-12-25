@@ -58,7 +58,7 @@ Want to skip the setup and just see the app? Open the
 
 ## Use the topology library from Python
 
-The catalog of 108 tilings and the simulation engine work as a plain Python
+The catalog of 110 tilings and the simulation engine work as a plain Python
 library; you don't need the frontend to drive them.
 
 ```python
@@ -142,9 +142,8 @@ keep `tests/unit/test_wall_engine_parity.py` passing, or the wall will not offer
 - **Don't edit the canonical reference fixtures by hand** -- same; use
   `python -m tools fixtures reference`.
 - **Don't promote an aperiodic family out of `Experimental` without manual
-  visual review** against an independent published reference.
-  `socolar-hexagonal` is currently gated this way; see
-  [`docs/TILING_KNOWN_DEVIATIONS.md`](TILING_KNOWN_DEVIATIONS.md).
+  visual review** against an independent published reference. The steps are in
+  [MAINTENANCE.md](MAINTENANCE.md#promoting-or-demoting-a-tiling-family).
 
 ## Asking for more
 

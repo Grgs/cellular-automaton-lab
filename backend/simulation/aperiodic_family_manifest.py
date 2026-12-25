@@ -50,6 +50,8 @@ DANZER_7_FOLD_GEOMETRY = "danzer-7-fold"
 GIRIH_GEOMETRY = "girih"
 GOODMAN_STRAUSS_7_FOLD_GEOMETRY = "goodman-strauss-7-fold"
 HARRISS_9_FOLD_GEOMETRY = "harriss-9-fold"
+AMMANN_A2_GEOMETRY = "ammann-a2"
+BINARY_RHOMBS_GEOMETRY = "binary-rhombs"
 
 THICK_RHOMB_KIND = "thick-rhomb"
 THIN_RHOMB_KIND = "thin-rhomb"
@@ -145,6 +147,10 @@ HARRISS_9_FOLD_THIN_KIND = "harriss-9-fold-thin"
 HARRISS_9_FOLD_NARROW_KIND = "harriss-9-fold-narrow"
 HARRISS_9_FOLD_MEDIUM_KIND = "harriss-9-fold-medium"
 HARRISS_9_FOLD_WIDE_KIND = "harriss-9-fold-wide"
+AMMANN_A2_SMALL_KIND = "ammann-a2-small"
+AMMANN_A2_LARGE_KIND = "ammann-a2-large"
+BINARY_RHOMBS_THIN_KIND = "binary-rhombs-thin"
+BINARY_RHOMBS_WIDE_KIND = "binary-rhombs-wide"
 
 PENROSE_P1_TILE_FAMILY = "penrose-p1"
 ROBINSON_TILE_FAMILY = "robinson"
@@ -171,6 +177,8 @@ DANZER_7_FOLD_TILE_FAMILY = "danzer-7-fold"
 GIRIH_TILE_FAMILY = "girih"
 GOODMAN_STRAUSS_7_FOLD_TILE_FAMILY = "goodman-strauss-7-fold"
 HARRISS_9_FOLD_TILE_FAMILY = "harriss-9-fold"
+AMMANN_A2_TILE_FAMILY = "ammann-a2"
+BINARY_RHOMBS_TILE_FAMILY = "binary-rhombs"
 
 
 @dataclass(frozen=True)
@@ -624,20 +632,19 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         geometry=SOCOLAR_HEXAGONAL_GEOMETRY,
         catalog_label="Socolar (hexagon-square-rhomb)",
         reference_label="Socolar (hexagon-square-rhomb)",
-        picker_group="Experimental",
+        picker_group="Aperiodic",
         picker_order=350,
         default_rule="life-b2-s23",
         builder_kind="substitution_recipe",
         # canonical_patch because the generator is an exact cut-and-project
-        # construction, not an iterated substitution.
+        # construction, not an iterated substitution. Manual visual review accepted
+        # it against the Tilings Encyclopedia's patch on December 24, 2026,
+        # promoting the family out of Experimental.
         implementation_status="canonical_patch",
         public_cell_kinds=(
             SOCOLAR_HEXAGONAL_HEXAGON_KIND,
             SOCOLAR_HEXAGONAL_SQUARE_KIND,
             SOCOLAR_HEXAGONAL_RHOMB_KIND,
-        ),
-        promotion_blocker=(
-            "Experimental until the Socolar (hexagon-square-rhomb) geometry passes independent manual visual review."
         ),
     ),
     EQUITHIRDS_GEOMETRY: AperiodicFamilyManifestEntry(
@@ -769,6 +776,33 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
             HARRISS_9_FOLD_MEDIUM_KIND,
             HARRISS_9_FOLD_WIDE_KIND,
         ),
+    ),
+    AMMANN_A2_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=AMMANN_A2_GEOMETRY,
+        catalog_label="Ammann A2",
+        reference_label="Ammann A2",
+        picker_group="Aperiodic",
+        picker_order=358,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # One L shape in two sizes and growth by the root of the golden ratio. One
+        # patch depth is three steps of the rule. See
+        # ``backend/simulation/aperiodic_ammann_a2.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(AMMANN_A2_SMALL_KIND, AMMANN_A2_LARGE_KIND),
+    ),
+    BINARY_RHOMBS_GEOMETRY: AperiodicFamilyManifestEntry(
+        geometry=BINARY_RHOMBS_GEOMETRY,
+        catalog_label="Binary Rhombs",
+        reference_label="Binary Rhombs",
+        picker_group="Aperiodic",
+        picker_order=395,
+        default_rule="life-b2-s23",
+        builder_kind="substitution_recipe",
+        # The Penrose rhombs in another arrangement. They stick out over the grown
+        # rhomb. See ``backend/simulation/aperiodic_binary_rhombs.py``.
+        implementation_status="true_substitution",
+        public_cell_kinds=(BINARY_RHOMBS_THIN_KIND, BINARY_RHOMBS_WIDE_KIND),
     ),
 }
 
