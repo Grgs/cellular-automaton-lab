@@ -24,12 +24,14 @@ the A2xA2 root lattice), expressed as exact acceptance-window tests:
 2. Tile centers split into 13 classes — 6 rhomb orientations, 3 square
    orientations, and 2 hexagon orientation families x 2 deep-hole subtypes —
    each a coset of a rank-4 sublattice. A center hosts a tile exactly when its
-   star image lies in that class's **closed** convex window: equilateral
+   star image lies in that class's convex window: equilateral
    triangles for the hexagon subtypes (the A2 Delone up/down triangles; the
    third sub-coset of each hexagon family is never occupied), parallelograms
    for rhombs, squares for squares. All window-edge normals are multiples of
    30° and all offsets are exact in `Q(sqrt(3))`, so membership is decided by
-   exact integer sign tests.
+   exact integer sign tests. All windows have the same middle,
+   `(1 + sqrt(3)/2, -1/2)`, and their edges are 1 (hexagons), `sqrt(3)`
+   (squares), and `sqrt(3)/2` (rhombs) away from it.
 3. A patch of depth `d` is every tile whose center lies within
    `4 + 0.75*d` tile-edge units of the origin. Cell ids come from the exact
    module center, so shallower patches are id-subsets of deeper ones.
@@ -55,21 +57,19 @@ the correct vertex stars and tile frequencies, yet it is a different tiling: non
 of its radius-3 neighborhoods matched the published patch. Vertex statistics
 cannot tell the two apart. If the generator changes, compare larger
 neighborhoods or the vendored sample, not just vertex counts. Do not perturb
-the window boundaries either; the published member sits exactly on them.
+the window boundaries either: windows a little too small leave gaps, and only far
+from the middle.
 
 ## Provenance and verification
 
-The window data was extracted from the Tilings Encyclopedia's published
-Socolar patch and is independent of this generator's own output:
+The tile classes and the shapes and middle of their windows come from the Tilings
+Encyclopedia's published Socolar patch, independent of this generator's own output:
 
 - the encyclopedia patch (`patch.gif`, 2353 complete tiles) was segmented and
   exact-snapped to the module: every tile verified as a unit-edge prototile,
   every interior vertex angle sum exactly 360°, zero duplicate directed edges;
 - per class, the observed star images and every rejected coset point separate
-  perfectly under the closed windows (verified with exact `Q(sqrt(3))`
-  arithmetic; the patch's translation gauge is singular, with module points
-  exactly on window boundaries, and the closed-window convention reproduces
-  the published member's resolution of those orbits);
+  perfectly under the windows (verified with exact `Q(sqrt(3))` arithmetic);
 - regenerating the patch region from the windows alone reproduces the
   encyclopedia patch **tile-for-tile** (1876/1876 deep-interior tiles, zero
   missing/extra/kind mismatches), and the runtime's exact output was re-diffed
@@ -78,6 +78,18 @@ Socolar patch and is independent of this generator's own output:
   `backend/simulation/data/socolar_hexagonal_literature_sample.json`, and
   `tests/unit/test_aperiodic_socolar_hexagonal.py` re-runs the bidirectional
   tile-for-tile diff against it on every test run.
+
+A finite patch only bounds the size of a window from below. Until December 2026 the
+windows ended at the outermost star images of that patch, up to 0.07 short. They
+covered 92.8% of the plane, with the first gaps 37.6 edges from the middle, past
+every board. The full windows follow from the tiling's symmetry:
+
+- the windows of all orientations of a tile are the same shape about the same middle,
+  and with the sizes above they cover the plane exactly once;
+- every tile has exactly one neighbor on each side, checked for all 13,227 tiles
+  within 70 edges and for samples up to 200,000 edges out;
+- no coset point can lie on a window's edge, so none is left to a convention;
+- patches up to depth 40 (radius 34) are unchanged.
 
 Corroborating independent checks performed during extraction: prototile
 frequencies converge to the Perron ratios `sqrt(3) : sqrt(3) : 1`

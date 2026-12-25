@@ -311,6 +311,25 @@ export interface TilingGrids {
     corners?: true;
 }
 
+/** A place as whole steps in four directions, 30 degrees apart, each half a tile's side long. */
+export type Place = readonly [number, number, number, number];
+
+/** A tile of a never-repeating tiling, and the test of a place that says whether it is there. */
+export interface TileWindow {
+    /** How its ids start, before the place of its center. */
+    prefix: string;
+    kind: string;
+    /** One place that passes the first part of the test, which others pass by their distance to it. */
+    place: Place;
+    /** Its corners, seen from its center. */
+    outline: Place[];
+    /**
+     * How far the place's image may lie each way: the direction in twelfths of a turn,
+     * and p and q, where twice the distance is p + q times the root of 3.
+     */
+    limits: [direction: number, p: number, q: number][];
+}
+
 export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
@@ -325,6 +344,8 @@ export interface TopologyPreview {
     repeats?: TilingRepeats;
     /** Set for a tiling that never repeats, but whose tiles are known at any place. */
     grids?: TilingGrids;
+    /** The same, for a tiling whose tiles are where a test of their place says so. */
+    windows?: TileWindow[];
     /** Set when tiles that touch at a corner count as neighbors too. */
     corner_neighbors?: true;
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */

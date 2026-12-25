@@ -42,7 +42,7 @@ SPECS = {
         root_seed_policy=(
             "cut-and-project ball: all tiles whose centers fall within radius "
             "4 + 0.75*d tile-edge units of the origin of the reference member "
-            "(acceptance windows extracted from the Tilings Encyclopedia patch "
+            "(acceptance windows shaped after the Tilings Encyclopedia patch "
             "and verified tile-for-tile against it)"
         ),
         allowed_public_cell_kinds=_public_cell_kinds(SOCOLAR_HEXAGONAL_GEOMETRY),
@@ -98,7 +98,7 @@ SPECS = {
             "windows: equilateral-triangle windows for the two deep-hole subtypes of "
             "each hexagon orientation family, parallelogram windows for the six rhomb "
             "orientations, square windows for the three square orientations. The "
-            "windows were extracted from the Tilings Encyclopedia's published Socolar "
+            "windows are shaped after the Tilings Encyclopedia's published Socolar "
             "patch and verified in exact arithmetic: regenerating the patch region "
             "reproduces the encyclopedia patch tile-for-tile (1876/1876 deep-interior "
             "tiles; every coset point classified correctly), so the generator emits "

@@ -12,6 +12,7 @@ import type {
     FilmstripRequest,
     RuleDefinition,
     SeedFilmstripResult,
+    TileWindow,
     TilingGrids,
     TilingRepeats,
     TopologyFilmstrip,
@@ -65,6 +66,8 @@ export interface WallBoard extends WallTilingHeader {
     repeats?: TilingRepeats;
     /** Set by the export for a tiling whose tiles come from line grids. */
     grids?: TilingGrids;
+    /** Set by the export for a tiling whose tiles are where a test of their place says so. */
+    windows?: TileWindow[];
 }
 
 /** A board's size in repeating units, and a patch tiling's depth when not the usual one. */

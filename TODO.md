@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 28 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 27 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -29,15 +29,12 @@ of a tile, and a name for each tile that never changes, for links and refreshes.
 board of today has to stay a part of the plane, so that saved drawings still fit. Check
 each against a larger patch from Python.
 
-### 1. Tiles computed directly at any place
-
-Penrose P3 and the 7-, 9-, 11-, 12-, and 13-fold rhombs are done, and with them the shared
-part: a `TileSource` ([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless
+Those whose tiles are computed directly at any place are done: Penrose P3, the 7-, 9-,
+11-, 12-, and 13-fold rhombs, and Socolar (hexagon-square-rhomb). With them came the shared
+part, a `TileSource` ([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless
 view asks in place of the repeated block.
 
-- Socolar (hexagon-square-rhomb)
-
-### 2. Large tiles split into smaller ones, and larger patches keep every tile in place
+### 1. Large tiles split into smaller ones, and larger patches keep every tile in place
 
 The first one also builds the shared way up to larger tiles and down to those in view.
 
@@ -51,7 +48,7 @@ The first one also builds the shared way up to larger tiles and down to those in
 - Taylor-Socolar
 - Schlottmann Square-Triangle
 
-### 3. Large tiles split into smaller ones, but larger patches move some or all tiles
+### 2. Large tiles split into smaller ones, but larger patches move some or all tiles
 
 Find out first how the board of today lies in a larger patch.
 

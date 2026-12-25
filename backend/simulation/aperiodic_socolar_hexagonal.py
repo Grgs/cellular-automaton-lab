@@ -14,19 +14,19 @@ edge = 2). The Galois star map ``zeta -> zeta**5`` sends a center to internal
 space. Tile centers of each of 13 classes (6 rhomb orientations, 3 square
 orientations, 2 hexagon orientation families x 2 deep-hole subtypes) live in a
 coset of a rank-4 sublattice; a center hosts a tile exactly when its star
-image lies in that class's CLOSED convex acceptance window (equilateral
-triangles for the hexagon subtypes -- the A2 Delone up/down triangles --
-parallelograms for rhombs, squares for squares; all window-edge normals at
-multiples of 30 degrees, offsets exact in Q(sqrt(3))).
+image lies in that class's convex acceptance window (equilateral triangles for
+the hexagon subtypes -- the A2 Delone up/down triangles -- parallelograms for
+rhombs, squares for squares; all window-edge normals at multiples of 30
+degrees, offsets exact in Q(sqrt(3))).
 
-The window data below was extracted from the Tilings Encyclopedia's own
-Socolar patch and verified in exact arithmetic: regenerating the patch region
-from these windows reproduces the encyclopedia patch tile-for-tile (1876/1876
-deep-interior tiles) and every coset point of the patch is classified
-correctly. The translation gauge is the encyclopedia patch's own (singular,
-symmetric) gamma; the closed-window convention resolves its singular worm
-orbits exactly as the published patch does, so this generator produces the
-same tiling member, extended to arbitrary radius.
+The classes and the shapes of their windows were extracted from the Tilings
+Encyclopedia's own Socolar patch: regenerating the patch region reproduces it
+tile-for-tile (1876/1876 deep-interior tiles). A finite patch only bounds the
+size of a window from below, though, and windows cut to that patch leave gaps
+from about 38 edges out. The windows here are the full ones: all have the same
+middle, (1 + sqrt(3)/2, -1/2), and their edges are 1 (hexagons), sqrt(3)
+(squares) and sqrt(3)/2 (rhombs) away from it. Together they cover the plane
+exactly once, and no coset point ever lies on a window's edge.
 
 Sources:
 https://tilings.math.uni-bielefeld.de/substitution/socolar/
@@ -173,9 +173,8 @@ def _q3_leq(p: int, q: int, rp: int, rq: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Acceptance-window data (extracted from the Tilings Encyclopedia patch and
-# verified exactly; see module docstring). Offsets are 4x the exact values,
-# i.e. window test: dot30_q3_times4(star(c), k) <= (p, q).
+# Acceptance-window data (see module docstring). Offsets are 4x the exact
+# values, i.e. window test: dot30_q3_times4(star(c), k) <= (p, q).
 # ---------------------------------------------------------------------------
 
 _CLASSES: tuple[dict[str, Any], ...] = (
@@ -185,28 +184,28 @@ _CLASSES: tuple[dict[str, Any], ...] = (
         "rot": 0,
         "base": (-18, -4, 32, 28),
         "basis": ((2, 0, 2, 0), (0, -2, 0, 4), (0, 0, 6, 0), (0, 0, 0, -6)),
-        "window": {3: (92, -52), 7: (-64, 36), 11: (32, -12)},
+        "window": {3: (2, 0), 7: (2, -2), 11: (8, 2)},
     },
     {
         "kind": "hexagon",
         "rot": 0,
         "base": (-36, -26, 32, 40),
         "basis": ((2, 0, 2, 0), (0, -2, 0, 4), (0, 0, 6, 0), (0, 0, 0, -6)),
-        "window": {1: (-60, 40), 5: (24, -16), 9: (96, -52)},
+        "window": {1: (6, 2), 5: (0, -2), 9: (6, 0)},
     },
     {
         "kind": "hexagon",
         "rot": 1,
         "base": (-36, -26, 30, 38),
         "basis": ((2, 0, -4, 0), (0, -2, 0, 4), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {2: (96, -52), 6: (24, -16), 10: (-60, 40)},
+        "window": {2: (6, 0), 6: (0, -2), 10: (6, 2)},
     },
     {
         "kind": "hexagon",
         "rot": 1,
         "base": (-28, -18, 30, 34),
         "basis": ((2, 0, -4, 0), (0, -2, 0, 4), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {0: (32, -12), 4: (-64, 36), 8: (92, -52)},
+        "window": {0: (8, 2), 4: (2, -2), 8: (2, 0)},
     },
     # rhombs: orientation classes by acute-edge direction pair (mod 6)
     {
@@ -214,42 +213,42 @@ _CLASSES: tuple[dict[str, Any], ...] = (
         "rot": 0,
         "base": (-1, 17, 34, 18),
         "basis": ((-2, 0, -2, 0), (0, -2, 0, -2), (0, 0, 6, 0), (0, 0, 0, 6)),
-        "window": {0: (28, -10), 5: (20, -14), 6: (20, -14), 11: (28, -10)},
+        "window": {0: (4, 4), 5: (-4, 0), 6: (-4, 0), 11: (4, 4)},
     },
     {
         "kind": "rhomb",
         "rot": 5,
         "base": (-19, -5, 34, 29),
         "basis": ((-2, 0, -2, 0), (0, -2, 0, -2), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {0: (28, -10), 1: (-64, 42), 6: (20, -14), 7: (-68, 38)},
+        "window": {0: (4, 4), 1: (2, 4), 6: (-4, 0), 7: (-2, 0)},
     },
     {
         "kind": "rhomb",
         "rot": 1,
         "base": (-26, -11, 33, 32),
         "basis": ((2, 0, -4, 0), (0, 2, 0, -4), (0, 0, 6, 0), (0, 0, 0, 6)),
-        "window": {4: (-68, 38), 5: (20, -14), 10: (-64, 42), 11: (28, -10)},
+        "window": {4: (-2, 0), 5: (-4, 0), 10: (2, 4), 11: (4, 4)},
     },
     {
         "kind": "rhomb",
         "rot": 2,
         "base": (-36, -28, 29, 39),
         "basis": ((2, 0, -4, 0), (0, 2, 0, -4), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {3: (88, -50), 4: (-68, 38), 9: (92, -50), 10: (-64, 42)},
+        "window": {3: (-2, 2), 4: (-2, 0), 9: (2, 2), 10: (2, 4)},
     },
     {
         "kind": "rhomb",
         "rot": 3,
         "base": (-15, 0, 29, 25),
         "basis": ((2, 0, -4, 0), (0, -2, 0, -2), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {2: (92, -50), 3: (88, -50), 8: (88, -50), 9: (92, -50)},
+        "window": {2: (2, 2), 3: (-2, 2), 8: (-2, 2), 9: (2, 2)},
     },
     {
         "kind": "rhomb",
         "rot": 4,
         "base": (-35, -25, 33, 39),
         "basis": ((2, 0, 2, 0), (0, -2, 0, -2), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {1: (-64, 42), 2: (92, -50), 7: (-68, 38), 8: (88, -50)},
+        "window": {1: (2, 4), 2: (2, 2), 7: (-2, 0), 8: (-2, 2)},
     },
     # squares: orientation classes by edge direction mod 3
     {
@@ -257,21 +256,21 @@ _CLASSES: tuple[dict[str, Any], ...] = (
         "rot": 0,
         "base": (-33, -22, 32, 39),
         "basis": ((2, 0, -4, 0), (0, -2, 0, 4), (0, 0, 6, 0), (0, 0, 0, -6)),
-        "window": {0: (28, -8), 3: (88, -48), 6: (20, -12), 9: (92, -48)},
+        "window": {0: (4, 6), 3: (-2, 4), 6: (-4, 2), 9: (2, 4)},
     },
     {
         "kind": "square",
         "rot": 1,
         "base": (-35, -23, 33, 38),
         "basis": ((2, 0, 2, 0), (0, -2, 0, -2), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {2: (92, -48), 5: (20, -12), 8: (88, -48), 11: (28, -8)},
+        "window": {2: (2, 4), 5: (-4, 2), 8: (-2, 4), 11: (4, 6)},
     },
     {
         "kind": "square",
         "rot": 2,
         "base": (-26, -13, 33, 33),
         "basis": ((2, 0, 2, 0), (0, -2, 0, -2), (0, 0, -6, 0), (0, 0, 0, 6)),
-        "window": {1: (-64, 44), 4: (-68, 40), 7: (-68, 40), 10: (-64, 44)},
+        "window": {1: (2, 6), 4: (-2, 2), 7: (-2, 2), 10: (2, 6)},
     },
 )
 
@@ -416,6 +415,22 @@ def _exact_vertex(v: Module) -> tuple[Fraction, Fraction]:
     x = Fraction(2 * (2 * a + c)) + Fraction(2 * b) * _SQRT3_RATIONAL
     y = Fraction(2 * (b + 2 * d)) + Fraction(2 * c) * _SQRT3_RATIONAL
     return (x, y)
+
+
+def describe_tile_classes() -> list[dict[str, Any]]:
+    """Return what decides, at any place, whether a tile of each class is there."""
+    return [
+        {
+            "prefix": f"sxh:{_ID_CODE[spec['kind']]}",
+            "kind": _PUBLIC_KIND[spec["kind"]],
+            # One place in the coset; the others follow from it.
+            "place": list(spec["base"]),
+            "outline": [list(_mrot(v, spec["rot"])) for v in _CENTERED[spec["kind"]]],
+            # Direction in twelfths of a turn, then twice the offset as p + q * sqrt(3).
+            "limits": [[k, p // 2, q // 2] for k, (p, q) in spec["window"].items()],
+        }
+        for spec in _CLASSES
+    ]
 
 
 def _orientation_token(kind: str, rot: int) -> str:
