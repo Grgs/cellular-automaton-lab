@@ -65,6 +65,7 @@ function entry(index: number): CompareWallHistoryEntry {
             playing: false,
             paintings: new Map(),
             undoable: [],
+            redoable: [],
         }),
         after: createCompareWallSnapshot({
             configuration: config(afterGeometries),
@@ -77,6 +78,7 @@ function entry(index: number): CompareWallHistoryEntry {
             playing: true,
             paintings: new Map(),
             undoable: [],
+            redoable: [],
         }),
     };
 }
@@ -97,6 +99,7 @@ describe("compare wall history", () => {
             playing: true,
             paintings: new Map(),
             undoable: [],
+            redoable: [],
         });
 
         sourceGeometries[0] = "mutated";
@@ -130,6 +133,22 @@ describe("compare wall history", () => {
         expect(history.getState().redoLabel).toBeNull();
         expect(history.redo()).toBeNull();
         expect(listener).toHaveBeenCalled();
+    });
+
+    it("redoes to the drawings on the wall that was undone", () => {
+        const history = createCompareWallHistory();
+        const drawn = [{ geometry: "square", before: null, after: null }];
+        history.record({ ...entry(1), before: { ...entry(1).before, redoable: drawn } });
+
+        history.undo({ ...entry(1).after, redoable: drawn });
+        const redone = history.redo();
+        expect(redone?.before.redoable).toEqual([]);
+        expect(redone?.after.redoable).toEqual(drawn);
+        expect(redone?.after.filmstrip).toEqual(entry(1).after.filmstrip);
+
+        // Another wall is on screen while a change is still being built.
+        history.undo({ ...entry(2).after, redoable: [] });
+        expect(history.redo()?.after.redoable).toEqual(drawn);
     });
 
     it("keeps only the newest 20 entries", () => {

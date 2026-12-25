@@ -36,8 +36,8 @@ import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./fil
 import type { FilmstripTransportController } from "./compare-transport.js";
 import {
     createWallPainting,
-    type PaintAction,
     type WallPainting,
+    type WallDrawings,
     type WallPaintings,
 } from "./compare-wall-painting.js";
 import { createTilingPreviewThumbnail } from "../controls/tiling-preview.js";
@@ -112,10 +112,8 @@ export interface FilmstripLoadOptions {
     speedMultiplier?: number;
     /** Reuse existing board DOM when the incoming tiling set is unchanged. */
     preserveBoards?: boolean;
-    /** Paintings to carry into this run, e.g. when only the other boards changed. */
-    paintings?: WallPaintings;
-    /** The painting changes that led to `paintings`, still to be undone. */
-    undoable?: readonly PaintAction[];
+    /** Drawings to carry into this run, e.g. when only the other boards changed. */
+    carried?: Partial<WallDrawings>;
     /** Boards to run from their own edits instead of the shared seed, by geometry. */
     drawings?: ReadonlyMap<string, readonly BoardEdit[]>;
 }
@@ -132,8 +130,8 @@ export interface FilmstripViewController {
     cellsAt(geometry: string, generation: number): Readonly<SparseCells>;
     /** The boards running on their own painting. */
     paintings(): WallPaintings;
-    /** The painting changes that can be undone, oldest first. */
-    undoablePaintings(): readonly PaintAction[];
+    /** Those paintings, with the changes that can be undone and redone. */
+    drawings(): WallDrawings;
     /** Put cells on a board, as drawn at this generation; false when nothing changes. */
     drawBoard(geometry: string, generation: number, cells: Readonly<SparseCells>): boolean;
     /** Fit a whole board on screen when some of these cells fall outside its window. */
@@ -1256,7 +1254,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             canRestart: () => painting.paintings().size === 0,
         });
         player = nextPlayer;
-        painting.reset(filmstrip.rule_name, loadOptions?.paintings, loadOptions?.undoable);
+        painting.reset(filmstrip.rule_name, loadOptions?.carried);
         paintTools.reset();
 
         unsubscribe = nextPlayer.subscribe(onPlayerIndex);
@@ -1297,7 +1295,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return entry ? painting.cellsAt(entry.tiling, generation) : {};
         },
         paintings: () => painting.paintings(),
-        undoablePaintings: () => painting.undoable(),
+        drawings: () => painting.drawings(),
         drawBoard: (geometry, generation, cells) => painting.draw(geometry, generation, cells),
         revealCells,
         seek: (generation) => player.seek(generation),

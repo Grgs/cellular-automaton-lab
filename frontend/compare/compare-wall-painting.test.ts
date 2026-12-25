@@ -104,7 +104,7 @@ describe("wall painting", () => {
         draw("two", "c");
         expect([...kept.keys()]).toEqual(["one"]);
 
-        painting.reset("conway", kept);
+        painting.reset("conway", { paintings: kept });
         expect(cells("one")).toEqual({ a: 1, b: 1 });
         expect(painting.canUndo()).toBe(false);
     });

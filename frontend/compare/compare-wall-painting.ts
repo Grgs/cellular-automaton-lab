@@ -45,6 +45,15 @@ export interface PaintAction {
     readonly after: BoardTimeline | null;
 }
 
+/** Everything drawn on the wall, with the changes on either side. */
+export interface WallDrawings {
+    readonly paintings: WallPaintings;
+    /** The painting changes that can be undone, oldest first. */
+    readonly undoable: readonly PaintAction[];
+    /** The undone painting changes that can be redone, the next one last. */
+    readonly redoable: readonly PaintAction[];
+}
+
 interface Stroke {
     geometry: string;
     generation: number;
@@ -66,9 +75,10 @@ export interface WallPaintingOptions {
 
 export interface WallPainting {
     readonly tool: PaintTool;
-    /** Start over for a new run under `ruleName`, optionally with paintings to show and to undo. */
-    reset(ruleName: string, paintings?: WallPaintings, undoable?: readonly PaintAction[]): void;
+    /** Start over for a new run under `ruleName`, optionally with drawings to carry on from. */
+    reset(ruleName: string, drawings?: Partial<WallDrawings>): void;
     paintings(): WallPaintings;
+    drawings(): WallDrawings;
     /** Run a board from its own edits, as when a new rule takes over a drawing. */
     start(geometry: string, edits: readonly BoardEdit[]): void;
     /** A board's non-zero cells at any generation, with a stroke in progress included. */
@@ -102,8 +112,6 @@ export interface WallPainting {
     rejoin(geometry: string): void;
     /** Forget a board that left the wall. Earlier strokes can no longer be undone. */
     forget(geometry: string): void;
-    /** The painting changes that can be undone, oldest first. */
-    undoable(): readonly PaintAction[];
     canUndo(): boolean;
     canRedo(): boolean;
     undo(): boolean;
@@ -118,7 +126,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
     const shapes = new WeakMap<TopologyPreview, BoardShapes>();
     let sharedTimelines = new WeakMap<TopologyFilmstrip, BoardTimeline>();
     let undoActions: readonly PaintAction[] = [];
-    let redoActions: PaintAction[] = [];
+    let redoActions: readonly PaintAction[] = [];
     let stroke: Stroke | null = null;
 
     function gridFor(preview: TopologyPreview): BoardGrid | null {
@@ -207,16 +215,17 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
 
     return {
         tool,
-        reset(nextRuleName, paintings = new Map(), undoable = []): void {
+        reset(nextRuleName, { paintings, undoable = [], redoable = [] } = {}): void {
             ruleName = nextRuleName;
             painted = new Map(paintings);
             grids = new WeakMap();
             sharedTimelines = new WeakMap();
             undoActions = undoable;
-            redoActions = [];
+            redoActions = redoable;
             stroke = null;
         },
         paintings: () => painted,
+        drawings: () => ({ paintings: painted, undoable: undoActions, redoable: redoActions }),
         start(geometry, edits): void {
             const board = options.getBoard(geometry);
             const grid = board && gridFor(board.preview);
@@ -325,7 +334,6 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
                 show(geometry, null);
             }
         },
-        undoable: () => undoActions,
         canUndo: () => undoActions.length > 0,
         canRedo: () => redoActions.length > 0,
         undo(): boolean {

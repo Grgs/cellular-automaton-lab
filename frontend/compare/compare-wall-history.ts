@@ -1,10 +1,11 @@
 import type { SeedFilmstripResult } from "../types/domain.js";
 import type { CompareRunConfig } from "./compare-run-link.js";
-import type { PaintAction, WallPaintings } from "./compare-wall-painting.js";
+import type { WallDrawings } from "./compare-wall-painting.js";
 
 export type CompareWallHistoryOperation = "add" | "remove" | "replace" | "apply" | "open" | "rule";
 
-export interface CompareWallSnapshot {
+/** A wall, with its drawings: those before it can still be undone, those after it redone. */
+export interface CompareWallSnapshot extends WallDrawings {
     readonly configuration: CompareRunConfig;
     readonly orderedBoards: readonly string[];
     readonly filmstrip: SeedFilmstripResult;
@@ -13,9 +14,6 @@ export interface CompareWallSnapshot {
     readonly focusedBoard: string | null;
     readonly frameIndex: number;
     readonly playing: boolean;
-    readonly paintings: WallPaintings;
-    /** The drawing that came before, so it can still be undone from here. */
-    readonly undoable: readonly PaintAction[];
 }
 
 export interface CompareWallHistoryEntry {
@@ -34,7 +32,11 @@ export interface CompareWallHistoryState {
 
 export interface CompareWallHistoryController {
     record(entry: CompareWallHistoryEntry): void;
-    undo(): CompareWallHistoryEntry | null;
+    /**
+     * Pass the wall being left, so that a redo returns to it with what was drawn
+     * there since. It counts only if it is the wall that this entry led to.
+     */
+    undo(left?: CompareWallSnapshot | null): CompareWallHistoryEntry | null;
     redo(): CompareWallHistoryEntry | null;
     /** Forget what could be redone, after a newer change of another kind. */
     dropRedo(): void;
@@ -68,17 +70,31 @@ function immutableCopy<T>(value: T): T {
 
 export function createCompareWallSnapshot(snapshot: CompareWallSnapshot): CompareWallSnapshot {
     // Paintings are immutable already, and cannot be cloned or frozen.
-    const { paintings, undoable, ...rest } = snapshot;
-    return Object.freeze({ ...immutableCopy(rest), paintings, undoable });
+    const { paintings, undoable, redoable, ...rest } = snapshot;
+    return Object.freeze({ ...immutableCopy(rest), paintings, undoable, redoable });
 }
 
+/** A new change leaves nothing to redo on either side of it. */
 function immutableEntry(entry: CompareWallHistoryEntry): CompareWallHistoryEntry {
     return Object.freeze({
         operation: entry.operation,
         label: entry.label,
-        before: createCompareWallSnapshot(entry.before),
-        after: createCompareWallSnapshot(entry.after),
+        before: createCompareWallSnapshot({ ...entry.before, redoable: [] }),
+        after: createCompareWallSnapshot({ ...entry.after, redoable: [] }),
     });
+}
+
+/** The entry, leading to the drawings on `left` if that is the same wall. */
+function withDrawings(
+    entry: CompareWallHistoryEntry,
+    left: CompareWallSnapshot | null | undefined,
+): CompareWallHistoryEntry {
+    if (!left || left.resultKey !== entry.after.resultKey) {
+        return entry;
+    }
+    const { paintings, undoable, redoable } = left;
+    const after = Object.freeze({ ...entry.after, paintings, undoable, redoable });
+    return Object.freeze({ ...entry, after });
 }
 
 export function createCompareWallHistory(
@@ -109,13 +125,13 @@ export function createCompareWallHistory(
             redoEntries = [];
             emit();
         },
-        undo(): CompareWallHistoryEntry | null {
+        undo(left): CompareWallHistoryEntry | null {
             const entry = undoEntries.at(-1) ?? null;
             if (!entry) {
                 return null;
             }
             undoEntries = undoEntries.slice(0, -1);
-            redoEntries = [...redoEntries, entry];
+            redoEntries = [...redoEntries, withDrawings(entry, left)];
             emit();
             return entry;
         },

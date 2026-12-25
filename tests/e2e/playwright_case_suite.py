@@ -1519,6 +1519,46 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(self._board_cells(0), painted)
         self._expect_clean_console()
 
+    def test_wall_drawing_after_an_added_tiling_is_redone_with_it(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        self._empty_cell(0).click()
+        first = self._board_cells(0)
+
+        case.page.get_by_role("button", name="Add tiling", exact=True).click()
+        case.page.fill(".compare-board-tiling-picker-search", "Hexagonal")
+        case.page.locator(".compare-board-tiling-choice:not([disabled])").first.click()
+        self._expect(".compare-filmstrip-board").to_have_count(5, timeout=60_000)
+        self._expect(".compare-status").to_contain_text("Filmstrip ready")
+        self._empty_cell(4).click()
+        painted.to_have_count(2)
+        second = self._board_cells(4)
+
+        for boards, drawings in ((5, 1), (4, 1), (4, 0)):
+            case.page.keyboard.press("Control+z")
+            self._expect(".compare-filmstrip-board").to_have_count(boards, timeout=60_000)
+            painted.to_have_count(drawings)
+            self._expect(".compare-status").not_to_contain_text("Restoring")
+        for boards, drawings in ((4, 1), (5, 1), (5, 2)):
+            case.page.keyboard.press("Control+Shift+z")
+            self._expect(".compare-filmstrip-board").to_have_count(boards, timeout=60_000)
+            painted.to_have_count(drawings)
+            self._expect(".compare-status").not_to_contain_text("Restoring")
+        case.assertEqual(self._board_cells(0), first)
+        case.assertEqual(self._board_cells(4), second)
+
+        # A new drawing leaves nothing to redo.
+        case.page.keyboard.press("Control+z")
+        painted.to_have_count(1)
+        self._empty_cell(1).click()
+        painted.to_have_count(2)
+        case.page.keyboard.press("Control+Shift+z")
+        expect(case.page.locator(".compare-filmstrip-board").nth(4)).not_to_have_class(
+            re.compile(r"\bis-painted\b")
+        )
+        self._expect_clean_console()
+
     def test_wall_narrow_workspace_uses_exclusive_accessible_drawers(self) -> None:
         case = self._case()
         self._open_wall_at_rest()

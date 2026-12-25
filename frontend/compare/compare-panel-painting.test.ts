@@ -98,6 +98,23 @@ describe("comparison wall painting", () => {
         await vi.waitFor(() => expect(seedField.value).toBe("0"));
         await vi.waitFor(() => expect(isPainted()).toBe(false));
         expect(filmstripRequest).toHaveBeenCalledTimes(2);
+
+        // A drawing on the new wall can be redone too, once that wall is back.
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+        paintCell("c:1:1");
+        press("z");
+        expect(isPainted()).toBe(false);
+        press("z");
+        await vi.waitFor(() => expect(seedField.value).toBe("101"));
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+        expect(isPainted()).toBe(true);
+        press("z", true);
+        await vi.waitFor(() => expect(seedField.value).toBe("0"));
+        await vi.waitFor(() => expect(status()).toContain("Filmstrip ready"));
+        expect(isPainted()).toBe(false);
+        press("z", true);
+        expect(isPainted()).toBe(true);
+        expect(seedField.value).toBe("0");
         handle.dispose();
     });
 });
