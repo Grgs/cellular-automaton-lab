@@ -15,6 +15,7 @@ import type {
     TileWindow,
     TilingGrids,
     TilingRepeats,
+    TilingSplits,
     TopologyFilmstrip,
     TopologyPreview,
     TopologyPreviewRequest,
@@ -68,6 +69,8 @@ export interface WallBoard extends WallTilingHeader {
     grids?: TilingGrids;
     /** Set by the export for a tiling whose tiles are where a test of their place says so. */
     windows?: TileWindow[];
+    /** Set by the export for a tiling whose large tiles split into smaller ones. */
+    splits?: TilingSplits;
 }
 
 /** A board's size in repeating units, and a patch tiling's depth when not the usual one. */

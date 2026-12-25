@@ -37,6 +37,7 @@ from tools.standalone_wall_data import (
     LINE_GRID_TILINGS,
     MAX_GRID_SIZE,
     MIN_GRID_SIZE,
+    SPLIT_TILINGS,
     WINDOW_TILINGS,
     patch_depths,
     write_wall_data,
@@ -59,6 +60,7 @@ const { createBoardCopies } = await load("wall-copies");
 const { createGridTiles } = await load("wall-grids");
 const { createRepeatingPlane, createTiledPlane, planeCells } = await load("wall-plane");
 const { createWindowTiles } = await load("wall-windows");
+const { createSplitTiles } = await load("wall-splits");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
@@ -66,13 +68,17 @@ const { filmstrips, previews, touching, copies, planes, tiles } = JSON.parse(rea
 const planeFor = ({ corner_neighbors, ...request }) => {
     const tiling = read(request.geometry);
     const shown = board(tiling, engine.previewSize(tiling, request));
-    const { repeats, grids, windows } = shown;
+    const { repeats, grids, windows, splits } = shown;
     const preview = {
-        ...engine.previewFromBoard(shown, request), repeats, grids, windows, corner_neighbors,
+        ...engine.previewFromBoard(shown, request),
+        repeats, grids, windows, splits, corner_neighbors,
     };
     return repeats
         ? createRepeatingPlane(preview, createBoardCopies(preview))
-        : createTiledPlane(preview, createGridTiles(preview) ?? createWindowTiles(preview));
+        : createTiledPlane(
+            preview,
+            createGridTiles(preview) ?? createWindowTiles(preview) ?? createSplitTiles(preview),
+        );
 };
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
@@ -683,7 +689,7 @@ class WallEngineParityTests(WallEngineTestCase):
 
 
 class ComputedTilingParityTests(WallEngineTestCase):
-    geometries = (*LINE_GRID_TILINGS, *WINDOW_TILINGS)
+    geometries = (*LINE_GRID_TILINGS, *WINDOW_TILINGS, *SPLIT_TILINGS)
     # Where two depths more than the board's is not much larger. The first gaps of
     # windows that were a little too small lay just past depth 44.
     larger_depths: ClassVar[dict[str, int]] = {"socolar-hexagonal": 60}
@@ -724,13 +730,21 @@ class ComputedTilingParityTests(WallEngineTestCase):
                 self._assert_same(actual["named"], keys)
                 if request["geometry"] in WINDOW_TILINGS:
                     self.assertEqual(actual["names"], request["ids"])
-                elif LINE_GRID_TILINGS[request["geometry"]].get("ids_count_lines"):
+                elif LINE_GRID_TILINGS.get(request["geometry"], {}).get("ids_count_lines"):
                     # It is Python's own, but for a tile on the line between two sectors.
                     for cell, name in zip(patch.cells, actual["names"], strict=True):
                         sectors = (math.atan2(*reversed(cell.center)) / math.pi * 5 - 1) / 2
                         if abs(sectors - round(sectors)) < 1e-5:
                             name = ":".join([name[:2], cell.id[3], name[5:]])
                         self.assertEqual(name, cell.id)
+                elif request["geometry"] in SPLIT_TILINGS:
+                    # It is Python's own, but for the sign that rounding leaves on a zero.
+                    self.assertEqual(
+                        *(
+                            [f"{name}:".replace(":-0.0:", ":0.0:") for name in names]
+                            for names in (actual["names"], request["ids"])
+                        )
+                    )
                 self._assert_same(actual["kinds"], [cell.kind for cell in patch.cells])
                 farthest = max(
                     min(math.dist(corner, other) for other in outline)

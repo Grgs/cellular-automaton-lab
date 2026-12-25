@@ -238,6 +238,22 @@ const SAME_CORNER = 1e-4;
 /** Neighbors are looked up again and again, but not all of a long journey's are kept. */
 const MAX_KNOWN_NEIGHBORS = 100_000;
 
+/** The same answers, worked out once for each tile. */
+function remembering(neighborsOf: TileSource["neighborsOf"]): TileSource["neighborsOf"] {
+    const known = new Map<number, readonly number[]>();
+    return (key) => {
+        let neighbors = known.get(key);
+        if (!neighbors) {
+            neighbors = neighborsOf(key);
+            if (known.size >= MAX_KNOWN_NEIGHBORS) {
+                known.clear();
+            }
+            known.set(key, neighbors);
+        }
+        return neighbors;
+    };
+}
+
 /** The plane of a tiling whose tiles come from a source. */
 export function createTiledPlane(
     { corner_neighbors: cornersAsked, grids }: Pick<TopologyPreview, "corner_neighbors" | "grids">,
@@ -247,7 +263,7 @@ export function createTiledPlane(
     const indexes = new Map(tiles.board.map((key, index) => [key, index]));
     const kinds: string[] = [];
     const rows = new Map<string, StepBoard["cells"][number]>();
-    const known = new Map<number, readonly number[]>();
+    const sharingSides = remembering(tiles.neighborsOf);
 
     function rowOf(key: number): StepBoard["cells"][number] {
         const kind = tiles.kindOf(key);
@@ -265,7 +281,7 @@ export function createTiledPlane(
         for (const corner of tiles.outlineOf(key)) {
             const around = new Set([key]);
             for (const tile of around) {
-                for (const neighbor of tiles.neighborsOf(tile)) {
+                for (const neighbor of sharingSides(tile)) {
                     const isAtCorner = tiles
                         .outlineOf(neighbor)
                         .some(({ x, y }) => Math.hypot(x - corner.x, y - corner.y) < SAME_CORNER);
@@ -280,17 +296,7 @@ export function createTiledPlane(
         return [...found];
     }
 
-    function neighborsOf(key: number): readonly number[] {
-        let neighbors = known.get(key);
-        if (!neighbors) {
-            neighbors = cornersToo ? touching(key) : tiles.neighborsOf(key);
-            if (known.size >= MAX_KNOWN_NEIGHBORS) {
-                known.clear();
-            }
-            known.set(key, neighbors);
-        }
-        return neighbors;
-    }
+    const neighborsOf = cornersToo ? remembering(touching) : sharingSides;
 
     return {
         tiles,

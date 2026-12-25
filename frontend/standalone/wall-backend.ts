@@ -172,12 +172,13 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
                     request,
                 );
                 if (preview) {
-                    const { repeats, grids, windows } = board;
+                    const { repeats, grids, windows, splits } = board;
                     return {
                         ...preview,
                         ...(repeats ? { repeats } : {}),
                         ...(grids ? { grids } : {}),
                         ...(windows ? { windows } : {}),
+                        ...(splits ? { splits } : {}),
                         ...(request.corner_neighbors ? { corner_neighbors: true as const } : {}),
                     };
                 }

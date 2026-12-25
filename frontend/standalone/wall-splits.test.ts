@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+
+import ammannBeenkerSplits from "../test-fixtures/ammann-beenker-splits.json";
+import type { TilingSplits, TopologyPreview } from "../types/domain.js";
+import { stepperFor } from "./wall-engine.js";
+import { createTiledPlane, planeCells } from "./wall-plane.js";
+import { createSplitTiles } from "./wall-splits.js";
+
+const splits = ammannBeenkerSplits as unknown as TilingSplits;
+const anywhere = createSplitTiles({ cells: [], splits })!;
+const cells = anywhere.keysIn({ x: -6, y: -6, width: 12, height: 12 }).map((key) => ({
+    id: anywhere.idOf(key),
+    kind: anywhere.kindOf(key),
+    center: anywhere.centerOf(key),
+})) as TopologyPreview["cells"];
+const tiles = createSplitTiles({ cells, splits })!;
+const plane = createTiledPlane({}, tiles);
+
+describe("tiles from splitting larger ones", () => {
+    it("names tiles as Python does", () => {
+        // Two of the board's tiles, one of each shape.
+        expect(cells.map(({ id }) => id)).toEqual(
+            expect.arrayContaining(["abr:0:0:0", "abs:-1.707107:-1.707107:-0.707107:-0.707107"]),
+        );
+        for (const [index, { id }] of cells.entries()) {
+            expect(plane.keyOf(id)).toBe(plane.keyOn(index));
+        }
+        // The board's own name stays, though a zero in it may have a sign.
+        const at = cells.findIndex(({ id }) => id.startsWith("abs:0.0:"));
+        const signed = cells[at]!.id.replace("abs:0.0:", "abs:-0.0:");
+        const board = cells.map((cell, index) => (index === at ? { ...cell, id: signed } : cell));
+        const renamed = createSplitTiles({ cells: board, splits })!;
+        expect(renamed.idOf(renamed.board[at]!)).toBe(signed);
+        expect(renamed.keyOf(cells[at]!.id)).toBe(renamed.keyOf(signed));
+    });
+
+    it("reads the name of any tile, and of nothing else", () => {
+        const found = tiles.keysIn({ x: -70_000, y: 41_000, width: 6, height: 6 });
+        const rhomb = found.find((key) => tiles.kindOf(key) === "rhomb")!;
+        const square = found.find((key) => tiles.kindOf(key) === "square")!;
+        for (const key of [rhomb, square]) {
+            expect(plane.keyOf(plane.idOf(key))).toBe(key);
+            expect(plane.indexOf(key)).toBeUndefined();
+        }
+        const [, turn, x = "", y] = plane.idOf(rhomb).split(":");
+        const [, left, top, ...end] = plane.idOf(square).split(":");
+        // Rounded another way, it is still the same tile.
+        expect(plane.keyOf(`abr:${turn}:n${Number(x.slice(1)) + 1}:${y}`)).toBe(rhomb);
+        for (const other of [
+            `abr:${turn}:n${Number(x.slice(1)) + 9000}:${y}`,
+            `abr:${Number(turn) + 360}:${x}:${y}`,
+            `abr:${turn}:${x}`,
+            `abr:${turn}:${x}:${y}:0`,
+            `abr:${turn}:-1.5:2.5`,
+            "abr:0:p9000000000000:0",
+            `abs:${left}:${top}`,
+            `abs:${end.join(":")}:${left}:${top}`,
+            `abs:${left}:${top}:${left}:${top}`,
+            `other:${turn}:${x}:${y}`,
+            "abs:",
+            "c:1:2",
+            "",
+        ]) {
+            expect(plane.keyOf(other), other).toBeUndefined();
+        }
+    });
+
+    it("has one tile on every side, and one at every point, however far out", () => {
+        for (const [x, y] of [
+            [-6, -6],
+            [-120, 1],
+            [250_000, -300_000],
+        ] as const) {
+            const keys = tiles.keysIn({ x, y, width: 12, height: 12 });
+            expect(keys.length).toBeGreaterThan(100);
+            expect(new Set(keys).size).toBe(keys.length);
+            for (const key of keys) {
+                const around = tiles.neighborsOf(key);
+                expect(new Set(around).size).toBe(4);
+                for (const neighbor of around) {
+                    expect(tiles.neighborsOf(neighbor)).toContain(key);
+                }
+                const center = tiles.centerOf(key);
+                expect(tiles.at(center.x, center.y)).toBe(key);
+            }
+        }
+    });
+
+    it("has no tiles past the largest ones", () => {
+        expect(tiles.at(1e12, 0)).toBe(-1);
+        expect(tiles.keysIn({ x: 1e12, y: 0, width: 9, height: 9 })).toEqual([]);
+        expect(() => tiles.kindOf(-1)).toThrow(RangeError);
+    });
+
+    it("has nothing to say about a board that is not a part of the tiling", () => {
+        const [first, ...others] = cells;
+        const moved = { ...first!, center: { x: first!.center.x + 0.01, y: first!.center.y } };
+        expect(createSplitTiles({ cells: [moved, ...others], splits })).toBeNull();
+        const renamed = { ...first!, kind: "other" };
+        expect(createSplitTiles({ cells: [renamed, ...others], splits })).toBeNull();
+        expect(createSplitTiles({ cells })).toBeNull();
+    });
+
+    it("runs a wave outward from anywhere", () => {
+        const wave = stepperFor("penrose-greenberg-hastings")!;
+        const start = tiles.at(-900, 1200);
+        const next = plane.step(planeCells([[start, 1]]), wave)!;
+        const lit = [...next.keys].filter((_, at) => next.states[at] === 1);
+        expect(lit.sort()).toEqual([...plane.neighborsOf(start)].sort());
+    });
+});

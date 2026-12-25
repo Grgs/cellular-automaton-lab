@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from typing import Any
 
 from backend.simulation.aperiodic_family_manifest import AMMANN_RHOMB_KIND, AMMANN_SQUARE_KIND
 from backend.simulation.aperiodic_support import (
@@ -56,6 +57,67 @@ def _ab_vector(coefficients: tuple[int, ...], orientation: int, length: float) -
         direction = _AB_DIRECTIONS[(orientation + index) % 8]
         point = point + (direction * (coefficient * length))
     return point
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there.
+
+    Every shape is listed once for each way it can be turned. A square's two halves are
+    always an ``RSquare`` and an ``LSquare`` across from it, so the first stands for the
+    whole square and the second for nothing.
+    """
+    names = tuple(_AB_SUBSTITUTIONS)
+
+    def point(coefficients: tuple[int, ...], orientation: int) -> list[float]:
+        # Whole steps counted first, and no cosines, whose last digit depends on the
+        # platform: this way the export is the same everywhere.
+        steps = [0] * 4
+        for index, coefficient in enumerate(coefficients):
+            direction = (orientation + index) % 8
+            steps[direction % 4] += coefficient if direction < 4 else -coefficient
+        across, up_right, up, up_left = steps
+        diagonal = math.sqrt(0.5)
+        return [
+            across + (up_right - up_left) * diagonal,
+            up + (up_right + up_left) * diagonal,
+        ]
+
+    def tile(name: str, orientation: int) -> dict[str, Any]:
+        if name == "rhomb":
+            return {
+                "prefix": f"abr:{orientation * 45}",
+                "kind": AMMANN_RHOMB_KIND,
+                "outline": [point(vertex, orientation) for vertex in _AB_RHOMB_VERTICES],
+                "named": [point((), orientation)],
+            }
+        start, corner, end = _AB_TRIANGLE_VERTICES
+        return {
+            "prefix": "abs",
+            "kind": AMMANN_SQUARE_KIND,
+            "outline": [point(vertex, orientation) for vertex in (start, corner, end, (0, 0, 1))],
+            # The corners that the halves share, in the order that ids have them.
+            "named": sorted(point(vertex, orientation) for vertex in (start, end)),
+            "decimals": True,
+        }
+
+    return {
+        "growth": SILVER_RATIO,
+        "tiles": [
+            {
+                "pieces": [
+                    [
+                        names.index(child) * 8 + (orientation + turn) % 8,
+                        *point(origin, orientation),
+                    ]
+                    for child, origin, turn in _AB_SUBSTITUTIONS[name]
+                ],
+                **({} if name == "LSquare" else {"shape": tile(name, orientation)}),
+            }
+            for name in names
+            for orientation in range(8)
+        ],
+        "start": [[names.index("rhomb") * 8 + orientation, 0.0, 0.0] for orientation in range(8)],
+    }
 
 
 def _ab_vertices(name: str, anchor: Vec, orientation: int, length: float) -> tuple[Vec, ...]:
