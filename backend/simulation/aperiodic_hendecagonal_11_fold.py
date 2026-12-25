@@ -37,7 +37,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
 from backend.simulation.aperiodic_support import AperiodicPatch
 
-_TILING = RhombMultigridTiling(
+TILING = RhombMultigridTiling(
     tile_family=HENDECAGONAL_11_FOLD_TILE_FAMILY,
     # A hendecagrid: ``symmetry=11`` makes each family-normal step 2*pi/11, and
     # eleven offsets select the eleven families. Because 11 is prime there are no
@@ -68,4 +68,4 @@ _TILING = RhombMultigridTiling(
 
 def build_hendecagonal_11_fold_patch(patch_depth: int) -> AperiodicPatch:
     """Build the 11-fold hendecagonal rhomb tiling patch."""
-    return _TILING.build_patch(patch_depth)
+    return TILING.build_patch(patch_depth)

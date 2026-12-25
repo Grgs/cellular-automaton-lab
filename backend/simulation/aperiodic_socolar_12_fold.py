@@ -32,7 +32,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
 from backend.simulation.aperiodic_support import AperiodicPatch
 
-_TILING = RhombMultigridTiling(
+TILING = RhombMultigridTiling(
     tile_family=SOCOLAR_12_FOLD_TILE_FAMILY,
     # A dodecagrid: ``symmetry=12`` makes each family-normal step 30 degrees, and
     # six offsets select the six families at 0, 30, ..., 150 degrees (their
@@ -56,11 +56,9 @@ _TILING = RhombMultigridTiling(
     ),
     direction_buckets=6,
     direction_label_step=30,
-    # Six families leave every sector wide enough for the builder's usual nudge.
-    nudge_epsilon=1e-3,
 )
 
 
 def build_socolar_12_fold_patch(patch_depth: int) -> AperiodicPatch:
     """Build the Socolar dodecagonal rhomb tiling patch."""
-    return _TILING.build_patch(patch_depth)
+    return TILING.build_patch(patch_depth)

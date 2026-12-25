@@ -37,7 +37,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
 from backend.simulation.aperiodic_support import AperiodicPatch
 
-_TILING = RhombMultigridTiling(
+TILING = RhombMultigridTiling(
     tile_family=TRIDECAGONAL_13_FOLD_TILE_FAMILY,
     # A tridecagrid: ``symmetry=13`` makes each family-normal step 2*pi/13, and
     # thirteen offsets select the thirteen families. Because 13 is prime there are
@@ -72,4 +72,4 @@ _TILING = RhombMultigridTiling(
 
 def build_tridecagonal_13_fold_patch(patch_depth: int) -> AperiodicPatch:
     """Build the 13-fold tridecagonal rhomb tiling patch."""
-    return _TILING.build_patch(patch_depth)
+    return TILING.build_patch(patch_depth)
