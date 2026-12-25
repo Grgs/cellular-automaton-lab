@@ -19,8 +19,20 @@ from pathlib import Path
 from typing import Any, Final
 
 from backend.rules import RuleRegistry
-from backend.simulation import aperiodic_heptagonal_7_fold
-from backend.simulation.aperiodic_family_manifest import HEPTAGONAL_7_FOLD_GEOMETRY
+from backend.simulation import (
+    aperiodic_enneagonal_9_fold,
+    aperiodic_hendecagonal_11_fold,
+    aperiodic_heptagonal_7_fold,
+    aperiodic_socolar_12_fold,
+    aperiodic_tridecagonal_13_fold,
+)
+from backend.simulation.aperiodic_family_manifest import (
+    ENNEAGONAL_9_FOLD_GEOMETRY,
+    HENDECAGONAL_11_FOLD_GEOMETRY,
+    HEPTAGONAL_7_FOLD_GEOMETRY,
+    SOCOLAR_12_FOLD_GEOMETRY,
+    TRIDECAGONAL_13_FOLD_GEOMETRY,
+)
 from backend.simulation.aperiodic_rhomb_multigrid import RhombMultigridTiling
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_geometry import regular_geometry
@@ -48,6 +60,10 @@ MAX_GRID_SIZE: Final = 64
 # Never-repeating tilings whose tiles the browser can compute at any place.
 LINE_GRID_TILINGS: Final[dict[str, RhombMultigridTiling]] = {
     HEPTAGONAL_7_FOLD_GEOMETRY: aperiodic_heptagonal_7_fold.TILING,
+    ENNEAGONAL_9_FOLD_GEOMETRY: aperiodic_enneagonal_9_fold.TILING,
+    HENDECAGONAL_11_FOLD_GEOMETRY: aperiodic_hendecagonal_11_fold.TILING,
+    SOCOLAR_12_FOLD_GEOMETRY: aperiodic_socolar_12_fold.TILING,
+    TRIDECAGONAL_13_FOLD_GEOMETRY: aperiodic_tridecagonal_13_fold.TILING,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

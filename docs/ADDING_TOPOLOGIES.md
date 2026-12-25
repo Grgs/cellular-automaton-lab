@@ -107,7 +107,7 @@ python -m tools tilings scaffold-aperiodic `
 
 Notes for the bespoke builders:
 
-- **Multigrid, odd symmetry:** use one line family per fold. At 7-fold and above, pass `nudge_epsilon=1e-5` to `build_multigrid_cells`; the `1e-3` default produces malformed tiles in dense stars.
+- **Multigrid, odd symmetry:** use one line family per fold. Declare the tiling as a `RhombMultigridTiling`, which passes a finer `nudge_epsilon` than the `1e-3` default of `build_multigrid_cells`; the default leaves gaps and overlaps in dense stars and in large patches.
 - **Multigrid, even symmetry:** use half as many line directions as folds (six for 12-fold). Using all of them pairs antiparallel families and produces stray octagons and overlaps.
 - **Rep-tiles:** derive each child transform from the transformed polygon, not from integer cell labels. Reflections and rotations shift a cell's lower-left corner, so a label-based solution can look right at depth 0 and overlap at depth 1. Always test depth 1 or deeper.
 

@@ -36,7 +36,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
 from backend.simulation.aperiodic_support import AperiodicPatch
 
-_TILING = RhombMultigridTiling(
+TILING = RhombMultigridTiling(
     tile_family=ENNEAGONAL_9_FOLD_TILE_FAMILY,
     # An enneagrid: ``symmetry=9`` makes each family-normal step 2*pi/9 (20 deg),
     # and nine offsets select the nine families at 0, 20, ..., 160 degrees. Because
@@ -69,4 +69,4 @@ _TILING = RhombMultigridTiling(
 
 def build_enneagonal_9_fold_patch(patch_depth: int) -> AperiodicPatch:
     """Build the 9-fold enneagonal rhomb tiling patch."""
-    return _TILING.build_patch(patch_depth)
+    return TILING.build_patch(patch_depth)

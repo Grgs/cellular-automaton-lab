@@ -32,11 +32,12 @@ Vertices = tuple[tuple[float, float], ...]
 _ANGLE_TOLERANCE_DEGREES = 4.0
 
 # The multigrid builder samples each intersection's sectors by stepping a small
-# perpendicular nudge off every ray. Odd-fold stars have narrow thin-rhombus
-# sectors where a 1e-3 nudge can land in the wrong one and yield a malformed
-# quadrilateral. This value stays inside every sector while remaining well above
+# perpendicular nudge off every ray. A third line can pass very close to an
+# intersection, and the larger the patch, the closer one does; a nudge that steps
+# over it yields a gap and an overlap. The builder's usual 1e-3 does so within a
+# few thousand cells, and 1e-5 within 16,000. This value is still well above
 # float-cancellation noise.
-DENSE_STAR_NUDGE_EPSILON = 1e-5
+_NUDGE_EPSILON = 1e-7
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,6 @@ class RhombMultigridTiling:
     rhombs: tuple[RhombClass, ...]
     direction_buckets: int
     direction_label_step: int = 1
-    nudge_epsilon: float = DENSE_STAR_NUDGE_EPSILON
 
     def half_extent(self, patch_depth: int) -> float:
         return self.base_half_extent * (self.depth_growth ** max(0, int(patch_depth)))
@@ -101,7 +101,7 @@ class RhombMultigridTiling:
             self.half_extent(depth),
             symmetry=self.symmetry,
             offsets=self.offsets,
-            nudge_epsilon=self.nudge_epsilon,
+            nudge_epsilon=_NUDGE_EPSILON,
         ):
             rhomb = self.classify(cell.vertices)
             if rhomb is None:
