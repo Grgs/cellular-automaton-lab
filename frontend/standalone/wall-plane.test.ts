@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TopologyPreview } from "../types/domain.js";
 import { createBoardCopies } from "./wall-copies.js";
-import { createWallPlane, planeCells, samePlaneCells } from "./wall-plane.js";
+import { createRepeatingPlane, planeCells, samePlaneCells } from "./wall-plane.js";
 
 /** Triangles that take turns, as on the triangle grid: two tiles with the same ids. */
 function triangles(size: number): TopologyPreview {
@@ -39,7 +39,7 @@ function triangles(size: number): TopologyPreview {
 function setup() {
     const preview = triangles(6);
     const copies = createBoardCopies(preview)!;
-    return { preview, copies, plane: createWallPlane(preview, copies)! };
+    return { preview, copies, plane: createRepeatingPlane(preview, copies)! };
 }
 
 describe("wall plane", () => {

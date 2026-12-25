@@ -1,45 +1,59 @@
 /**
  * The endless tiling that a board is a part of.
  *
- * One block of cells, repeated at even steps, covers the whole plane. So a cell
- * anywhere is a copy of one in the block, and a view of any part of the tiling
- * takes no more than knowing which blocks reach into it.
+ * Where a tiling repeats, one block of cells at even steps covers the whole plane.
+ * So a cell anywhere is a copy of one in the block, and a view of any part of the
+ * tiling takes no more than knowing which blocks reach into it. Where a tiling never
+ * repeats, its plane works out each tile in view.
  */
 
 import type { BoardCopies, CellCopy } from "../standalone/wall-copies.js";
-import type { WallPlane } from "../standalone/wall-plane.js";
+import type {
+    RepeatingPlane,
+    TiledPlane,
+    TileSource,
+    WallPlane,
+} from "../standalone/wall-plane.js";
 import type { PointPayload, TopologyPreview, TopologyPreviewCell } from "../types/domain.js";
-import { createCellFinder, createCellTracer, type CellPlace } from "./board-cells.js";
+import { createCellFinder, createCellTracer } from "./board-cells.js";
 import type { WindowFrame } from "./board-window.js";
 import { computeBounds, polygonArea } from "./compare-thumbnail.js";
 
-/** A cell anywhere: the board's cell that it copies, how many blocks away, and its own center. */
-export interface EndlessPlace extends CellPlace, CellCopy {}
+/** A cell anywhere, by its number on the plane, and its center. */
+export interface EndlessPlace {
+    readonly key: number;
+    readonly center: PointPayload;
+}
 
-export interface EndlessTiling {
-    /** The block's cells, as indexes on the board. */
-    readonly block: readonly number[];
+interface TilingBasics {
     /** The area of an average cell. */
     readonly cellArea: number;
     at(x: number, y: number): EndlessPlace | null;
-    /** Where a cell is, given the one in the block that it copies. */
-    placeOf(cell: CellCopy): EndlessPlace;
+    placeOf(key: number): EndlessPlace;
+    /** A cell with its id and its outline, where it is. */
+    cellOf(key: number): TopologyPreviewCell;
     /** The cells whose centers are in a frame. */
     placesIn(frame: WindowFrame): EndlessPlace[];
+    /** The cells a straight line, or an upright rectangle, passes through. */
+    line(from: EndlessPlace, to: EndlessPlace): number[];
+    rectangle(from: EndlessPlace, to: EndlessPlace): number[];
+    /** The outlines of a cell and then of its neighbors. */
+    outlines(place: EndlessPlace): PointPayload[][];
+}
+
+/** A cell that is also a copy of one on the board, so many blocks away from it. */
+export interface RepeatingPlace extends EndlessPlace, CellCopy {}
+
+export interface RepeatingTiling extends TilingBasics {
+    /** The block's cells, as indexes on the board. */
+    readonly block: readonly number[];
+    placeOf(key: number): RepeatingPlace;
     /** The copy of a cell in the block that is nearest to a point. */
-    nearest(index: number, point: PointPayload): EndlessPlace;
-    /**
-     * The cells a straight line, or an upright rectangle, passes through: the
-     * board's cells that they copy, or their own numbers on a plane.
-     */
-    line(from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[];
-    rectangle(from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[];
+    nearest(index: number, point: PointPayload): RepeatingPlace;
     /** How far a block is from the one on the board. */
     offsetOf(columns: number, rows: number): PointPayload;
     /** How far each block that reaches into the frame is from the one on the board. */
     blocksIn(frame: WindowFrame): PointPayload[];
-    /** The outlines of a cell and then of its neighbors, where they are. */
-    outlines(place: CellPlace): PointPayload[][];
     /** The whole blocks that best take one point to another, and how far off they end. */
     blocksBetween(
         from: PointPayload,
@@ -47,15 +61,73 @@ export interface EndlessTiling {
     ): { columns: number; rows: number; gap: number };
 }
 
+export interface TiledTiling extends TilingBasics {
+    readonly tiles: TileSource;
+}
+
+export type EndlessTiling = RepeatingTiling | TiledTiling;
+
+/** What follows from where the cells are and which are neighbors. */
+function shapesOn(
+    cells: readonly TopologyPreviewCell[],
+    { neighborsOf }: Pick<WallPlane, "neighborsOf">,
+    { at, cellOf }: Pick<TilingBasics, "at" | "cellOf">,
+): Pick<TilingBasics, "line" | "rectangle" | "outlines"> {
+    const tracer = createCellTracer(cells, (x, y) => at(x, y)?.key ?? -1);
+    const trace =
+        (shape: "line" | "rectangle") =>
+        (from: EndlessPlace, to: EndlessPlace): number[] =>
+            tracer[shape](
+                { index: from.key, center: from.center },
+                { index: to.key, center: to.center },
+            );
+    return {
+        line: trace("line"),
+        rectangle: trace("rectangle"),
+        outlines: ({ key }) => [key, ...neighborsOf(key)].map((cell) => cellOf(cell).vertices),
+    };
+}
+
+/** The whole of a tiling that never repeats. */
+export function createTiledTiling(
+    { cells }: Pick<TopologyPreview, "cells">,
+    plane: TiledPlane,
+): TiledTiling {
+    const { tiles } = plane;
+    const area = cells.reduce((total, { vertices }) => total + polygonArea(vertices), 0);
+    const placeOf = (key: number): EndlessPlace => ({ key, center: tiles.centerOf(key) });
+    const at = (x: number, y: number): EndlessPlace | null => {
+        const key = tiles.at(x, y);
+        return key < 0 ? null : placeOf(key);
+    };
+    const cellOf = (key: number): TopologyPreviewCell => ({
+        id: tiles.idOf(key),
+        kind: tiles.kindOf(key),
+        center: tiles.centerOf(key),
+        vertices: tiles.outlineOf(key),
+    });
+    return {
+        tiles,
+        cellArea: area / Math.max(1, cells.length),
+        at,
+        placeOf,
+        cellOf,
+        placesIn: (frame) => tiles.keysIn(frame).map(placeOf),
+        ...shapesOn(cells, plane, { at, cellOf }),
+    };
+}
+
 function moved(cell: TopologyPreviewCell, dx: number, dy: number): TopologyPreviewCell {
     const move = ({ x, y }: PointPayload): PointPayload => ({ x: x + dx, y: y + dy });
     return { ...cell, center: move(cell.center), vertices: cell.vertices.map(move) };
 }
 
-export function createEndlessTiling(
+/** The whole of a tiling that repeats. */
+export function createRepeatingTiling(
     { cells }: Pick<TopologyPreview, "cells">,
-    { block, across, down, around }: BoardCopies,
-): EndlessTiling {
+    { block, across, down }: BoardCopies,
+    plane: RepeatingPlane,
+): RepeatingTiling {
     const blockCells = block.flatMap((index) => {
         const cell = cells[index];
         return cell && cell.vertices.length >= 3 ? [{ index, cell }] : [];
@@ -95,30 +167,37 @@ export function createEndlessTiling(
     });
     const finder = createCellFinder(near.map(({ cell }) => cell));
 
-    function at(x: number, y: number): EndlessPlace | null {
+    function placed(copy: CellCopy): RepeatingPlace {
+        const { x, y } = offset(copy.columns, copy.rows);
+        const center = cells[copy.index]?.center ?? { x: 0, y: 0 };
+        return {
+            ...copy,
+            key: plane.keyAt(copy),
+            center: { x: center.x + x, y: center.y + y },
+        };
+    }
+
+    function at(x: number, y: number): RepeatingPlace | null {
         const [column, row] = inSteps({ x, y }).map(Math.floor) as [number, number];
         const from = offset(column, row);
-        const found = near[finder.at(x - from.x, y - from.y)];
-        return found
-            ? {
-                  index: found.copy.index,
-                  columns: found.copy.columns + column,
-                  rows: found.copy.rows + row,
-                  center: {
-                      x: found.cell.center.x + from.x,
-                      y: found.cell.center.y + from.y,
-                  },
-              }
+        const { copy } = near[finder.at(x - from.x, y - from.y)] ?? {};
+        return copy
+            ? placed({
+                  index: copy.index,
+                  columns: copy.columns + column,
+                  rows: copy.rows + row,
+              })
             : null;
     }
 
-    function placeOf({ index, columns, rows }: CellCopy): EndlessPlace {
+    function cellOf(key: number): TopologyPreviewCell {
+        const { index, columns, rows } = plane.copyOf(key);
         const { x, y } = offset(columns, rows);
-        const center = cells[index]?.center ?? { x: 0, y: 0 };
-        return { index, columns, rows, center: { x: center.x + x, y: center.y + y } };
+        const cell = cells[index] ?? { id: "", kind: "", center: { x: 0, y: 0 }, vertices: [] };
+        return { ...moved(cell, x, y), id: plane.idOf(key) };
     }
 
-    function nearest(index: number, { x, y }: PointPayload): EndlessPlace {
+    function nearest(index: number, { x, y }: PointPayload): RepeatingPlace {
         const center = cells[index]?.center ?? { x: 0, y: 0 };
         const [column, row] = inSteps({ x: x - center.x, y: y - center.y });
         const away = (place: EndlessPlace): number =>
@@ -127,7 +206,7 @@ export function createEndlessTiling(
         return [0, 1]
             .flatMap((below) => [0, 1].map((right) => [right, below] as const))
             .map(([right, below]) =>
-                placeOf({
+                placed({
                     index,
                     columns: Math.floor(column) + right,
                     rows: Math.floor(row) + below,
@@ -153,32 +232,18 @@ export function createEndlessTiling(
         return found;
     }
 
-    const blockOutlines = blockCells.map(({ cell }) => cell);
-    const onBoard = createCellTracer(blockOutlines, (x, y) => at(x, y)?.index ?? -1);
-    const trace =
-        (shape: "line" | "rectangle") =>
-        (from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[] =>
-            plane
-                ? createCellTracer(blockOutlines, (x, y) => {
-                      const place = at(x, y);
-                      return place ? plane.keyAt(place) : -1;
-                  })[shape](
-                      { index: plane.keyAt(from), center: from.center },
-                      { index: plane.keyAt(to), center: to.center },
-                  )
-                : onBoard[shape](from, to);
-
     const area = blockCells.reduce((total, { cell }) => total + polygonArea(cell.vertices), 0);
     return {
         block,
         cellArea: area / Math.max(1, blockCells.length),
         at,
-        placeOf,
-        placesIn(frame): EndlessPlace[] {
+        placeOf: (key) => placed(plane.copyOf(key)),
+        cellOf,
+        placesIn(frame): RepeatingPlace[] {
             const { x, y, width, height } = frame;
             return blocksIn(frame).flatMap(([columns, rows]) =>
                 block
-                    .map((index) => placeOf({ index, columns, rows }))
+                    .map((index) => placed({ index, columns, rows }))
                     .filter(
                         ({ center }) =>
                             center.x >= x &&
@@ -190,19 +255,12 @@ export function createEndlessTiling(
         },
         nearest,
         offsetOf: offset,
-        line: trace("line"),
-        rectangle: trace("rectangle"),
         blocksIn: (frame) => blocksIn(frame).map(([column, row]) => offset(column, row)),
-        outlines({ index, center }): PointPayload[][] {
-            const onBoard = cells[index]?.center ?? center;
-            return [{ index, columns: 0, rows: 0 }, ...around(index)].flatMap((neighbor) => {
-                const cell = cells[neighbor.index];
-                const { x, y } = offset(neighbor.columns, neighbor.rows);
-                return cell
-                    ? [moved(cell, x + center.x - onBoard.x, y + center.y - onBoard.y).vertices]
-                    : [];
-            });
-        },
+        ...shapesOn(
+            blockCells.map(({ cell }) => cell),
+            plane,
+            { at, cellOf },
+        ),
         blocksBetween(from, to) {
             const [column, row] = inSteps({ x: to.x - from.x, y: to.y - from.y });
             const columns = Math.round(column);

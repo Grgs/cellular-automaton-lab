@@ -294,6 +294,19 @@ export interface TilingRepeats {
     checkerboard: boolean;
 }
 
+/**
+ * The sets of evenly spaced parallel lines that a never-repeating tiling comes from.
+ * Each point where two lines cross is one of its tiles.
+ */
+export interface TilingGrids {
+    /** Each set is turned from the one before by a full turn divided by this. */
+    symmetry: number;
+    /** Per set, how far its first line is from the origin. */
+    offsets: number[];
+    /** The tiles, from the narrowest: how their ids start, and their kinds. */
+    tiles: [prefix: string, kind: string][];
+}
+
 export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
@@ -306,6 +319,10 @@ export interface TopologyPreview {
     neighbors: number[][];
     /** Set for a tiling that repeats. */
     repeats?: TilingRepeats;
+    /** Set for a tiling that never repeats, but whose tiles are known at any place. */
+    grids?: TilingGrids;
+    /** Set when tiles that touch at a corner count as neighbors too. */
+    corner_neighbors?: true;
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */
     order?: string[];
     /** Live cell ids for a named shape's placement; present only when a pattern was requested. */

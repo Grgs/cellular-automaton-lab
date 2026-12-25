@@ -35,8 +35,6 @@ export interface BoardCopies {
     readonly neighbors: readonly (readonly number[])[];
     /** The steps, in units, from a tile in this row of units to its neighbors. */
     steps(tile: number, y: number): readonly NeighborStep[];
-    /** Where a cell's neighbors are on the endless tiling. */
-    around(index: number): readonly CellCopy[];
     /** The cell of the endless tiling with this tile, in this unit; its index is in `block`. */
     find(tile: number, x: number, y: number): CellCopy | null;
     /** One cell of every kind of copy. */
@@ -129,12 +127,6 @@ export function createBoardCopies({
             ),
         ),
         steps: stepsFrom,
-        around(index): CellCopy[] {
-            const [face, x, y] = places[index] ?? [-1, 0, 0];
-            return stepsFrom(face, y).flatMap(
-                ([otherFace, dx, dy]) => find(otherFace, x + dx, y + dy) ?? [],
-            );
-        },
         find,
         block: [...groups.values()].flatMap(([first]) => first ?? []),
         of(index): readonly number[] {

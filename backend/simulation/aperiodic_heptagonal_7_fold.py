@@ -35,7 +35,7 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_rhomb_multigrid import RhombClass, RhombMultigridTiling
 from backend.simulation.aperiodic_support import AperiodicPatch
 
-_TILING = RhombMultigridTiling(
+TILING = RhombMultigridTiling(
     tile_family=HEPTAGONAL_7_FOLD_TILE_FAMILY,
     # A heptagrid: ``symmetry=7`` makes each family-normal step 2*pi/7, and seven
     # offsets select the seven families at 0, 2*pi/7, ..., 12*pi/7. Because 7 is
@@ -64,4 +64,4 @@ _TILING = RhombMultigridTiling(
 
 def build_heptagonal_7_fold_patch(patch_depth: int) -> AperiodicPatch:
     """Build the 7-fold heptagonal rhomb tiling patch."""
-    return _TILING.build_patch(patch_depth)
+    return TILING.build_patch(patch_depth)

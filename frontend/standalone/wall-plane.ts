@@ -3,15 +3,18 @@
  *
  * Only live cells are kept, so the work grows with the pattern and not with how
  * far it has traveled: in every rule here, a dead cell among dead ones stays dead.
- * A cell is a number that holds its tile and its unit, so a neighbor is a fixed
- * distance away wherever the cell is. Its id is the one that a larger board would
- * give it, with units below zero to the left of the board and above it.
+ *
+ * On a tiling that repeats, a cell is a number that holds its tile and its unit, so
+ * a neighbor is a fixed distance away wherever the cell is. Its id is the one that a
+ * larger board would give it, with units below zero to the left of the board and
+ * above it. A tiling that never repeats has a source of tiles instead, which says
+ * what each number stands for.
  *
  * `tests/unit/test_wall_engine_parity.py` runs this file directly in Node, so keep
  * its imports type-only.
  */
 
-import type { TopologyPreview } from "../types/domain.js";
+import type { PointPayload, TopologyPreview } from "../types/domain.js";
 import type { BoardCopies, CellCopy } from "./wall-copies.js";
 import type { StepBoard, Stepper } from "./wall-engine.js";
 
@@ -30,20 +33,59 @@ export interface PlaneCells {
     readonly states: Uint8Array;
 }
 
-export interface WallPlane {
+interface PlaneBasics {
     /** The cell with this id; undefined when the tiling has none. */
     keyOf(id: string): number | undefined;
     idOf(key: number): string;
-    /** The cell that lies this many blocks from one on the board. */
-    keyAt(cell: CellCopy): number;
-    /** The board's cell that this one copies, and how many blocks away it is. */
-    copyOf(key: number): CellCopy;
+    /** The board's own cell with this index. */
+    keyOn(index: number): number;
     /** The cell's index when it is on the board itself. */
     indexOf(key: number): number | undefined;
     neighborsOf(key: number): readonly number[];
     /** The next generation; null when it has too many live cells to run. */
     step(cells: PlaneCells, stepper: Stepper): PlaneCells | null;
 }
+
+/** The plane of a tiling that repeats: copies of the board's cells. */
+export interface RepeatingPlane extends PlaneBasics {
+    /** The cell that lies this many blocks from one on the board. */
+    keyAt(cell: CellCopy): number;
+    /** The board's cell that this one copies, and how many blocks away it is. */
+    copyOf(key: number): CellCopy;
+}
+
+/** An upright part of the plane. */
+interface Frame {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/** The tiles of a tiling that never repeats, worked out wherever they are asked for. */
+export interface TileSource {
+    /** The numbers of the board's own cells, in its order. */
+    readonly board: readonly number[];
+    keyOf(id: string): number | undefined;
+    /** The id on the board, or one like it that says where the tile is. */
+    idOf(key: number): string;
+    kindOf(key: number): string;
+    centerOf(key: number): PointPayload;
+    outlineOf(key: number): PointPayload[];
+    /** The tiles that share an edge with this one. */
+    neighborsOf(key: number): readonly number[];
+    /** The tile at a point. */
+    at(x: number, y: number): number;
+    /** The tiles whose centers are in a frame. */
+    keysIn(frame: Frame): number[];
+}
+
+/** The plane of a tiling that never repeats. */
+export interface TiledPlane extends PlaneBasics {
+    readonly tiles: TileSource;
+}
+
+export type WallPlane = RepeatingPlane | TiledPlane;
 
 export function planeCells(entries: Iterable<readonly [key: number, state: number]>): PlaneCells {
     const live = [...new Map(entries)].filter(([, state]) => state !== 0).sort(([a], [b]) => a - b);
@@ -63,11 +105,49 @@ export function samePlaneCells(left: PlaneCells, right: PlaneCells): boolean {
     );
 }
 
+/** One generation of the live cells, given what is next to a cell and its row on a board. */
+function stepCells(
+    live: PlaneCells,
+    stepper: Stepper,
+    kinds: string[],
+    neighborsOf: (key: number) => readonly number[],
+    rowOf: (key: number) => StepBoard["cells"][number],
+): PlaneCells | null {
+    // The live cells and then all that touch them, each with the live ones it
+    // touches: only they matter, and neighbors are each other's neighbors.
+    const slots = new Map<number, number>();
+    const reached: number[] = [...live.keys];
+    const near: number[][] = reached.map(() => []);
+    reached.forEach((key, slot) => slots.set(key, slot));
+    live.keys.forEach((key, from) => {
+        for (const neighbor of neighborsOf(key)) {
+            const slot = slots.get(neighbor);
+            if (slot === undefined) {
+                slots.set(neighbor, reached.length);
+                reached.push(neighbor);
+                near.push([from]);
+            } else {
+                near[slot]?.push(from);
+            }
+        }
+    });
+    const before = new Uint8Array(reached.length);
+    before.set(live.states);
+    const after = stepper(before, { kinds, cells: reached.map(rowOf), neighbors: near });
+    const next: [number, number][] = [];
+    after.forEach((state, slot) => {
+        if (state !== 0) {
+            next.push([reached[slot] ?? 0, state]);
+        }
+    });
+    return next.length > MAX_PLANE_CELLS ? null : planeCells(next);
+}
+
 /** Null when the cells' ids do not say which unit they are in. */
-export function createWallPlane(
+export function createRepeatingPlane(
     { cells, repeats }: Pick<TopologyPreview, "cells" | "repeats">,
     copies: BoardCopies,
-): WallPlane | null {
+): RepeatingPlane | null {
     if (!repeats) {
         return null;
     }
@@ -113,6 +193,8 @@ export function createWallPlane(
         return known;
     }
 
+    const neighborsOf = (key: number): number[] => offsetsOf(key).map((offset) => key + offset);
+
     return {
         keyOf(id): number | undefined {
             const [, prefix = "", column, row] = CELL_ID.exec(id) ?? [];
@@ -129,48 +211,93 @@ export function createWallPlane(
             const [tile, x, y] = placeOf(key);
             return `${prefixes[tile] ?? ""}${x}:${y}`;
         },
+        keyOn(index): number {
+            const [tile, x, y] = places[index] ?? [0, 0, 0];
+            return keyFor(tile, x, y);
+        },
         keyAt({ index, columns, rows: down }): number {
             const [tile, x, y] = places[index] ?? [0, 0, 0];
             return keyFor(tile, x + columns * copies.period[0], y + down * copies.period[1]);
         },
         copyOf: (key) => copies.find(...placeOf(key)) ?? { index: -1, columns: 0, rows: 0 },
         indexOf: (key) => indexes.get(key),
-        neighborsOf: (key) => offsetsOf(key).map((offset) => key + offset),
-        step(live, stepper): PlaneCells | null {
-            // The live cells and then all that touch them, each with the live ones it
-            // touches: only they matter, and neighbors are each other's neighbors.
-            const slots = new Map<number, number>();
-            const reached: number[] = [...live.keys];
-            const near: number[][] = reached.map(() => []);
-            reached.forEach((key, slot) => slots.set(key, slot));
-            live.keys.forEach((key, from) => {
-                for (const offset of offsetsOf(key)) {
-                    const neighbor = key + offset;
-                    const slot = slots.get(neighbor);
-                    if (slot === undefined) {
-                        slots.set(neighbor, reached.length);
-                        reached.push(neighbor);
-                        near.push([from]);
-                    } else {
-                        near[slot]?.push(from);
+        neighborsOf,
+        step: (live, stepper) =>
+            stepCells(
+                live,
+                stepper,
+                kinds,
+                neighborsOf,
+                (key) => rows[Math.floor(key / SPAN / SPAN)] ?? ["", 0],
+            ),
+    };
+}
+
+/** How close two corners are when they are the same one. */
+const SAME_CORNER = 1e-4;
+/** Neighbors are looked up again and again, but not all of a long journey's are kept. */
+const MAX_KNOWN_NEIGHBORS = 100_000;
+
+/** The plane of a tiling whose tiles come from a source. */
+export function createTiledPlane(
+    { corner_neighbors: cornersToo }: Pick<TopologyPreview, "corner_neighbors">,
+    tiles: TileSource,
+): TiledPlane {
+    const indexes = new Map(tiles.board.map((key, index) => [key, index]));
+    const kinds: string[] = [];
+    const rows = new Map<string, StepBoard["cells"][number]>();
+    const known = new Map<number, readonly number[]>();
+
+    function rowOf(key: number): StepBoard["cells"][number] {
+        const kind = tiles.kindOf(key);
+        let row = rows.get(kind);
+        if (!row) {
+            row = ["", kinds.push(kind) - 1];
+            rows.set(kind, row);
+        }
+        return row;
+    }
+
+    /** The tiles around each corner, found by going from neighbor to neighbor. */
+    function touching(key: number): number[] {
+        const found = new Set<number>();
+        for (const corner of tiles.outlineOf(key)) {
+            const around = new Set([key]);
+            for (const tile of around) {
+                for (const neighbor of tiles.neighborsOf(tile)) {
+                    const isAtCorner = tiles
+                        .outlineOf(neighbor)
+                        .some(({ x, y }) => Math.hypot(x - corner.x, y - corner.y) < SAME_CORNER);
+                    if (isAtCorner) {
+                        around.add(neighbor);
+                        found.add(neighbor);
                     }
                 }
-            });
-            const before = new Uint8Array(reached.length);
-            before.set(live.states);
-            const board: StepBoard = {
-                kinds,
-                cells: reached.map((key) => rows[Math.floor(key / SPAN / SPAN)] ?? ["", 0]),
-                neighbors: near,
-            };
-            const after = stepper(before, board);
-            const next: [number, number][] = [];
-            after.forEach((state, slot) => {
-                if (state !== 0) {
-                    next.push([reached[slot] ?? 0, state]);
-                }
-            });
-            return next.length > MAX_PLANE_CELLS ? null : planeCells(next);
-        },
+            }
+        }
+        found.delete(key);
+        return [...found];
+    }
+
+    function neighborsOf(key: number): readonly number[] {
+        let neighbors = known.get(key);
+        if (!neighbors) {
+            neighbors = cornersToo ? touching(key) : tiles.neighborsOf(key);
+            if (known.size >= MAX_KNOWN_NEIGHBORS) {
+                known.clear();
+            }
+            known.set(key, neighbors);
+        }
+        return neighbors;
+    }
+
+    return {
+        tiles,
+        keyOf: tiles.keyOf,
+        idOf: tiles.idOf,
+        keyOn: (index) => tiles.board[index] ?? -1,
+        indexOf: (key) => indexes.get(key),
+        neighborsOf,
+        step: (live, stepper) => stepCells(live, stepper, kinds, neighborsOf, rowOf),
     };
 }

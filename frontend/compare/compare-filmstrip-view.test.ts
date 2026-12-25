@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFilmstripView, type FilmstripViewController } from "./compare-filmstrip-view.js";
 import { SETTLED_TICKS } from "./filmstrip-player.js";
+import { tiledPreview, tiledSetup } from "../test-helpers/tiled-board.js";
 import {
     createFilmstripTransport,
     type FilmstripTransportController,
@@ -1355,6 +1356,39 @@ describe("createFilmstripView", () => {
             view.drawBoard("square", 0, { "1:15": 1 }, "endless");
             press(view, "k");
             expect(liveCells(view, "square")).toEqual(["1:7", "1:15"]);
+        });
+
+        it("goes on past the edge of a tiling that never repeats, without copies", async () => {
+            const { view } = mountView({
+                previewTopology: async (request) =>
+                    request.geometry === "hex"
+                        ? repeatingSquare({ geometry: "square" })
+                        : { ...(await squarePreview()), ...tiledPreview() },
+            });
+            await view.load(twoBoardFilmstrip());
+            view.focus("hex");
+            press(view, "k");
+            view.focus("square");
+            expect(paintTool(view, KALEIDOSCOPE).disabled).toBe(true);
+            expect(paintTool(view, ENDLESS).disabled).toBe(false);
+            const { plane } = tiledSetup();
+            const start = plane.tiles.at(0, 0);
+            const far = plane.tiles.at(300, -200);
+            const cells = { [plane.idOf(start)]: 1, [plane.idOf(far)]: 1 };
+            view.drawBoard("square", 0, cells, "endless");
+            press(view, "n");
+            expect(isEndless(view)).toBe(true);
+            expect(view.runAt("square", 0)).toBe("endless");
+            expect(isPressed(view, KALEIDOSCOPE)).toBe(false);
+            expect(view.cellsAt("square", 0)).toEqual(cells);
+            expect(count(view)).toBe("2 live");
+            press(view, "k");
+            expect(isPressed(view, KALEIDOSCOPE)).toBe(false);
+            expect(view.cellsAt("square", 0)).toEqual(cells);
+
+            press(view, "n");
+            expect(isEndless(view)).toBe(false);
+            expect(paintTool(view, KALEIDOSCOPE).disabled).toBe(true);
         });
 
         it("opens a blank board ready to draw, and stays open for it", async () => {

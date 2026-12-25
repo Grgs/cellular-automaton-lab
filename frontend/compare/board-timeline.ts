@@ -9,13 +9,13 @@
 import { createBoardCopies, type BoardCopies } from "../standalone/wall-copies.js";
 import { isSameEverywhere, stepperFor, type StepBoard } from "../standalone/wall-engine.js";
 import {
-    createWallPlane,
     planeCells,
     samePlaneCells,
     type PlaneCells,
     type WallPlane,
 } from "../standalone/wall-plane.js";
 import type { TopologyPreview } from "../types/domain.js";
+import { createPlane } from "./board-plane.js";
 
 export type SparseCells = Record<string, number>;
 
@@ -60,7 +60,7 @@ export interface BoardGrid {
     indexesOf(cellIds: ReadonlySet<string>): readonly number[];
     /** Null where a cell has no copies that run alike: the tiling or the rule rules them out. */
     copies(): BoardCopies | null;
-    /** The endless tiling the board is a part of; null wherever `copies` is. */
+    /** The endless tiling the board is a part of; null where only the board is known. */
     plane(): WallPlane | null;
     /** The next generation, of the board or of the endless pattern it is a part of. */
     step(cells: Uint8Array, isKaleidoscope?: boolean): Uint8Array;
@@ -98,8 +98,7 @@ export function createBoardGrid(preview: TopologyPreview, ruleName: string): Boa
     let plane: WallPlane | null | undefined;
     const planeOnce = (): WallPlane | null => {
         if (plane === undefined) {
-            const found = copiesOnce();
-            plane = found && createWallPlane(preview, found);
+            plane = isSameEverywhere(ruleName) ? createPlane(preview, copiesOnce()) : null;
         }
         return plane;
     };
@@ -256,7 +255,7 @@ export class BoardTimeline {
         const live: [number, number][] = [];
         frame.forEach((state, index) => {
             if (state !== 0) {
-                live.push([plane.keyAt({ index, columns: 0, rows: 0 }), state]);
+                live.push([plane.keyOn(index), state]);
             }
         });
         return planeCells(live);

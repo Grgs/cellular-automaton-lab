@@ -1811,6 +1811,75 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertLessEqual(abs(dark_pixels() / near - 1), 0.2)
         self._expect_clean_console()
 
+    def test_lab_goes_on_past_the_edge_of_a_tiling_that_never_repeats(self) -> None:
+        case = self._case()
+        run = {
+            "seed": "1",
+            "rule": "penrose-greenberg-hastings",
+            "traversal": "bfs",
+            "grid_size": 22,
+            "geometries": ["heptagonal-7-fold"],
+        }
+        encoded = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+        self._open_wall(f"#/compare&run=v1.{encoded}")
+        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+        self._select_compare_board(0)
+        view = case.page.locator(".is-hero .compare-endless")
+        count = case.page.locator(".is-hero .compare-filmstrip-count")
+
+        def live() -> int:
+            return int(str(count.text_content()).split()[0])
+
+        # It can go on, but it has no copies to draw on.
+        expect(
+            case.page.get_by_role("button", name="Draw on every copy of a cell at once")
+        ).to_be_disabled()
+        case.page.keyboard.press("n")
+        expect(view).to_have_count(1)
+        expect(count).to_have_text("1 live")
+
+        # On the board a wave ends at the rim. Here its ring keeps growing.
+        rings = []
+        step = case.page.get_by_role("button", name="Step forward one generation")
+        for generation in (30, 60, 90):
+            step.click(click_count=30)
+            self._expect(".compare-filmstrip-counter").to_have_text(f"gen {generation}")
+            rings.append(live())
+        case.assertGreater(rings[1], 1.6 * rings[0])
+        case.assertGreater(rings[2], 1.3 * rings[1])
+
+        # Far off the board there are tiles to draw on, each with all its neighbors.
+        box = view.bounding_box()
+        assert box is not None
+        middle_x, middle_y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        case.page.keyboard.press("m")
+        for _ in range(12):
+            case.page.mouse.move(middle_x + 300, middle_y + 100)
+            case.page.mouse.down()
+            case.page.mouse.move(middle_x - 300, middle_y - 100, steps=3)
+            case.page.mouse.up()
+        expect(count).to_have_text(f"{rings[2]} live, out of view")
+        case.page.keyboard.press("l")
+        case.page.mouse.move(middle_x - 150, middle_y)
+        case.page.mouse.down()
+        case.page.mouse.move(middle_x + 150, middle_y + 40, steps=4)
+        case.page.mouse.up()
+        expect(count).to_have_text(re.compile(r"^\d+ live$"))
+        drawn = live()
+        case.assertGreater(drawn, rings[2] + 4)
+        case.page.keyboard.press("i")
+        case.page.mouse.click(middle_x, middle_y - 120)
+        self._expect(".compare-cell-readout").to_contain_text("of 4 neighbors live")
+
+        # A refresh brings all of it back, and closing the view keeps it.
+        case.reload_page(wait_until="load")
+        expect(view).to_have_count(1, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 90")
+        expect(count).to_contain_text(f"{drawn} live")
+        case.page.keyboard.press("n")
+        expect(view).to_have_count(0)
+        self._expect_clean_console()
+
     def test_lab_runs_a_tilings_own_rule_and_undoes_back_to_the_wall(self) -> None:
         case = self._case()
         self._open_wall_at_rest()

@@ -22,13 +22,20 @@ import type {
     TopologySpec,
 } from "../types/domain.js";
 import { isSameEverywhere } from "../standalone/wall-engine.js";
-import type { WallPlane } from "../standalone/wall-plane.js";
+import type { RepeatingPlane, WallPlane } from "../standalone/wall-plane.js";
 import type { BoardEdit, BoardRun, SparseCells } from "./board-timeline.js";
 import { createBoardCamera } from "./board-camera.js";
 import { limitlessUpTo } from "./board-limits.js";
 import { createBoardCanvas, type BoardCanvas } from "./board-canvas.js";
-import { createEndlessCanvas, type EndlessCanvas, type LoneCell } from "./board-endless-canvas.js";
-import { createEndlessTiling, type EndlessPlace, type EndlessTiling } from "./board-endless.js";
+import { createEndlessCanvas, type EndlessCanvas } from "./board-endless-canvas.js";
+import type { LoneCell } from "./board-endless-painters.js";
+import {
+    createRepeatingTiling,
+    createTiledTiling,
+    type EndlessPlace,
+    type EndlessTiling,
+    type RepeatingTiling,
+} from "./board-endless.js";
 import { createBoardWindow, type BoardWindow, type WindowFrame } from "./board-window.js";
 import { createColorResolver } from "./canvas-cells.js";
 import { boardPatternCells, boardPatterns, randomCells } from "./compare-board-patterns.js";
@@ -244,6 +251,13 @@ interface EndlessView {
     /** The live cells of a drawing that is there only once, as last shown. */
     cells: readonly LoneCell[];
     inspected: EndlessPlace | null;
+    /** What a kaleidoscope drawing needs; null on a tiling that never repeats. */
+    repeats: EndlessRepeats | null;
+}
+
+interface EndlessRepeats {
+    tiling: RepeatingTiling;
+    plane: RepeatingPlane;
     /** One cell of every kind of copy, to count live cells by. */
     blockIds: ReadonlySet<string>;
 }
@@ -434,6 +448,18 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 ? "This board is too small for copies"
                 : "This rule turns about the middle of the board, so copies would not run alike";
         },
+        getEndlessProblem: () => {
+            const hero = heroEntry();
+            if (!hero?.preview || painting.planeOf(hero.tiling.geometry)) {
+                return null;
+            }
+            if (!isSameEverywhere(options.getRule?.()?.name ?? "")) {
+                return "This rule turns about the middle of the board, so it only runs there";
+            }
+            return hero.preview.repeats
+                ? "This board is too small to show how its tiling goes on"
+                : "Not for this tiling yet: only the tiles on its board are known";
+        },
         isEndless: () => endless !== null,
         onEndless: (isOn) => (isOn ? openEndless() : closeEndless()),
         onPattern: (id) => {
@@ -457,7 +483,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                         width: frame.width / 2,
                         height: frame.height / 2,
                     })
-                    .map((place) => ({ id: plane.idOf(plane.keyAt(place)) }));
+                    .map(({ key }) => ({ id: plane.idOf(key) }));
                 drawHero(randomCells({ cells }, getPaintStates()));
             } else if (preview && focusedGeometry !== null) {
                 // One cell of each kind of copy is enough: the others follow it.
@@ -525,8 +551,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     function cellsToRepeat(
         entry: BoardEntry,
         preview: TopologyPreview,
-        tiling: EndlessTiling,
-        plane: WallPlane,
+        { tiling, plane }: EndlessRepeats,
     ): SparseCells {
         const { keys, states } = painting.planeCellsAt(entry.tiling, player.index) ?? {
             keys: [],
@@ -536,7 +561,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const middle = middleOf(entry);
         const idOf = (index: number): string => preview.cells[index]?.id ?? "";
         const block = tiling.block.flatMap((index) => {
-            const state = live.get(plane.keyAt(tiling.nearest(index, middle)));
+            const state = live.get(tiling.nearest(index, middle).key);
             return state ? [[idOf(index), state] as const] : [];
         });
         // A wave may have left the middle; then everything is copied.
@@ -551,15 +576,14 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     function cellsToKeep(
         entry: BoardEntry,
         preview: TopologyPreview,
-        tiling: EndlessTiling,
-        plane: WallPlane,
+        { tiling, plane }: EndlessRepeats,
     ): SparseCells {
         const shown = painting.cellsAt(entry.tiling, player.index);
         const middle = middleOf(entry);
         return Object.fromEntries(
             tiling.block.flatMap((index) => {
                 const state = shown[preview.cells[index]?.id ?? ""];
-                const key = plane.keyAt(tiling.nearest(index, middle));
+                const { key } = tiling.nearest(index, middle);
                 return state ? [[plane.idOf(key), state] as const] : [];
             }),
         );
@@ -568,7 +592,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     /** Without the board's edge, the Kaleidoscope tool also changes the drawing on show. */
     function changeCopies(): void {
         const hero = heroEntry();
-        if (!hero?.preview || !endless || painting.populationAt(hero.tiling, player.index) === 0) {
+        const repeats = endless?.repeats;
+        if (!hero?.preview || !repeats || painting.populationAt(hero.tiling, player.index) === 0) {
             return;
         }
         const { geometry } = hero.tiling;
@@ -583,8 +608,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const cells = (run === "kaleidoscope" ? cellsToRepeat : cellsToKeep)(
             hero,
             hero.preview,
-            endless.tiling,
-            endless.plane,
+            repeats,
         );
         inspect(hero, null);
         painting.draw(geometry, player.index, cells, run);
@@ -594,17 +618,34 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const hero = heroEntry();
         const copies = hero && painting.copiesOn(hero.tiling.geometry);
         const plane = hero && painting.planeOf(hero.tiling.geometry);
-        if (!hero?.preview || !copies || !plane || endless) {
+        if (!hero?.preview || !plane || endless) {
             return;
         }
         const { preview } = hero;
         const { geometry } = hero.tiling;
-        const tiling = createEndlessTiling(preview, copies);
+        const repeats =
+            copies && !("tiles" in plane)
+                ? {
+                      tiling: createRepeatingTiling(preview, copies, plane),
+                      plane,
+                      blockIds: new Set(
+                          copies.block.flatMap((index) => preview.cells[index]?.id ?? []),
+                      ),
+                  }
+                : null;
+        const tiling = "tiles" in plane ? createTiledTiling(preview, plane) : repeats?.tiling;
+        if (!tiling) {
+            return;
+        }
+        if (!repeats) {
+            // Left on from another board; here there is nothing it could copy.
+            painting.tool.kaleidoscope = false;
+        }
         const isEmpty = painting.populationAt(hero.tiling, player.index) === 0;
         if (!isEmpty && painting.runAt(geometry, player.index) === "board") {
             // From here on, the rim has no effect.
-            if (painting.tool.kaleidoscope) {
-                const cells = cellsToRepeat(hero, preview, tiling, plane);
+            if (repeats && painting.tool.kaleidoscope) {
+                const cells = cellsToRepeat(hero, preview, repeats);
                 painting.draw(geometry, player.index, cells, "kaleidoscope");
             } else {
                 const cells = painting.cellsAt(hero.tiling, player.index);
@@ -619,7 +660,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             canvas: createEndlessCanvas(preview, tiling, resolveColor),
             cells: [],
             inspected: null,
-            blockIds: new Set(copies.block.flatMap((index) => preview.cells[index]?.id ?? [])),
+            repeats,
         };
         // Look around first, or draw where there is nothing to see.
         painting.tool.kind = isEmpty ? "pen" : "move";
@@ -632,21 +673,21 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     }
 
     /** Let the Kaleidoscope tool and the count follow the drawing, as after an undo. */
-    function followDrawing(entry: BoardEntry, { blockIds }: EndlessView, index: number): void {
+    function followDrawing(entry: BoardEntry, { repeats }: EndlessView, index: number): void {
         const { tool } = painting;
         const isFixed =
             isChangingRun ||
             painting.isStroking() ||
             painting.populationAt(entry.tiling, index) === 0;
-        const repeats = painting.runAt(entry.tiling.geometry, index) === "kaleidoscope";
-        if (!isFixed && tool.kaleidoscope !== repeats) {
-            tool.kaleidoscope = repeats;
+        const isCopied = painting.runAt(entry.tiling.geometry, index) === "kaleidoscope";
+        if (!isFixed && tool.kaleidoscope !== isCopied) {
+            tool.kaleidoscope = isCopied;
             inspect(entry, null);
             paintTools.update();
         }
-        if (tool.kaleidoscope) {
-            entry.shown = blockIds;
-            entry.watched = blockIds;
+        if (repeats && tool.kaleidoscope) {
+            entry.shown = repeats.blockIds;
+            entry.watched = repeats.blockIds;
         } else {
             // Nothing leaves a view that can go anywhere, so every cell counts.
             delete entry.shown;
@@ -706,7 +747,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const { plane, tiling } = endless;
         return Object.keys(cells).flatMap((id) => {
             const key = plane.keyOf(id);
-            return key === undefined ? [] : [tiling.placeOf(plane.copyOf(key)).center];
+            return key === undefined ? [] : [tiling.placeOf(key).center];
         });
     }
 
@@ -779,17 +820,12 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
 
     function inspected(entry: BoardEntry): InspectedBoard | null {
         const { geometry } = entry.tiling;
-        const { cells } = entry.preview ?? { cells: [] };
         if (endless && entry.svg && !painting.tool.kaleidoscope) {
             // Only the cell and its neighbors, as the tiling has no end of others.
-            const { plane, inspected: place } = endless;
-            const key = place && plane.keyAt(place);
-            const around = key === null ? [] : [key, ...plane.neighborsOf(key)];
+            const { plane, tiling, inspected: place } = endless;
+            const around = place ? [place.key, ...plane.neighborsOf(place.key)] : [];
             return {
-                cells: around.flatMap((near) => {
-                    const cell = cells[plane.copyOf(near).index];
-                    return cell ? [{ ...cell, id: plane.idOf(near) }] : [];
-                }),
+                cells: around.map(tiling.cellOf),
                 neighbors: [around.slice(1).map((_, index) => index + 1)],
                 svg: entry.svg,
                 states: painting.cellsAt(entry.tiling, player.index),
@@ -1167,13 +1203,13 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     /** The live cells of a drawing that is on the endless tiling once. */
     function loneCells(
         { tiling: board }: BoardEntry,
-        { tiling, plane }: EndlessView,
+        { tiling }: EndlessView,
         index: number,
     ): readonly LoneCell[] {
         const live = painting.planeCellsAt(board, index);
         return live
             ? Array.from(live.keys, (key, at) => ({
-                  ...tiling.placeOf(plane.copyOf(key)),
+                  ...tiling.placeOf(key),
                   state: live.states[at] ?? 0,
               }))
             : [];
@@ -1252,12 +1288,12 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                           frame.y + ((y - box.top) / box.height) * frame.height,
                       )
                     : null;
-            const { plane } = endless;
+            const { plane, repeats } = endless;
             const id =
                 place &&
-                (painting.tool.kaleidoscope
-                    ? preview?.cells[place.index]?.id
-                    : plane.idOf(plane.keyAt(place)));
+                (repeats && painting.tool.kaleidoscope
+                    ? preview?.cells[repeats.plane.copyOf(place.key).index]?.id
+                    : plane.idOf(place.key));
             return place && id ? { id, place } : null;
         }
         const pressed = target === undefined ? document.elementFromPoint(x, y) : target;
@@ -1319,10 +1355,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 return;
             }
             const isAlone = endless !== null && !painting.tool.kaleidoscope;
-            const { tiling, plane } = endless ?? {};
             const onPlane =
-                isAlone && tiling && plane && entry.frame
-                    ? new Set(tiling.placesIn(entry.frame).map(plane.keyAt))
+                isAlone && endless && entry.frame
+                    ? new Set(endless.tiling.placesIn(entry.frame).map(({ key }) => key))
                     : undefined;
             if (
                 cell === null ||
@@ -1367,14 +1402,12 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 const cell = cellAt(entry, x + dx * along, y + dy * along);
                 if (cell) {
                     // Without an edge, only the view knows how far apart the ends are.
-                    const path =
+                    const cells =
                         endless && start && cell.place && (kind === "line" || kind === "rectangle")
-                            ? endless.tiling[kind](
-                                  start,
-                                  cell.place,
-                                  painting.tool.kaleidoscope ? null : endless.plane,
-                              )
+                            ? endless.tiling[kind](start, cell.place)
                             : undefined;
+                    const copied = painting.tool.kaleidoscope && endless?.repeats?.plane;
+                    const path = copied ? cells?.map((key) => copied.copyOf(key).index) : cells;
                     painting.extendStroke(cell.id, path);
                 }
             }
