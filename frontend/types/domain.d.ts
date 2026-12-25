@@ -279,6 +279,21 @@ export interface TopologyPreviewCell {
     vertices: PointPayload[];
 }
 
+/** How the cells of a repeating tiling's board come from its unit. */
+export interface TilingRepeats {
+    /** Per cell: its tile in the unit, then the unit's column and row. */
+    places: [tile: number, column: number, row: number][];
+    /** The unit's width and height, and how many tiles it has. */
+    unit: [number, number];
+    tiles: number;
+    /** Every other row of units is shifted sideways. */
+    shifted: boolean;
+    /** How much further sideways each row of units is than the one before. */
+    skew: number;
+    /** Two tiles take turns, one per unit, as on the triangle grid. */
+    checkerboard: boolean;
+}
+
 export interface TopologyPreview {
     topology_revision: string;
     topology_spec: TopologySpec;
@@ -289,6 +304,8 @@ export interface TopologyPreview {
     disk?: true;
     /** Per cell, the sorted indexes of its neighbors in `cells`. */
     neighbors: number[][];
+    /** Set for a tiling that repeats. */
+    repeats?: TilingRepeats;
     /** Cell ids in canonical traversal order; present only when a traversal was requested. */
     order?: string[];
     /** Live cell ids for a named shape's placement; present only when a pattern was requested. */
@@ -317,6 +334,8 @@ export interface PatternPayload {
     cells_by_id: Record<string, number>;
     /** Present when the board counts corner neighbors too. */
     corner_neighbors?: true;
+    /** Present when the cells are a kaleidoscope drawing, which runs without a rim. */
+    kaleidoscope?: true;
 }
 
 export interface ParsedPattern {
@@ -326,6 +345,7 @@ export interface ParsedPattern {
     rule: string;
     cellsById: Record<string, number>;
     cornerNeighbors?: true;
+    kaleidoscope?: true;
     patchDepth: number;
     width: number;
     height: number;

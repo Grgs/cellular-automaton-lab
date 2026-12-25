@@ -6,12 +6,21 @@ import { polygonArea } from "./compare-thumbnail.js";
 /** The widest a cell's outline gets, as a share of the cell's own width. */
 const WIDEST_LINE = 0.1;
 
+/** The usual outline's width in CSS pixels, and its colors on empty and on live cells. */
+export const LINE_PX = 0.8;
+export const EMPTY_LINE = "rgba(31, 36, 48, 0.14)";
+export const LIVE_LINE = "rgba(248, 241, 229, 0.4)";
+
 export type ColorResolver = (color: string) => string;
+
+export function addCell(path: Path2D, vertices: readonly PointPayload[]): void {
+    vertices.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+    path.closePath();
+}
 
 export function cellPath(vertices: readonly PointPayload[]): Path2D {
     const path = new Path2D();
-    vertices.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
-    path.closePath();
+    addCell(path, vertices);
     return path;
 }
 

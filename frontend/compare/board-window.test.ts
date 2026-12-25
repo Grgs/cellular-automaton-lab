@@ -68,4 +68,15 @@ describe("board window", () => {
         expect(windowOf(disk, [300, 300], 9)).toEqual([-0.4, -0.4, 20.8, 20.8]);
         expect(windowOf(disk, [600, 300], 9)).toEqual([-10.8, -0.4, 41.6, 20.8]);
     });
+
+    it("limits a view to the tiles, but shows a small board or a disk whole", () => {
+        const square = createBoardWindow(patch({ x: 10, y: 10 })).limits(400, 200);
+        expect(square.tallest).toBeCloseTo(10, 1);
+        expect(square.place({ x: -9, y: -9, width: 16, height: 8 })).toMatchObject({ x: 0, y: 0 });
+
+        const small = patch({ x: 3, y: 3 }, (x, y) => x < 6 && y < 6);
+        expect(createBoardWindow(small).limits(300, 300).tallest).toBeCloseTo(6.24);
+        const disk = { ...patch({ x: 10, y: 10 }), disk: true as const };
+        expect(createBoardWindow(disk).limits(300, 300).tallest).toBeCloseTo(20.8);
+    });
 });

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import re
 import sys
 import unittest
@@ -1437,6 +1438,279 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         self._expect(".compare-filmstrip-board").to_have_count(4)
         self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
         case.assertEqual(sorted(self._board_cells(0)), boxed)
+        self._expect_clean_console()
+
+    def test_lab_kaleidoscope_stays_symmetrical_through_refresh_and_sharing(self) -> None:
+        case = self._case()
+        run = {
+            "seed": "1",
+            "rule": "conway",
+            "traversal": "bfs",
+            "grid_size": 22,
+            "geometries": ["square", "penrose-p3-rhombs"],
+        }
+        encoded = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+        self._open_wall(f"#/compare&run=v1.{encoded}")
+        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+        self._select_compare_board(0)
+        tools = case.page.locator(".compare-hero-tools")
+        kaleidoscope = tools.get_by_role("button", name="Draw on every copy of a cell at once")
+
+        def lit() -> set[tuple[int, int]]:
+            cells = [re.split("[: ]", cell) for cell in self._board_cells(0)]
+            return {(int(x), int(y)) for _, x, y, _ in cells}
+
+        def assert_symmetrical() -> None:
+            # Copies are 8 squares apart, and the board is 22 wide and high.
+            cells = lit()
+            block = {(x % 8, y % 8) for x, y in cells}
+            case.assertTrue(cells)
+            case.assertEqual(
+                cells,
+                {(x, y) for x in range(22) for y in range(22) if (x % 8, y % 8) in block},
+            )
+
+        def step(generations: int) -> None:
+            for _ in range(generations):
+                case.page.click('.compare-filmstrip-btn[title="Step forward one generation"]')
+
+        shared = lit()
+        case.page.keyboard.press("k")
+        expect(kaleidoscope).to_have_attribute("aria-pressed", "true")
+        for x, y in ((11, 10), (12, 11), (10, 12), (11, 12), (12, 12)):
+            case.page.locator(f'.is-hero [data-cell-id="c:{x}:{y}"]').click()
+        gliders = lit()
+        assert_symmetrical()
+
+        # One press of Random draws a whole pattern, and one undo takes it back.
+        tools.get_by_role("button", name="Fill this board at random").click()
+        case.assertNotEqual(lit(), gliders)
+        assert_symmetrical()
+        case.page.keyboard.press("Control+z")
+        case.assertEqual(lit(), gliders)
+
+        # The gliders cross the rim, also after a refresh, and end up where they were.
+        step(13)
+        assert_symmetrical()
+        crossing = lit()
+        case.assertNotEqual(crossing, gliders)
+        case.reload_page(wait_until="load")
+        self._expect(".is-hero.is-painted").to_have_count(1, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 13")
+        case.assertEqual(lit(), crossing)
+        step(19)
+        case.assertEqual(lit(), gliders)
+
+        # So do those on a shared board, for someone who has not seen this wall.
+        case.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        tools.locator(".compare-board-actions summary").click()
+        tools.get_by_role("button", name="Copy link").click()
+        self._expect(".compare-status").to_contain_text("Copied a link")
+        link = str(case.page.evaluate("navigator.clipboard.readText()"))
+        case.page.goto("about:blank")
+        case.goto_page(link, wait_until="load")
+        self._expect(".compare-status").to_contain_text("Opened a pattern", timeout=60_000)
+        case.assertEqual(lit(), gliders)
+        step(32)
+        case.assertEqual(lit(), gliders)
+
+        # Another rule takes the drawing over, and the rim still has no effect.
+        case.page.get_by_label("Comparison rule").select_option("life-b2-s23")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0", timeout=60_000)
+        self._expect(".is-hero.is-painted").to_have_count(1)
+        case.assertEqual(lit(), gliders)
+        step(6)
+        case.assertNotEqual(lit(), gliders)
+        assert_symmetrical()
+
+        # Penrose rhombs never repeat.
+        self._open_wall(f"#/compare&run=v1.{encoded}")
+        self._expect(".compare-filmstrip-board").to_have_count(2, timeout=60_000)
+        case.assertEqual(lit(), shared)
+        self._select_compare_board(1)
+        expect(kaleidoscope).to_be_disabled()
+        expect(kaleidoscope).to_have_attribute("title", re.compile("tilings that repeat"))
+        self._expect_clean_console()
+
+    def test_lab_view_never_shows_the_edge_of_the_board(self) -> None:
+        case = self._case()
+        self._open_wall_at_rest()
+        slot = case.page.locator(".is-hero .compare-filmstrip-slot")
+        move = case.page.get_by_role("button", name="Move the view")
+
+        def bare_points() -> int:
+            """How many points just inside the view's border are not on a tile."""
+            return int(
+                slot.evaluate(
+                    """(slot) => {
+                        const { left, top, width, height } = slot.getBoundingClientRect();
+                        const isBare = (x, y) =>
+                            !document.elementFromPoint(left + x, top + y)?.closest("[data-cell-id]");
+                        let bare = 0;
+                        for (let at = 0; at <= 40; at += 1) {
+                            const x = 3 + ((width - 6) * at) / 40;
+                            const y = 3 + ((height - 6) * at) / 40;
+                            const sides = [[x, 3], [x, height - 3], [3, y], [width - 3, y]];
+                            bare += sides.filter(([x, y]) => isBare(x, y)).length;
+                        }
+                        return bare;
+                    }"""
+                )
+            )
+
+        # A square grid, then a patch of hats with a ragged outline.
+        for board in (0, 3):
+            self._select_compare_board(board)
+            expect(slot).to_have_count(1)
+            case.page.keyboard.press("0")
+            # Edges between tiles are not on one, and a point may land on them.
+            case.assertLessEqual(bare_points(), 11)
+            for _ in range(3):
+                case.page.keyboard.press("+")
+            expect(move).to_be_enabled()
+            case.page.keyboard.press("m")
+            box = slot.bounding_box()
+            assert box is not None
+            middle_x, middle_y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            for right, down in ((1, 1), (1, -1), (-1, -1), (-1, 1), (0, 1), (-1, 0)):
+                for _ in range(4):
+                    case.page.mouse.move(middle_x, middle_y)
+                    case.page.mouse.down()
+                    case.page.mouse.move(
+                        middle_x + right * box["width"] * 0.45,
+                        middle_y + down * box["height"] * 0.45,
+                        steps=4,
+                    )
+                    case.page.mouse.up()
+                case.assertLessEqual(bare_points(), 11, f"board {board}, dragged {right}, {down}")
+            case.page.keyboard.press("Escape")
+        self._expect_clean_console()
+
+    def test_lab_endless_view_goes_on_past_the_edge(self) -> None:
+        case = self._case()
+
+        def open_lab(geometries: list[str]) -> None:
+            run = {
+                "seed": "1",
+                "rule": "conway",
+                "traversal": "bfs",
+                "grid_size": 22,
+                "geometries": geometries,
+            }
+            encoded = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+            self._open_wall(f"#/compare&run=v1.{encoded}")
+            self._expect(".compare-filmstrip-board").to_have_count(len(geometries), timeout=60_000)
+            self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+            self._select_compare_board(0)
+
+        def block() -> set[tuple[int, int]]:
+            cells = [re.split("[: ]", cell) for cell in self._board_cells(0)]
+            return {(int(x) % 8, int(y) % 8) for _, x, y, _ in cells}
+
+        endless = case.page.get_by_role("button", name="Show the pattern going on forever")
+        view = case.page.locator(".is-hero .compare-endless")
+
+        # One press repeats what the board shows, and the other boards make room.
+        open_lab(["square", "penrose-p3-rhombs"])
+        shared = sorted(self._board_cells(0))
+        endless.click()
+        expect(view).to_have_count(1)
+        case.page.keyboard.press("Control+z")
+        expect(view).to_have_count(0)
+        case.assertEqual(sorted(self._board_cells(0)), shared)
+        case.page.get_by_role("button", name="Fill this board at random").click()
+        endless.click()
+        self._expect(".is-hero .compare-filmstrip-count").to_contain_text("live in each copy")
+        self._expect(".is-strip").to_be_hidden()
+        case.page.keyboard.press("k")
+        expect(view).to_have_count(0)
+        self._expect(".is-strip").to_be_visible()
+
+        # Penrose rhombs never repeat.
+        self._select_compare_board(1)
+        expect(endless).to_be_disabled()
+
+        # Alone on the wall, a board keeps its size, so its scale is known.
+        open_lab(["square"])
+        case.page.keyboard.press("k")
+        for x, y in ((11, 10), (12, 11), (10, 12), (11, 12), (12, 12)):
+            case.page.locator(f'.is-hero [data-cell-id="c:{x}:{y}"]').click()
+        glider = block()
+        view_box = str(case.page.locator(".is-hero svg.compare-thumb").get_attribute("viewBox"))
+        left, top, across, _ = (float(value) for value in view_box.split())
+        case.page.keyboard.press("n")
+        expect(view).to_have_count(1)
+        box = view.bounding_box()
+        assert box is not None
+        scale = box["width"] / across
+
+        def assert_shows(expected: set[tuple[int, int]]) -> None:
+            """Every square on screen is as in the block, by the canvas's own pixels."""
+            first_x, first_y = math.ceil(left), math.ceil(top)
+            squares = [
+                (x, y)
+                for x in range(first_x, first_x + int(across) - 1)
+                for y in range(first_y, first_y + int(box["height"] / scale) - 1)
+            ]
+            dark = view.evaluate(
+                """(canvas, points) => {
+                    const context = canvas.getContext("2d");
+                    const ratio = canvas.width / canvas.clientWidth;
+                    return points.map(([x, y]) => {
+                        const [r, g, b] = context.getImageData(x * ratio, y * ratio, 1, 1).data;
+                        return r + g + b < 384;
+                    });
+                }""",
+                [((x + 0.5 - left) * scale, (y + 0.5 - top) * scale) for x, y in squares],
+            )
+            lit = {square for square, is_dark in zip(squares, dark, strict=True) if is_dark}
+            case.assertGreater(len(squares), 100)
+            case.assertEqual(lit, {(x, y) for x, y in squares if (x % 8, y % 8) in expected})
+
+        assert_shows(glider)
+
+        # Far beyond the board, which is 22 squares wide, the pattern still goes on.
+        middle_x, middle_y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        for _ in range(8):
+            case.page.mouse.move(middle_x + 300, middle_y - 120)
+            case.page.mouse.down()
+            case.page.mouse.move(middle_x - 300, middle_y + 100, steps=5)
+            case.page.mouse.up()
+            left += 600 / scale
+            top -= 220 / scale
+        case.assertGreater(left, 60)
+        assert_shows(glider)
+
+        # It runs out there, and a square drawn there is drawn on the board too.
+        for _ in range(4):
+            case.page.click('.compare-filmstrip-btn[title="Step forward one generation"]')
+        moved = {((x + 1) % 8, (y + 1) % 8) for x, y in glider}
+        assert_shows(moved)
+        case.page.keyboard.press("b")
+        square = next(
+            (x, y)
+            for x in range(math.ceil(left) + 8, math.ceil(left) + 16)
+            for y in range(math.ceil(top) + 4, math.ceil(top) + 12)
+            if (x % 8, y % 8) not in moved
+        )
+        case.page.mouse.click(
+            box["x"] + (square[0] + 0.5 - left) * scale,
+            box["y"] + (square[1] + 0.5 - top) * scale,
+        )
+        drawn = moved | {(square[0] % 8, square[1] % 8)}
+        assert_shows(drawn)
+
+        # Another rule keeps the view open, and closing it brings the board back.
+        case.page.get_by_label("Comparison rule").select_option("life-b2-s23")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0", timeout=60_000)
+        expect(view).to_have_count(1)
+        # The tools may wrap differently now, so the squares are not where they were.
+        self._expect(".is-hero .compare-filmstrip-count").to_have_text(
+            f"{len(drawn)} live in each copy"
+        )
+        case.page.keyboard.press("n")
+        expect(view).to_have_count(0)
+        case.assertEqual(block(), drawn)
         self._expect_clean_console()
 
     def test_lab_runs_a_tilings_own_rule_and_undoes_back_to_the_wall(self) -> None:

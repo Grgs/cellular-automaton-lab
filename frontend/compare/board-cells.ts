@@ -1,7 +1,7 @@
 /** Finding a board's cells by where they are: under a point, along a line, in a frame. */
 
 import { pointInPolygon } from "../canvas/geometry-mixed.js";
-import type { PointPayload, TopologyPreview, TopologyPreviewCell } from "../types/domain.js";
+import type { PointPayload, TopologyPreviewCell } from "../types/domain.js";
 import { polygonArea } from "./compare-thumbnail.js";
 
 export interface CellFinder {
@@ -45,64 +45,98 @@ export function createCellFinder(cells: readonly TopologyPreviewCell[]): CellFin
     };
 }
 
-export interface BoardShapes {
-    /** The cells a straight line between two cells' centers passes through. */
-    line(from: number, to: number): number[];
-    /** The outline of the upright rectangle with these two cells at opposite corners. */
-    rectangle(from: number, to: number): number[];
-    /** The cells joined to this one that share its state. */
-    region(cells: Uint8Array, start: number): number[];
+/** A cell, and where its center is. */
+export interface CellPlace {
+    readonly index: number;
+    readonly center: PointPayload;
 }
 
-export function createBoardShapes({ cells, neighbors }: TopologyPreview): BoardShapes {
-    const finder = createCellFinder(cells);
-    const smallest = cells.reduce(
-        (least, { vertices }) =>
-            vertices.length < 3 ? least : Math.min(least, polygonArea(vertices)),
-        Infinity,
+export interface CellTracer {
+    /** The cells a straight line between two cells' centers passes through. */
+    line(from: CellPlace, to: CellPlace): number[];
+    /** The outline of the upright rectangle with these two cells at opposite corners. */
+    rectangle(from: CellPlace, to: CellPlace): number[];
+}
+
+/** Follows lines across a tiling with these cells, given how to find the cell at a point. */
+export function createCellTracer(
+    cells: readonly TopologyPreviewCell[],
+    at: (x: number, y: number) => number,
+): CellTracer {
+    const areas = cells.flatMap(({ vertices }) =>
+        vertices.length < 3 ? [] : [polygonArea(vertices)],
     );
+    const average = areas.reduce((total, area) => total + area, 0) / Math.max(1, areas.length);
+    const smallest = areas.reduce((least, area) => Math.min(least, area), Infinity);
     // Short enough not to step over the small cells at a disk's rim.
-    const step = Math.min(finder.cellWidth / 6, Math.sqrt(smallest) / 3);
+    const step = Math.min((Math.sqrt(average) || 1) / 6, Math.sqrt(smallest) / 3);
 
-    function between(from: PointPayload, to: PointPayload, found: Set<number>): void {
-        const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / step));
-        for (let sample = 0; sample <= steps; sample += 1) {
-            const along = sample / steps;
-            const index = finder.at(
-                from.x + (to.x - from.x) * along,
-                from.y + (to.y - from.y) * along,
-            );
-            if (index >= 0) {
-                found.add(index);
-            }
-        }
-    }
-
-    function trace(corners: readonly (PointPayload | undefined)[], ends: number[]): number[] {
+    function trace(corners: readonly PointPayload[], ends: readonly CellPlace[]): number[] {
         // The ends themselves, even where a center falls on an edge.
-        const found = new Set(ends);
-        corners.slice(1).forEach((corner, index) => {
-            const previous = corners[index];
-            if (previous && corner) {
-                between(previous, corner, found);
+        const found = new Set(ends.map(({ index }) => index));
+        corners.slice(1).forEach((to, corner) => {
+            const from = corners[corner] ?? to;
+            const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / step));
+            for (let sample = 0; sample <= steps; sample += 1) {
+                const along = sample / steps;
+                const index = at(
+                    from.x + (to.x - from.x) * along,
+                    from.y + (to.y - from.y) * along,
+                );
+                if (index >= 0) {
+                    found.add(index);
+                }
             }
         });
         return [...found];
     }
 
     return {
-        line: (from, to) => trace([cells[from]?.center, cells[to]?.center], [from, to]),
+        line: (from, to) => trace([from.center, to.center], [from, to]),
         rectangle(from, to): number[] {
-            const start = cells[from]?.center;
-            const end = cells[to]?.center;
+            const start = from.center;
+            const end = to.center;
+            return trace(
+                [start, { x: end.x, y: start.y }, end, { x: start.x, y: end.y }, start],
+                [from, to],
+            );
+        },
+    };
+}
+
+export interface BoardShapes {
+    /** The cells a straight line between two cells' centers passes through. */
+    line(from: number, to: number): number[];
+    /** The outline of the upright rectangle with these two cells at opposite corners. */
+    rectangle(from: number, to: number): number[];
+    /** The cells joined to this one that share its state. */
+    region(cells: Uint8Array, start: number, neighbors?: BoardCells["neighbors"]): number[];
+}
+
+interface BoardCells {
+    readonly cells: readonly TopologyPreviewCell[];
+    readonly neighbors: readonly (readonly number[])[];
+}
+
+export function createBoardShapes({ cells, neighbors: onBoard }: BoardCells): BoardShapes {
+    const tracer = createCellTracer(cells, createCellFinder(cells).at);
+    const between =
+        (shape: keyof CellTracer) =>
+        (from: number, to: number): number[] => {
+            const start = cells[from];
+            const end = cells[to];
             return start && end
-                ? trace(
-                      [start, { x: end.x, y: start.y }, end, { x: start.x, y: end.y }, start],
-                      [from, to],
+                ? tracer[shape](
+                      { index: from, center: start.center },
+                      { index: to, center: end.center },
                   )
                 : [];
-        },
-        region(states, start): number[] {
+        };
+
+    return {
+        line: between("line"),
+        rectangle: between("rectangle"),
+        region(states, start, neighbors = onBoard): number[] {
             const found = new Set([start]);
             for (const cell of found) {
                 for (const neighbor of neighbors[cell] ?? []) {

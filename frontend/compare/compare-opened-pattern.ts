@@ -22,6 +22,7 @@ export interface OpenedPattern {
     topologySpec: TopologySpec;
     cellsById: Readonly<SparseCells>;
     cornerNeighbors?: true;
+    kaleidoscope?: true;
 }
 
 export interface FittedPattern {
@@ -42,6 +43,7 @@ export function openedPattern(pattern: PatternPayload | ParsedPattern): OpenedPa
               topologySpec: pattern.topology_spec,
               cellsById: pattern.cells_by_id,
               ...(pattern.corner_neighbors ? { cornerNeighbors: true } : {}),
+              ...(pattern.kaleidoscope ? { kaleidoscope: true } : {}),
           };
 }
 

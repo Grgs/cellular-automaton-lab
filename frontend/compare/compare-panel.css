@@ -1164,6 +1164,10 @@
 .compare-filmstrip--speaker .is-strip {
     grid-row: 2;
 }
+/* An endless board is alone, and the others wait until it closes. */
+.compare-filmstrip--endless .is-strip {
+    display: none;
+}
 .compare-filmstrip--speaker .is-wide {
     grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
     grid-template-rows: repeat(var(--wall-others, 1), minmax(96px, 1fr));

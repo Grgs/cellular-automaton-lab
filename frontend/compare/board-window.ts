@@ -9,10 +9,18 @@
 
 import type { TopologyPreview } from "../types/domain.js";
 import { createCellFinder } from "./board-cells.js";
+import {
+    type BoardLimits,
+    createFilledLimits,
+    limitsAround,
+    type ViewLimits,
+} from "./board-limits.js";
 import { computeBounds } from "./compare-thumbnail.js";
 
 /** Past this few cells, a patch too thin to fill a window shows bare corners instead. */
 const FEWEST_CELLS = 150;
+/** A board whose fullest view holds fewer cells than this is shown whole, edge and all. */
+const FEWEST_FILLED_CELLS = 50;
 /** How far apart the window's edge is checked, in cell widths. */
 const EDGE_SAMPLE = 0.4;
 /** Rounded vertices leave hairline gaps; look this far to either side, in cell widths. */
@@ -28,10 +36,10 @@ export interface WindowFrame {
 }
 
 export interface BoardWindow {
-    /** The board's full extent. */
-    readonly whole: WindowFrame;
     /** The part of the board, for a tile of this shape, that holds about `visibleCells` cells. */
     frame(width: number, height: number, visibleCells: number): WindowFrame;
+    /** How far a view of this shape may zoom out and move. */
+    limits(width: number, height: number): ViewLimits;
 }
 
 export function createBoardWindow({ cells, center, disk }: TopologyPreview): BoardWindow {
@@ -93,12 +101,17 @@ export function createBoardWindow({ cells, center, disk }: TopologyPreview): Boa
         return filled;
     }
 
+    const whole = { x: bounds.minX, y: bounds.minY, width: fullWidth, height: fullHeight };
+    /** The height of a window of this shape with all of the board and a little space. */
+    const roomyHeight = (aspect: number): number =>
+        Math.max(fullHeight, fullWidth / aspect) * (1 + 2 * DISK_MARGIN);
+    let filledLimits: BoardLimits | null = null;
+
     return {
-        whole: { x: bounds.minX, y: bounds.minY, width: fullWidth, height: fullHeight },
         frame(width, height, visibleCells): WindowFrame {
             const aspect = width / height;
             if (disk) {
-                const all = Math.max(fullHeight, fullWidth / aspect) * (1 + 2 * DISK_MARGIN);
+                const all = roomyHeight(aspect);
                 return {
                     x: bounds.minX + (fullWidth - all * aspect) / 2,
                     y: bounds.minY + (fullHeight - all) / 2,
@@ -116,6 +129,22 @@ export function createBoardWindow({ cells, center, disk }: TopologyPreview): Boa
                 width: shownWidth,
                 height: shown,
             };
+        },
+        limits(width, height): ViewLimits {
+            const aspect = width / height;
+            if (!disk) {
+                filledLimits ??= createFilledLimits(
+                    whole,
+                    center,
+                    cellWidth * EDGE_SAMPLE,
+                    isOnTiling,
+                );
+                const filled = filledLimits(aspect);
+                if (filled.tallest ** 2 * aspect >= FEWEST_FILLED_CELLS * cellArea) {
+                    return filled;
+                }
+            }
+            return limitsAround(whole, roomyHeight(aspect));
         },
     };
 }

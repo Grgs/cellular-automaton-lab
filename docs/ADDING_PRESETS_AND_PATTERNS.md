@@ -7,6 +7,7 @@ Use this guide when adding built-in seed presets, showcase/demo flows, or changi
 - A preset is an in-app seed generator tied to a rule or rule alias.
 - A pattern is the portable JSON format exported from the app or imported back into it.
 - A featured wall is a whole ready-made run (rule, seed shape, tilings) in the bar's **Wall** menu. See [Add A Featured Wall](#add-a-featured-wall).
+- A pattern with `"kaleidoscope": true` runs as part of an endless repeating pattern, without the board's rim. The flag is ignored where the cells do not repeat.
 - Pattern payloads use sparse `cells_by_id` maps keyed by stable topology cell ids.
 
 Presets should create useful starting states. Pattern import/export should preserve user state without depending on viewport position or canvas pixels.

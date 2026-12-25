@@ -23,6 +23,7 @@ function stubView(): FilmstripViewController {
         cellsAt: vi.fn(() => ({})),
         paintings: vi.fn(() => new Map()),
         drawings: vi.fn(() => ({ paintings: new Map(), undoable: [], redoable: [] })),
+        isKaleidoscope: vi.fn(() => false),
         drawBoard: vi.fn(() => true),
         revealCells: vi.fn(),
         seek: vi.fn(),

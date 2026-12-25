@@ -272,6 +272,14 @@ function layOutBoard(lattice: WallLattice, size: WallSize): WallBoard {
                 placePattern(offsets, middle, pitch, centers),
             ]),
         ),
+        repeats: {
+            places: places.map(({ faceIndex, x, y }) => [faceIndex, x, y]),
+            unit: lattice.unit,
+            tiles: lattice.checkerboard ? 1 : lattice.faces.length,
+            shifted: lattice.odd_row_shift !== 0,
+            skew: lattice.row_skew ?? 0,
+            checkerboard: lattice.checkerboard,
+        },
     };
 }
 

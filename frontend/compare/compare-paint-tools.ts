@@ -24,6 +24,14 @@ const TOOLS: readonly { kind: PaintToolKind; label: string; title: string; key: 
 const BRUSHED: readonly PaintToolKind[] = ["pen", "line", "rectangle", "eraser"];
 /** Tools that use the chosen state. */
 const COLORED: readonly PaintToolKind[] = ["pen", "line", "rectangle", "fill"];
+/** The key for drawing on every copy at once. */
+const KALEIDOSCOPE_KEY = "k";
+const KALEIDOSCOPE_TITLE = "Draw on every copy of a cell at once";
+/** The key for going past the board's edge. */
+const ENDLESS_KEY = "n";
+const ENDLESS_TITLE = "Show the pattern going on forever";
+/** Why there is nothing to move: the view shows all it can. */
+const NO_ROOM = "Zoom in to move the view";
 const ZOOM_STEP = 1.4;
 
 export interface ComparePaintToolsOptions {
@@ -33,11 +41,17 @@ export interface ComparePaintToolsOptions {
     /** The ready-made patterns for the enlarged board; empty when it has none. */
     getPatterns(): readonly PresetMetadata[];
     canRandomize(): boolean;
+    /** Why this board can neither have copies nor go on past its edge; null when it can. */
+    getCopiesProblem(): string | null;
+    isEndless(): boolean;
+    onEndless(isOn: boolean): void;
     onPattern(id: string): void;
     onRandomize(): void;
     onClear(): void;
     /** Show `factor` times as much of the board. */
     onZoom(factor: number): void;
+    /** Whether the view can move at its present zoom. */
+    canMove(): boolean;
     onShowAll(): void;
     onResetView(): void;
     onToolChange(): void;
@@ -89,6 +103,8 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
 
     const tools = TOOLS.map(({ kind, label, title, key }) => ({
         kind,
+        title,
+        key,
         button: toolButton(label, title, () => choose({ kind }), key),
     }));
     const brushes = PAINT_BRUSH_SIZES.map((brushSize) => ({
@@ -100,6 +116,13 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
             String(brushSize),
         ),
     }));
+    const kaleidoscope = toolButton(
+        "Kaleidoscope",
+        KALEIDOSCOPE_TITLE,
+        toggleKaleidoscope,
+        KALEIDOSCOPE_KEY,
+    );
+    const endless = toolButton("Endless", ENDLESS_TITLE, toggleEndless, ENDLESS_KEY);
     const brushGroup = group("Brush size", [
         el("span", { class: "compare-paint-label", textContent: "Brush" }),
         ...brushes.map(({ button }) => button),
@@ -132,17 +155,51 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
                 "Tool",
                 tools.map(({ button }) => button),
             ),
+            group("Copies", [kaleidoscope, endless]),
             brushGroup,
             stateGroup,
             group("Changes", [undo, redo, clear, randomize, patternSelect]),
             group("View", [
                 toolButton("−", "Zoom out", () => options.onZoom(ZOOM_STEP), "-"),
                 toolButton("+", "Zoom in", () => options.onZoom(1 / ZOOM_STEP), "+"),
-                toolButton("All", "Show the whole board", options.onShowAll, "0"),
+                toolButton("All", "Zoom out as far as it goes", options.onShowAll, "0"),
                 toolButton("Center", "Back to the starting view", options.onResetView, "c"),
             ]),
         ],
     );
+
+    function toggleKaleidoscope(): void {
+        if (options.getCopiesProblem() !== null) {
+            return;
+        }
+        const isOn = !tool.kaleidoscope;
+        choose({
+            kaleidoscope: isOn,
+            // Moving and inspecting draw nothing to copy.
+            ...(isOn && (tool.kind === "move" || tool.kind === "inspect") ? { kind: "pen" } : {}),
+        });
+    }
+
+    function isMoveOffered(): boolean {
+        return tool.kind === "move" || options.canMove();
+    }
+
+    function toggleEndless(): void {
+        if (options.isEndless() || options.getCopiesProblem() === null) {
+            options.onEndless(!options.isEndless());
+        }
+    }
+
+    /** Offer a button, or say why it cannot be used now. */
+    function offer(
+        button: HTMLButtonElement,
+        title: string,
+        key: string,
+        problem: string | null,
+    ): void {
+        button.disabled = problem !== null;
+        button.title = problem ?? `${title} (${key.toUpperCase()})`;
+    }
 
     function press(button: HTMLButtonElement, pressed: boolean): void {
         button.setAttribute("aria-pressed", pressed ? "true" : "false");
@@ -163,7 +220,13 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
     }
 
     function update(): void {
-        tools.forEach(({ kind, button }) => press(button, kind === tool.kind));
+        tools.forEach(({ kind, title, key, button }) => {
+            press(button, kind === tool.kind);
+            if (kind === "move") {
+                // Zooming out while moving keeps the tool, ready for zooming back in.
+                offer(button, title, key, isMoveOffered() ? null : NO_ROOM);
+            }
+        });
         brushes.forEach(({ brushSize, button }) => {
             press(button, brushSize === tool.brushSize);
             button.disabled = !BRUSHED.includes(tool.kind);
@@ -171,6 +234,12 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
         states.forEach(({ value, button }) =>
             press(button, COLORED.includes(tool.kind) && value === tool.state),
         );
+        const problem = options.getCopiesProblem();
+        press(kaleidoscope, tool.kaleidoscope && problem === null);
+        offer(kaleidoscope, KALEIDOSCOPE_TITLE, KALEIDOSCOPE_KEY, problem);
+        const isEndless = options.isEndless();
+        press(endless, isEndless);
+        offer(endless, ENDLESS_TITLE, ENDLESS_KEY, problem);
         undo.disabled = !painting.canUndo();
         redo.disabled = !painting.canRedo();
         randomize.hidden = !options.canRandomize();
@@ -213,9 +282,15 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
             const chosen = TOOLS.find((entry) => entry.key === key);
             const brushSize = PAINT_BRUSH_SIZES.find((size) => String(size) === key);
             if (chosen) {
-                choose({ kind: chosen.kind });
+                if (chosen.kind !== "move" || isMoveOffered()) {
+                    choose({ kind: chosen.kind });
+                }
             } else if (brushSize !== undefined) {
                 choose({ brushSize });
+            } else if (key === KALEIDOSCOPE_KEY) {
+                toggleKaleidoscope();
+            } else if (key === ENDLESS_KEY) {
+                toggleEndless();
             } else if (key === "-" || key === "+" || key === "=") {
                 options.onZoom(key === "-" ? ZOOM_STEP : 1 / ZOOM_STEP);
             } else if (key === "0") {

@@ -7,8 +7,10 @@ results with the Python commands they stand in for.
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 import unittest
+from collections.abc import Mapping
 from itertools import batched
 from pathlib import Path
 from typing import Any, ClassVar
@@ -50,10 +52,11 @@ const [moduleDir, dataDir, requestsPath, outputPath] = process.argv.slice(2);
 const load = (name) => import(pathToFileURL(`${moduleDir}/${name}.ts`).href);
 const engine = await load("wall-engine");
 const { boardAt, touchingNeighbors } = await load("wall-boards");
+const { createBoardCopies } = await load("wall-copies");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
-const { filmstrips, previews, touching } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const { filmstrips, previews, touching, copies } = JSON.parse(readFileSync(requestsPath, "utf8"));
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
@@ -83,6 +86,21 @@ writeFileSync(outputPath, JSON.stringify({
     touching: touching.map((request) => {
         const tiling = read(request.geometry);
         return touchingNeighbors(board(tiling, engine.previewSize(tiling, request)));
+    }),
+    copies: copies.map(({ corner_neighbors: corners, ...request }) => {
+        const tiling = read(request.geometry);
+        const shown = board(tiling, engine.previewSize(tiling, request));
+        const { cells, repeats, topology_spec } = shown;
+        const neighbors = corners ? touchingNeighbors(shown) : shown.neighbors;
+        const found = createBoardCopies({ neighbors, repeats, topology_spec });
+        return found && {
+            period: found.period,
+            ids: cells.map(([id]) => id),
+            groups: cells.map((_, cell) => found.of(cell)),
+            neighbors: found.neighbors,
+            across: found.across,
+            down: found.down,
+        };
     }),
 }));
 """
@@ -126,6 +144,26 @@ def _touching_counts(geometry: str) -> set[int]:
     }
 
 
+def _touching_cells(preview: Mapping[str, Any]) -> list[list[int]]:
+    """Every cell's neighbors when corners count too, by the gap between outlines."""
+    outlines = [
+        Polygon([(vertex["x"], vertex["y"]) for vertex in cell["vertices"]])
+        for cell in preview["cells"]
+    ]
+    touching: list[list[int]] = [[] for _ in outlines]
+    pairs = STRtree(outlines).query(outlines, predicate="dwithin", distance=1e-4)
+    for cell, other in zip(*pairs.tolist(), strict=True):
+        if cell != other:
+            touching[cell].append(other)
+    return [sorted(row) for row in touching]
+
+
+def _unit_place(cell_id: str) -> tuple[str, int, int]:
+    """A cell's tile in the repeating unit, and the unit's column and row."""
+    tile, column, row = cell_id.rsplit(":", 2)
+    return tile, int(column), int(row)
+
+
 class WallEngineParityTests(unittest.TestCase):
     # Every rule, with the tilings to run it on.
     rules: ClassVar[dict[str, list[str]]]
@@ -155,6 +193,7 @@ class WallEngineParityTests(unittest.TestCase):
         filmstrips: list[dict[str, Any]] | None = None,
         previews: list[dict[str, Any]] | None = None,
         touching: list[dict[str, Any]] | None = None,
+        copies: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[Any]]:
         requests_path = self.data_dir / "requests.json"
         output_path = self.data_dir / "output.json"
@@ -164,6 +203,7 @@ class WallEngineParityTests(unittest.TestCase):
                     "filmstrips": filmstrips or [],
                     "previews": previews or [],
                     "touching": touching or [],
+                    "copies": copies or [],
                 }
             ),
             encoding="utf-8",
@@ -404,21 +444,102 @@ class WallEngineParityTests(unittest.TestCase):
             geometry = request["geometry"]
             with self.subTest(geometry=geometry):
                 preview = build_topology_preview(request)
-                outlines = [
-                    Polygon([(vertex["x"], vertex["y"]) for vertex in cell["vertices"]])
-                    for cell in preview["cells"]
-                ]
-                touching: list[list[int]] = [[] for _ in outlines]
-                pairs = STRtree(outlines).query(outlines, predicate="dwithin", distance=1e-4)
-                for cell, other in zip(*pairs.tolist(), strict=True):
-                    if cell != other:
-                        touching[cell].append(other)
-                self._assert_same([sorted(row) for row in touching], actual)
+                self._assert_same(_touching_cells(preview), actual)
                 if geometry in PERIODIC_FACE_TILING_GEOMETRIES:
                     # Cells away from the board's edge have the exact pattern's counts.
                     counts = {len(row) for row in actual}
                     self.assertLessEqual(_touching_counts(geometry), counts)
                     self.assertEqual(max(_touching_counts(geometry)), max(counts))
+
+    def test_a_kaleidoscope_board_has_the_neighbors_of_the_endless_tiling(self) -> None:
+        # Tiles in the middle of a larger board from Python have all their neighbors.
+        middle = range(2, 4)
+        # Rows of these alternate, and two rows do not show every neighbor.
+        too_small = {("cairo-pentagonal", MIN_GRID_SIZE), ("type-3-pentagonal", MIN_GRID_SIZE)}
+        requests_by_geometry = {
+            geometry: [
+                {"geometry": geometry, "grid_size": size, "corner_neighbors": corners}
+                for corners in (False, True)
+                for size in (MIN_GRID_SIZE, 3, 5, 16)
+            ]
+            for geometry in SUPPORTED_GEOMETRIES
+        }
+        every_result = iter(
+            self._run_engine(copies=[r for rs in requests_by_geometry.values() for r in rs])[
+                "copies"
+            ]
+        )
+        for geometry, requests in requests_by_geometry.items():
+            results = [next(every_result) for _ in requests]
+            if geometry_uses_patch_depth(geometry):
+                self.assertEqual(results, [None] * len(requests), geometry)
+                continue
+            preview = build_topology_preview({"geometry": geometry, "width": 6, "height": 6})
+            places = [_unit_place(cell["id"]) for cell in preview["cells"]]
+            centers = {
+                place: (cell["center"]["x"], cell["center"]["y"])
+                for place, cell in zip(places, preview["cells"], strict=True)
+            }
+            areas = {
+                cell["id"].rsplit(":", 2)[0]: Polygon(
+                    [(vertex["x"], vertex["y"]) for vertex in cell["vertices"]]
+                ).area
+                for cell in preview["cells"]
+            }
+            touching = _touching_cells(preview)
+            for request, actual in zip(requests, results, strict=True):
+                if (geometry, request["grid_size"]) in too_small:
+                    self.assertIsNone(actual, geometry)
+                    continue
+                corners = request["corner_neighbors"]
+                neighbors = touching if corners else preview["neighbors"]
+                # By tile and by odd or even unit: some tilings alternate.
+                steps = {
+                    (tile, x % 2, y % 2): [
+                        (places[other][0], places[other][1] - x, places[other][2] - y)
+                        for other in neighbors[index]
+                    ]
+                    for index, (tile, x, y) in enumerate(places)
+                    if x in middle and y in middle
+                }
+                columns, rows = actual["period"]
+                board = [_unit_place(cell_id) for cell_id in actual["ids"]]
+                kinds = [(tile, x % columns, y % rows) for tile, x, y in board]
+                expected: dict[tuple[str, int, int], list[tuple[str, int, int]]] = {}
+                wrong: list[str] = []
+                for cell, (tile, x, y) in enumerate(board):
+                    # Every copy of a cell has the same expected neighbors.
+                    if kinds[cell] not in expected:
+                        expected[kinds[cell]] = sorted(
+                            (other, (x + dx) % columns, (y + dy) % rows)
+                            for other, dx, dy in steps[tile, x % 2, y % 2]
+                        )
+                    found = sorted(kinds[other] for other in actual["neighbors"][cell])
+                    if found != expected[kinds[cell]]:
+                        wrong.append(actual["ids"][cell])
+                groups: dict[tuple[str, int, int], list[int]] = {}
+                for cell, name in enumerate(kinds):
+                    groups.setdefault(name, []).append(cell)
+                with self.subTest(request=request):
+                    self.assertEqual(wrong, [])
+                    self._assert_same([groups[name] for name in kinds], actual["groups"])
+                    # The blocks lie as far apart as Python puts their tiles, going by
+                    # two units each way, after which every tiling repeats. They leave
+                    # no gaps: one has the area of the space between two.
+                    across, (sideways, down) = actual["across"], actual["down"]
+                    gaps = [
+                        math.dist(centers[other], (center[0] + dx, center[1] + dy))
+                        for (tile, x, y), center in centers.items()
+                        for other, dx, dy in (
+                            ((tile, x + 2, y), across * 2 / columns, 0),
+                            ((tile, x, y + 2), sideways * 2 / rows, down * 2 / rows),
+                        )
+                        if other in centers
+                    ]
+                    self.assertGreater(len(gaps), 0)
+                    self.assertLess(max(gaps), 1e-6)
+                    area = sum(areas[tile] for tile, _, _ in groups)
+                    self.assertAlmostEqual(area / (across * down), 1, 6)
 
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")
