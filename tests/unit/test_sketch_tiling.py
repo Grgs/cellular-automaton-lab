@@ -169,6 +169,19 @@ class SketchTilingTests(unittest.TestCase):
         # triangle would have provided the matching edge.
         self.assertGreater(len(report.unmatched_edges), 0)
 
+    def test_a_jagged_border_is_not_a_gap(self) -> None:
+        from dataclasses import replace
+
+        from tools.sketch_tiling import load_sketch, sketch
+
+        for name in ("type_6", "type_8", "type_9"):
+            tiling = load_sketch(EXAMPLE_PATH.with_name(f"{name}_pentagonal.py"))
+            with self.subTest(tiling=name):
+                self.assertEqual(sketch(tiling, patch_size=4).unmatched_edges, ())
+                # Without one of its tiles the same border has real gaps beside it.
+                gapped = replace(tiling, faces=tiling.faces[1:])
+                self.assertGreater(len(sketch(gapped, patch_size=4).unmatched_edges), 0)
+
     def test_corners_may_meet_sides_when_the_sketch_says_so(self) -> None:
         from tools.sketch_tiling import SketchInput, sketch
 

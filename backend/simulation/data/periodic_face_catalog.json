@@ -1006,5 +1006,85 @@
     },
     "default_rule": "life-b2-s23",
     "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-3-pentagonal",
+    "label": "Type 3 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 270,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-6-pentagonal",
+    "label": "Type 6 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 271,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-8-pentagonal",
+    "label": "Type 8 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 272,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-9-pentagonal",
+    "label": "Type 9 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 273,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
+  },
+  {
+    "geometry": "type-12-pentagonal",
+    "label": "Type 12 Pentagonal",
+    "picker_group": "Periodic Mixed",
+    "picker_order": 274,
+    "family": "mixed",
+    "viewport_sync_mode": "backend-sync",
+    "sizing_policy": {
+      "control": "cell_size",
+      "default": 10,
+      "min": 8,
+      "max": 18
+    },
+    "default_rule": "life-b2-s23",
+    "minimum_grid_dimension": 1
   }
 ]

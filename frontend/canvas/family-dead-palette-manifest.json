@@ -1826,6 +1826,279 @@
       ]
     },
     {
+      "geometry": "type-3-pentagonal",
+      "variants": [
+        {
+          "label": "type-3-pentagonal-a00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a00"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-3-pentagonal-a01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a01"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-3-pentagonal-a02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a02"
+          },
+          "color": {"token": "toneClay"}
+        }
+      ]
+    },
+    {
+      "geometry": "type-6-pentagonal",
+      "variants": [
+        {
+          "label": "type-6-pentagonal-a00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a00"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-6-pentagonal-a01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a01"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-6-pentagonal-b00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b00"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-6-pentagonal-b01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b01"
+          },
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "type-8-pentagonal",
+      "variants": [
+        {
+          "label": "type-8-pentagonal-a00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a00"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-8-pentagonal-a01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a01"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-8-pentagonal-a02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a02"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-8-pentagonal-a03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a03"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-8-pentagonal-b00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b00"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-8-pentagonal-b01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b01"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-8-pentagonal-b02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b02"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-8-pentagonal-b03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b03"
+          },
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "type-9-pentagonal",
+      "variants": [
+        {
+          "label": "type-9-pentagonal-a00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a00"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-9-pentagonal-a01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a01"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-9-pentagonal-a02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a02"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-9-pentagonal-a03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a03"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-9-pentagonal-b00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b00"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-9-pentagonal-b01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b01"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-9-pentagonal-b02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b02"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-9-pentagonal-b03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b03"
+          },
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
+      "geometry": "type-12-pentagonal",
+      "variants": [
+        {
+          "label": "type-12-pentagonal-a00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a00"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-12-pentagonal-a01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a01"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-12-pentagonal-a02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a02"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-12-pentagonal-a03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "a03"
+          },
+          "color": {"token": "toneClay"}
+        },
+        {
+          "label": "type-12-pentagonal-b00",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b00"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-12-pentagonal-b01",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b01"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-12-pentagonal-b02",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b02"
+          },
+          "color": {"token": "toneStone"}
+        },
+        {
+          "label": "type-12-pentagonal-b03",
+          "selector": {
+            "kind": "pentagon",
+            "slot": "b03"
+          },
+          "color": {"token": "toneStone"}
+        }
+      ]
+    },
+    {
       "geometry": "penrose-p1",
       "variants": [
         {

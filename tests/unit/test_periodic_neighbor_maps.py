@@ -19,8 +19,11 @@ SKETCHES = Path(__file__).resolve().parents[2] / "tools" / "sketch_examples"
 # A new tiling lands here only on purpose: its shapes are the only thing it adds.
 SAME_NEIGHBORS = {
     frozenset({"archimedean-4-8-8", "pythagorean"}),
-    frozenset({"cairo-pentagonal", "basketweave", "pentagon-crosses"}),
-    frozenset({"house-pentagonal", "prismatic-pentagonal"}),
+    frozenset({"cairo-pentagonal", "basketweave", "pentagon-crosses", "type-8-pentagonal"}),
+    frozenset({"house-pentagonal", "prismatic-pentagonal", "type-6-pentagonal"}),
+    frozenset({"type-7-pentagonal", "type-9-pentagonal"}),
+    # The hexagon grid's neighbors, too.
+    frozenset({"type-3-pentagonal", "type-12-pentagonal"}),
 }
 
 
@@ -78,7 +81,10 @@ class PeriodicNeighborMapTests(unittest.TestCase):
         self.assertEqual(sketch_neighbor_map(_brick_sketch(1.0)).key(), HEX_GRID_KEY)
         self.assertEqual(sketch_neighbor_map(_brick_sketch(0.5, tall=3.0)).key(), HEX_GRID_KEY)
         self.assertNotEqual(sketch_neighbor_map(_brick_sketch(0.0)).key(), HEX_GRID_KEY)
-        self.assertEqual(installed_with_key(HEX_GRID_KEY), ("hex",))
+        self.assertEqual(
+            set(installed_with_key(HEX_GRID_KEY)),
+            {"hex", "type-3-pentagonal", "type-12-pentagonal"},
+        )
 
     def test_a_sketch_of_an_installed_tiling_is_recognized(self) -> None:
         sketch = load_sketch(SKETCHES / "uniform_2_17_v2_33344_33434.py")
@@ -88,10 +94,17 @@ class PeriodicNeighborMapTests(unittest.TestCase):
             installed_neighbor_key("uniform-2-17-v2-33344-33434"),
         )
         self.assertIn("no installed tiling has the same neighbors", describe_sketch(sketch))
-        self.assertIn("dual of Type 7 Pentagonal (type-7-pentagonal)", describe_sketch(sketch))
+        self.assertIn(
+            "dual of Type 7 Pentagonal (type-7-pentagonal), Type 9 Pentagonal (type-9-pentagonal)",
+            describe_sketch(sketch),
+        )
 
     def test_a_twin_is_reported(self) -> None:
-        self.assertIn("SAME NEIGHBORS as Hexagonal (hex)", describe_sketch(_brick_sketch(1.0)))
+        self.assertIn(
+            "SAME NEIGHBORS as Hexagonal (hex), Type 3 Pentagonal (type-3-pentagonal), "
+            "Type 12 Pentagonal (type-12-pentagonal)",
+            describe_sketch(_brick_sketch(1.0)),
+        )
 
 
 if __name__ == "__main__":
