@@ -19,6 +19,7 @@ from shapely import STRtree
 from shapely.geometry import Polygon
 
 from backend.rules import RuleRegistry
+from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
 from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
 from backend.simulation.periodic_neighbor_maps import installed_neighbor_map
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
@@ -136,6 +137,7 @@ writeFileSync(outputPath, JSON.stringify({
             keys,
             on_board: keys.filter((key) => plane.indexOf(key) !== undefined).length,
             named: keys.map((key) => plane.keyOf(plane.idOf(key))),
+            names: keys.map(plane.idOf),
             kinds: keys.map(plane.tiles.kindOf),
             outlines: keys.map((key) => plane.tiles.outlineOf(key).map(({ x, y }) => [x, y])),
             neighbors: keys.map(plane.neighborsOf),
@@ -680,12 +682,16 @@ class WallEngineParityTests(WallEngineTestCase):
 
 class LineGridTilingParityTests(WallEngineTestCase):
     geometries = tuple(LINE_GRID_TILINGS)
+    # Where corners always count, the tiling with the same cells in which they do not.
+    sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
 
     def test_tiles_computed_past_the_edge_are_those_of_a_larger_patch(self) -> None:
         requests: list[dict[str, Any]] = []
         patches = []
-        for geometry, tiling in LINE_GRID_TILINGS.items():
-            patch = tiling.build_patch(comparison_patch_depth(geometry) + 2)
+        for geometry in LINE_GRID_TILINGS:
+            patch = build_aperiodic_patch(
+                self.sharing_edges.get(geometry, geometry), comparison_patch_depth(geometry) + 2
+            )
             for corners in (False, True):
                 patches.append(patch)
                 requests.append(
@@ -710,6 +716,13 @@ class LineGridTilingParityTests(WallEngineTestCase):
                 self.assertGreater(len(patch.cells), 3 * len(board["cells"]))
                 # A tile's own name leads back to it.
                 self._assert_same(actual["named"], keys)
+                if LINE_GRID_TILINGS[request["geometry"]].get("ids_count_lines"):
+                    # It is Python's own, but for a tile on the line between two sectors.
+                    for cell, name in zip(patch.cells, actual["names"], strict=True):
+                        sectors = (math.atan2(*reversed(cell.center)) / math.pi * 5 - 1) / 2
+                        if abs(sectors - round(sectors)) < 1e-5:
+                            name = ":".join([name[:2], cell.id[3], name[5:]])
+                        self.assertEqual(name, cell.id)
                 self._assert_same(actual["kinds"], [cell.kind for cell in patch.cells])
                 farthest = max(
                     min(math.dist(corner, other) for other in outline)
@@ -720,7 +733,7 @@ class LineGridTilingParityTests(WallEngineTestCase):
                 key_by_id = dict(zip(request["ids"], keys, strict=True))
                 sharing = [{key_by_id[other] for other in cell.neighbors} for cell in patch.cells]
                 expected = sharing
-                if request["corner_neighbors"]:
+                if request["corner_neighbors"] or request["geometry"] in self.sharing_edges:
                     preview = {
                         "cells": [
                             {"vertices": [{"x": x, "y": y} for x, y in cell.vertices]}
@@ -757,11 +770,22 @@ class LineGridTilingParityTests(WallEngineTestCase):
         planes: list[dict[str, Any]] = []
         expected: list[list[dict[str, int]]] = []
         for geometry in LINE_GRID_TILINGS:
-            preview = build_topology_preview({"geometry": geometry, "grid_size": 16})
+            preview, sharing = (
+                build_topology_preview({"geometry": shown, "grid_size": 16})
+                for shown in (geometry, self.sharing_edges.get(geometry, geometry))
+            )
+            complete = [
+                len(row) == len(cell["vertices"])
+                for cell, row in zip(sharing["cells"], sharing["neighbors"], strict=True)
+            ]
             inside = {
                 cell["id"]
-                for cell, row in zip(preview["cells"], preview["neighbors"], strict=True)
-                if len(row) == len(cell["vertices"])
+                for at, (cell, row) in enumerate(
+                    zip(preview["cells"], preview["neighbors"], strict=True)
+                )
+                if complete[at]
+                # Every tile around a corner is there when each has all its own.
+                and (geometry not in self.sharing_edges or all(complete[near] for near in row))
             }
             for rule, seed in rules.items():
                 result = run_filmstrip_request(

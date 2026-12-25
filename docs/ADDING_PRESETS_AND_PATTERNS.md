@@ -8,7 +8,7 @@ Use this guide when adding built-in seed presets, showcase/demo flows, or changi
 - A pattern is the portable JSON format exported from the app or imported back into it.
 - A featured wall is a whole ready-made run (rule, seed shape, tilings) in the bar's **Wall** menu. See [Add A Featured Wall](#add-a-featured-wall).
 - A pattern with `"kaleidoscope": true` runs as part of an endless repeating pattern, without the board's rim. The flag is ignored where the cells do not repeat.
-- A pattern with `"endless": true` runs without the board's rim too, but is there only once. Its cells may lie off the board, in units below zero or past the last one, as in `c:-5:30`. The flag is ignored on tilings that never repeat, except Heptagonal 7-fold, Enneagonal 9-fold, Hendecagonal 11-fold, Socolar 12-fold, and Tridecagonal 13-fold, where a cell off the board is named by its place, as in `h7med:p231828832:p96635103`.
+- A pattern with `"endless": true` runs without the board's rim too, but is there only once. Its cells may lie off the board, in units below zero or past the last one, as in `c:-5:30`. The flag is ignored on tilings that never repeat, except Penrose P3, Heptagonal 7-fold, Enneagonal 9-fold, Hendecagonal 11-fold, Socolar 12-fold, and Tridecagonal 13-fold. There a cell off the board is named by its place, as in `h7med:p231828832:p96635103`, or on Penrose P3 by the grid lines around it, as in `rt:4:34:0_0_n1_n1_0`.
 - Pattern payloads use sparse `cells_by_id` maps keyed by stable topology cell ids.
 
 Presets should create useful starting states. Pattern import/export should preserve user state without depending on viewport position or canvas pixels.

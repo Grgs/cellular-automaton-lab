@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 29 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 28 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -31,11 +31,10 @@ each against a larger patch from Python.
 
 ### 1. Tiles computed directly at any place
 
-The 7-, 9-, 11-, 12-, and 13-fold rhombs are done, and with them the shared part: a `TileSource`
-([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless view asks in
-place of the repeated block.
+Penrose P3 and the 7-, 9-, 11-, 12-, and 13-fold rhombs are done, and with them the shared
+part: a `TileSource` ([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless
+view asks in place of the repeated block.
 
-- Penrose P3, with edge and with vertex neighbors
 - Socolar (hexagon-square-rhomb)
 
 ### 2. Large tiles split into smaller ones, and larger patches keep every tile in place
