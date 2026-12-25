@@ -11,17 +11,19 @@
  * its imports type-only.
  */
 
-import type { TopologyPreview } from "../types/domain.js";
+import type { TilingRepeats, TopologyPreview } from "../types/domain.js";
 
 /** About how many cells lie between one copy and the next, there and down. */
 const CELLS_PER_BLOCK = 64;
 
-/** A cell's neighbor: a cell on the board, and how many blocks away the copy of it is. */
-export interface NeighborCopy {
+/** A cell of the endless tiling: a cell on the board, and how many blocks away the copy of it is. */
+export interface CellCopy {
     readonly index: number;
     readonly columns: number;
     readonly rows: number;
 }
+
+type NeighborStep = readonly [tile: number, dx: number, dy: number];
 
 export interface BoardCopies {
     /** The units from one copy to the next, across and down. */
@@ -31,14 +33,40 @@ export interface BoardCopies {
     readonly down: readonly [x: number, y: number];
     /** Per cell, its neighbors on the endless tiling. One that stands in twice is listed twice. */
     readonly neighbors: readonly (readonly number[])[];
+    /** The steps, in units, from a tile in this row of units to its neighbors. */
+    steps(tile: number, y: number): readonly NeighborStep[];
     /** Where a cell's neighbors are on the endless tiling. */
-    around(index: number): readonly NeighborCopy[];
+    around(index: number): readonly CellCopy[];
+    /** The cell of the endless tiling with this tile, in this unit; its index is in `block`. */
+    find(tile: number, x: number, y: number): CellCopy | null;
     /** One cell of every kind of copy. */
     readonly block: readonly number[];
     /** The cell and all its copies on the board. */
     of(index: number): readonly number[];
     /** Whether every cell is in the same state as its copies. */
     isRepeating(cells: Uint8Array): boolean;
+}
+
+/** The steps from a tile in a row of units to its neighbors on the endless tiling. */
+function neighborSteps(
+    { places, shifted }: TilingRepeats,
+    neighbors: readonly (readonly number[])[],
+): BoardCopies["steps"] {
+    // Cells of one kind have the same steps to their neighbors, and somewhere on
+    // the board is one that has each of them.
+    const kindOf = (tile: number, y: number): string => `${tile}:${shifted ? Math.abs(y % 2) : 0}`;
+    const steps = new Map<string, Map<string, NeighborStep>>();
+    places.forEach(([tile, x, y], index) => {
+        const known = steps.get(kindOf(tile, y)) ?? new Map<string, NeighborStep>();
+        steps.set(kindOf(tile, y), known);
+        for (const neighbor of neighbors[index] ?? []) {
+            const [otherTile, otherX, otherY] = places[neighbor] ?? [tile, x, y];
+            const step = [otherTile, otherX - x, otherY - y] as const;
+            known.set(step.join(":"), step);
+        }
+    });
+    const lists = new Map([...steps].map(([kind, known]) => [kind, [...known.values()]]));
+    return (tile, y) => lists.get(kindOf(tile, y)) ?? [];
 }
 
 /** Null for a tiling that does not repeat, or a board too small to show how it does. */
@@ -78,24 +106,15 @@ export function createBoardCopies({
         indexes.set(`${face}:${x}:${y}`, index);
     });
 
-    // Cells of one kind have the same steps to their neighbors, and somewhere on
-    // the board is one that has each of them.
-    const kindOf = (face: number, y: number): string => `${face}:${shifted ? y % 2 : 0}`;
-    type Steps = Map<string, readonly [face: number, dx: number, dy: number]>;
-    const steps = new Map<string, Steps>();
-    places.forEach(([face, x, y], index) => {
-        const known = steps.get(kindOf(face, y)) ?? (new Map() as Steps);
-        steps.set(kindOf(face, y), known);
-        for (const neighbor of neighbors[index] ?? []) {
-            const [otherFace, otherX, otherY] = places[neighbor] ?? [face, x, y];
-            const step = [otherFace, otherX - x, otherY - y] as const;
-            known.set(step.join(":"), step);
-        }
-    });
+    const stepsFrom = neighborSteps(repeats, neighbors);
 
-    const stepsFrom = (face: number, y: number) => [
-        ...(steps.get(kindOf(face, y))?.values() ?? []),
-    ];
+    function find(face: number, x: number, y: number): CellCopy | null {
+        const copy = groups.get(keyOf(face, x, y))?.[0];
+        const [, copyX, copyY] = places[copy ?? -1] ?? [];
+        return copy === undefined || copyX === undefined || copyY === undefined
+            ? null
+            : { index: copy, columns: (x - copyX) / columns, rows: (y - copyY) / rows };
+    }
 
     return {
         period: [columns, rows],
@@ -109,22 +128,14 @@ export function createBoardCopies({
                     [],
             ),
         ),
-        around(index): NeighborCopy[] {
+        steps: stepsFrom,
+        around(index): CellCopy[] {
             const [face, x, y] = places[index] ?? [-1, 0, 0];
-            return stepsFrom(face, y).flatMap(([otherFace, dx, dy]) => {
-                const copy = groups.get(keyOf(otherFace, x + dx, y + dy))?.[0];
-                const [, copyX, copyY] = places[copy ?? -1] ?? [];
-                return copy === undefined || copyX === undefined || copyY === undefined
-                    ? []
-                    : [
-                          {
-                              index: copy,
-                              columns: (x + dx - copyX) / columns,
-                              rows: (y + dy - copyY) / rows,
-                          },
-                      ];
-            });
+            return stepsFrom(face, y).flatMap(
+                ([otherFace, dx, dy]) => find(otherFace, x + dx, y + dy) ?? [],
+            );
         },
+        find,
         block: [...groups.values()].flatMap(([first]) => first ?? []),
         of(index): readonly number[] {
             const [face, x, y] = places[index] ?? [-1, 0, 0];

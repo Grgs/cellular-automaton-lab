@@ -66,6 +66,7 @@ async function repeatingSquare({ geometry }: { geometry: string }): Promise<Topo
     ]);
     return {
         ...squarePreview(),
+        center: { x: 1, y: 8 },
         topology_spec: { ...topologySpec(), width: 2, height: 16 },
         cells: places.map(([, x, y]) => ({
             id: `${x}:${y}`,
@@ -87,6 +88,38 @@ async function repeatingSquare({ geometry }: { geometry: string }): Promise<Topo
             skew: 0,
             checkerboard: false,
         },
+    };
+}
+
+/** Squares that also count corner neighbors, so that a glider travels. */
+async function gliderSquare(): Promise<TopologyPreview> {
+    const size = 16;
+    const places = Array.from({ length: size * size }, (_, index): [number, number, number] => [
+        0,
+        index % size,
+        Math.floor(index / size),
+    ]);
+    const preview = await repeatingSquare({ geometry: "square" });
+    return {
+        ...preview,
+        topology_spec: { ...topologySpec(), width: size, height: size },
+        cells: places.map(([, x, y]) => ({
+            id: `${x}:${y}`,
+            kind: "square",
+            center: { x: x + 0.5, y: y + 0.5 },
+            vertices: [
+                { x, y },
+                { x: x + 1, y },
+                { x: x + 1, y: y + 1 },
+                { x, y: y + 1 },
+            ],
+        })),
+        neighbors: places.map(([, x, y]) =>
+            places.flatMap(([, otherX, otherY], index) =>
+                Math.max(Math.abs(x - otherX), Math.abs(y - otherY)) === 1 ? [index] : [],
+            ),
+        ),
+        repeats: { ...preview.repeats!, places },
     };
 }
 
@@ -1223,11 +1256,11 @@ describe("createFilmstripView", () => {
         expect(paintTool(view, "Draw cells").getAttribute("aria-pressed")).toBe("true");
         drag(view, "square", ["1:3"]);
         expect(liveCells(view, "square")).toEqual(["1:3", "1:11"]);
-        expect(view.isKaleidoscope("square", 0)).toBe(true);
+        expect(view.runAt("square", 0)).toBe("kaleidoscope");
     });
 
     describe("without an edge", () => {
-        const ENDLESS = "Show the pattern going on forever";
+        const ENDLESS = "Go on past the edge of the board";
         const KALEIDOSCOPE = "Draw on every copy of a cell at once";
 
         beforeEach(() => {
@@ -1257,36 +1290,91 @@ describe("createFilmstripView", () => {
             view.element.classList.contains("compare-filmstrip--endless") &&
             boardFor(view, "square").querySelector(".compare-endless") !== null;
 
-        it("repeats what is in the middle of any board whose tiling repeats", async () => {
+        const press = (view: FilmstripViewController, key: string): boolean =>
+            view.handleToolKey(new KeyboardEvent("keydown", { key }));
+        const isPressed = (view: FilmstripViewController, label: string): boolean =>
+            paintTool(view, label).getAttribute("aria-pressed") === "true";
+        const count = (view: FilmstripViewController): string =>
+            boardFor(view, "square").querySelector(".compare-filmstrip-count")!.textContent;
+
+        it("keeps a drawing single, as one change, and lets it leave the board", async () => {
+            const { view } = mountView({ previewTopology: gliderSquare });
+            await view.load(twoBoardFilmstrip());
+            view.focus("square");
+            const glider = { "14:13": 1, "15:14": 1, "13:15": 1, "14:15": 1, "15:15": 1 };
+            view.drawBoard("square", 0, glider);
+            press(view, "n");
+            expect(isEndless(view)).toBe(true);
+            expect(view.cellsAt("square", 0)).toEqual(glider);
+            expect(view.runAt("square", 0)).toBe("endless");
+            view.seek(40);
+            expect(liveCells(view, "square").sort()).toEqual(
+                ["24:23", "25:24", "23:25", "24:25", "25:25"].sort(),
+            );
+
+            // The board on its own shows none of them, but they are still there.
+            press(view, "n");
+            expect(isEndless(view)).toBe(false);
+            expect(liveCells(view, "square")).toHaveLength(5);
+
+            view.undoPainting();
+            press(view, "n");
+            view.undoPainting();
+            expect(isEndless(view)).toBe(false);
+            expect(view.cellsAt("square", 0)).toEqual(glider);
+            expect(view.runAt("square", 0)).toBe("board");
+        });
+
+        it("repeats the middle of the view with the kaleidoscope, and goes back to one", async () => {
             const { view } = mountView({ previewTopology: repeatingSquare });
             await view.load(twoBoardFilmstrip());
             view.focus("hex");
             expect(paintTool(view, ENDLESS).disabled).toBe(true);
             view.focus("square");
             // The view's middle is at row 8, so row 7 is nearer to it than row 15.
-            const drawn = { "0:7": 1, "1:15": 1 };
-            view.drawBoard("square", 0, drawn);
-            expect(paintTool(view, ENDLESS).disabled).toBe(false);
-            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            view.drawBoard("square", 0, { "0:7": 1, "1:15": 1 });
+            press(view, "n");
+            press(view, "k");
             expect(isEndless(view)).toBe(true);
             expect(liveCells(view, "square")).toEqual(["0:7", "0:15"]);
-            // One undo brings the board back as it was.
+            expect(count(view)).toBe("1 live in each copy");
+            expect(paintTool(view, "Go to the pattern").disabled).toBe(true);
+
+            press(view, "k");
+            expect(isEndless(view)).toBe(true);
+            expect(liveCells(view, "square")).toEqual(["0:7"]);
+            expect(count(view)).toBe("1 live");
+            // The tool follows the drawing back through each change.
             view.undoPainting();
-            expect(isEndless(view)).toBe(false);
-            expect(view.cellsAt("square", 0)).toEqual(drawn);
+            expect(isPressed(view, KALEIDOSCOPE)).toBe(true);
+            view.undoPainting();
+            expect(isPressed(view, KALEIDOSCOPE)).toBe(false);
+            expect(liveCells(view, "square")).toEqual(["0:7", "1:15"]);
 
             // With nothing in the middle, what is elsewhere is copied.
-            view.drawBoard("square", 0, { "1:15": 1 });
-            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            view.drawBoard("square", 0, { "1:15": 1 }, "endless");
+            press(view, "k");
             expect(liveCells(view, "square")).toEqual(["1:7", "1:15"]);
-            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+        });
 
-            // On a blank board, the first thing to do is to draw.
+        it("opens a blank board ready to draw, and stays open for it", async () => {
+            const { view } = mountView({ previewTopology: repeatingSquare });
+            await view.load(twoBoardFilmstrip());
+            view.focus("square");
+            view.drawBoard("square", 0, { "0:0": 1 });
             view.drawBoard("square", 0, {});
-            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            press(view, "n");
             expect(isEndless(view)).toBe(true);
-            expect(paintTool(view, KALEIDOSCOPE).getAttribute("aria-pressed")).toBe("true");
-            expect(paintTool(view, "Draw cells").getAttribute("aria-pressed")).toBe("true");
+            expect(isPressed(view, "Draw cells")).toBe(true);
+            expect(isPressed(view, KALEIDOSCOPE)).toBe(false);
+            view.drawBoard("square", 0, { "0:-3": 1 }, "endless");
+            expect(isEndless(view)).toBe(true);
+            expect(liveCells(view, "square")).toEqual(["0:-3"]);
+            // An earlier generation leads up to this drawing, so it can be shown too.
+            view.seek(4);
+            view.drawBoard("square", 4, { "0:-9": 1 }, "endless");
+            view.seek(2);
+            expect(isEndless(view)).toBe(true);
         });
 
         it("runs only that board, and the others catch up when it closes", async () => {
@@ -1304,19 +1392,18 @@ describe("createFilmstripView", () => {
             expect(boardFor(view, "square").querySelector("svg.compare-thumb")).not.toBeNull();
         });
 
-        it("closes when its cells no longer repeat", async () => {
+        it("closes when its cells run on the board again", async () => {
             const { view } = await openEndless();
-            view.undoPainting();
+            press(view, "k");
+            press(view, "n");
+            press(view, "n");
+            expect(isEndless(view)).toBe(true);
+            view.drawBoard("square", 0, { "1:3": 1 });
             expect(isEndless(view)).toBe(false);
+            expect(liveCells(view, "square")).toEqual(["1:3"]);
 
-            view.redoPainting();
             paintTool(view, ENDLESS).click();
             expect(isEndless(view)).toBe(true);
-            paintTool(view, KALEIDOSCOPE).click();
-            expect(isEndless(view)).toBe(false);
-            expect(liveCells(view, "square")).toEqual(["1:3", "1:11"]);
-
-            paintTool(view, ENDLESS).click();
             view.focus("hex");
             expect(isEndless(view)).toBe(false);
         });

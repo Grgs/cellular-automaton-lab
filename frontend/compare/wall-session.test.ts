@@ -15,6 +15,7 @@ const SESSION: WallSession = {
     generation: 7,
     speed: 2,
     drawings: { hex: [{ generation: 0, cells: { "c:1:1": 1 } }] },
+    endless: "hex",
     ownWall: null,
 };
 

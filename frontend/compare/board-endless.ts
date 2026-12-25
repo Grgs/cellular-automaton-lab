@@ -1,33 +1,50 @@
 /**
- * The endless tiling that a kaleidoscope board is a part of.
+ * The endless tiling that a board is a part of.
  *
  * One block of cells, repeated at even steps, covers the whole plane. So a cell
  * anywhere is a copy of one in the block, and a view of any part of the tiling
  * takes no more than knowing which blocks reach into it.
  */
 
-import type { BoardCopies } from "../standalone/wall-copies.js";
+import type { BoardCopies, CellCopy } from "../standalone/wall-copies.js";
+import type { WallPlane } from "../standalone/wall-plane.js";
 import type { PointPayload, TopologyPreview, TopologyPreviewCell } from "../types/domain.js";
 import { createCellFinder, createCellTracer, type CellPlace } from "./board-cells.js";
 import type { WindowFrame } from "./board-window.js";
 import { computeBounds, polygonArea } from "./compare-thumbnail.js";
+
+/** A cell anywhere: the board's cell that it copies, how many blocks away, and its own center. */
+export interface EndlessPlace extends CellPlace, CellCopy {}
 
 export interface EndlessTiling {
     /** The block's cells, as indexes on the board. */
     readonly block: readonly number[];
     /** The area of an average cell. */
     readonly cellArea: number;
-    /** The cell at a point: the board's cell that it copies, and its own center. */
-    at(x: number, y: number): CellPlace | null;
-    /** The cells a straight line, or an upright rectangle, passes through. */
-    line(from: CellPlace, to: CellPlace): number[];
-    rectangle(from: CellPlace, to: CellPlace): number[];
+    at(x: number, y: number): EndlessPlace | null;
+    /** Where a cell is, given the one in the block that it copies. */
+    placeOf(cell: CellCopy): EndlessPlace;
+    /** The cells whose centers are in a frame. */
+    placesIn(frame: WindowFrame): EndlessPlace[];
+    /** The copy of a cell in the block that is nearest to a point. */
+    nearest(index: number, point: PointPayload): EndlessPlace;
+    /**
+     * The cells a straight line, or an upright rectangle, passes through: the
+     * board's cells that they copy, or their own numbers on a plane.
+     */
+    line(from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[];
+    rectangle(from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[];
+    /** How far a block is from the one on the board. */
+    offsetOf(columns: number, rows: number): PointPayload;
     /** How far each block that reaches into the frame is from the one on the board. */
     blocksIn(frame: WindowFrame): PointPayload[];
     /** The outlines of a cell and then of its neighbors, where they are. */
     outlines(place: CellPlace): PointPayload[][];
-    /** How far apart two points are, going by the shorter way around the block. */
-    gap(from: PointPayload, to: PointPayload): number;
+    /** The whole blocks that best take one point to another, and how far off they end. */
+    blocksBetween(
+        from: PointPayload,
+        to: PointPayload,
+    ): { columns: number; rows: number; gap: number };
 }
 
 function moved(cell: TopologyPreviewCell, dx: number, dy: number): TopologyPreviewCell {
@@ -60,7 +77,7 @@ export function createEndlessTiling(
         const corners = cell.vertices.map(inSteps);
         const columns = corners.map(([column]) => column);
         const rows = corners.map(([, row]) => row);
-        const found: { index: number; cell: TopologyPreviewCell }[] = [];
+        const found: { copy: CellCopy; cell: TopologyPreviewCell }[] = [];
         for (let row = Math.floor(-Math.max(...rows)); row <= 1 - Math.min(...rows); row += 1) {
             for (
                 let column = Math.floor(-Math.max(...columns));
@@ -68,20 +85,25 @@ export function createEndlessTiling(
                 column += 1
             ) {
                 const { x, y } = offset(column, row);
-                found.push({ index, cell: moved(cell, x, y) });
+                found.push({
+                    copy: { index, columns: column, rows: row },
+                    cell: moved(cell, x, y),
+                });
             }
         }
         return found;
     });
     const finder = createCellFinder(near.map(({ cell }) => cell));
 
-    function at(x: number, y: number): CellPlace | null {
-        const [column, row] = inSteps({ x, y });
-        const from = offset(Math.floor(column), Math.floor(row));
+    function at(x: number, y: number): EndlessPlace | null {
+        const [column, row] = inSteps({ x, y }).map(Math.floor) as [number, number];
+        const from = offset(column, row);
         const found = near[finder.at(x - from.x, y - from.y)];
         return found
             ? {
-                  index: found.index,
+                  index: found.copy.index,
+                  columns: found.copy.columns + column,
+                  rows: found.copy.rows + row,
                   center: {
                       x: found.cell.center.x + from.x,
                       y: found.cell.center.y + from.y,
@@ -90,31 +112,87 @@ export function createEndlessTiling(
             : null;
     }
 
+    function placeOf({ index, columns, rows }: CellCopy): EndlessPlace {
+        const { x, y } = offset(columns, rows);
+        const center = cells[index]?.center ?? { x: 0, y: 0 };
+        return { index, columns, rows, center: { x: center.x + x, y: center.y + y } };
+    }
+
+    function nearest(index: number, { x, y }: PointPayload): EndlessPlace {
+        const center = cells[index]?.center ?? { x: 0, y: 0 };
+        const [column, row] = inSteps({ x: x - center.x, y: y - center.y });
+        const away = (place: EndlessPlace): number =>
+            Math.hypot(place.center.x - x, place.center.y - y);
+        // Blocks are slanted, so the nearest may not be the one that rounding gives.
+        return [0, 1]
+            .flatMap((below) => [0, 1].map((right) => [right, below] as const))
+            .map(([right, below]) =>
+                placeOf({
+                    index,
+                    columns: Math.floor(column) + right,
+                    rows: Math.floor(row) + below,
+                }),
+            )
+            .reduce((best, place) => (away(place) < away(best) ? place : best));
+    }
+
+    function blocksIn({ x, y, width, height }: WindowFrame): [column: number, row: number][] {
+        const found: [number, number][] = [];
+        const lastRow = Math.floor((y + height - bounds.minY) / down[1]);
+        for (let row = Math.ceil((y - bounds.maxY) / down[1]); row <= lastRow; row += 1) {
+            const shift = row * down[0];
+            const last = Math.floor((x + width - bounds.minX - shift) / across);
+            for (
+                let column = Math.ceil((x - bounds.maxX - shift) / across);
+                column <= last;
+                column += 1
+            ) {
+                found.push([column, row]);
+            }
+        }
+        return found;
+    }
+
+    const blockOutlines = blockCells.map(({ cell }) => cell);
+    const onBoard = createCellTracer(blockOutlines, (x, y) => at(x, y)?.index ?? -1);
+    const trace =
+        (shape: "line" | "rectangle") =>
+        (from: EndlessPlace, to: EndlessPlace, plane?: WallPlane | null): number[] =>
+            plane
+                ? createCellTracer(blockOutlines, (x, y) => {
+                      const place = at(x, y);
+                      return place ? plane.keyAt(place) : -1;
+                  })[shape](
+                      { index: plane.keyAt(from), center: from.center },
+                      { index: plane.keyAt(to), center: to.center },
+                  )
+                : onBoard[shape](from, to);
+
     const area = blockCells.reduce((total, { cell }) => total + polygonArea(cell.vertices), 0);
     return {
         block,
         cellArea: area / Math.max(1, blockCells.length),
         at,
-        ...createCellTracer(
-            blockCells.map(({ cell }) => cell),
-            (x, y) => at(x, y)?.index ?? -1,
-        ),
-        blocksIn({ x, y, width, height }): PointPayload[] {
-            const found: PointPayload[] = [];
-            const lastRow = Math.floor((y + height - bounds.minY) / down[1]);
-            for (let row = Math.ceil((y - bounds.maxY) / down[1]); row <= lastRow; row += 1) {
-                const shift = row * down[0];
-                const last = Math.floor((x + width - bounds.minX - shift) / across);
-                for (
-                    let column = Math.ceil((x - bounds.maxX - shift) / across);
-                    column <= last;
-                    column += 1
-                ) {
-                    found.push(offset(column, row));
-                }
-            }
-            return found;
+        placeOf,
+        placesIn(frame): EndlessPlace[] {
+            const { x, y, width, height } = frame;
+            return blocksIn(frame).flatMap(([columns, rows]) =>
+                block
+                    .map((index) => placeOf({ index, columns, rows }))
+                    .filter(
+                        ({ center }) =>
+                            center.x >= x &&
+                            center.x < x + width &&
+                            center.y >= y &&
+                            center.y < y + height,
+                    ),
+            );
         },
+        nearest,
+        offsetOf: offset,
+        line: trace("line"),
+        rectangle: trace("rectangle"),
+        blocksIn: (frame) => blocksIn(frame).map(([column, row]) => offset(column, row)),
         outlines({ index, center }): PointPayload[][] {
             const onBoard = cells[index]?.center ?? center;
             return [{ index, columns: 0, rows: 0 }, ...around(index)].flatMap((neighbor) => {
@@ -125,10 +203,12 @@ export function createEndlessTiling(
                     : [];
             });
         },
-        gap(from, to): number {
+        blocksBetween(from, to) {
             const [column, row] = inSteps({ x: to.x - from.x, y: to.y - from.y });
-            const { x, y } = offset(column - Math.round(column), row - Math.round(row));
-            return Math.hypot(x, y);
+            const columns = Math.round(column);
+            const rows = Math.round(row);
+            const { x, y } = offset(column - columns, row - rows);
+            return { columns, rows, gap: Math.hypot(x, y) };
         },
     };
 }

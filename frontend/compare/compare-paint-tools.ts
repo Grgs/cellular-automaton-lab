@@ -29,7 +29,9 @@ const KALEIDOSCOPE_KEY = "k";
 const KALEIDOSCOPE_TITLE = "Draw on every copy of a cell at once";
 /** The key for going past the board's edge. */
 const ENDLESS_KEY = "n";
-const ENDLESS_TITLE = "Show the pattern going on forever";
+const ENDLESS_TITLE = "Go on past the edge of the board";
+/** The key for going to the pattern. */
+const FIND_KEY = "g";
 /** Why there is nothing to move: the view shows all it can. */
 const NO_ROOM = "Zoom in to move the view";
 const ZOOM_STEP = 1.4;
@@ -54,6 +56,8 @@ export interface ComparePaintToolsOptions {
     canMove(): boolean;
     onShowAll(): void;
     onResetView(): void;
+    /** Go to the live cells. */
+    onFind(): void;
     onToolChange(): void;
 }
 
@@ -123,6 +127,7 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
         KALEIDOSCOPE_KEY,
     );
     const endless = toolButton("Endless", ENDLESS_TITLE, toggleEndless, ENDLESS_KEY);
+    const find = toolButton("Find", "Go to the pattern", options.onFind, FIND_KEY);
     const brushGroup = group("Brush size", [
         el("span", { class: "compare-paint-label", textContent: "Brush" }),
         ...brushes.map(({ button }) => button),
@@ -164,6 +169,7 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
                 toolButton("+", "Zoom in", () => options.onZoom(1 / ZOOM_STEP), "+"),
                 toolButton("All", "Zoom out as far as it goes", options.onShowAll, "0"),
                 toolButton("Center", "Back to the starting view", options.onResetView, "c"),
+                find,
             ]),
         ],
     );
@@ -175,8 +181,10 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
         const isOn = !tool.kaleidoscope;
         choose({
             kaleidoscope: isOn,
-            // Moving and inspecting draw nothing to copy.
-            ...(isOn && (tool.kind === "move" || tool.kind === "inspect") ? { kind: "pen" } : {}),
+            // Moving and inspecting draw nothing to copy, unless there are cells already.
+            ...(isOn && !options.isEndless() && (tool.kind === "move" || tool.kind === "inspect")
+                ? { kind: "pen" }
+                : {}),
         });
     }
 
@@ -239,6 +247,8 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
         offer(kaleidoscope, KALEIDOSCOPE_TITLE, KALEIDOSCOPE_KEY, problem);
         const isEndless = options.isEndless();
         press(endless, isEndless);
+        // A pattern that goes on forever is everywhere.
+        find.disabled = isEndless && tool.kaleidoscope;
         offer(endless, ENDLESS_TITLE, ENDLESS_KEY, problem);
         undo.disabled = !painting.canUndo();
         redo.disabled = !painting.canRedo();
@@ -297,6 +307,8 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
                 options.onShowAll();
             } else if (key === "c") {
                 options.onResetView();
+            } else if (key === FIND_KEY) {
+                options.onFind();
             } else {
                 return false;
             }

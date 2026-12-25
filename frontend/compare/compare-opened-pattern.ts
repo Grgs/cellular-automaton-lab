@@ -4,8 +4,10 @@
  */
 
 import type { SimulationBackend } from "../types/backend.js";
+import { createBoardCopies } from "../standalone/wall-copies.js";
+import { createWallPlane } from "../standalone/wall-plane.js";
 import type { BoardSize, ParsedPattern, PatternPayload, TopologySpec } from "../types/domain.js";
-import type { SparseCells } from "./board-timeline.js";
+import { runFlags, runOf, type BoardRun, type SparseCells } from "./board-timeline.js";
 import { reconstructSeedBits } from "./compare-seed-bits.js";
 
 /** The most cells a board can have, and the sizes it can take; mirrors Python's limits. */
@@ -23,12 +25,15 @@ export interface OpenedPattern {
     cellsById: Readonly<SparseCells>;
     cornerNeighbors?: true;
     kaleidoscope?: true;
+    endless?: true;
 }
 
 export interface FittedPattern {
     size: BoardSize;
     cells: SparseCells;
     seed: string;
+    /** What the pattern runs on there. */
+    run: BoardRun;
     /** The board was too large to show, so this one only surrounds the pattern. */
     isCropped: boolean;
     /** Cells the pattern names that this tiling does not have. */
@@ -43,7 +48,7 @@ export function openedPattern(pattern: PatternPayload | ParsedPattern): OpenedPa
               topologySpec: pattern.topology_spec,
               cellsById: pattern.cells_by_id,
               ...(pattern.corner_neighbors ? { cornerNeighbors: true } : {}),
-              ...(pattern.kaleidoscope ? { kaleidoscope: true } : {}),
+              ...runFlags(runOf(pattern)),
           };
 }
 
@@ -124,12 +129,13 @@ function crop(
 export async function fitOpenedPattern(
     backend: Pick<SimulationBackend, "previewTopology">,
     geometry: string,
-    { topologySpec, cellsById }: OpenedPattern,
+    { topologySpec, cellsById, ...flags }: OpenedPattern,
     states: readonly number[],
 ): Promise<FittedPattern> {
     const { width, height, patch_depth, sizing_mode } = topologySpec;
     let cells: Readonly<SparseCells> = cellsById;
     let isCropped = false;
+    const isEndless = runOf(flags) === "endless";
     let size: BoardSize = {
         width: Math.min(LARGEST_SIDE, Math.max(SMALLEST_SIDE, width)),
         height: Math.min(LARGEST_SIDE, Math.max(SMALLEST_SIDE, height)),
@@ -142,16 +148,29 @@ export async function fitOpenedPattern(
         const cellsPerUnit = Math.ceil(sample.cells.length / (sampleWidth * sampleHeight));
         const units = Math.floor(MAX_BOARD_CELLS / Math.max(1, cellsPerUnit));
         if (Math.max(size.width, size.height) > LARGEST_SIDE || size.width * size.height > units) {
-            ({ size, cells } = crop(cellsById, { ...topologySpec, ...size }, units));
-            isCropped = true;
+            if (isEndless) {
+                // The board is only where the view starts, so the cells stay where they are.
+                const scale = Math.min(1, Math.sqrt(units / (size.width * size.height)));
+                const side = (length: number): number =>
+                    Math.min(LARGEST_SIDE, Math.max(SMALLEST_SIDE, Math.floor(length * scale)));
+                size = { width: side(size.width), height: side(size.height) };
+            } else {
+                ({ size, cells } = crop(cellsById, { ...topologySpec, ...size }, units));
+                isCropped = true;
+            }
         }
     }
-    const { order = [] } = await backend.previewTopology({ geometry, ...size, traversal: "bfs" });
+    const preview = await backend.previewTopology({ geometry, ...size, traversal: "bfs" });
+    const { order = [] } = preview;
     const known = new Set(order);
+    const copies = isEndless ? createBoardCopies(preview) : null;
+    const plane = copies && createWallPlane(preview, copies);
     const kept = Object.fromEntries(
         Object.entries(cells).flatMap(([id, state]) =>
             // A state the rule does not have counts as live.
-            known.has(id) && state !== 0 ? [[id, states.includes(state) ? state : 1]] : [],
+            (known.has(id) || plane?.keyOf(id) !== undefined) && state !== 0
+                ? [[id, states.includes(state) ? state : 1]]
+                : [],
         ),
     );
     const total = Object.keys(cellsById).length;
@@ -159,7 +178,16 @@ export async function fitOpenedPattern(
     if (total > 0 && missing === total) {
         throw new OpenPatternError("This pattern's cells do not belong to its tiling.");
     }
-    return { size, cells: kept, seed: reconstructSeedBits(order, kept), isCropped, missing };
+    // A cropped board could cut a kaleidoscope between two copies.
+    const isPossible = isEndless ? plane !== null : !isCropped;
+    return {
+        size,
+        cells: kept,
+        seed: reconstructSeedBits(order, kept),
+        run: isPossible ? runOf(flags) : "board",
+        isCropped,
+        missing,
+    };
 }
 
 /** Whether a board already has this size. */

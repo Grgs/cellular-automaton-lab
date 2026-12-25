@@ -16,7 +16,19 @@ function fakeBackend() {
             ).flat();
             return {
                 topology_spec: { width, height },
-                cells: ids.map((id) => ({ id })),
+                cells: ids.map((id) => ({ id, kind: "cell" })),
+                neighbors: ids.map(() => []),
+                repeats: {
+                    places: ids.map((id) => {
+                        const [kind, x, y] = id.split(":");
+                        return [kind === "a" ? 0 : 1, Number(x), Number(y)];
+                    }),
+                    unit: [1, 1],
+                    tiles: 2,
+                    shifted: false,
+                    skew: 0,
+                    checkerboard: false,
+                },
                 ...(request.traversal ? { order: ids } : {}),
             } as unknown as TopologyPreview;
         }),
@@ -35,11 +47,15 @@ function spec(width: number, height: number, overrides: Partial<TopologySpec> = 
     };
 }
 
-function fit(topologySpec: TopologySpec, cellsById: Record<string, number>) {
+function fit(
+    topologySpec: TopologySpec,
+    cellsById: Record<string, number>,
+    flags: { kaleidoscope?: true; endless?: true } = {},
+) {
     return fitOpenedPattern(
         fakeBackend(),
         "pairs",
-        { rule: "conway", topologySpec, cellsById },
+        { rule: "conway", topologySpec, cellsById, ...flags },
         [0, 1, 2],
     );
 }
@@ -50,6 +66,7 @@ describe("fitting an opened pattern", () => {
         expect(fitted).toEqual({
             size: { width: 5, height: 4 },
             cells: { "b:0:0": 1, "a:1:0": 2 },
+            run: "board",
             seed: "012",
             isCropped: false,
             missing: 0,
@@ -90,6 +107,22 @@ describe("fitting an opened pattern", () => {
         const fitted = await fit(spec(200, 120), cells);
         expect(fitted.isCropped).toBe(true);
         expect(fitted.missing).toBe(0);
+    });
+
+    it("keeps cells off the board where the pattern has no edge, and nowhere else", async () => {
+        const cells = { "a:1:1": 1, "b:-40:7": 1, "z:0:0": 1 };
+        const endless = await fit(spec(5, 4), cells, { endless: true });
+        expect(endless).toMatchObject({ run: "endless", missing: 1, isCropped: false });
+        expect(endless.cells).toEqual({ "a:1:1": 1, "b:-40:7": 1 });
+        const onBoard = await fit(spec(5, 4), cells);
+        expect(onBoard).toMatchObject({ run: "board", missing: 2, cells: { "a:1:1": 1 } });
+    });
+
+    it("moves no cells of a pattern without an edge whose board is too large", async () => {
+        const cells = { "a:150:100": 1, "b:900:-7": 1 };
+        const fitted = await fit(spec(200, 120), cells, { endless: true });
+        expect(fitted.cells).toEqual(cells);
+        expect(fitted.size.width * fitted.size.height).toBeLessThanOrEqual(5000);
     });
 
     it("says so when the pattern itself is too large", async () => {

@@ -336,6 +336,8 @@ export interface PatternPayload {
     corner_neighbors?: true;
     /** Present when the cells are a kaleidoscope drawing, which runs without a rim. */
     kaleidoscope?: true;
+    /** Present when the cells are on the endless tiling, where some may lie off the board. */
+    endless?: true;
 }
 
 export interface ParsedPattern {
@@ -346,6 +348,7 @@ export interface ParsedPattern {
     cellsById: Record<string, number>;
     cornerNeighbors?: true;
     kaleidoscope?: true;
+    endless?: true;
     patchDepth: number;
     width: number;
     height: number;

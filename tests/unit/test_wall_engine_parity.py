@@ -53,10 +53,11 @@ const load = (name) => import(pathToFileURL(`${moduleDir}/${name}.ts`).href);
 const engine = await load("wall-engine");
 const { boardAt, touchingNeighbors } = await load("wall-boards");
 const { createBoardCopies } = await load("wall-copies");
+const { createWallPlane, planeCells } = await load("wall-plane");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
-const { filmstrips, previews, touching, copies } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const { filmstrips, previews, touching, copies, planes } = JSON.parse(readFileSync(requestsPath, "utf8"));
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
@@ -101,6 +102,22 @@ writeFileSync(outputPath, JSON.stringify({
             across: found.across,
             down: found.down,
         };
+    }),
+    planes: planes.map(({ rule, cells, generations, ...request }) => {
+        const tiling = read(request.geometry);
+        const shown = board(tiling, engine.previewSize(tiling, request));
+        const preview = { ...engine.previewFromBoard(shown, request), repeats: shown.repeats };
+        const plane = createWallPlane(preview, createBoardCopies(preview));
+        const stepper = engine.stepperFor(rule);
+        let live = planeCells(
+            Object.entries(cells).map(([id, state]) => [plane.keyOf(id), state]),
+        );
+        return Array.from({ length: generations }, (_, generation) => {
+            live = generation === 0 ? live : plane.step(live, stepper);
+            return Object.fromEntries(
+                Array.from(live.keys, (key, at) => [plane.idOf(key), live.states[at]]),
+            );
+        });
     }),
 }));
 """
@@ -194,6 +211,7 @@ class WallEngineParityTests(unittest.TestCase):
         previews: list[dict[str, Any]] | None = None,
         touching: list[dict[str, Any]] | None = None,
         copies: list[dict[str, Any]] | None = None,
+        planes: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[Any]]:
         requests_path = self.data_dir / "requests.json"
         output_path = self.data_dir / "output.json"
@@ -204,6 +222,7 @@ class WallEngineParityTests(unittest.TestCase):
                     "previews": previews or [],
                     "touching": touching or [],
                     "copies": copies or [],
+                    "planes": planes or [],
                 }
             ),
             encoding="utf-8",
@@ -540,6 +559,56 @@ class WallEngineParityTests(unittest.TestCase):
                     self.assertLess(max(gaps), 1e-6)
                     area = sum(areas[tile] for tile, _, _ in groups)
                     self.assertAlmostEqual(area / (across * down), 1, 6)
+
+    def test_a_drawing_without_an_edge_runs_as_on_a_larger_board(self) -> None:
+        # The browser knows only a small board, and starts with cells around its corner.
+        # Python runs them in the middle of a large one, for as long as they stay there.
+        def moved(cells: Mapping[str, int], by: int) -> dict[str, int]:
+            places = {_unit_place(cell_id): state for cell_id, state in cells.items()}
+            return {f"{tile}:{x - by}:{y - by}": state for (tile, x, y), state in places.items()}
+
+        periodic = [name for name in SUPPORTED_GEOMETRIES if not geometry_uses_patch_depth(name)]
+        # A wave reaches every neighbor there is, on any tiling.
+        runs = [("penrose-greenberg-hastings", geometry, "1") for geometry in periodic] + [
+            (rule, geometry, "32101" if rule == "wireworld" else "110111")
+            for rule, geometries in self.rules.items()
+            for geometry in geometries
+            if geometry in periodic and rule != "whirlpool"
+        ]
+        requests: list[dict[str, Any]] = []
+        expected: list[list[dict[str, int]]] = []
+        for rule, geometry, seed in runs:
+            result = run_filmstrip_request(
+                _filmstrip(rule, seed=seed, geometries=[geometry], grid_size=16, frames=8)
+            )
+            tiling = result["tilings"][0]
+            side = tiling["topology_spec"]["width"]
+            inside = range(2, side - 2)
+            frames: list[dict[str, int]] = []
+            for frame in tiling["frames"]:
+                if not all(x in inside and y in inside for _, x, y in map(_unit_place, frame)):
+                    break
+                # An even distance, after which every tiling repeats.
+                frames.append(moved(frame, side // 4 * 2))
+            self.assertGreaterEqual(len(frames), 3, f"{rule} on {geometry}")
+            requests.append(
+                {
+                    "rule": rule,
+                    "geometry": geometry,
+                    "grid_size": 4,
+                    "cells": frames[0],
+                    "generations": len(frames),
+                }
+            )
+            expected.append(frames)
+        results = self._run_engine(planes=requests)["planes"]
+        for request, frames, actual in zip(requests, expected, results, strict=True):
+            with self.subTest(request["rule"], geometry=request["geometry"]):
+                self._assert_same(frames, actual)
+        self.assertGreater(sum(len(frames[-1]) > 4 for frames in expected), len(periodic) // 2)
+        # Some of the cells were on units that the small board does not have.
+        off_board = [min(_unit_place(cell)[1:]) < 0 for frame in expected for cell in frame[-1]]
+        self.assertGreater(sum(off_board), len(off_board) // 4)
 
     def test_requests_outside_the_export_are_left_to_python(self) -> None:
         base = _filmstrip("conway", pattern="glider")

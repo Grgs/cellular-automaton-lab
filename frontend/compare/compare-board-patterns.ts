@@ -3,10 +3,10 @@
 import { buildPresetSeed, listAvailablePresets } from "../presets.js";
 import { regularCellId } from "../regular-cell-id.js";
 import type {
+    CellIdentifier,
     CellStateDefinition,
     PresetMetadata,
     TopologyFilmstrip,
-    TopologyPreview,
 } from "../types/domain.js";
 import type { SparseCells } from "./board-timeline.js";
 
@@ -32,7 +32,7 @@ export function boardPatternCells(
 
 /** Light cells at random: half of them, or a fifth where a wave needs room to spread. */
 export function randomCells(
-    { cells }: Pick<TopologyPreview, "cells">,
+    { cells }: { cells: readonly CellIdentifier[] },
     states: readonly CellStateDefinition[],
     random: () => number = Math.random,
 ): SparseCells {

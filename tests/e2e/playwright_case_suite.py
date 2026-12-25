@@ -1607,10 +1607,11 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             cells = [re.split("[: ]", cell) for cell in self._board_cells(0)]
             return {(int(x) % 8, int(y) % 8) for _, x, y, _ in cells}
 
-        endless = case.page.get_by_role("button", name="Show the pattern going on forever")
+        endless = case.page.get_by_role("button", name="Go on past the edge of the board")
         view = case.page.locator(".is-hero .compare-endless")
 
-        # One press repeats what the board shows, and the other boards make room.
+        # One press takes the edge away, another repeats what the board shows, and the
+        # other boards make room.
         open_lab(["square", "penrose-p3-rhombs"])
         shared = sorted(self._board_cells(0))
         endless.click()
@@ -1620,8 +1621,10 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertEqual(sorted(self._board_cells(0)), shared)
         case.page.get_by_role("button", name="Fill this board at random").click()
         endless.click()
+        case.page.keyboard.press("k")
         self._expect(".is-hero .compare-filmstrip-count").to_contain_text("live in each copy")
         self._expect(".is-strip").to_be_hidden()
+        case.page.keyboard.press("n")
         case.page.keyboard.press("k")
         expect(view).to_have_count(0)
         self._expect(".is-strip").to_be_visible()
@@ -1711,6 +1714,101 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.page.keyboard.press("n")
         expect(view).to_have_count(0)
         case.assertEqual(block(), drawn)
+        self._expect_clean_console()
+
+    def test_lab_drawing_travels_off_the_board_and_is_kept_there(self) -> None:
+        case = self._case()
+        run = {
+            "seed": "0",
+            "rule": "conway",
+            "traversal": "bfs",
+            "grid_size": 22,
+            "geometries": ["square"],
+        }
+        encoded = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+        self._open_wall(f"#/compare&run=v1.{encoded}")
+        self._expect(".compare-status").to_contain_text("Filmstrip ready", timeout=60_000)
+        self._select_compare_board(0)
+        view = case.page.locator(".is-hero .compare-endless")
+        count = self._expect(".is-hero .compare-filmstrip-count")
+        slot = case.page.locator(".is-hero .compare-filmstrip-slot")
+
+        def dark_pixels() -> int:
+            """How much of the view the live cells cover, by the canvas's own pixels."""
+            return int(
+                view.evaluate(
+                    """(canvas) => {
+                        const context = canvas.getContext("2d");
+                        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+                        let dark = 0;
+                        for (let at = 0; at < data.length; at += 4) {
+                            dark += data[at] + data[at + 1] + data[at + 2] < 384 ? 1 : 0;
+                        }
+                        return dark;
+                    }"""
+                )
+            )
+
+        for x, y in ((11, 10), (12, 11), (10, 12), (11, 12), (12, 12)):
+            case.page.locator(f'.is-hero [data-cell-id="c:{x}:{y}"]').click()
+        case.page.keyboard.press("n")
+        expect(view).to_have_count(1)
+        count.to_have_text("5 live")
+        near = dark_pixels()
+        case.assertGreater(near, 0)
+
+        # The board ends 9 squares further on, and the glider goes on past that.
+        for _ in range(120):
+            case.page.keyboard.press("ArrowRight")
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 120")
+        count.to_have_text("5 live, out of view")
+        case.assertEqual(dark_pixels(), 0)
+        case.page.keyboard.press("g")
+        count.to_have_text("5 live")
+        case.assertLessEqual(abs(dark_pixels() / near - 1), 0.1)
+
+        # Drawing there is as on the board, and one undo takes it back.
+        box = slot.bounding_box()
+        assert box is not None
+        case.page.keyboard.press("l")
+        case.page.mouse.move(box["x"] + 40, box["y"] + 40)
+        case.page.mouse.down()
+        case.page.mouse.move(box["x"] + 200, box["y"] + 40, steps=4)
+        case.page.mouse.up()
+        count.not_to_have_text("5 live")
+        case.page.keyboard.press("Control+z")
+        count.to_have_text("5 live")
+
+        # A refresh brings back the drawing, the view, and where to look.
+        case.reload_page(wait_until="load")
+        expect(view).to_have_count(1, timeout=60_000)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 120")
+        count.to_have_text("5 live")
+        case.assertGreater(dark_pixels(), 0)
+
+        # So does a link, for someone who has not seen this wall.
+        case.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        tools = case.page.locator(".compare-hero-tools")
+        tools.locator(".compare-board-actions summary").click()
+        tools.get_by_role("button", name="Copy link").click()
+        self._expect(".compare-status").to_contain_text("Copied a link")
+        link = str(case.page.evaluate("navigator.clipboard.readText()"))
+        case.page.evaluate("sessionStorage.clear()")
+        case.page.goto("about:blank")
+        case.goto_page(link, wait_until="load")
+        self._expect(".compare-status").to_contain_text("Opened a pattern", timeout=60_000)
+        expect(view).to_have_count(1)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0")
+        count.to_have_text("5 live")
+        case.assertGreater(dark_pixels(), 0)
+
+        # The kaleidoscope repeats it, and without it one copy is left.
+        case.page.keyboard.press("k")
+        count.to_have_text("5 live in each copy")
+        case.assertGreater(dark_pixels(), 2 * near)
+        case.page.keyboard.press("k")
+        count.to_have_text("5 live")
+        case.assertLessEqual(abs(dark_pixels() / near - 1), 0.2)
         self._expect_clean_console()
 
     def test_lab_runs_a_tilings_own_rule_and_undoes_back_to_the_wall(self) -> None:

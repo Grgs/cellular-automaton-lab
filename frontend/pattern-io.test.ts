@@ -47,7 +47,7 @@ describe("pattern-io", () => {
         ).toBe("pattern-highlife-square-edge-8x5.json");
     });
 
-    it("keeps whether a pattern is a kaleidoscope drawing", async () => {
+    it("keeps what a pattern runs on", async () => {
         const { parsePatternText } = await import("./pattern-io.js");
         const payload = {
             format: "cellular-automaton-lab-pattern",
@@ -65,6 +65,9 @@ describe("pattern-io", () => {
         expect(parsePatternText(JSON.stringify(payload)).kaleidoscope).toBeUndefined();
         expect(parsePatternText(JSON.stringify({ ...payload, kaleidoscope: true }))).toMatchObject({
             kaleidoscope: true,
+        });
+        expect(parsePatternText(JSON.stringify({ ...payload, endless: true }))).toMatchObject({
+            endless: true,
         });
     });
 

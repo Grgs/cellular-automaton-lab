@@ -7,13 +7,19 @@
  */
 
 import type { BoardCopies } from "../standalone/wall-copies.js";
+import { planeCells, type PlaneCells, type WallPlane } from "../standalone/wall-plane.js";
 import type { TopologyFilmstrip, TopologyPreview } from "../types/domain.js";
 import { createBoardShapes, type BoardShapes } from "./board-cells.js";
 import {
     BoardTimeline,
     createBoardGrid,
+    frameOf,
+    isOnPlane,
+    runFlags,
+    sparseFrom,
     type BoardEdit,
     type BoardGrid,
+    type BoardRun,
     type SparseCells,
 } from "./board-timeline.js";
 
@@ -57,20 +63,43 @@ export interface WallDrawings {
     readonly redoable: readonly PaintAction[];
 }
 
-interface Stroke {
+interface StrokeBasics {
     geometry: string;
     generation: number;
     kind: PaintToolKind;
+    /** Where the stroke started: a cell's index on the board, or its number on the plane. */
+    start: number;
+    state: number;
+    brushSize: number;
+}
+
+interface BoardStroke extends StrokeBasics {
+    plane: null;
     /** Set while drawing on every copy of a cell. */
     copies: BoardCopies | null;
     /** The board on screen when the stroke started. */
     shown: Uint8Array;
-    /** Where the stroke started, and what it draws on: a line is redrawn as it stretches. */
-    start: number;
+    /** What the stroke draws on: a line is redrawn as it stretches. */
     before: Uint8Array;
     cells: Uint8Array;
-    state: number;
-    brushSize: number;
+}
+
+/** A stroke on a drawing that is on the endless tiling once, and may leave the board. */
+interface PlaneStroke extends StrokeBasics {
+    plane: WallPlane;
+    before: ReadonlyMap<number, number>;
+    cells: Map<number, number>;
+    /** Whether the stroke may reach a cell: one that is on screen. */
+    isInReach(cell: number): boolean;
+}
+
+type Stroke = BoardStroke | PlaneStroke;
+
+export interface StrokeOptions {
+    /** Flip the pressed cell, whatever the tools say. */
+    toggle: boolean;
+    /** Set where the view has no edge, for the cells on screen by their numbers on the plane. */
+    onPlane?: ReadonlySet<number>;
 }
 
 export interface WallPaintingOptions {
@@ -99,10 +128,18 @@ export interface WallPainting {
         generation: number,
         within?: ReadonlySet<string>,
     ): number;
-    /** Whether a board shows a kaleidoscope drawing, which runs as if it had no rim. */
-    isKaleidoscope(geometry: string, generation: number): boolean;
+    /** The same cells by where they are on the endless tiling; null when there is none. */
+    planeCellsAt(tiling: TopologyFilmstrip, generation: number): PlaneCells | null;
+    /** What a board runs on at a generation. */
+    runAt(geometry: string, generation: number): BoardRun;
+    /** What a board runs on from its latest drawing on. */
+    latestRun(geometry: string): BoardRun;
+    /** Whether a drawing has grown too large to go past this generation. */
+    isFull(geometry: string, generation: number): boolean;
     /** A board's copies, for a kaleidoscope drawing; null when it can have none. */
     copiesOn(geometry: string): BoardCopies | null;
+    /** The endless tiling a board is a part of; null wherever there are no copies. */
+    planeOf(geometry: string): WallPlane | null;
     /** Whether a board only repeats itself from this generation on. */
     isSettled(geometry: string, generation: number): boolean;
     /** Start drawing; false when this board cannot be painted there. */
@@ -110,9 +147,12 @@ export interface WallPainting {
         geometry: string,
         generation: number,
         cellId: string,
-        options: { toggle: boolean },
+        options: StrokeOptions,
     ): boolean;
-    /** `path` gives a line's or a rectangle's cells, where the view shows more than the board. */
+    /**
+     * `path` gives a line's or a rectangle's cells, where the view shows more than the
+     * board: as numbers on the plane, or as the board's own cells for a kaleidoscope.
+     */
     extendStroke(cellId: string, path?: readonly number[]): void;
     endStroke(): void;
     /** Drop the stroke in progress, leaving the board as it was. */
@@ -126,7 +166,7 @@ export interface WallPainting {
         geometry: string,
         generation: number,
         cells: Readonly<SparseCells>,
-        asKaleidoscope?: boolean,
+        run?: BoardRun,
     ): boolean;
     /** Drop a board's painting so it shows the shared run again. */
     rejoin(geometry: string): void;
@@ -136,6 +176,19 @@ export interface WallPainting {
     canRedo(): boolean;
     undo(): boolean;
     redo(): boolean;
+}
+
+/** Grow a set of cells by its neighbors, once for each size past the first. */
+function widen(
+    cells: Set<number>,
+    brushSize: number,
+    neighborsOf: (cell: number) => readonly number[],
+): void {
+    for (let ring = 1; ring < brushSize; ring += 1) {
+        for (const cell of [...cells]) {
+            neighborsOf(cell).forEach((neighbor) => cells.add(neighbor));
+        }
+    }
 }
 
 function empty({ length }: Uint8Array): Uint8Array {
@@ -202,7 +255,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
     /** The cells the tool covers now that the pointer is on `index`. */
     function covered(
         index: number,
-        current: Stroke,
+        current: BoardStroke,
         preview: TopologyPreview,
         path?: readonly number[],
     ): readonly number[] {
@@ -225,7 +278,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
     function drawTo(
         index: number,
         grid: BoardGrid,
-        current: Stroke,
+        current: BoardStroke,
         preview: TopologyPreview,
         path?: readonly number[],
     ): void {
@@ -235,11 +288,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         const { copies } = current;
         const neighbors = copies?.neighbors ?? grid.neighbors;
         const reached = new Set(covered(index, current, preview, path));
-        for (let ring = 1; ring < current.brushSize; ring += 1) {
-            for (const cell of [...reached]) {
-                neighbors[cell]?.forEach((neighbor) => reached.add(neighbor));
-            }
-        }
+        widen(reached, current.brushSize, (cell) => neighbors[cell] ?? []);
         for (const cell of reached) {
             for (const copy of copies?.of(cell) ?? [cell]) {
                 current.cells[copy] = current.state;
@@ -247,9 +296,59 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         }
     }
 
+    /** The cells joined to the first one that share its state, as far as the stroke reaches. */
+    function planeRegion({ plane, before, start, isInReach }: PlaneStroke): Set<number> {
+        const found = new Set([start]);
+        for (const cell of found) {
+            for (const neighbor of plane.neighborsOf(cell)) {
+                if (
+                    (before.get(neighbor) ?? 0) === (before.get(start) ?? 0) &&
+                    isInReach(neighbor)
+                ) {
+                    found.add(neighbor);
+                }
+            }
+        }
+        return found;
+    }
+
+    function drawOnPlane(
+        cell: number,
+        current: PlaneStroke,
+        preview: TopologyPreview,
+        path?: readonly number[],
+    ): void {
+        const { kind, plane, start } = current;
+        let reached = new Set([cell]);
+        if (kind === "fill") {
+            reached = planeRegion(current);
+        } else if (kind === "line" || kind === "rectangle") {
+            current.cells = new Map(current.before);
+            // Without a path, the stroke is on the board.
+            const from = plane.indexOf(start) ?? -1;
+            const to = plane.indexOf(cell) ?? -1;
+            const onBoard = (index: number): number => plane.keyAt({ index, columns: 0, rows: 0 });
+            reached = new Set(path ?? shapesFor(preview)[kind](from, to).map(onBoard));
+        }
+        widen(reached, current.brushSize, (key) =>
+            plane.neighborsOf(key).filter(current.isInReach),
+        );
+        reached.forEach((key) => current.cells.set(key, current.state));
+    }
+
+    function planeOf(geometry: string): WallPlane | null {
+        const board = options.getBoard(geometry);
+        return (board && gridFor(board.preview)?.plane()) ?? null;
+    }
+
     function copiesOn(geometry: string): BoardCopies | null {
         const board = options.getBoard(geometry);
         return (board && gridFor(board.preview)?.copies()) ?? null;
+    }
+
+    /** The stroke in progress when it is on this board at this generation. */
+    function strokeOn(geometry: string, generation: number): Stroke | null {
+        return stroke?.geometry === geometry && stroke.generation === generation ? stroke : null;
     }
 
     function cancelStroke(): void {
@@ -279,7 +378,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         cellsAt(tiling, generation): Readonly<SparseCells> {
             const { geometry, frames } = tiling;
             const known = frames[generation];
-            const drawing = stroke?.geometry === geometry && stroke.generation === generation;
+            const drawing = strokeOn(geometry, generation);
             if (known && !drawing && !painted.has(geometry)) {
                 return known;
             }
@@ -288,41 +387,83 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             if (!grid) {
                 return known ?? {};
             }
-            const cells =
-                drawing && stroke ? stroke.cells : timelineFor(board)?.cellsAt(generation);
-            return cells ? grid.toSparse(cells) : {};
+            if (drawing) {
+                return drawing.plane
+                    ? sparseFrom(drawing.plane, planeCells(drawing.cells))
+                    : grid.toSparse(drawing.cells);
+            }
+            return timelineFor(board)?.sparseAt(generation) ?? {};
+        },
+        planeCellsAt({ geometry }, generation): PlaneCells | null {
+            const drawing = strokeOn(geometry, generation);
+            if (drawing?.plane) {
+                return planeCells(drawing.cells);
+            }
+            const board = options.getBoard(geometry);
+            return (board && timelineFor(board)?.planeAt(generation)) ?? null;
         },
         populationAt(tiling, generation, within): number {
             const { geometry, frames } = tiling;
             const known = frames[generation];
-            const drawing = stroke?.geometry === geometry && stroke.generation === generation;
-            if (drawing || (known && !painted.has(geometry))) {
+            if (strokeOn(geometry, generation) || (known && !painted.has(geometry))) {
                 const ids = Object.keys(this.cellsAt(tiling, generation));
                 return within ? ids.filter((id) => within.has(id)).length : ids.length;
             }
             const board = options.getBoard(geometry);
             return (board && timelineFor(board)?.populationAt(generation, within)) ?? 0;
         },
-        isKaleidoscope: (geometry, generation) =>
-            painted.get(geometry)?.isKaleidoscopeAt(generation) ?? false,
+        runAt: (geometry, generation) => painted.get(geometry)?.runAt(generation) ?? "board",
+        latestRun: (geometry) => painted.get(geometry)?.latestRun() ?? "board",
+        isFull: (geometry, generation) => painted.get(geometry)?.isFullAt(generation) ?? false,
         copiesOn,
+        planeOf,
         isSettled(geometry, generation): boolean {
             const board = options.getBoard(geometry);
             // A board that cannot be stepped never changes.
             return (board && timelineFor(board)?.isSettledAt(generation)) ?? true;
         },
-        beginStroke(geometry, generation, cellId, { toggle }): boolean {
+        beginStroke(geometry, generation, cellId, { toggle, onPlane }): boolean {
             const board = options.getBoard(geometry);
             const grid = board && gridFor(board.preview);
-            const index = grid?.indexOf(cellId);
-            const current = board && timelineFor(board)?.cellsAt(generation);
-            if (!grid || !current || index === undefined) {
+            const timeline = board && timelineFor(board);
+            if (!grid || !timeline) {
                 return false;
             }
             // The gallery shows no tools, so there a press always flips the cell.
             const kind = toggle ? "pen" : tool.kind;
-            const drawn = toggle && current[index] !== 0 ? 0 : toggle ? 1 : tool.state;
+            const stateOn = (state: number | undefined): number =>
+                kind === "eraser" || (toggle && state) ? 0 : toggle ? 1 : tool.state;
+            // A filled area ends where its cells do.
+            const brushSize = toggle || kind === "fill" ? 1 : tool.brushSize;
             const copies = !toggle && tool.kaleidoscope ? grid.copies() : null;
+            // A drawing without an edge stays one when it is drawn on, on the board too.
+            const isAlone = onPlane !== undefined || timeline.runAt(generation) === "endless";
+            const plane = isAlone && !copies ? grid.plane() : null;
+            const live = plane && timeline.planeAt(generation);
+            const key = plane?.keyOf(cellId);
+            if (plane && live && key !== undefined) {
+                const before = new Map([...live.keys].map((cell, at) => [cell, live.states[at]!]));
+                stroke = {
+                    geometry,
+                    generation,
+                    kind,
+                    plane,
+                    start: key,
+                    before,
+                    cells: new Map(before),
+                    state: stateOn(before.get(key)),
+                    brushSize,
+                    isInReach: (cell) =>
+                        onPlane ? onPlane.has(cell) : plane.indexOf(cell) !== undefined,
+                };
+                drawOnPlane(key, stroke, board.preview);
+                return true;
+            }
+            const index = grid.indexOf(cellId);
+            const current = timeline.cellsAt(generation);
+            if (index === undefined) {
+                return false;
+            }
             const isRepeating = copies?.isRepeating(current) ?? false;
             // On cells that do not repeat, a kaleidoscope starts from a clear board,
             // but there is nothing to erase from one.
@@ -331,14 +472,14 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
                 geometry,
                 generation,
                 kind,
+                plane: null,
                 copies: isRepeating || before !== current ? copies : null,
                 shown: current,
                 start: index,
                 before,
                 cells: before.slice(),
-                state: kind === "eraser" ? 0 : drawn,
-                // A filled area ends where its cells do.
-                brushSize: toggle || kind === "fill" ? 1 : tool.brushSize,
+                state: stateOn(current[index]),
+                brushSize,
             };
             drawTo(index, grid, stroke, board.preview);
             return true;
@@ -346,45 +487,65 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
         extendStroke(cellId, path): void {
             const board = stroke && options.getBoard(stroke.geometry);
             const grid = board && gridFor(board.preview);
-            const index = grid?.indexOf(cellId);
-            if (stroke && grid && index !== undefined && stroke.kind !== "fill") {
-                drawTo(index, grid, stroke, board.preview, path);
+            if (!stroke || !grid || stroke.kind === "fill") {
+                return;
+            }
+            const cell = stroke.plane ? stroke.plane.keyOf(cellId) : grid.indexOf(cellId);
+            if (cell === undefined) {
+                return;
+            }
+            if (stroke.plane) {
+                drawOnPlane(cell, stroke, board.preview, path);
+            } else {
+                drawTo(cell, grid, stroke, board.preview, path);
             }
         },
         endStroke(): void {
             const finished = stroke;
             stroke = null;
-            const changed = finished?.cells.some((state, cell) => state !== finished.shown[cell]);
-            const board = finished && changed ? options.getBoard(finished.geometry) : null;
+            const board = finished && options.getBoard(finished.geometry);
             const timeline = board && timelineFor(board);
-            if (finished && timeline) {
-                const { geometry, generation, cells, copies } = finished;
-                act(geometry, timeline.paintedAt(generation, cells, copies !== null));
+            if (!finished || !timeline) {
+                return;
+            }
+            const { geometry, generation } = finished;
+            if (finished.plane) {
+                const { cells, before } = finished;
+                if ([...cells].some(([cell, state]) => state !== (before.get(cell) ?? 0))) {
+                    act(geometry, timeline.paintedAt(generation, planeCells(cells), "endless"));
+                }
+            } else {
+                const { cells, shown, copies } = finished;
+                if (cells.some((state, cell) => state !== shown[cell])) {
+                    const run = copies ? "kaleidoscope" : "board";
+                    act(geometry, timeline.paintedAt(generation, cells, run));
+                }
             }
         },
         cancelStroke,
         isStroking: () => stroke !== null,
-        draw(geometry, generation, sparse, asKaleidoscope = false): boolean {
+        draw(geometry, generation, sparse, run = "board"): boolean {
             const board = options.getBoard(geometry);
             const timeline = board && timelineFor(board);
-            const cells = board && gridFor(board.preview)?.fromSparse(sparse);
-            if (!timeline || !cells) {
+            const grid = board && gridFor(board.preview);
+            if (!timeline || !grid) {
                 return false;
             }
-            const copies = asKaleidoscope ? copiesOn(geometry) : null;
-            if (copies) {
+            const cells = frameOf(grid, sparse, runFlags(run));
+            const copies = run === "kaleidoscope" ? grid.copies() : null;
+            if (copies && !isOnPlane(cells)) {
                 for (const [cell, state] of [...cells.entries()].filter(([, state]) => state)) {
                     copies.of(cell).forEach((copy) => (cells[copy] = state));
                 }
             }
-            const shown = timeline.cellsAt(generation);
+            const after = timeline.paintedAt(generation, cells, run);
             const runsAlike =
-                timeline.isKaleidoscopeAt(generation) === (copies !== null) ||
-                cells.every((state) => state === 0);
-            if (runsAlike && cells.every((state, cell) => state === shown[cell])) {
+                timeline.runAt(generation) === after.latestRun() ||
+                after.populationAt(generation) === 0;
+            if (runsAlike && after.showsSameAt(generation, timeline)) {
                 return false;
             }
-            act(geometry, timeline.paintedAt(generation, cells, copies !== null));
+            act(geometry, after);
             return true;
         },
         rejoin(geometry): void {
