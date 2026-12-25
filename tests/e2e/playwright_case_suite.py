@@ -2086,7 +2086,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         ]
         case.assertEqual(unexpected_console, [])
 
-    def test_wall_hides_rules_it_cannot_show_and_the_lab_offers_wireworld(self) -> None:
+    def test_wall_hides_rules_it_cannot_show_and_runs_wireworld_on_wire(self) -> None:
         case = self._case()
         self._open_wall()
         self._expect(".wall-page").to_be_visible()
@@ -2101,14 +2101,15 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
             for rule in RuleRegistry().describe_rules()
             if rule["supports_all_topologies"] and rule["compatible_tiling_families"] is None
         }
-        # WireWorld runs everywhere, but needs wires that no seed shape has.
-        case.assertEqual(set(rule_values), expected_wall_rules - {"wireworld"})
+        case.assertEqual(set(rule_values), expected_wall_rules)
         case.assertTrue("kagome-life" not in rule_values)
         case.assertTrue(not any(value.startswith("archlife") for value in rule_values))
 
-        case.page.locator(".compare-filmstrip-board-chrome").first.click()
-        self._expect(".compare-filmstrip-board.is-hero").to_have_count(1)
+        # No seed shape has the wires WireWorld needs, so the rule brings a seed that has.
+        seed_select = case.page.locator('select[aria-label="Comparison seed"]')
+        expect(seed_select).to_have_value("r-pentomino")
         rule_select.select_option("wireworld")
+        expect(seed_select).to_have_value("wire")
         self._expect(".compare-setup-run").to_have_text("Up to date", timeout=60_000)
         self._expect(".compare-status").to_contain_text("Filmstrip ready")
         self._expect("select[aria-label='Comparison rule']").to_have_value("wireworld")
@@ -2116,14 +2117,17 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         # WireWorld's electron head deterministically becomes a tail. Checking
         # the rule's state colours before and after one shared step proves the
         # applied rule reached the filmstrip, beyond merely changing the select.
-        first_live = (
-            case.page.locator(".compare-filmstrip-board").first.locator("polygon.is-live").first
-        )
-        expect(first_live).to_have_attribute("data-state", "1")
-        case.assertEqual(self._drawn_color(first_live), "#2f80ed")
+        board = case.page.locator(".compare-filmstrip-board").first
+        head_id = board.locator('polygon[data-state="1"]').first.get_attribute("data-cell-id")
+        head = board.locator(f'polygon[data-cell-id="{head_id}"]')
+        case.assertEqual(self._drawn_color(head), "#2f80ed")
         case.page.get_by_role("button", name="Step forward one generation").click()
-        expect(first_live).to_have_attribute("data-state", "2")
-        case.assertEqual(self._drawn_color(first_live), "#d64e4e")
+        expect(head).to_have_attribute("data-state", "2")
+        case.assertEqual(self._drawn_color(head), "#d64e4e")
+
+        rule_select.select_option("conway")
+        expect(seed_select).to_have_value("r-pentomino")
+        case.assertEqual(seed_select.locator('option[value="wire"]').count(), 0)
 
     def test_wall_board_shows_what_is_drawn_on_it(self) -> None:
         case = self._case()
@@ -2163,6 +2167,8 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         for index in range(4):
             heads = boards.nth(index).locator('polygon.is-live[data-state="1"]')
             expect(heads.first).to_be_visible()
+
+        self._expect('select[aria-label="Comparison seed"]').to_have_value("wire")
 
         # A seed shape has no wires; the caption says so instead of just stopping.
         case.page.select_option('select[aria-label="Comparison seed"]', "acorn")

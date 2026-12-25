@@ -104,6 +104,7 @@ import {
     DEFAULT_SEED,
     selectHasValue,
 } from "./compare-run-config-form.js";
+import { isWireRun, lacksWires } from "./compare-wire-seed.js";
 import { createCompareSetupCommit, WAIT_FOR_WALL_UPDATE } from "./compare-setup-status.js";
 import { createCompareExplainer, createComparisonHelp } from "./compare-explainer.js";
 import {
@@ -275,11 +276,11 @@ export function createComparePanelContent(
 
     const seedPreview = createSeedPreview({
         backend: options.backend,
-        getSeed: () => seedInput.value,
+        getSeed: form.seed,
         getTraversal: () => traversalSelect.value,
         getGridSize: form.gridSize,
         getBoardSize: form.boardSize,
-        getPattern: () => shapeSelect.value,
+        getPattern: form.pattern,
         getPreviewHref: ({ cellsById, preview }) =>
             boardShareUrl({
                 format: PATTERN_FORMAT,
@@ -1182,6 +1183,7 @@ export function createComparePanelContent(
         updateSummary();
         scheduleWallRerun();
         if (!isShapeMode()) {
+            seedPad.syncFromSeed();
             openConfigSheet("setup");
         }
     });
@@ -1484,19 +1486,21 @@ export function createComparePanelContent(
     }
 
     /** A run in words, without its tilings. */
-    function describeRun({ rule, pattern, corner_neighbors }: CompareRunConfig): string {
+    function describeRun(config: CompareRunConfig): string {
+        const { rule, pattern, corner_neighbors } = config;
         const seed = SEED_SHAPE_OPTIONS.find(({ value }) => value !== "" && value === pattern);
         // "The acorn seed", but "the R-pentomino seed".
-        const name = seed?.label.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+        const name = isWireRun(config)
+            ? "wire"
+            : seed?.label.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
         const counting = corner_neighbors ? ", counting corners," : "";
         return `${ruleByName(rule)?.display_name ?? rule}${counting} from ${name ? `the ${name} seed` : "a seed of your own"}`;
     }
 
     /** The caption of a wall that is not a featured one. */
     function describeOwnWall(config: CompareRunConfig): string {
-        const rule = ruleByName(config.rule);
-        if (rule && needsWires(rule) && config.pattern) {
-            return "WireWorld needs wires, and seed shapes have none. Draw some on a board, or choose the wall Sparks in WireWorld.";
+        if (lacksWires(config)) {
+            return "WireWorld needs wires, and this seed has none. Choose Wire as the seed, or draw some on a board.";
         }
         const count = config.geometries.length;
         return `${describeRun(config)}, on ${count === 1 ? "one tiling" : `${count} tilings`}.`;
@@ -1542,15 +1546,6 @@ export function createComparePanelContent(
         return rule.supports_all_topologies && rule.compatible_tiling_families === null;
     }
 
-    /**
-     * WireWorld moves only along wires, which no seed shape has: every one stops
-     * after two generations. It is offered where they can be drawn, and its
-     * featured wall brings its own.
-     */
-    function needsWires(rule: RuleDefinition): boolean {
-        return rule.name === "wireworld";
-    }
-
     let offeredRules = "";
 
     /**
@@ -1561,12 +1556,7 @@ export function createComparePanelContent(
         const chosen = ruleSelect.value;
         const { focusedBoard } = workspaceStore.getState();
         const enlarged = allTilings.find(({ geometry }) => geometry === focusedBoard);
-        const drawn = rules.filter(
-            (rule) =>
-                needsWires(rule) &&
-                (rule.name === chosen || rule.name === named || enlarged !== undefined),
-        );
-        const general = rules.filter((rule) => runsEverywhere(rule) && !needsWires(rule));
+        const general = rules.filter(runsEverywhere);
         const special = rules.filter(
             (rule) =>
                 !runsEverywhere(rule) &&
@@ -1574,7 +1564,7 @@ export function createComparePanelContent(
                     rule.name === named ||
                     (enlarged !== undefined && tilingCompatibleWithRule(rule, enlarged))),
         );
-        const offered = [...general, ...drawn, ...special].map(({ name }) => name).join();
+        const offered = [...general, ...special].map(({ name }) => name).join();
         if (offered === offeredRules) {
             return;
         }
@@ -1583,9 +1573,6 @@ export function createComparePanelContent(
             el("option", { value: rule.name, textContent: rule.display_name ?? rule.name });
         ruleSelect.replaceChildren(
             ...general.map(option),
-            ...(drawn.length > 0
-                ? [el("optgroup", { label: "Needs wires" }, drawn.map(option))]
-                : []),
             ...(special.length > 0
                 ? [el("optgroup", { label: "Only some tilings" }, special.map(option))]
                 : []),
@@ -1657,6 +1644,10 @@ export function createComparePanelContent(
         )
             ? captureWallSnapshot()
             : null;
+        // A new seed would start the boards again without their drawings.
+        form.followRule({ keepSeed: workspaceStore.getState().paintedBoards.length > 0 });
+        seedPad.syncFromSeed();
+        syncShapeMode();
         const size = selection.size;
         pruneSelectionForSelectedRule({ selectAllIfEmpty: true });
         const ruleLabel = selectedRule()?.display_name ?? selectedRuleName();
