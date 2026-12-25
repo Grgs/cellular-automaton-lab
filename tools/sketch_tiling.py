@@ -468,6 +468,29 @@ def build_patch(input_data: SketchInput, width: int, height: int) -> tuple[Perio
     )
 
 
+def _edges_with_two_tiles(
+    input_data: SketchInput, patch_size: int
+) -> set[tuple[tuple[float, float], tuple[float, float]]]:
+    """The edges near the patch that have a tile on both sides once the plane is full.
+
+    A patch with a jagged border has notches inside its logical rectangle. Their
+    edges lack a tile only because the patch stops there, unlike those of a gap.
+    """
+    # Two units on every side: an even number of rows keeps a row offset in step.
+    margin = 2
+    skew = input_data.lattice_skew_x or 0.0
+    shift_x = margin * (input_data.cell_width + skew)
+    shift_y = margin * input_data.cell_height
+    size = patch_size + 2 * margin
+    owners: Counter[tuple[tuple[float, float], tuple[float, float]]] = Counter()
+    for cell in build_patch(input_data, size, size):
+        corners = [(x - shift_x, y - shift_y) for x, y in cell.vertices]
+        owners.update(
+            _edge_key(corners[index - 1], corners[index]) for index in range(len(corners))
+        )
+    return {edge for edge, count in owners.items() if count == 2}
+
+
 def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
     """Build a patch and run all the analysis passes; return a structured report."""
     from shapely.geometry import Polygon  # local import to keep module light
@@ -491,12 +514,14 @@ def sketch(input_data: SketchInput, *, patch_size: int = 3) -> SketchReport:
     overlaps = _check_overlaps(cells)
 
     edge_map = _build_edge_map(cells)
+    matched_in_the_plane = _edges_with_two_tiles(input_data, patch_size)
     unmatched_edges = tuple(
         UnmatchedEdge(endpoints=key, cells=tuple(sorted(set(cell_ids))))
         for key, cell_ids in sorted(edge_map.items())
         if (
             (
                 len(set(cell_ids)) == 1
+                and key not in matched_in_the_plane
                 and _is_interior_edge(
                     key,
                     logical_bounds,

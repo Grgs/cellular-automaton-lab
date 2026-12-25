@@ -29,6 +29,7 @@ SPECS = {
             slot_vocabulary=("lower", "upper"),
             id_pattern="{prefix}:{slot}:{x}:{y}",
             row_offset_x=0.0,
+            expected_dual_geometry="type-3-pentagonal",
             expected_interior_vertex_configurations=(
                 (
                     "right-triangle",

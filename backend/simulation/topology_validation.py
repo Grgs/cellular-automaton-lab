@@ -33,8 +33,10 @@ _SURFACE_HOLE_AREA_TOLERANCE = 2e-7
 _NON_EDGE_TO_EDGE_IRRATIONAL_GEOMETRIES: frozenset[str] = frozenset(
     {
         "stein-14-pentagonal",
+        "type-3-pentagonal",
         "type-10-pentagonal",
         "type-11-pentagonal",
+        "type-12-pentagonal",
         "type-13-pentagonal",
         "type-15-pentagonal",
     }

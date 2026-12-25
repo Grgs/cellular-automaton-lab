@@ -172,13 +172,25 @@ The order is intentional:
   - [Prismatic pentagonal tiling](https://en.wikipedia.org/wiki/Prismatic_pentagonal_tiling)
 - `floret-pentagonal`
   - [Floret pentagonal tiling](https://en.wikipedia.org/wiki/Floret_pentagonal_tiling)
+- `type-3-pentagonal`
+  - [Type 3 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type3.svg)
+  - The drawing has the same arrangement, but its hexagons are about 5% too narrow for
+    the 120 degree angles of the rule.
+- `type-6-pentagonal`
+  - [Type 6 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type6.png)
 - `type-7-pentagonal`
   - [Pentagonal tiling](https://en.wikipedia.org/wiki/Pentagonal_tiling)
   - [Type 7 pentagonal tiling](https://www.mathartroom.com/wallpaper/pentagon_tiling/type07/)
+- `type-8-pentagonal`
+  - [Type 8 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type8-chiral_coloring.png)
+- `type-9-pentagonal`
+  - [Type 9 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type9-chiral_coloring.png)
 - `type-10-pentagonal`
   - [Type 10 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type10.svg)
 - `type-11-pentagonal`
   - [Type 11 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type11_chiral_coloring.png)
+- `type-12-pentagonal`
+  - [Type 12 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type12-chiral_coloring.png)
 - `type-13-pentagonal`
   - [Type 13 pentagon tiling](https://commons.wikimedia.org/wiki/File:P5-type13-chiral_coloring.png)
 - `type-15-pentagonal`

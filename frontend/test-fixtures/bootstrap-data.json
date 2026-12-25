@@ -1945,6 +1945,151 @@
       }
     },
     {
+      "tiling_family": "type-3-pentagonal",
+      "label": "Type 3 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 270,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-3-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-6-pentagonal",
+      "label": "Type 6 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 271,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-6-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-8-pentagonal",
+      "label": "Type 8 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 272,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-8-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-9-pentagonal",
+      "label": "Type 9 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 273,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-9-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
+      "tiling_family": "type-12-pentagonal",
+      "label": "Type 12 Pentagonal",
+      "picker_group": "Periodic Mixed",
+      "picker_order": 274,
+      "mode_type": "adjacency",
+      "mode_label": "Mode",
+      "mode_labels": {},
+      "sizing_mode": "grid",
+      "family": "mixed",
+      "render_kind": "polygon_periodic",
+      "viewport_sync_mode": "backend-sync",
+      "supported_adjacency_modes": [
+        "edge"
+      ],
+      "default_adjacency_mode": "edge",
+      "default_rules": {
+        "edge": "life-b2-s23"
+      },
+      "geometry_keys": {
+        "edge": "type-12-pentagonal"
+      },
+      "sizing_policy": {
+        "control": "cell_size",
+        "default": 10,
+        "min": 8,
+        "max": 18
+      }
+    },
+    {
       "tiling_family": "penrose-p1",
       "label": "Penrose P1",
       "picker_group": "Aperiodic",
@@ -3985,6 +4130,82 @@
       "max_x": 260.788573,
       "max_y": 461.259088,
       "cell_count_per_unit": 24,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-3-pentagonal",
+      "label": "Type 3 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 122.421768,
+      "unit_height": 106.020361,
+      "min_dimension": 1,
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 165.269387,
+      "max_y": 141.360481,
+      "cell_count_per_unit": 3,
+      "row_offset_x": 61.210884
+    },
+    {
+      "geometry": "type-6-pentagonal",
+      "label": "Type 6 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 117.079086,
+      "unit_height": 147.811198,
+      "min_dimension": 1,
+      "min_x": 0.0,
+      "min_y": 0.0,
+      "max_x": 131.482871,
+      "max_y": 217.575909,
+      "cell_count_per_unit": 4,
+      "row_offset_x": 0.0,
+      "lattice_skew_x": -44.135758
+    },
+    {
+      "geometry": "type-8-pentagonal",
+      "label": "Type 8 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 167.323149,
+      "unit_height": 206.85243,
+      "min_dimension": 1,
+      "min_x": -34.274878,
+      "min_y": -18.810148,
+      "max_x": 202.810134,
+      "max_y": 244.472726,
+      "cell_count_per_unit": 8,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-9-pentagonal",
+      "label": "Type 9 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 135.128054,
+      "unit_height": 256.136301,
+      "min_dimension": 1,
+      "min_x": -17.491792,
+      "min_y": 0.0,
+      "max_x": 185.200289,
+      "max_y": 281.613522,
+      "cell_count_per_unit": 8,
+      "row_offset_x": 0.0
+    },
+    {
+      "geometry": "type-12-pentagonal",
+      "label": "Type 12 Pentagonal",
+      "metric_model": "pattern",
+      "base_edge": 52.0,
+      "unit_width": 158.404517,
+      "unit_height": 218.498819,
+      "min_dimension": 1,
+      "min_x": -33.464143,
+      "min_y": 0.0,
+      "max_x": 201.138716,
+      "max_y": 256.429716,
+      "cell_count_per_unit": 8,
       "row_offset_x": 0.0
     }
   ],

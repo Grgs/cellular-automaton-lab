@@ -5,6 +5,8 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
+- **Five more pentagon tilings: types 3, 6, 8, 9, and 12.** Each covers the plane with copies of one five-sided tile. Only their shapes are new: types 3 and 12 have the neighbors of the hexagon grid, type 6 those of House and Prismatic, type 8 those of Cairo, and type 9 those of Type 7. As long as a rule counts only tiles that share an edge, matching patterns on such tilings live and die alike.
+- For contributors: `tilings sketch` no longer reports gaps along the jagged border of a tiling whose tiles meet edge to edge. The 68 periodic tilings have 60 different patterns.
 - Redo brings back a drawing made after a change to the wall. After adding a tiling, drawing on a board, and undoing both, redo used to restore only the tiling.
 
 ## `v0.7.0` Preview Release Candidate

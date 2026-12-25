@@ -1,0 +1,55 @@
+{
+  "geometry": "type-3-pentagonal",
+  "label": "Type 3 Pentagonal",
+  "picker_group": "Periodic Mixed",
+  "picker_order": 270,
+  "family": "mixed",
+  "viewport_sync_mode": "backend-sync",
+  "sizing_policy": {
+    "control": "cell_size",
+    "default": 10,
+    "min": 8,
+    "max": 18
+  },
+  "default_rule": "life-b2-s23",
+  "minimum_grid_dimension": 1,
+  "source_urls": [
+    "https://commons.wikimedia.org/wiki/File:P5-type3.svg"
+  ],
+  "palette": {
+    "geometry": "type-3-pentagonal",
+    "variants": [
+      {
+        "label": "type-3-pentagonal-a00",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a00"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-3-pentagonal-a01",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a01"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      },
+      {
+        "label": "type-3-pentagonal-a02",
+        "selector": {
+          "kind": "pentagon",
+          "slot": "a02"
+        },
+        "color": {
+          "token": "toneClay"
+        }
+      }
+    ]
+  },
+  "preview_data": "toneClay:-23,84 -65,74 -65,60 -23,36 6,53;toneClay:18,12 -23,2 -23,-12 18,-36 48,-19;toneClay:18,12 31,53 18,60 -23,36 -23,2;toneClay:60,84 18,74 18,60 60,36 89,53;toneClay:-23,84 6,53 18,60 18,108 -11,125;toneClay:102,12 60,2 60,-12 102,-36 131,-19;toneClay:18,12 48,-19 60,-12 60,36 31,53;toneClay:102,12 114,53 102,60 60,36 60,2;toneClay:143,84 102,74 102,60 143,36 172,53;toneClay:60,84 89,53 102,60 102,108 72,125;toneClay:102,12 131,-19 143,-12 143,36 114,53"
+}
