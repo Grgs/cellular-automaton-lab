@@ -6,7 +6,8 @@
  * the two lines' normals, and how many lines of every other grid lie between it and
  * the origin says where it is. So a tile's number holds its two lines, and its
  * outline and its neighbors, the next crossings along them, follow from that.
- * `backend/simulation/aperiodic_penrose_multigrid.py` builds the board the same way.
+ * `backend/simulation/aperiodic_penrose_multigrid.py` builds the board the same way,
+ * and `backend/simulation/penrose.py` lays the same tiles along one line after another.
  *
  * `tests/unit/test_wall_engine_parity.py` runs this file directly in Node, so keep
  * its imports type-only.
@@ -21,6 +22,8 @@ const MIDDLE = SPAN / 2;
 /** How far out ids are read, in the lines of one grid; the rest is room to run into. */
 const FARTHEST_NAMED = MIDDLE - 10_000;
 const CELL_ID = /^(.*):([pn]\d+|0):([pn]\d+|0)$/;
+/** The same, when ids count lines: a sector, the tile's two grids, and lines of every grid. */
+const LINE_ID = /^.*:\d:(\d)(\d):([pn\d_]+)$/;
 /** Ids hold coordinates as whole numbers of this many to the unit. */
 const ID_SCALE = 1_000_000;
 /** How far a center may be from the rounded one that names it. */
@@ -38,13 +41,12 @@ interface Pair {
     kind: string;
 }
 
-function encode(value: number): string {
-    const scaled = Math.round(value * ID_SCALE);
-    return scaled === 0 ? "0" : `${scaled < 0 ? "n" : "p"}${Math.abs(scaled)}`;
+function encode(whole: number): string {
+    return whole === 0 ? "0" : `${whole < 0 ? "n" : "p"}${Math.abs(whole)}`;
 }
 
 function decode(text: string): number {
-    return ((text.startsWith("n") ? -1 : 1) * Number(text.replace(/\D/, ""))) / ID_SCALE;
+    return (text.startsWith("n") ? -1 : 1) * Number(text.replace(/\D/, ""));
 }
 
 /** Null for a tiling without line grids, or a board that is not a part of it. */
@@ -105,18 +107,22 @@ export function createGridTiles({
         return nx * x + ny * y - offsetOf(grid);
     }
 
-    function centerOf(key: number): PointPayload {
+    /** The tile's own line in two of the grids, and the last line before it in the others. */
+    function stepsOf(key: number): number[] {
         const [pair, low, high] = linesOf(key);
         const point = crossing(pair, low, high);
+        return normals.map((_, grid) =>
+            grid === pair.first ? low : grid === pair.second ? high : Math.floor(past(grid, point)),
+        );
+    }
+
+    function centerOf(key: number): PointPayload {
+        const [{ first, second }] = linesOf(key);
         let x = 0;
         let y = 0;
-        for (let grid = 0; grid < count; grid += 1) {
-            const steps =
-                grid === pair.first
-                    ? low - 0.5
-                    : grid === pair.second
-                      ? high - 0.5
-                      : Math.floor(past(grid, point));
+        for (const [grid, lines] of stepsOf(key).entries()) {
+            // The tile lies on both sides of its own lines.
+            const steps = grid === first || grid === second ? lines - 0.5 : lines;
             x += steps * normal(grid).x;
             y += steps * normal(grid).y;
         }
@@ -297,6 +303,60 @@ export function createGridTiles({
         return found.length === cells.length ? found : null;
     }
 
+    function nameByPlace(key: number): string {
+        const { x, y } = centerOf(key);
+        const [across, down] = [x, y].map((value) => encode(Math.round(value * ID_SCALE)));
+        return `${linesOf(key)[0].prefix}:${across}:${down}`;
+    }
+
+    function findByPlace(id: string): number | undefined {
+        const [, prefix, column = "", row = ""] = CELL_ID.exec(id) ?? [];
+        if (prefix === undefined) {
+            return undefined;
+        }
+        const point = { x: decode(column) / ID_SCALE, y: decode(row) / ID_SCALE };
+        const onGrid = onGrids(point);
+        if (!(Math.hypot(onGrid.x, onGrid.y) <= FARTHEST_NAMED)) {
+            return undefined;
+        }
+        const key = at(point.x, point.y);
+        const center = centerOf(key);
+        return linesOf(key)[0].prefix === prefix &&
+            Math.hypot(center.x - point.x, center.y - point.y) <= SAME_PLACE
+            ? key
+            : undefined;
+    }
+
+    function nameByLines(key: number): string {
+        const [{ first, second, prefix }] = linesOf(key);
+        const { x, y } = centerOf(key);
+        // Tiles in the middle between two sectors all go to the same side.
+        const sector = Math.floor(((Math.atan2(y, x) / Math.PI) * count - 1) / 2 + 1e-9);
+        const lines = stepsOf(key).map(encode).join("_");
+        return `${prefix}:${(sector + count) % count}:${first}${second}:${lines}`;
+    }
+
+    function findByLines(id: string): number | undefined {
+        const [, first, second, lines = ""] = LINE_ID.exec(id) ?? [];
+        const pair = pairs[pairAt[Number(first)]?.[Number(second)] ?? -1];
+        const steps = lines.split("_").map(decode);
+        const [low = NaN, high = NaN] = pair ? [steps[pair.first], steps[pair.second]] : [];
+        if (!pair || !(Math.max(Math.abs(low), Math.abs(high)) <= FARTHEST_NAMED)) {
+            return undefined;
+        }
+        const { x, y } = crossing(pair, low, high);
+        if (Math.hypot(x, y) > FARTHEST_NAMED) {
+            return undefined;
+        }
+        const key = keyFor(pair.first, low, pair.second, high);
+        // The sector adds nothing, and rounding decides it for a tile between two of them.
+        const withoutSector = (name: string): string => name.replace(/:\d:/, ":");
+        return withoutSector(nameByLines(key)) === withoutSector(id) ? key : undefined;
+    }
+
+    const [nameOf, find] = grids.ids_count_lines
+        ? [nameByLines, findByLines]
+        : [nameByPlace, findByPlace];
     const names = new Map<string, number>();
     const board = findBoard();
     if (!board) {
@@ -307,32 +367,8 @@ export function createGridTiles({
 
     return {
         board,
-        keyOf(id): number | undefined {
-            const known = names.get(id);
-            const [, prefix, column = "", row = ""] = CELL_ID.exec(id) ?? [];
-            if (known !== undefined || prefix === undefined) {
-                return known;
-            }
-            const point = { x: decode(column), y: decode(row) };
-            const onGrid = onGrids(point);
-            if (!(Math.hypot(onGrid.x, onGrid.y) <= FARTHEST_NAMED)) {
-                return undefined;
-            }
-            const key = at(point.x, point.y);
-            const center = centerOf(key);
-            return linesOf(key)[0].prefix === prefix &&
-                Math.hypot(center.x - point.x, center.y - point.y) <= SAME_PLACE
-                ? key
-                : undefined;
-        },
-        idOf(key): string {
-            const known = cells[onBoard.get(key) ?? -1];
-            if (known) {
-                return known.id;
-            }
-            const { x, y } = centerOf(key);
-            return `${linesOf(key)[0].prefix}:${encode(x)}:${encode(y)}`;
-        },
+        keyOf: (id) => names.get(id) ?? find(id),
+        idOf: (key) => cells[onBoard.get(key) ?? -1]?.id ?? nameOf(key),
         kindOf: (key) => linesOf(key)[0].kind,
         centerOf,
         outlineOf: (key) => outlineOf(key, centerOf(key)),

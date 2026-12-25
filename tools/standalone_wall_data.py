@@ -30,10 +30,15 @@ from backend.simulation.aperiodic_family_manifest import (
     ENNEAGONAL_9_FOLD_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
+    PENROSE_GEOMETRY,
+    PENROSE_VERTEX_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
+    THICK_RHOMB_KIND,
+    THIN_RHOMB_KIND,
     TRIDECAGONAL_13_FOLD_GEOMETRY,
 )
 from backend.simulation.aperiodic_rhomb_multigrid import RhombMultigridTiling
+from backend.simulation.penrose import PENROSE_P3_OFFSETS
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_geometry import regular_geometry
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
@@ -57,13 +62,34 @@ WALL_DATA_VERSION: Final = 6
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
-# Never-repeating tilings whose tiles the browser can compute at any place.
-LINE_GRID_TILINGS: Final[dict[str, RhombMultigridTiling]] = {
-    HEPTAGONAL_7_FOLD_GEOMETRY: aperiodic_heptagonal_7_fold.TILING,
-    ENNEAGONAL_9_FOLD_GEOMETRY: aperiodic_enneagonal_9_fold.TILING,
-    HENDECAGONAL_11_FOLD_GEOMETRY: aperiodic_hendecagonal_11_fold.TILING,
-    SOCOLAR_12_FOLD_GEOMETRY: aperiodic_socolar_12_fold.TILING,
-    TRIDECAGONAL_13_FOLD_GEOMETRY: aperiodic_tridecagonal_13_fold.TILING,
+
+
+def _line_grids(tiling: RhombMultigridTiling) -> dict[str, Any]:
+    return {
+        "symmetry": tiling.symmetry,
+        "offsets": list(tiling.offsets),
+        # From the narrowest: how a tile's id starts, and its kind.
+        "tiles": [[rhomb.id_prefix, rhomb.kind] for rhomb in tiling.rhombs],
+    }
+
+
+_PENROSE_LINE_GRIDS: Final[dict[str, Any]] = {
+    # The normals in penrose.py turn the other way.
+    "symmetry": -len(PENROSE_P3_OFFSETS),
+    "offsets": list(PENROSE_P3_OFFSETS),
+    "tiles": [["rn", THIN_RHOMB_KIND], ["rt", THICK_RHOMB_KIND]],
+    "ids_count_lines": True,
+}
+# Never-repeating tilings whose tiles the browser can compute at any place, and what
+# ``frontend/standalone/wall-grids.ts`` computes them from.
+LINE_GRID_TILINGS: Final[dict[str, dict[str, Any]]] = {
+    HEPTAGONAL_7_FOLD_GEOMETRY: _line_grids(aperiodic_heptagonal_7_fold.TILING),
+    ENNEAGONAL_9_FOLD_GEOMETRY: _line_grids(aperiodic_enneagonal_9_fold.TILING),
+    HENDECAGONAL_11_FOLD_GEOMETRY: _line_grids(aperiodic_hendecagonal_11_fold.TILING),
+    SOCOLAR_12_FOLD_GEOMETRY: _line_grids(aperiodic_socolar_12_fold.TILING),
+    TRIDECAGONAL_13_FOLD_GEOMETRY: _line_grids(aperiodic_tridecagonal_13_fold.TILING),
+    PENROSE_GEOMETRY: _PENROSE_LINE_GRIDS,
+    PENROSE_VERTEX_GEOMETRY: {**_PENROSE_LINE_GRIDS, "corners": True},
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
@@ -157,16 +183,6 @@ def patch_file_name(geometry: str, depth: int) -> str:
     return geometry if depth == comparison_patch_depth(geometry) else f"{geometry}.depth-{depth}"
 
 
-def _line_grids(tiling: RhombMultigridTiling) -> dict[str, Any]:
-    """Return what ``frontend/standalone/wall-grids.ts`` computes tiles from."""
-    return {
-        "symmetry": tiling.symmetry,
-        "offsets": list(tiling.offsets),
-        # From the narrowest: how a tile's id starts, and its kind.
-        "tiles": [[rhomb.id_prefix, rhomb.kind] for rhomb in tiling.rhombs],
-    }
-
-
 def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     """Return the board of a patch tiling at one depth, with cells referenced by index."""
     width, height, _ = board_size_for(geometry, MAX_GRID_SIZE)
@@ -179,7 +195,7 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     grids = LINE_GRID_TILINGS.get(geometry)
     return {
         **header,
-        **({"grids": _line_grids(grids)} if grids else {}),
+        **({"grids": grids} if grids else {}),
         "topology_spec": {**header["topology_spec"], "patch_depth": depth},
         "patch_depths": list(patch_depths(geometry)),
         "topology_revision": preview["topology_revision"],

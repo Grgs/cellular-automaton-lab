@@ -299,12 +299,16 @@ export interface TilingRepeats {
  * Each point where two lines cross is one of its tiles.
  */
 export interface TilingGrids {
-    /** Each set is turned from the one before by a full turn divided by this. */
+    /** Each set is turned from the one before by a full turn divided by this, back if negative. */
     symmetry: number;
     /** Per set, how far its first line is from the origin. */
     offsets: number[];
     /** The tiles, from the narrowest: how their ids start, and their kinds. */
     tiles: [prefix: string, kind: string][];
+    /** Set when ids count lines, as in `rt:0:01:p1_n2_0_0_p3`; others say where the tile is. */
+    ids_count_lines?: true;
+    /** Set when tiles that touch at a corner are neighbors on this tiling, whatever is asked. */
+    corners?: true;
 }
 
 export interface TopologyPreview {

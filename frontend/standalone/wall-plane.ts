@@ -240,9 +240,10 @@ const MAX_KNOWN_NEIGHBORS = 100_000;
 
 /** The plane of a tiling whose tiles come from a source. */
 export function createTiledPlane(
-    { corner_neighbors: cornersToo }: Pick<TopologyPreview, "corner_neighbors">,
+    { corner_neighbors: cornersAsked, grids }: Pick<TopologyPreview, "corner_neighbors" | "grids">,
     tiles: TileSource,
 ): TiledPlane {
+    const cornersToo = cornersAsked || grids?.corners;
     const indexes = new Map(tiles.board.map((key, index) => [key, index]));
     const kinds: string[] = [];
     const rows = new Map<string, StepBoard["cells"][number]>();
