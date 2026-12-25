@@ -7,6 +7,7 @@ export function buildFilmstripCellsPattern(
     filmstrip: SeedFilmstripResult,
     tiling: TopologyFilmstrip,
     cells: Record<string, number>,
+    isKaleidoscope = false,
 ): PatternPayload | null {
     if (!tiling.topology_spec) return null;
     return {
@@ -16,5 +17,6 @@ export function buildFilmstripCellsPattern(
         rule: filmstrip.rule_name,
         cells_by_id: cells,
         ...(filmstrip.corner_neighbors ? { corner_neighbors: true } : {}),
+        ...(isKaleidoscope ? { kaleidoscope: true } : {}),
     };
 }

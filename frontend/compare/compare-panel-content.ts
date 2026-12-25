@@ -961,6 +961,7 @@ export function createComparePanelContent(
                   filmstrip,
                   tiling,
                   filmstripView.cellsAt(tiling.geometry, filmstripView.currentFrameIndex()),
+                  filmstripView.isKaleidoscope(tiling.geometry, filmstripView.currentFrameIndex()),
               )
             : null;
     }
@@ -1016,6 +1017,8 @@ export function createComparePanelContent(
 
         const { geometry, label } = tiling;
         const { size, cells, seed } = fitted;
+        // A cropped board could cut a kaleidoscope between two copies.
+        const isKaleidoscope = pattern.kaleidoscope === true && !fitted.isCropped;
         const readyMessage = [
             `Opened a pattern on ${label}.`,
             ...(fitted.isCropped ? ["Its board is too large to show whole."] : []),
@@ -1035,7 +1038,7 @@ export function createComparePanelContent(
         ) {
             filmstripTransport.pause();
             filmstripView.seek(0);
-            filmstripView.drawBoard(geometry, 0, cells);
+            filmstripView.drawBoard(geometry, 0, cells, isKaleidoscope);
             replaceFocusInHash(geometry, { keepShare: fromAddress });
             filmstripView.focus(geometry);
             filmstripView.revealCells(geometry, cells);
@@ -1060,7 +1063,11 @@ export function createComparePanelContent(
         // An import is not the shared board the address may still name.
         replaceFocusInHash(geometry, { keepShare: fromAddress });
         const key = runConfigKey(currentRunConfig());
-        await runFilmstrip(undefined, {
+        // Its seed puts the same cells there, but runs them with the board's rim.
+        const drawings = new Map([
+            [geometry, [{ generation: 0, cells, kaleidoscope: true }]],
+        ] as const);
+        await runFilmstrip(isKaleidoscope ? { drawings } : undefined, {
             readyMessage,
             ...(before
                 ? {
@@ -2015,6 +2022,9 @@ export function createComparePanelContent(
                                     filmstripView?.cellsAt(geometry, frameIndex) ?? {},
                                 ).map(([id, state]) => [id, states.has(state) ? state : 1]),
                             ),
+                            ...(filmstripView?.isKaleidoscope(geometry, frameIndex)
+                                ? { kaleidoscope: true as const }
+                                : {}),
                         },
                     ],
                 ]),

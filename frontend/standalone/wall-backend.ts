@@ -172,7 +172,7 @@ export function createWallBackend(dataUrl: string): SimulationBackend {
                     request,
                 );
                 if (preview) {
-                    return preview;
+                    return board.repeats ? { ...preview, repeats: board.repeats } : preview;
                 }
             }
             throw new Error(

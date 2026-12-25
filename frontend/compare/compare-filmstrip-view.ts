@@ -21,16 +21,22 @@ import type {
     TopologyPreview,
     TopologySpec,
 } from "../types/domain.js";
+import type { BoardCopies } from "../standalone/wall-copies.js";
+import { isSameEverywhere } from "../standalone/wall-engine.js";
 import type { BoardEdit, SparseCells } from "./board-timeline.js";
 import { createBoardCamera } from "./board-camera.js";
+import { limitlessUpTo } from "./board-limits.js";
 import { createBoardCanvas, type BoardCanvas } from "./board-canvas.js";
+import type { CellPlace } from "./board-cells.js";
+import { createEndlessCanvas, type EndlessCanvas } from "./board-endless-canvas.js";
+import { createEndlessTiling, type EndlessTiling } from "./board-endless.js";
 import { createBoardWindow, type BoardWindow, type WindowFrame } from "./board-window.js";
 import { createColorResolver } from "./canvas-cells.js";
 import { boardPatternCells, boardPatterns, randomCells } from "./compare-board-patterns.js";
 import { markPage } from "./compare-dom.js";
 import { createCompareCellReadout, type InspectedBoard } from "./compare-cell-readout.js";
 import { createComparePaintTools } from "./compare-paint-tools.js";
-import { buildBoardThumbnailSvg, recordBoardStates } from "./compare-thumbnail.js";
+import { buildBoardThumbnailSvg, computeBounds, recordBoardStates } from "./compare-thumbnail.js";
 import { matchesTilingSearch } from "./compare-tiling-options.js";
 import { FilmstripPlayer, SETTLED_TICKS, type FilmstripPlayerState } from "./filmstrip-player.js";
 import type { FilmstripTransportController } from "./compare-transport.js";
@@ -49,6 +55,9 @@ const STROKE_SAMPLE_PX = 4;
 const CELL_PX = 13;
 const GALLERY_CELLS = 620;
 const HERO_CELLS = 1200;
+/** The most tiles an endless view shows, and the narrowest: drawing them all takes time. */
+const ENDLESS_CELLS = 10_000;
+const ENDLESS_CELL_PX = 10;
 /** The space between boards, and under each for its caption, as in compare-panel.css. */
 const BOARD_GAP = 6;
 const CAPTION_HEIGHT = 40;
@@ -132,8 +141,15 @@ export interface FilmstripViewController {
     paintings(): WallPaintings;
     /** Those paintings, with the changes that can be undone and redone. */
     drawings(): WallDrawings;
+    /** Whether a board shows a kaleidoscope drawing at a generation. */
+    isKaleidoscope(geometry: string, generation: number): boolean;
     /** Put cells on a board, as drawn at this generation; false when nothing changes. */
-    drawBoard(geometry: string, generation: number, cells: Readonly<SparseCells>): boolean;
+    drawBoard(
+        geometry: string,
+        generation: number,
+        cells: Readonly<SparseCells>,
+        asKaleidoscope?: boolean,
+    ): boolean;
     /** Fit a whole board on screen when some of these cells fall outside its window. */
     revealCells(geometry: string, cells: Readonly<SparseCells>): void;
     /** Pause on a generation. */
@@ -208,6 +224,21 @@ interface BoardEntry {
     /** The cells as seen; `svg` lies over them to find cells and mark them. */
     canvas?: BoardCanvas;
     svg?: SVGSVGElement;
+}
+
+/** The enlarged board, while it shows its pattern going on past its edge. */
+interface EndlessView {
+    geometry: string;
+    tiling: EndlessTiling;
+    canvas: EndlessCanvas;
+    /** One cell of every kind of copy, to count live cells by. */
+    blockIds: ReadonlySet<string>;
+}
+
+/** The cell under the pointer. An endless view also says which of its copies that is. */
+interface PointedCell {
+    id: string;
+    place?: CellPlace;
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -341,10 +372,15 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     let selectedGeometry: string | null = null;
     let heroToolbelt: HTMLElement | null = null;
     let heroToolbeltParent: HTMLElement | null = null;
-    let strokePointer: { id: number; x: number; y: number } | null = null;
+    let strokePointer: { id: number; x: number; y: number; start?: CellPlace } | null = null;
     let movePointer: { id: number; x: number; y: number } | null = null;
     /** The enlarged board's view. */
     const camera = createBoardCamera();
+    let endless: EndlessView | null = null;
+    /** Whether the enlarged board has more to show in some direction. */
+    let canMove = true;
+    /** Set while a new run takes over the boards, when their drawings are not back yet. */
+    let isChangingRun = false;
     const getPaintStates = (): readonly CellStateDefinition[] => options.getRule?.()?.states ?? [];
     const readout = createCompareCellReadout(getPaintStates);
     let managementBusy = false;
@@ -373,6 +409,20 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return hero && rule ? boardPatterns(rule.name, hero.tiling) : [];
         },
         canRandomize: () => options.getRule?.()?.supports_randomize ?? false,
+        getCopiesProblem: () => {
+            const hero = heroEntry();
+            if (!hero?.preview || painting.copiesOn(hero.tiling.geometry)) {
+                return null;
+            }
+            if (!hero.preview.repeats) {
+                return "Only for tilings that repeat: this board has no evenly spaced copies";
+            }
+            return isSameEverywhere(options.getRule?.()?.name ?? "")
+                ? "This board is too small for copies"
+                : "This rule turns about the middle of the board, so copies would not run alike";
+        },
+        isEndless: () => endless !== null,
+        onEndless: (isOn) => (isOn ? openEndless() : closeEndless()),
         onPattern: (id) => {
             const hero = heroEntry();
             const rule = options.getRule?.();
@@ -384,16 +434,26 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         },
         onRandomize: () => {
             const preview = heroEntry()?.preview;
-            if (preview) {
-                drawHero(randomCells(preview, getPaintStates()));
+            if (preview && focusedGeometry !== null) {
+                // One cell of each kind of copy is enough: the others follow it.
+                const block = painting.tool.kaleidoscope
+                    ? painting.copiesOn(focusedGeometry)?.block
+                    : undefined;
+                const cells = block?.flatMap((index) => preview.cells[index] ?? []);
+                drawHero(randomCells({ cells: cells ?? preview.cells }, getPaintStates()));
             }
         },
         onClear: () => drawHero({}),
         onZoom: zoomHero,
+        canMove: () => canMove,
         onShowAll: () => moveHero(camera.showAll),
         onResetView: () => moveHero(camera.reset),
         onToolChange: () => {
             boardsArea.dataset.tool = painting.tool.kind;
+            // What is drawn next would no longer repeat.
+            if (endless && !painting.tool.kaleidoscope) {
+                closeEndless();
+            }
         },
     });
     heroTools.append(readout.element);
@@ -416,9 +476,103 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         return focusedGeometry === null ? undefined : entryFor(focusedGeometry);
     }
 
+    /** Whether a board's cells repeat evenly, so that it can go on past its edge. */
+    function canBeEndless({ tiling }: BoardEntry): boolean {
+        return (
+            painting.copiesOn(tiling.geometry) !== null &&
+            (painting.isKaleidoscope(tiling.geometry, player.index) ||
+                painting.populationAt(tiling, player.index) === 0)
+        );
+    }
+
+    /** What to repeat of a board that does not repeat yet: the block in the middle of the view. */
+    function cellsToRepeat(
+        { tiling, frame }: BoardEntry,
+        { cells, center }: TopologyPreview,
+        copies: BoardCopies,
+    ): Readonly<SparseCells> {
+        const shown = painting.cellsAt(tiling, player.index);
+        const middle = frame
+            ? { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
+            : center;
+        const away = (index: number): number => {
+            const at = cells[index]?.center ?? middle;
+            return Math.hypot(at.x - middle.x, at.y - middle.y);
+        };
+        const block: SparseCells = {};
+        for (const first of copies.block) {
+            const nearest = copies
+                .of(first)
+                .reduce((best, index) => (away(index) < away(best) ? index : best), first);
+            const id = cells[nearest]?.id;
+            if (id !== undefined && shown[id]) {
+                block[id] = shown[id];
+            }
+        }
+        // A wave may have left the middle; then everything on the board is copied.
+        return Object.keys(block).length > 0 ? block : shown;
+    }
+
+    function openEndless(): void {
+        const hero = heroEntry();
+        const copies = hero && painting.copiesOn(hero.tiling.geometry);
+        if (!hero?.preview || !copies || endless) {
+            return;
+        }
+        const { preview } = hero;
+        if (!canBeEndless(hero)) {
+            painting.draw(
+                hero.tiling.geometry,
+                player.index,
+                cellsToRepeat(hero, preview, copies),
+                true,
+            );
+        }
+        const tiling = createEndlessTiling(preview, copies);
+        readout.show(null, null);
+        endless = {
+            geometry: hero.tiling.geometry,
+            tiling,
+            canvas: createEndlessCanvas(preview, tiling, resolveColor),
+            blockIds: new Set(copies.block.flatMap((index) => preview.cells[index]?.id ?? [])),
+        };
+        // Look around first, or draw where there is nothing to see.
+        const isBlank = painting.populationAt(hero.tiling, player.index) === 0;
+        Object.assign(painting.tool, { kaleidoscope: true, kind: isBlank ? "pen" : "move" });
+        boardsArea.dataset.tool = painting.tool.kind;
+        hero.slot.replaceChildren(endless.canvas.element);
+        layOutEndless();
+        renderBoard(hero, player.index);
+        fitBoard(hero);
+        paintTools.update();
+    }
+
+    /** Back to the board with its edge, and to the others, which catch up. */
+    function closeEndless(): void {
+        if (!endless) {
+            return;
+        }
+        finishStroke(true);
+        dropEndless();
+        renderAllBoards(player.index);
+        boards.forEach(fitBoard);
+        paintTools.update();
+    }
+
+    function dropEndless(): void {
+        endless = null;
+        resetHeroView();
+        layOutEndless();
+    }
+
+    function layOutEndless(): void {
+        root.classList.toggle("compare-filmstrip--endless", endless !== null);
+        arrangeGallery();
+    }
+
     function drawHero(cells: Readonly<SparseCells>): void {
         if (focusedGeometry !== null) {
-            painting.draw(focusedGeometry, player.index, cells);
+            painting.draw(focusedGeometry, player.index, cells, painting.tool.kaleidoscope);
         }
     }
 
@@ -437,23 +591,39 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     function revealCells(geometry: string, cells: Readonly<SparseCells>): void {
         const entry = entryFor(geometry);
         const frame = entry?.frame;
-        if (
-            frame &&
-            geometry === focusedGeometry &&
-            entry.preview?.cells.some(({ id, center }) => id in cells && !isInside(center, frame))
-        ) {
-            moveHero(camera.showAll);
+        if (!frame || !entry.preview || endless || geometry !== focusedGeometry) {
+            return;
+        }
+        const drawn = entry.preview.cells.filter(({ id }) => id in cells);
+        if (drawn.some(({ center }) => !isInside(center, frame))) {
+            const { minX, minY, maxX, maxY } = computeBounds(drawn);
+            const part = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+            moveHero(() => camera.reveal(part));
         }
     }
 
     function inspected(entry: BoardEntry): InspectedBoard | null {
+        const { geometry } = entry.tiling;
+        // A kaleidoscope board runs without a rim, so no cell there lacks neighbors.
+        const copies =
+            endless || painting.isKaleidoscope(geometry, player.index)
+                ? painting.copiesOn(geometry)
+                : null;
         return entry.preview && entry.svg
             ? {
-                  preview: entry.preview,
+                  cells: entry.preview.cells,
+                  neighbors: copies?.neighbors ?? entry.preview.neighbors,
                   svg: entry.svg,
-                  cells: painting.cellsAt(entry.tiling, player.index),
+                  states: painting.cellsAt(entry.tiling, player.index),
               }
             : null;
+    }
+
+    function refreshReadout(entry: BoardEntry): void {
+        const board = readout.isShown() ? inspected(entry) : null;
+        if (board) {
+            readout.refresh(board);
+        }
     }
 
     const managementDisabledReason = (): string | null =>
@@ -466,6 +636,13 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         openTilingPicker = null;
         markPage(root, "is-picking-tiling", false);
         return true;
+    }
+
+    function offerMove(isPossible: boolean): void {
+        if (canMove !== isPossible) {
+            canMove = isPossible;
+            paintTools.update();
+        }
     }
 
     /** Show the part of the tiling that fills the board, around where the seed lands. */
@@ -484,7 +661,23 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 : (shorterSideCells(width, height) ** 2 * Math.max(width, height)) /
                       Math.min(width, height),
         );
-        const frame = isHero ? camera.frame(home, entry.window.whole) : home;
+        if (isHero && endless) {
+            const { tiling, canvas, blockIds } = endless;
+            const cells = Math.min(ENDLESS_CELLS, (width * height) / ENDLESS_CELL_PX ** 2);
+            const tallest = Math.sqrt((cells * tiling.cellArea * height) / width);
+            entry.frame = camera.frame(home, limitlessUpTo(tallest));
+            offerMove(true);
+            entry.shown = blockIds;
+            entry.watched = blockIds;
+            canvas.fit(entry.frame, width, height);
+            renderCount(entry, player.index);
+            return;
+        }
+        const limits = isHero ? entry.window.limits(width, height) : null;
+        const frame = limits ? camera.frame(home, limits) : home;
+        if (limits) {
+            offerMove(limits.hasRoom(frame));
+        }
         entry.frame = frame;
         entry.svg.setAttribute("viewBox", `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
         entry.canvas?.fit(frame, width, height);
@@ -519,6 +712,11 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     function mainBoards(): readonly BoardEntry[] {
         const hero = heroEntry();
         return hero ? [hero] : boards;
+    }
+
+    /** The boards that run: beside an endless one, the others are out of sight and wait. */
+    function runningBoards(): readonly BoardEntry[] {
+        return endless ? mainBoards() : boards;
     }
 
     /** Nothing more to watch: the board repeats itself, or its pattern has left the window. */
@@ -580,7 +778,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         boardsArea.style.setProperty("--wall-height", `${height}px`);
         // The outer size, which a scrollbar coming or going does not change.
         boardsArea.classList.toggle("is-wide", boardsArea.offsetWidth > boardsArea.offsetHeight);
-        boardsArea.classList.toggle("is-alone", count === 1);
+        boardsArea.classList.toggle("is-alone", count === 1 || endless !== null);
     }
 
     /** Move the (panel-owned) toolbelt onto the current hero, or detach it. */
@@ -672,7 +870,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             return;
         }
         finishStroke(true);
-        resetHeroView();
+        const wasEndless = endless !== null;
+        dropEndless();
         // "Back to wall" leaves with the tools; its board's caption stays.
         const returnTo =
             next === null && heroTools.contains(document.activeElement) && focusedGeometry !== null
@@ -684,6 +883,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         }
         applyFocusLayout();
         returnTo?.focus();
+        if (wasEndless) {
+            renderAllBoards(player.index);
+        }
         boards.forEach(fitBoard);
         options.onFocusChange?.(focusedGeometry);
     }
@@ -731,8 +933,21 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             entry.slot.textContent = "…";
             return;
         }
+        const isEndless = endless?.geometry === entry.tiling.geometry;
+        if (isEndless && !isChangingRun && !canBeEndless(entry)) {
+            // Undone, rejoined, or back before it was drawn: these cells do not repeat.
+            closeEndless();
+            return;
+        }
         const cellsById = painting.cellsAt(entry.tiling, index);
         const label = `${boardName(entry.tiling)} generation ${index}`;
+        if (endless && isEndless) {
+            endless.canvas.element.setAttribute("aria-label", `${label}, without an edge`);
+            endless.canvas.draw(cellsById, getLiveColor());
+            refreshReadout(entry);
+            renderCount(entry, index);
+            return;
+        }
         if (!entry.svg) {
             entry.svg = buildBoardThumbnailSvg(preview, {}, { size: thumbSize, label });
             recordBoardStates(entry.svg, cellsById, label);
@@ -747,8 +962,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 showCells(entry, entry.canvas, entry.svg, preview.disk === true);
             }
         }
-        if (readout.isShown() && entry.tiling.geometry === focusedGeometry) {
-            readout.refresh({ preview, svg: entry.svg, cells: cellsById });
+        if (entry.tiling.geometry === focusedGeometry) {
+            refreshReadout(entry);
         }
         renderCount(entry, index);
     }
@@ -758,7 +973,10 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         const { tiling, shown } = entry;
         const liveCells = painting.populationAt(tiling, index, shown);
         if (liveCells > 0 || index === 0) {
-            entry.countLabel.textContent = `${liveCells} live`;
+            entry.countLabel.textContent =
+                endless && endless.blockIds === shown
+                    ? `${liveCells} live in each copy`
+                    : `${liveCells} live`;
         } else {
             entry.countLabel.textContent =
                 painting.populationAt(tiling, index) > 0 ? "out of view" : "extinct";
@@ -772,7 +990,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     }
 
     function renderAllBoards(index: number): void {
-        for (const entry of boards) {
+        for (const entry of runningBoards()) {
             renderBoard(entry, index);
         }
         lastRenderedIndex = index;
@@ -794,9 +1012,34 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         lastRenderedIndex = -1;
     }
 
-    function cellIdAt(slot: HTMLElement, target: Element | null): string | null {
-        const cell = target?.closest("[data-cell-id]") ?? null;
-        return cell && slot.contains(cell) ? cell.getAttribute("data-cell-id") : null;
+    function cellAt(
+        { slot, preview, frame }: BoardEntry,
+        x: number,
+        y: number,
+        target?: EventTarget | null,
+    ): PointedCell | null {
+        if (endless && slot.contains(endless.canvas.element)) {
+            const box = slot.getBoundingClientRect();
+            const isOnBoard = x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+            const place =
+                frame && isOnBoard
+                    ? endless.tiling.at(
+                          frame.x + ((x - box.left) / box.width) * frame.width,
+                          frame.y + ((y - box.top) / box.height) * frame.height,
+                      )
+                    : null;
+            const id = place && preview?.cells[place.index]?.id;
+            return place && id ? { id, place } : null;
+        }
+        const pressed = target === undefined ? document.elementFromPoint(x, y) : target;
+        const cell = pressed instanceof Element ? pressed.closest("[data-cell-id]") : null;
+        const id = cell && slot.contains(cell) ? cell.getAttribute("data-cell-id") : null;
+        return id === null ? null : { id };
+    }
+
+    function inspect(entry: BoardEntry, cell: PointedCell | null): void {
+        readout.show(cell?.id ?? null, inspected(entry));
+        endless?.canvas.mark(cell?.place ?? null);
     }
 
     /** Start the next enlarged board from its own window, with nothing inspected. */
@@ -838,18 +1081,23 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             if (event.button !== 0 || strokePointer || (focusedGeometry !== null && !isHero)) {
                 return;
             }
-            const cellId = cellIdAt(slot, event.target instanceof Element ? event.target : null);
+            const cell = cellAt(entry, event.clientX, event.clientY, event.target);
             if (isHero && kind === "inspect") {
-                readout.show(cellId, inspected(entry));
+                inspect(entry, cell);
                 return;
             }
             if (
-                cellId === null ||
-                !painting.beginStroke(geometry, player.index, cellId, { toggle: !isHero })
+                cell === null ||
+                !painting.beginStroke(geometry, player.index, cell.id, { toggle: !isHero })
             ) {
                 return;
             }
-            strokePointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            strokePointer = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                ...(cell.place ? { start: cell.place } : {}),
+            };
             slot.setPointerCapture?.(event.pointerId);
             player.hold(true);
             renderBoard(entry, player.index);
@@ -868,21 +1116,24 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             if (strokePointer?.id !== event.pointerId) {
                 return;
             }
-            const { x, y } = strokePointer;
+            const { x, y, start } = strokePointer;
+            const { kind } = painting.tool;
             const dx = event.clientX - x;
             const dy = event.clientY - y;
             const samples = Math.max(1, Math.ceil(Math.hypot(dx, dy) / STROKE_SAMPLE_PX));
             for (let sample = 1; sample <= samples; sample += 1) {
                 const along = sample / samples;
-                const cellId = cellIdAt(
-                    slot,
-                    document.elementFromPoint(x + dx * along, y + dy * along),
-                );
-                if (cellId !== null) {
-                    painting.extendStroke(cellId);
+                const cell = cellAt(entry, x + dx * along, y + dy * along);
+                if (cell) {
+                    // Across copies, only the view knows how far apart the ends are.
+                    const path =
+                        endless && start && cell.place && (kind === "line" || kind === "rectangle")
+                            ? endless.tiling[kind](start, cell.place)
+                            : undefined;
+                    painting.extendStroke(cell.id, path);
                 }
             }
-            strokePointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            strokePointer = { ...strokePointer, x: event.clientX, y: event.clientY };
             renderBoard(entry, player.index);
         });
         const finish = (event: PointerEvent, commit: boolean): void => {
@@ -897,10 +1148,10 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         // The browser took the gesture over, as when a finger scrolls the wall.
         slot.addEventListener("pointercancel", (event) => finish(event, false));
         slot.addEventListener("contextmenu", (event) => {
-            const cellId = cellIdAt(slot, event.target instanceof Element ? event.target : null);
-            if (focusedGeometry === entry.tiling.geometry && cellId !== null) {
+            const cell = cellAt(entry, event.clientX, event.clientY, event.target);
+            if (focusedGeometry === entry.tiling.geometry && cell !== null) {
                 event.preventDefault();
-                readout.show(cellId, inspected(entry));
+                inspect(entry, cell);
             }
         });
         slot.addEventListener(
@@ -965,7 +1216,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         boards = [];
         // A fresh run starts in the gallery; silent so it doesn't fire onFocusChange.
         focusedGeometry = null;
-        resetHeroView();
+        dropEndless();
         root.classList.remove("compare-filmstrip--speaker");
         markPage(root, "has-enlarged-board", false);
         // The selected-tiling actions belong to the Inspector in gallery and
@@ -1205,6 +1456,9 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
                 painting.start(entry.tiling.geometry, drawing);
             }
             renderBoard(entry, player.index);
+            if (entry.tiling.geometry === focusedGeometry) {
+                paintTools.update();
+            }
         };
         if (entry.preview && !entry.error) {
             show();
@@ -1247,13 +1501,15 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         wallActions.querySelector(".compare-filmstrip-add-anchor")?.remove();
         createAddControl();
         const nextPlayer = new FilmstripPlayer({
-            isSettled: (index) => boards.every((entry) => isDone(entry, index)),
-            isBlank: (index) => boards.every((entry) => isBlank(entry, index)),
+            isSettled: (index) => runningBoards().every((entry) => isDone(entry, index)),
+            isBlank: (index) => runningBoards().every((entry) => isBlank(entry, index)),
             hasLeft: (index) => mainBoards().some((entry) => hasLeft(entry, index)),
             // Starting over would take a painting away after a few seconds.
             canRestart: () => painting.paintings().size === 0,
         });
         player = nextPlayer;
+        // Kept boards get their drawings back below, before anything is shown.
+        isChangingRun = true;
         painting.reset(filmstrip.rule_name, loadOptions?.carried);
         paintTools.reset();
 
@@ -1264,11 +1520,15 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         applyFocusLayout();
 
         const isCurrent = (): boolean => revision === loadRevision && player === nextPlayer;
-        await Promise.all(
-            boards.map((entry) =>
-                ensurePreview(entry, loadOptions?.drawings?.get(entry.tiling.geometry), isCurrent),
-            ),
+        const previews = boards.map((entry) =>
+            ensurePreview(entry, loadOptions?.drawings?.get(entry.tiling.geometry), isCurrent),
         );
+        isChangingRun = false;
+        const hero = heroEntry();
+        if (endless && hero) {
+            renderBoard(hero, player.index);
+        }
+        await Promise.all(previews);
         if (!isCurrent()) {
             return;
         }
@@ -1296,7 +1556,8 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         },
         paintings: () => painting.paintings(),
         drawings: () => painting.drawings(),
-        drawBoard: (geometry, generation, cells) => painting.draw(geometry, generation, cells),
+        isKaleidoscope: painting.isKaleidoscope,
+        drawBoard: painting.draw,
         revealCells,
         seek: (generation) => player.seek(generation),
         handleToolKey: (event) =>

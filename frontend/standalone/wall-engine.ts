@@ -12,6 +12,7 @@ import type {
     FilmstripRequest,
     RuleDefinition,
     SeedFilmstripResult,
+    TilingRepeats,
     TopologyFilmstrip,
     TopologyPreview,
     TopologyPreviewRequest,
@@ -59,6 +60,8 @@ export interface WallBoard extends WallTilingHeader {
     neighbors: number[][];
     orders: Record<string, number[]>;
     shapes: Record<string, number[]>;
+    /** Set for a repeating tiling by the layout, not by the export. */
+    repeats?: TilingRepeats;
 }
 
 /** A board's size in repeating units, and a patch tiling's depth when not the usual one. */
@@ -544,6 +547,14 @@ const STEPPERS: Readonly<Record<string, Stepper>> = {
     whirlpool,
     wireworld,
 };
+
+/** Rules that read directions from the middle of the board, so copies of a cell differ. */
+const CENTERED_RULES: readonly string[] = ["whirlpool"];
+
+/** Whether a rule treats every place on a tiling alike. */
+export function isSameEverywhere(ruleName: string): boolean {
+    return !CENTERED_RULES.includes(ruleName);
+}
 
 /** The browser's implementation of a rule; undefined when only Python has one. */
 export function stepperFor(ruleName: string): Stepper | undefined {

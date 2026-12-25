@@ -31,7 +31,7 @@ The app is a static site. Python runs only at build time: it generates the tilin
 3. [frontend/app-runtime.ts](../frontend/app-runtime.ts)
    `initApp(...)` mounts the workspace router and the app menu and marks the app ready; `disposeApp()` tears both down.
 4. [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts)
-   `createWallBackend(dataUrl)`: the `SimulationBackend` the wall calls. It downloads the tilings it needs, builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts), runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts), and refuses with a message what the export cannot run.
+   `createWallBackend(dataUrl)`: the `SimulationBackend` the wall calls. It downloads the tilings it needs, builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts), runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts), finds the copies for kaleidoscope drawings with [wall-copies.ts](../frontend/standalone/wall-copies.ts), and refuses with a message what the export cannot run.
 
 ## Frontend Map
 
@@ -105,9 +105,11 @@ Wall content and state:
 Boards and playback:
 
 - [frontend/compare/compare-filmstrip-view.ts](../frontend/compare/compare-filmstrip-view.ts)
-  `createFilmstripView(...)`: board tiles, gallery and enlarged layouts, the pointer strokes that paint boards, and zooming, moving, and inspecting the enlarged one. [board-camera.ts](../frontend/compare/board-camera.ts) keeps its view, and [board-cells.ts](../frontend/compare/board-cells.ts) finds cells under a point and the cells of a line, box, or filled area.
+  `createFilmstripView(...)`: board tiles, gallery and enlarged layouts, the pointer strokes that paint boards, and zooming, moving, and inspecting the enlarged one. [board-camera.ts](../frontend/compare/board-camera.ts) keeps its view, [board-limits.ts](../frontend/compare/board-limits.ts) keeps that view on the tiles, and [board-cells.ts](../frontend/compare/board-cells.ts) finds cells under a point and the cells of a line, box, or filled area.
 - [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
   Shared frame index, and the clock with its playback controls.
+- [frontend/compare/board-endless.ts](../frontend/compare/board-endless.ts)
+  `createEndlessTiling(...)`: the plane a kaleidoscope board is a part of, as one block of cells repeated: which cell is at a point, and which blocks reach into a view. [board-endless-canvas.ts](../frontend/compare/board-endless-canvas.ts) paints it, block by block, and when the view moves only the part that is new.
 - [frontend/compare/board-canvas.ts](../frontend/compare/board-canvas.ts)
   Paints a wall board's cells on a canvas, under the SVG that finds and marks them.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)

@@ -6,8 +6,10 @@ import { element as el } from "./compare-dom.js";
 import { markBoardCells } from "./compare-thumbnail.js";
 
 export interface InspectedBoard {
-    preview: TopologyPreview;
-    cells: Readonly<SparseCells>;
+    cells: TopologyPreview["cells"];
+    /** Per cell, the neighbors its rule counts, as indexes; one can be there twice. */
+    neighbors: readonly (readonly number[])[];
+    states: Readonly<SparseCells>;
     svg: SVGSVGElement;
 }
 
@@ -37,8 +39,8 @@ export function createCompareCellReadout(
     let marked: SVGSVGElement | null = null;
 
     function show(cellId: string | null, board: InspectedBoard | null): void {
-        const index = board?.preview.cells.findIndex(({ id }) => id === cellId) ?? -1;
-        const cell = board?.preview.cells[index];
+        const index = board?.cells.findIndex(({ id }) => id === cellId) ?? -1;
+        const cell = board?.cells[index];
         if (marked && marked !== board?.svg) {
             markBoardCells(marked, null, []);
         }
@@ -52,17 +54,17 @@ export function createCompareCellReadout(
             element.textContent = "";
             return;
         }
-        const neighborIds = (board.preview.neighbors[index] ?? []).flatMap(
-            (neighbor) => board.preview.cells[neighbor]?.id ?? [],
+        const neighborIds = (board.neighbors[index] ?? []).flatMap(
+            (neighbor) => board.cells[neighbor]?.id ?? [],
         );
         if (shownId !== cell.id || marked !== board.svg) {
             markBoardCells(board.svg, cell.id, neighborIds);
         }
         shownId = cell.id;
         marked = board.svg;
-        const state = board.cells[cell.id] ?? 0;
+        const state = board.states[cell.id] ?? 0;
         const label = getStates().find(({ value }) => value === state)?.label ?? `State ${state}`;
-        const lit = neighborIds.filter((id) => (board.cells[id] ?? 0) !== 0).length;
+        const lit = neighborIds.filter((id) => (board.states[id] ?? 0) !== 0).length;
         const text = [
             `${shapeName(cell.kind)}, ${cell.vertices.length} sides`,
             label,

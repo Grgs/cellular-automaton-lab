@@ -60,10 +60,16 @@ The enlarged board has the full set of tools:
 | Line, Box | L, R | Drag a straight line or a rectangle, drawn when you let go |
 | Fill | F | Fill the connected area of the state you press |
 | Eraser | E | Clear cells |
-| Move | M | Drag the view; the middle mouse button does this with any tool |
+| Kaleidoscope | K | With any of the tools above, draw on every copy of a cell at once |
+| Endless | N | Repeat the pattern forever, without the board's edge |
+| Move | M | Drag the view as far as the tiles go; the middle mouse button does this with any tool |
 | Inspect | I | Name a cell, its state, and how many neighbors are live; right-click does this with any tool |
 
-The wheel, a trackpad pinch, or −/+ zoom the view, **All** (0) shows the whole board, and **Center** (C) puts its middle in view. **Undo**, **Redo**, **Clear**, and **Random** act on the board, and **Patterns** lists the rule's ready-made patterns that fit this tiling.
+The wheel, a trackpad pinch, or −/+ zoom the view, **All** (0) zooms out as far as it goes, and **Center** (C) goes back to the starting view. The view stops where the next bit would show the edge of the board, so tiles always fill it; a few tiles along a ragged edge stay out of reach. **Move** is off while there is nowhere to go, and zooming in brings it back. Hyperbolic boards, whose round rim is part of the picture, and boards too small to fill the view are shown whole. **Undo**, **Redo**, **Clear**, and **Random** act on the board, and **Patterns** lists the rule's ready-made patterns that fit this tiling.
+
+**Kaleidoscope** is for tilings that repeat. Copies are about eight cells apart, or one repeating unit where that is larger, and drawing on one draws on them all. The first stroke clears the board, unless it already repeats this way. **Random** and **Patterns** are copied too, so one press of **Random** makes a whole wallpaper. Such a board is a view of one endless pattern: tiles at the rim get their missing neighbors from their copies, so the pattern stays symmetrical for as long as it runs. Drawing on it without the kaleidoscope makes it an ordinary board again, with a rim. Undo, a refresh, a new rule, board links, and pattern files all keep the kaleidoscope; **Apply to all** passes on only the cells. It is off on tilings that never repeat, on hyperbolic ones, and under Whirlpool, which turns about the middle of the board.
+
+**Endless** takes the edge away, on the same boards that can have a kaleidoscope. A kaleidoscope drawing stays as it is. On any other pattern, the part in the middle of the view is repeated, as one change that Undo takes back. Drag the view as far as you like in any direction: each part of the tiling is laid out as it comes into view. All the tools work anywhere, and what you draw is on every copy, the board's own included. **All** zooms out as far as this view goes, about 10,000 tiles, or fewer on a small screen. The caption counts the live cells in one copy. The other boards are hidden and do not run until you close the view, by pressing **Endless** again or leaving the board; then they catch up to the same generation. It also closes when the cells on show no longer repeat, as when you undo the drawing, scrub back to before it, or turn **Kaleidoscope** off. A new rule keeps it open. A refresh keeps the drawing but closes the view.
 
 A drawing is an edit to that board's history. Scrubbing back past the generation you drew on shows the earlier cells, and scrubbing forward shows the drawing again. While any board is on its own, the wall runs on instead of starting over, up to generation 2000.
 

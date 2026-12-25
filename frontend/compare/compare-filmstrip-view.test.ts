@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFilmstripView, type FilmstripViewController } from "./compare-filmstrip-view.js";
 import { SETTLED_TICKS } from "./filmstrip-player.js";
@@ -51,6 +51,42 @@ function squarePreview(): TopologyPreview {
                 { x: index % 2, y: Math.floor(index / 2) + 1 },
             ],
         })),
+    };
+}
+
+/** A strip two cells wide, whose copies are 8 rows apart; every other tiling never repeats. */
+async function repeatingSquare({ geometry }: { geometry: string }): Promise<TopologyPreview> {
+    if (geometry !== "square") {
+        return squarePreview();
+    }
+    const places = Array.from({ length: 32 }, (_, index): [number, number, number] => [
+        0,
+        index % 2,
+        Math.floor(index / 2),
+    ]);
+    return {
+        ...squarePreview(),
+        topology_spec: { ...topologySpec(), width: 2, height: 16 },
+        cells: places.map(([, x, y]) => ({
+            id: `${x}:${y}`,
+            kind: "square",
+            center: { x: x + 0.5, y: y + 0.5 },
+            vertices: [
+                { x, y },
+                { x: x + 1, y },
+                { x: x + 1, y: y + 1 },
+                { x, y: y + 1 },
+            ],
+        })),
+        neighbors: places.map(() => []),
+        repeats: {
+            places,
+            unit: [1, 1],
+            tiles: 1,
+            shifted: false,
+            skew: 0,
+            checkerboard: false,
+        },
     };
 }
 
@@ -1165,6 +1201,141 @@ describe("createFilmstripView", () => {
         paintTool(view, "Redo the last painting change").click();
         paintTool(view, "Clear this board").click();
         expect(liveCells(view, "square")).toEqual([]);
+    });
+
+    it("draws every copy of a cell with the kaleidoscope, where the tiling repeats", async () => {
+        const { view } = mountView({ previewTopology: repeatingSquare });
+        await view.load(twoBoardFilmstrip());
+        const button = paintTool.bind(null, view, "Draw on every copy of a cell at once");
+
+        view.focus("hex");
+        expect(button().disabled).toBe(true);
+        expect(button().title).toContain("tilings that repeat");
+        expect(view.handleToolKey(new KeyboardEvent("keydown", { key: "k" }))).toBe(true);
+        expect(button().getAttribute("aria-pressed")).toBe("false");
+
+        view.focus("square");
+        expect(button().disabled).toBe(false);
+        view.handleToolKey(new KeyboardEvent("keydown", { key: "m" }));
+        view.handleToolKey(new KeyboardEvent("keydown", { key: "k" }));
+        expect(button().getAttribute("aria-pressed")).toBe("true");
+        // Moving draws nothing, so the pen takes over.
+        expect(paintTool(view, "Draw cells").getAttribute("aria-pressed")).toBe("true");
+        drag(view, "square", ["1:3"]);
+        expect(liveCells(view, "square")).toEqual(["1:3", "1:11"]);
+        expect(view.isKaleidoscope("square", 0)).toBe(true);
+    });
+
+    describe("without an edge", () => {
+        const ENDLESS = "Show the pattern going on forever";
+        const KALEIDOSCOPE = "Draw on every copy of a cell at once";
+
+        beforeEach(() => {
+            vi.stubGlobal(
+                "Path2D",
+                class {
+                    moveTo(): void {}
+                    lineTo(): void {}
+                    closePath(): void {}
+                },
+            );
+        });
+        afterEach(() => vi.unstubAllGlobals());
+
+        async function openEndless(): Promise<Harness> {
+            const harness = mountView({ previewTopology: repeatingSquare });
+            const { view } = harness;
+            await view.load(twoBoardFilmstrip());
+            view.focus("square");
+            paintTool(view, KALEIDOSCOPE).click();
+            drag(view, "square", ["1:3"]);
+            paintTool(view, ENDLESS).click();
+            return harness;
+        }
+
+        const isEndless = (view: FilmstripViewController): boolean =>
+            view.element.classList.contains("compare-filmstrip--endless") &&
+            boardFor(view, "square").querySelector(".compare-endless") !== null;
+
+        it("repeats what is in the middle of any board whose tiling repeats", async () => {
+            const { view } = mountView({ previewTopology: repeatingSquare });
+            await view.load(twoBoardFilmstrip());
+            view.focus("hex");
+            expect(paintTool(view, ENDLESS).disabled).toBe(true);
+            view.focus("square");
+            // The view's middle is at row 8, so row 7 is nearer to it than row 15.
+            const drawn = { "0:7": 1, "1:15": 1 };
+            view.drawBoard("square", 0, drawn);
+            expect(paintTool(view, ENDLESS).disabled).toBe(false);
+            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            expect(isEndless(view)).toBe(true);
+            expect(liveCells(view, "square")).toEqual(["0:7", "0:15"]);
+            // One undo brings the board back as it was.
+            view.undoPainting();
+            expect(isEndless(view)).toBe(false);
+            expect(view.cellsAt("square", 0)).toEqual(drawn);
+
+            // With nothing in the middle, what is elsewhere is copied.
+            view.drawBoard("square", 0, { "1:15": 1 });
+            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            expect(liveCells(view, "square")).toEqual(["1:7", "1:15"]);
+            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+
+            // On a blank board, the first thing to do is to draw.
+            view.drawBoard("square", 0, {});
+            view.handleToolKey(new KeyboardEvent("keydown", { key: "n" }));
+            expect(isEndless(view)).toBe(true);
+            expect(paintTool(view, KALEIDOSCOPE).getAttribute("aria-pressed")).toBe("true");
+            expect(paintTool(view, "Draw cells").getAttribute("aria-pressed")).toBe("true");
+        });
+
+        it("runs only that board, and the others catch up when it closes", async () => {
+            const { view } = await openEndless();
+            expect(isEndless(view)).toBe(true);
+            expect(paintTool(view, "Move the view").getAttribute("aria-pressed")).toBe("true");
+            const hex = boardFor(view, "hex");
+            const shown = hex.innerHTML;
+            view.seek(1);
+            expect(hex.innerHTML).toBe(shown);
+
+            paintTool(view, ENDLESS).click();
+            expect(isEndless(view)).toBe(false);
+            expect(hex.querySelector("polygon.is-live")?.getAttribute("data-cell-id")).toBe("c");
+            expect(boardFor(view, "square").querySelector("svg.compare-thumb")).not.toBeNull();
+        });
+
+        it("closes when its cells no longer repeat", async () => {
+            const { view } = await openEndless();
+            view.undoPainting();
+            expect(isEndless(view)).toBe(false);
+
+            view.redoPainting();
+            paintTool(view, ENDLESS).click();
+            expect(isEndless(view)).toBe(true);
+            paintTool(view, KALEIDOSCOPE).click();
+            expect(isEndless(view)).toBe(false);
+            expect(liveCells(view, "square")).toEqual(["1:3", "1:11"]);
+
+            paintTool(view, ENDLESS).click();
+            view.focus("hex");
+            expect(isEndless(view)).toBe(false);
+        });
+
+        it("stays open when another run brings the drawing back", async () => {
+            const { view } = await openEndless();
+            await view.load(twoBoardFilmstrip(), {
+                preserveBoards: true,
+                drawings: new Map([
+                    [
+                        "square",
+                        [{ generation: 0, cells: { "1:3": 1, "1:11": 1 }, kaleidoscope: true }],
+                    ],
+                ]),
+            });
+            expect(isEndless(view)).toBe(true);
+            await view.load(twoBoardFilmstrip(), { preserveBoards: true });
+            expect(isEndless(view)).toBe(false);
+        });
     });
 
     it("chooses a strip board instead of painting it", async () => {

@@ -10,12 +10,15 @@
 import type { TopologyPreview } from "../types/domain.js";
 import type { SparseCells } from "./board-timeline.js";
 import type { WindowFrame } from "./board-window.js";
-import { cellPath, outlineWidth, type ColorResolver } from "./canvas-cells.js";
+import {
+    EMPTY_LINE,
+    LINE_PX,
+    LIVE_LINE,
+    cellPath,
+    outlineWidth,
+    type ColorResolver,
+} from "./canvas-cells.js";
 import { kindFills } from "./compare-thumbnail.js";
-
-const LINE_PX = 0.8;
-const EMPTY_LINE = "rgba(31, 36, 48, 0.14)";
-const LIVE_LINE = "rgba(248, 241, 229, 0.4)";
 
 export interface BoardCanvas {
     readonly element: HTMLCanvasElement;

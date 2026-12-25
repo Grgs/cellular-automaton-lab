@@ -47,6 +47,27 @@ describe("pattern-io", () => {
         ).toBe("pattern-highlife-square-edge-8x5.json");
     });
 
+    it("keeps whether a pattern is a kaleidoscope drawing", async () => {
+        const { parsePatternText } = await import("./pattern-io.js");
+        const payload = {
+            format: "cellular-automaton-lab-pattern",
+            version: 5,
+            topology_spec: {
+                tiling_family: "square",
+                adjacency_mode: "edge",
+                width: 8,
+                height: 8,
+                patch_depth: 0,
+            },
+            rule: "conway",
+            cells_by_id: { "c:1:1": 1 },
+        };
+        expect(parsePatternText(JSON.stringify(payload)).kaleidoscope).toBeUndefined();
+        expect(parsePatternText(JSON.stringify({ ...payload, kaleidoscope: true }))).toMatchObject({
+            kaleidoscope: true,
+        });
+    });
+
     it("rejects unsupported pattern formats", async () => {
         const { PatternValidationError, parsePatternText } = await import("./pattern-io.js");
 

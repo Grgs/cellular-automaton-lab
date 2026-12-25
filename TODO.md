@@ -20,6 +20,12 @@ follow-up work that affects future preview releases or the published site.
 
 ## Later
 
+- Let the enlarged board go on forever for ordinary drawings, on tilings that repeat. **Endless** can only repeat a pattern, and **Move** stops at the end of the board. Here the drawing would stay single, with empty tiles in every direction, and patterns could travel out onto them.
+  - Step only the live area and its neighbors, laying out tiles as they are needed, as **Endless** does.
+  - Decide what happens to patterns that keep growing, such as waves: they need a limit on live cells.
+  - Save and share cells that lie off the board, in links, pattern files, and after a refresh.
+  - Add a way back to the pattern after moving away from it.
+  - Tilings that never repeat, and hyperbolic ones, keep the board they have.
 - Fill the remaining tiling gaps, in this order:
   - The square Fibonacci tiling, whose neighbor graph is an ordinary square grid.
   - More of the 3-uniform tilings. Nine of the 61 are here, chosen for a neighbor mix unlike the others. The exact coordinates of the rest are [published](https://chequesoto.info/tilings.html).

@@ -32,7 +32,7 @@ export function boardPatternCells(
 
 /** Light cells at random: half of them, or a fifth where a wave needs room to spread. */
 export function randomCells(
-    { cells }: TopologyPreview,
+    { cells }: Pick<TopologyPreview, "cells">,
     states: readonly CellStateDefinition[],
     random: () => number = Math.random,
 ): SparseCells {
