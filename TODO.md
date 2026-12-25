@@ -18,6 +18,58 @@ follow-up work that affects future preview releases or the published site.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
 
+## Endless For Never-Repeating Tilings
+
+**Endless** works on tilings that repeat. These 33 never repeat, so their tiles have to
+be worked out as the view reaches them. Take them one at a time, in this order, and
+remove each when it is done. Kaleidoscope stays unavailable on them.
+
+Each tiling needs three things anywhere on the plane: the tiles in a view, the neighbors
+of a tile, and a name for each tile that never changes, for links and refreshes. The
+board of today has to stay a part of the plane, so that saved drawings still fit. Check
+each against a larger patch from Python.
+
+### 1. Tiles computed directly at any place
+
+Heptagonal 7-fold is done, and with it the shared part: a `TileSource`
+([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless view asks in
+place of the repeated block.
+
+- Enneagonal 9-fold, Hendecagonal 11-fold, Socolar 12-fold, and Tridecagonal 13-fold, which use the same method with other numbers. Python's larger patches of the 11- and 12-fold tilings have a few gaps and overlaps, which a smaller `nudge_epsilon` removes; fix that first, without changing the boards of today
+- Penrose P3, with edge and with vertex neighbors
+- Socolar (hexagon-square-rhomb)
+
+### 2. Large tiles split into smaller ones, and larger patches keep every tile in place
+
+The first one also builds the shared way up to larger tiles and down to those in view.
+
+- Ammann-Beenker
+- Goodman-Strauss 7-Fold, Harriss 9-Fold, and Binary Rhombs, which share a generator
+- Ammann A2
+- Ammann A4
+- Equithirds
+- Conch
+- Tuebingen Triangle
+- Taylor-Socolar
+- Schlottmann Square-Triangle
+
+### 3. Large tiles split into smaller ones, but larger patches move some or all tiles
+
+Find out first how the board of today lies in a larger patch.
+
+- Penrose P2 Kite-Dart and Robinson Triangles, which share a generator
+- Penrose P1
+- Danzer 7-Fold
+- Ammann A3
+- Girih
+- Shield
+- Chair
+- L-Tetromino and P-Pentomino, which share a generator
+- Sphinx, with its two paired versions
+- Pinwheel and Pinwheel 2-1, which share a generator
+- Hat, then Turtle, which is built from it; their cells are numbered in order, so they also need names that depend on the place
+- Spectre
+
 ## Later
 
 - Fill the remaining tiling gaps, in this order:

@@ -43,8 +43,10 @@ export interface ComparePaintToolsOptions {
     /** The ready-made patterns for the enlarged board; empty when it has none. */
     getPatterns(): readonly PresetMetadata[];
     canRandomize(): boolean;
-    /** Why this board can neither have copies nor go on past its edge; null when it can. */
+    /** Why this board can have no copies; null when it can. */
     getCopiesProblem(): string | null;
+    /** Why this board cannot go on past its edge; null when it can. */
+    getEndlessProblem(): string | null;
     isEndless(): boolean;
     onEndless(isOn: boolean): void;
     onPattern(id: string): void;
@@ -193,7 +195,7 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
     }
 
     function toggleEndless(): void {
-        if (options.isEndless() || options.getCopiesProblem() === null) {
+        if (options.isEndless() || options.getEndlessProblem() === null) {
             options.onEndless(!options.isEndless());
         }
     }
@@ -249,7 +251,7 @@ export function createComparePaintTools(options: ComparePaintToolsOptions): Comp
         press(endless, isEndless);
         // A pattern that goes on forever is everywhere.
         find.disabled = isEndless && tool.kaleidoscope;
-        offer(endless, ENDLESS_TITLE, ENDLESS_KEY, problem);
+        offer(endless, ENDLESS_TITLE, ENDLESS_KEY, options.getEndlessProblem());
         undo.disabled = !painting.canUndo();
         redo.disabled = !painting.canRedo();
         randomize.hidden = !options.canRandomize();

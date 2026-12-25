@@ -31,7 +31,7 @@ The app is a static site. Python runs only at build time: it generates the tilin
 3. [frontend/app-runtime.ts](../frontend/app-runtime.ts)
    `initApp(...)` mounts the workspace router and the app menu and marks the app ready; `disposeApp()` tears both down.
 4. [frontend/standalone/wall-backend.ts](../frontend/standalone/wall-backend.ts)
-   `createWallBackend(dataUrl)`: the `SimulationBackend` the wall calls. It downloads the tilings it needs, builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts), runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts), finds the copies for kaleidoscope drawings with [wall-copies.ts](../frontend/standalone/wall-copies.ts), runs drawings that leave the board with [wall-plane.ts](../frontend/standalone/wall-plane.ts), and refuses with a message what the export cannot run.
+   `createWallBackend(dataUrl)`: the `SimulationBackend` the wall calls. It downloads the tilings it needs, builds boards with [wall-boards.ts](../frontend/standalone/wall-boards.ts), runs them with [wall-engine.ts](../frontend/standalone/wall-engine.ts), finds the copies for kaleidoscope drawings with [wall-copies.ts](../frontend/standalone/wall-copies.ts), runs drawings that leave the board with [wall-plane.ts](../frontend/standalone/wall-plane.ts), works out the tiles of a never-repeating tiling anywhere with [wall-grids.ts](../frontend/standalone/wall-grids.ts), and refuses with a message what the export cannot run.
 
 ## Frontend Map
 
@@ -109,7 +109,7 @@ Boards and playback:
 - [frontend/compare/filmstrip-player.ts](../frontend/compare/filmstrip-player.ts) and [frontend/compare/compare-transport.ts](../frontend/compare/compare-transport.ts)
   Shared frame index, and the clock with its playback controls.
 - [frontend/compare/board-endless.ts](../frontend/compare/board-endless.ts)
-  `createEndlessTiling(...)`: the plane a board is a part of, as one block of cells repeated: which cell is at a point, and which blocks reach into a view. [board-endless-canvas.ts](../frontend/compare/board-endless-canvas.ts) paints it, block by block, and when the view moves only the part that is new. A drawing that does not repeat is painted cell by cell.
+  The plane a board is a part of: which cell is at a point, and which are in a view. `createRepeatingTiling(...)` has one block of cells, repeated; `createTiledTiling(...)` asks a `TileSource` for each tile. [board-plane.ts](../frontend/compare/board-plane.ts) picks between them. [board-endless-canvas.ts](../frontend/compare/board-endless-canvas.ts) shows the view, and when it moves only the part that is new is painted, by [board-endless-painters.ts](../frontend/compare/board-endless-painters.ts).
 - [frontend/compare/board-canvas.ts](../frontend/compare/board-canvas.ts)
   Paints a wall board's cells on a canvas, under the SVG that finds and marks them.
 - [frontend/compare/compare-thumbnail.ts](../frontend/compare/compare-thumbnail.ts)

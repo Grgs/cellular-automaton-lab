@@ -12,13 +12,16 @@ the Python engine.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any, Final
 
 from backend.rules import RuleRegistry
+from backend.simulation import aperiodic_heptagonal_7_fold
+from backend.simulation.aperiodic_family_manifest import HEPTAGONAL_7_FOLD_GEOMETRY
+from backend.simulation.aperiodic_rhomb_multigrid import RhombMultigridTiling
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_geometry import regular_geometry
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
@@ -42,17 +45,21 @@ WALL_DATA_VERSION: Final = 6
 # The grid sizes a comparison accepts; mirrors frontend/compare/compare-limits.ts.
 MIN_GRID_SIZE: Final = 2
 MAX_GRID_SIZE: Final = 64
+# Never-repeating tilings whose tiles the browser can compute at any place.
+LINE_GRID_TILINGS: Final[dict[str, RhombMultigridTiling]] = {
+    HEPTAGONAL_7_FOLD_GEOMETRY: aperiodic_heptagonal_7_fold.TILING,
+}
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
 
 
-def build_wall_index() -> dict[str, Any]:
+def build_wall_index(geometries: Sequence[str] = SUPPORTED_GEOMETRIES) -> dict[str, Any]:
     """Return the catalog the browser reads before it fetches any tiling."""
     return {
         "version": WALL_DATA_VERSION,
         "grid_sizes": [MIN_GRID_SIZE, MAX_GRID_SIZE],
-        "geometries": list(SUPPORTED_GEOMETRIES),
-        "cells": {geometry: _cell_count(geometry) for geometry in SUPPORTED_GEOMETRIES},
+        "geometries": list(geometries),
+        "cells": {geometry: _cell_count(geometry) for geometry in geometries},
         "rules": RuleRegistry().describe_rules(),
     }
 
@@ -134,6 +141,16 @@ def patch_file_name(geometry: str, depth: int) -> str:
     return geometry if depth == comparison_patch_depth(geometry) else f"{geometry}.depth-{depth}"
 
 
+def _line_grids(tiling: RhombMultigridTiling) -> dict[str, Any]:
+    """Return what ``frontend/standalone/wall-grids.ts`` computes tiles from."""
+    return {
+        "symmetry": tiling.symmetry,
+        "offsets": list(tiling.offsets),
+        # From the narrowest: how a tile's id starts, and its kind.
+        "tiles": [[rhomb.id_prefix, rhomb.kind] for rhomb in tiling.rhombs],
+    }
+
+
 def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     """Return the board of a patch tiling at one depth, with cells referenced by index."""
     width, height, _ = board_size_for(geometry, MAX_GRID_SIZE)
@@ -143,8 +160,10 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     frame = seeding_frame_for(build_topology(geometry, width, height, depth))
     kinds = sorted({cell["kind"] for cell in preview["cells"]})
     header = _tiling_header(geometry)
+    grids = LINE_GRID_TILINGS.get(geometry)
     return {
         **header,
+        **({"grids": _line_grids(grids)} if grids else {}),
         "topology_spec": {**header["topology_spec"], "patch_depth": depth},
         "patch_depths": list(patch_depths(geometry)),
         "topology_revision": preview["topology_revision"],
@@ -356,11 +375,11 @@ def build_wall_tiling(geometry: str, patch_depth: int | None = None) -> dict[str
     return _build_lattice(geometry)
 
 
-def write_wall_data(output_dir: Path) -> None:
+def write_wall_data(output_dir: Path, geometries: Sequence[str] = SUPPORTED_GEOMETRIES) -> None:
     """Write ``index.json``, one file per tiling, and one per other patch depth."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    files = {"index": build_wall_index()}
-    for geometry in SUPPORTED_GEOMETRIES:
+    files = {"index": build_wall_index(geometries)}
+    for geometry in geometries:
         if not geometry_uses_patch_depth(geometry):
             files[geometry] = build_wall_tiling(geometry)
             continue

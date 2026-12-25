@@ -5,8 +5,8 @@
 
 import type { SimulationBackend } from "../types/backend.js";
 import { createBoardCopies } from "../standalone/wall-copies.js";
-import { createWallPlane } from "../standalone/wall-plane.js";
 import type { BoardSize, ParsedPattern, PatternPayload, TopologySpec } from "../types/domain.js";
+import { createPlane } from "./board-plane.js";
 import { runFlags, runOf, type BoardRun, type SparseCells } from "./board-timeline.js";
 import { reconstructSeedBits } from "./compare-seed-bits.js";
 
@@ -163,8 +163,7 @@ export async function fitOpenedPattern(
     const preview = await backend.previewTopology({ geometry, ...size, traversal: "bfs" });
     const { order = [] } = preview;
     const known = new Set(order);
-    const copies = isEndless ? createBoardCopies(preview) : null;
-    const plane = copies && createWallPlane(preview, copies);
+    const plane = isEndless ? createPlane(preview, createBoardCopies(preview)) : null;
     const kept = Object.fromEntries(
         Object.entries(cells).flatMap(([id, state]) =>
             // A state the rule does not have counts as live.

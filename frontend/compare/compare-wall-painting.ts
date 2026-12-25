@@ -138,7 +138,7 @@ export interface WallPainting {
     isFull(geometry: string, generation: number): boolean;
     /** A board's copies, for a kaleidoscope drawing; null when it can have none. */
     copiesOn(geometry: string): BoardCopies | null;
-    /** The endless tiling a board is a part of; null wherever there are no copies. */
+    /** The endless tiling a board is a part of; null where only the board is known. */
     planeOf(geometry: string): WallPlane | null;
     /** Whether a board only repeats itself from this generation on. */
     isSettled(geometry: string, generation: number): boolean;
@@ -327,8 +327,7 @@ export function createWallPainting(options: WallPaintingOptions): WallPainting {
             // Without a path, the stroke is on the board.
             const from = plane.indexOf(start) ?? -1;
             const to = plane.indexOf(cell) ?? -1;
-            const onBoard = (index: number): number => plane.keyAt({ index, columns: 0, rows: 0 });
-            reached = new Set(path ?? shapesFor(preview)[kind](from, to).map(onBoard));
+            reached = new Set(path ?? shapesFor(preview)[kind](from, to).map(plane.keyOn));
         }
         widen(reached, current.brushSize, (key) =>
             plane.neighborsOf(key).filter(current.isInReach),

@@ -10,8 +10,8 @@ import json
 import math
 import tempfile
 import unittest
-from collections.abc import Mapping
-from itertools import batched
+from collections.abc import Mapping, Sequence
+from itertools import batched, islice
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -33,6 +33,7 @@ from backend.simulation.topology_catalog import (
 from backend.simulation.topology_preview import build_topology_preview
 from tools._common import ROOT_DIR, resolve_node_executable, run_command
 from tools.standalone_wall_data import (
+    LINE_GRID_TILINGS,
     MAX_GRID_SIZE,
     MIN_GRID_SIZE,
     patch_depths,
@@ -53,11 +54,23 @@ const load = (name) => import(pathToFileURL(`${moduleDir}/${name}.ts`).href);
 const engine = await load("wall-engine");
 const { boardAt, touchingNeighbors } = await load("wall-boards");
 const { createBoardCopies } = await load("wall-copies");
-const { createWallPlane, planeCells } = await load("wall-plane");
+const { createGridTiles } = await load("wall-grids");
+const { createRepeatingPlane, createTiledPlane, planeCells } = await load("wall-plane");
 const read = (name) => JSON.parse(readFileSync(`${dataDir}/${name}.json`, "utf8"));
 const board = (tiling, size) => boardAt(read(engine.tilingFileFor(tiling, size)), size);
 const index = read("index");
-const { filmstrips, previews, touching, copies, planes } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const { filmstrips, previews, touching, copies, planes, tiles } = JSON.parse(readFileSync(requestsPath, "utf8"));
+const planeFor = ({ corner_neighbors, ...request }) => {
+    const tiling = read(request.geometry);
+    const shown = board(tiling, engine.previewSize(tiling, request));
+    const { repeats, grids } = shown;
+    const preview = {
+        ...engine.previewFromBoard(shown, request), repeats, grids, corner_neighbors,
+    };
+    return repeats
+        ? createRepeatingPlane(preview, createBoardCopies(preview))
+        : createTiledPlane(preview, createGridTiles(preview));
+};
 writeFileSync(outputPath, JSON.stringify({
     filmstrips: filmstrips.map((request) => {
         const tilings = engine.filmstripGeometries(index, request)?.map(read);
@@ -104,10 +117,7 @@ writeFileSync(outputPath, JSON.stringify({
         };
     }),
     planes: planes.map(({ rule, cells, generations, ...request }) => {
-        const tiling = read(request.geometry);
-        const shown = board(tiling, engine.previewSize(tiling, request));
-        const preview = { ...engine.previewFromBoard(shown, request), repeats: shown.repeats };
-        const plane = createWallPlane(preview, createBoardCopies(preview));
+        const plane = planeFor(request);
         const stepper = engine.stepperFor(rule);
         let live = planeCells(
             Object.entries(cells).map(([id, state]) => [plane.keyOf(id), state]),
@@ -118,6 +128,18 @@ writeFileSync(outputPath, JSON.stringify({
                 Array.from(live.keys, (key, at) => [plane.idOf(key), live.states[at]]),
             );
         });
+    }),
+    tiles: tiles.map(({ ids, ...request }) => {
+        const plane = planeFor(request);
+        const keys = ids.map((id) => plane.keyOf(id) ?? null);
+        return {
+            keys,
+            on_board: keys.filter((key) => plane.indexOf(key) !== undefined).length,
+            named: keys.map((key) => plane.keyOf(plane.idOf(key))),
+            kinds: keys.map(plane.tiles.kindOf),
+            outlines: keys.map((key) => plane.tiles.outlineOf(key).map(({ x, y }) => [x, y])),
+            neighbors: keys.map(plane.neighborsOf),
+        };
     }),
 }));
 """
@@ -181,7 +203,9 @@ def _unit_place(cell_id: str) -> tuple[str, int, int]:
     return tile, int(column), int(row)
 
 
-class WallEngineParityTests(unittest.TestCase):
+class WallEngineTestCase(unittest.TestCase):
+    # The tilings a class needs; exporting all of them takes a minute.
+    geometries: ClassVar[Sequence[str]] = SUPPORTED_GEOMETRIES
     # Every rule, with the tilings to run it on.
     rules: ClassVar[dict[str, list[str]]]
     data_dir: ClassVar[Path]
@@ -191,7 +215,7 @@ class WallEngineParityTests(unittest.TestCase):
         temp_dir = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp_dir.cleanup)
         cls.data_dir = Path(temp_dir.name)
-        write_wall_data(cls.data_dir)
+        write_wall_data(cls.data_dir, cls.geometries)
         (cls.data_dir / "runner.mjs").write_text(RUNNER, encoding="utf-8")
         registry = RuleRegistry()
         cls.rules = {}
@@ -212,6 +236,7 @@ class WallEngineParityTests(unittest.TestCase):
         touching: list[dict[str, Any]] | None = None,
         copies: list[dict[str, Any]] | None = None,
         planes: list[dict[str, Any]] | None = None,
+        tiles: list[dict[str, Any]] | None = None,
     ) -> dict[str, list[Any]]:
         requests_path = self.data_dir / "requests.json"
         output_path = self.data_dir / "output.json"
@@ -223,6 +248,7 @@ class WallEngineParityTests(unittest.TestCase):
                     "touching": touching or [],
                     "copies": copies or [],
                     "planes": planes or [],
+                    "tiles": tiles or [],
                 }
             ),
             encoding="utf-8",
@@ -246,6 +272,8 @@ class WallEngineParityTests(unittest.TestCase):
         # assertEqual would spend many minutes formatting the difference between whole boards.
         self.assertTrue(expected == actual, "the browser and Python results differ")
 
+
+class WallEngineParityTests(WallEngineTestCase):
     def _assert_filmstrips_match(
         self, requests: list[dict[str, Any]], *, lively_boards: int | None = None
     ) -> None:
@@ -648,6 +676,145 @@ class WallEngineParityTests(unittest.TestCase):
         results = self._run_engine(filmstrips=requests, previews=previews)
         self.assertEqual(results["filmstrips"], [None] * len(requests))
         self.assertEqual(results["previews"], [None] * len(previews))
+
+
+class LineGridTilingParityTests(WallEngineTestCase):
+    geometries = tuple(LINE_GRID_TILINGS)
+
+    def test_tiles_computed_past_the_edge_are_those_of_a_larger_patch(self) -> None:
+        requests: list[dict[str, Any]] = []
+        patches = []
+        for geometry, tiling in LINE_GRID_TILINGS.items():
+            patch = tiling.build_patch(comparison_patch_depth(geometry) + 2)
+            for corners in (False, True):
+                patches.append(patch)
+                requests.append(
+                    {
+                        "geometry": geometry,
+                        "grid_size": 16,
+                        "corner_neighbors": corners,
+                        "ids": [cell.id for cell in patch.cells],
+                    }
+                )
+        results = self._run_engine(tiles=requests)["tiles"]
+        for request, patch, actual in zip(requests, patches, results, strict=True):
+            with self.subTest(request["geometry"], corners=request["corner_neighbors"]):
+                keys = actual["keys"]
+                self.assertNotIn(None, keys)
+                self.assertEqual(len(set(keys)), len(patch.cells))
+                # The board of today is a part of it, and most of the patch is not on the board.
+                board = build_topology_preview(
+                    {"geometry": request["geometry"], "grid_size": request["grid_size"]}
+                )
+                self.assertEqual(actual["on_board"], len(board["cells"]))
+                self.assertGreater(len(patch.cells), 3 * len(board["cells"]))
+                # A tile's own name leads back to it.
+                self._assert_same(actual["named"], keys)
+                self._assert_same(actual["kinds"], [cell.kind for cell in patch.cells])
+                farthest = max(
+                    min(math.dist(corner, other) for other in outline)
+                    for cell, outline in zip(patch.cells, actual["outlines"], strict=True)
+                    for corner in cell.vertices
+                )
+                self.assertLess(farthest, 2e-6)
+                key_by_id = dict(zip(request["ids"], keys, strict=True))
+                sharing = [{key_by_id[other] for other in cell.neighbors} for cell in patch.cells]
+                expected = sharing
+                if request["corner_neighbors"]:
+                    preview = {
+                        "cells": [
+                            {"vertices": [{"x": x, "y": y} for x, y in cell.vertices]}
+                            for cell in patch.cells
+                        ]
+                    }
+                    expected = [{keys[at] for at in row} for row in _touching_cells(preview)]
+                # The patch ends somewhere, so only what is well inside has every neighbor.
+                complete = {
+                    key
+                    for key, cell, around in zip(keys, patch.cells, sharing, strict=True)
+                    if len(around) == len(cell.vertices)
+                }
+                inside = 0
+                wrong = 0
+                for key, around, touching, found in zip(
+                    keys, sharing, expected, actual["neighbors"], strict=True
+                ):
+                    if {key, *around, *touching} <= complete:
+                        inside += 1
+                        wrong += sorted(touching) != sorted(found)
+                    elif not touching <= set(found):
+                        wrong += 1
+                self.assertEqual(wrong, 0)
+                self.assertGreater(inside, 0.8 * len(patch.cells))
+
+    def test_a_drawing_on_a_tiling_that_never_repeats_runs_past_the_edge(self) -> None:
+        # As above, with the browser's board far smaller than the one Python runs on.
+        rules = {
+            rule: "32101" if rule == "wireworld" else "110111"
+            for rule, geometries in self.rules.items()
+            if geometries == list(FEATURED_GEOMETRIES) and rule != "whirlpool"
+        } | {"penrose-greenberg-hastings": "1"}
+        planes: list[dict[str, Any]] = []
+        expected: list[list[dict[str, int]]] = []
+        for geometry in LINE_GRID_TILINGS:
+            preview = build_topology_preview({"geometry": geometry, "grid_size": 16})
+            inside = {
+                cell["id"]
+                for cell, row in zip(preview["cells"], preview["neighbors"], strict=True)
+                if len(row) == len(cell["vertices"])
+            }
+            for rule, seed in rules.items():
+                result = run_filmstrip_request(
+                    _filmstrip(rule, seed=seed, geometries=[geometry], grid_size=16, frames=16)
+                )
+                frames: list[dict[str, int]] = []
+                for frame in result["tilings"][0]["frames"]:
+                    if not frame.keys() <= inside:
+                        break
+                    frames.append(frame)
+                self.assertGreaterEqual(len(frames), 3, f"{rule} on {geometry}")
+                planes.append(
+                    {
+                        "rule": rule,
+                        "geometry": geometry,
+                        "width": 16,
+                        "height": 16,
+                        "patch_depth": 0,
+                        "cells": frames[0],
+                        "generations": len(frames),
+                    }
+                )
+                expected.append(frames)
+        actual = self._run_engine(planes=planes)["planes"]
+        # Names hold rounded centers, whose last digit may differ, but tiles have numbers.
+        numbered = iter(
+            self._run_engine(
+                tiles=[
+                    {**request, "ids": [cell for frame in frames for cell in frame]}
+                    for runs in (expected, actual)
+                    for request, frames in zip(planes, runs, strict=True)
+                ]
+            )["tiles"]
+        )
+        by_number = [
+            [
+                [
+                    dict(zip(islice(keys, len(frame)), frame.values(), strict=True))
+                    for frame in frames
+                ]
+                for frames in runs
+                for keys in (iter(next(numbered)["keys"]),)
+            ]
+            for runs in (expected, actual)
+        ]
+        reached = dict.fromkeys(LINE_GRID_TILINGS, 0)
+        for request, wanted, found in zip(planes, *by_number, strict=True):
+            with self.subTest(request["rule"], geometry=request["geometry"]):
+                self.assertFalse(any(None in frame for frame in wanted))
+                self._assert_same(wanted, found)
+            reached[request["geometry"]] = max(reached[request["geometry"]], len(wanted[-1]))
+        # A wave went well past the smallest board, which has about 60 tiles.
+        self.assertGreater(min(reached.values()), 60)
 
 
 if __name__ == "__main__":
