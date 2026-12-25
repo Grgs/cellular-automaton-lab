@@ -12,6 +12,8 @@ import {
 const OFFER_MS = 15_000;
 
 export interface CompareHistoryControlsOptions {
+    /** The wall on screen, or null when there is none. */
+    capture(): CompareWallSnapshot | null;
     /**
      * Put a recorded wall back on screen. Resolves to true when it was fully
      * installed; check `isCurrent()` after every await, since the history can
@@ -108,7 +110,7 @@ export function createCompareHistoryControls(
 
     async function run(direction: HistoryDirection): Promise<void> {
         const undoing = direction === "undo";
-        const entry = restoring ? null : undoing ? history.undo() : history.redo();
+        const entry = restoring ? null : undoing ? history.undo(options.capture()) : history.redo();
         if (!entry) {
             return;
         }

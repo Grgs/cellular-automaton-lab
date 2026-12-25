@@ -5,7 +5,7 @@ lives in [TODO.md](TODO.md). For mechanical commit history, see `git log`.
 
 ## Unreleased
 
-No completed changes yet.
+- Redo brings back a drawing made after a change to the wall. After adding a tiling, drawing on a board, and undoing both, redo used to restore only the tiling.
 
 ## `v0.7.0` Preview Release Candidate
 

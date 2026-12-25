@@ -418,6 +418,7 @@ export function createComparePanelContent(
     let filmstripView: FilmstripViewController | null = null;
     const workspaceStore = createCompareWorkspaceStore(currentRunConfig());
     const history = createCompareHistoryControls({
+        capture: captureWallSnapshot,
         restore: restoreWallSnapshot,
         onRestoreEnd({ abandoned }): void {
             if (abandoned) {
@@ -844,8 +845,7 @@ export function createComparePanelContent(
             focusedBoard: state.focusedBoard,
             frameIndex: state.playback.frameIndex,
             playing: state.playback.playing,
-            paintings: filmstripView?.paintings() ?? new Map(),
-            undoable: filmstripView?.undoablePaintings() ?? [],
+            ...(filmstripView?.drawings() ?? { paintings: new Map(), undoable: [], redoable: [] }),
         });
     }
 
@@ -937,8 +937,7 @@ export function createComparePanelContent(
         await loadFilmstrip(snapshot.filmstrip, {
             initialFrame: snapshot.frameIndex,
             autoplay: snapshot.playing,
-            paintings: snapshot.paintings,
-            undoable: snapshot.undoable,
+            carried: snapshot,
         });
         if (disposed || !isCurrent()) {
             return false;
@@ -2119,7 +2118,7 @@ export function createComparePanelContent(
                 ...resume,
                 drawings,
                 ...(playback ?? {}),
-                paintings,
+                carried: { paintings },
                 ...(hadFilmstrip ? { preserveBoards: true } : {}),
             });
             if (signal.aborted || !operationCoordinator.owns(ticket)) {

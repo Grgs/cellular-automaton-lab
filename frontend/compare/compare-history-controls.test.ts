@@ -11,7 +11,11 @@ afterEach(() => {
 it("takes the undo message away after a while, unless it is in use", async () => {
     vi.useFakeTimers();
     const restore = vi.fn(async () => true);
-    const controls = createCompareHistoryControls({ restore, onRestoreEnd: () => {} });
+    const controls = createCompareHistoryControls({
+        capture: () => null,
+        restore,
+        onRestoreEnd: () => {},
+    });
     document.body.append(controls.element);
     const snapshot = {} as CompareWallSnapshot;
     controls.record({
