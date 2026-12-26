@@ -712,7 +712,7 @@ class ComputedTilingParityTests(WallEngineTestCase):
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
     # Where corners lie on the sides of other tiles, so a side can have several neighbors.
-    partly_shared_sides = ("ammann-a2",)
+    partly_shared_sides = ("ammann-a2", "ammann-a4")
 
     def _complete(
         self,

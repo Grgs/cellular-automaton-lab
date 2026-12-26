@@ -24,7 +24,7 @@ Source: https://tilings.math.uni-bielefeld.de/substitution/ammann-a4/
 from __future__ import annotations
 
 import math
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A4_EIGHT_CORNER_KIND,
@@ -51,6 +51,7 @@ _ONE: Silver = (1, 0)
 _ROOT: Silver = (0, 1)
 _MIDDLE: Silver = (1, 1)
 _LONG: Silver = (2, 1)
+ORIGIN: SilverPoint = (_ZERO, _ZERO)
 
 _OUTLINES: dict[str, tuple[SilverPoint, ...]] = {
     AMMANN_A4_SIX_CORNER_KIND: (
@@ -103,8 +104,7 @@ _CHILDREN: dict[str, tuple[Tile, ...]] = {
 }
 
 SEED: tuple[Tile, ...] = tuple(
-    Tile(AMMANN_A4_EIGHT_CORNER_KIND, False, quarter_turns, (_ZERO, _ZERO))
-    for quarter_turns in range(4)
+    Tile(AMMANN_A4_EIGHT_CORNER_KIND, False, quarter_turns, ORIGIN) for quarter_turns in range(4)
 )
 
 
@@ -147,26 +147,72 @@ def substitute(tile: Tile) -> tuple[Tile, ...]:
 
 
 def outline(tile: Tile) -> tuple[SilverPoint, ...]:
-    """Return a tile's exact corners."""
-    return tuple(
+    """Return a tile's exact corners, counterclockwise."""
+    corners = tuple(
         _move(_place(corner, tile.mirrored, tile.quarter_turns), tile.shift)
         for corner in _OUTLINES[tile.kind]
     )
+    return corners[::-1] if tile.mirrored else corners
 
 
 def _to_float(value: Silver) -> float:
     return (value[0] + value[1] * _ROOT_2) / _UNIT
 
 
+def position(point: SilverPoint) -> tuple[float, float]:
+    x, y = point
+    return (_to_float(x), _to_float(y))
+
+
+def _id_prefix(tile: Tile) -> str:
+    hand = "m" if tile.mirrored else "p"
+    return f"ammann-a4:{len(_OUTLINES[tile.kind])}:{hand}{tile.quarter_turns}"
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there.
+
+    Each tile is listed once for every way it can be mirrored and turned. Places are the
+    four whole numbers of a point.
+    """
+    tiles = [
+        Tile(kind, mirrored, quarter_turns, ORIGIN)
+        for kind in _OUTLINES
+        for mirrored in (False, True)
+        for quarter_turns in range(4)
+    ]
+    places = {tile: at for at, tile in enumerate(tiles)}
+
+    def pieces(parts: tuple[Tile, ...]) -> list[list[int]]:
+        return [
+            [places[part._replace(shift=ORIGIN)], *part.shift[0], *part.shift[1]] for part in parts
+        ]
+
+    units: tuple[SilverPoint, ...] = ((_ONE, _ZERO), (_ROOT, _ZERO), (_ZERO, _ONE), (_ZERO, _ROOT))
+    return {
+        "growth": [[*x, *y] for x, y in map(_grow, units)],
+        "directions": [list(position(unit)) for unit in units],
+        "tiles": [
+            {
+                "pieces": pieces(substitute(tile)),
+                "shape": {
+                    "prefix": _id_prefix(tile),
+                    "kind": tile.kind,
+                    "outline": [[*x, *y] for x, y in outline(tile)],
+                },
+            }
+            for tile in tiles
+        ],
+        "start": pieces(SEED),
+    }
+
+
 def _record(tile: Tile) -> PatchRecord:
-    vertices = tuple(rounded_point((_to_float(x), _to_float(y))) for x, y in outline(tile))
-    if tile.mirrored:
-        vertices = tuple(reversed(vertices))
+    vertices = tuple(rounded_point(position(corner)) for corner in outline(tile))
     centroid = polygon_centroid(tuple(Vec(x, y) for x, y in vertices))
     (xa, xb), (ya, yb) = tile.shift
-    hand = "m" if tile.mirrored else "p"
     record: PatchRecord = {
-        "id": f"ammann-a4:{len(vertices)}:{hand}{tile.quarter_turns}:{xa}:{xb}:{ya}:{yb}",
+        "id": f"{_id_prefix(tile)}:{xa}:{xb}:{ya}:{yb}",
         "kind": tile.kind,
         "center": rounded_point((centroid.x, centroid.y)),
         "vertices": vertices,
