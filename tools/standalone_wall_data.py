@@ -21,7 +21,10 @@ from typing import Any, Final
 from backend.rules import RuleRegistry
 from backend.simulation import (
     aperiodic_ammann_beenker,
+    aperiodic_binary_rhombs,
     aperiodic_enneagonal_9_fold,
+    aperiodic_goodman_strauss_7_fold,
+    aperiodic_harriss_9_fold,
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
     aperiodic_socolar_12_fold,
@@ -30,7 +33,10 @@ from backend.simulation import (
 )
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_BEENKER_GEOMETRY,
+    BINARY_RHOMBS_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
+    GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
+    HARRISS_9_FOLD_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
     PENROSE_GEOMETRY,
@@ -104,6 +110,9 @@ WINDOW_TILINGS: Final[dict[str, list[dict[str, Any]]]] = {
 # ``frontend/standalone/wall-splits.ts`` splits.
 SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     AMMANN_BEENKER_GEOMETRY: aperiodic_ammann_beenker.describe_splits(),
+    GOODMAN_STRAUSS_7_FOLD_GEOMETRY: aperiodic_goodman_strauss_7_fold.RULE.describe_splits(),
+    HARRISS_9_FOLD_GEOMETRY: aperiodic_harriss_9_fold.RULE.describe_splits(),
+    BINARY_RHOMBS_GEOMETRY: aperiodic_binary_rhombs.RULE.describe_splits(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

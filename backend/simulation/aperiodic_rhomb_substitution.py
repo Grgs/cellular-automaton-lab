@@ -20,7 +20,7 @@ from __future__ import annotations
 import cmath
 import math
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
@@ -110,6 +110,43 @@ class RhombSubstitution:
         for _ in range(depth):
             rhombs = tuple(child for rhomb in rhombs for child in self.substitute(rhomb))
         return rhombs
+
+    def describe_splits(self) -> dict[str, Any]:
+        """Return what decides, at any place, which tile is there.
+
+        Every rhomb is listed once for each way it can be turned. All places are steps,
+        so the numbers are whole but for the directions of those steps.
+        """
+        size = len(self.origin)
+        units = [tuple(int(at == power) for at in range(size)) for power in range(size)]
+        directions = [self.position(unit) for unit in units]
+        rhombs = [
+            Rhomb(angle, self.origin, direction)
+            for angle in self.kinds
+            for direction in range(0, 2 * self.n, 2)
+        ]
+        places = {(rhomb.angle, rhomb.direction): at for at, rhomb in enumerate(rhombs)}
+
+        def pieces(parts: tuple[Rhomb, ...]) -> list[list[int]]:
+            return [[places[part.angle, part.direction], *part.corner] for part in parts]
+
+        return {
+            "growth": [list(self.grow(unit)) for unit in units],
+            # Rounded, since the last digit of a cosine depends on the platform.
+            "directions": [[round(step.real, 15), round(step.imag, 15)] for step in directions],
+            "tiles": [
+                {
+                    "pieces": pieces(self.substitute(rhomb)),
+                    "shape": {
+                        "prefix": f"{self.kinds[rhomb.angle]}:{rhomb.direction}",
+                        "kind": self.kinds[rhomb.angle],
+                        "outline": [list(corner) for corner in self.outline(rhomb)],
+                    },
+                }
+                for rhomb in rhombs
+            ],
+            "start": pieces(self.seed),
+        }
 
     def _record(self, rhomb: Rhomb) -> PatchRecord:
         points = [self.position(corner) for corner in self.outline(rhomb)]

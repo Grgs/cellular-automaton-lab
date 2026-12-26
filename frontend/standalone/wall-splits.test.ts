@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import ammannBeenkerSplits from "../test-fixtures/ammann-beenker-splits.json";
+import binaryRhombsSplits from "../test-fixtures/binary-rhombs-splits.json";
 import type { TilingSplits, TopologyPreview } from "../types/domain.js";
 import { stepperFor } from "./wall-engine.js";
 import { createTiledPlane, planeCells } from "./wall-plane.js";
@@ -15,6 +16,11 @@ const cells = anywhere.keysIn({ x: -6, y: -6, width: 12, height: 12 }).map((key)
 })) as TopologyPreview["cells"];
 const tiles = createSplitTiles({ cells, splits })!;
 const plane = createTiledPlane({}, tiles);
+// Its places are whole steps, and it turns a little each time that it grows.
+const stepped = createSplitTiles({
+    cells: [],
+    splits: binaryRhombsSplits as unknown as TilingSplits,
+})!;
 
 describe("tiles from splitting larger ones", () => {
     it("names tiles as Python does", () => {
@@ -65,7 +71,35 @@ describe("tiles from splitting larger ones", () => {
         }
     });
 
-    it("has one tile on every side, and one at every point, however far out", () => {
+    it("names tiles by their exact steps where places are steps", () => {
+        // The start tiles are there however often they have been split.
+        for (const id of ["binary-rhombs-wide:0:0:0:0:-1", "binary-rhombs-wide:8:0:-1:0:0"]) {
+            expect(stepped.idOf(stepped.keyOf(id)!)).toBe(id);
+        }
+        const far = stepped.at(-70_000, 41_000);
+        const id = stepped.idOf(far);
+        expect(id).toMatch(/^binary-rhombs-(thin|wide):[02468](:-?\d+){4}$/);
+        expect(stepped.keyOf(id)).toBe(far);
+        const [kind, turn, ...steps] = id.split(":");
+        const [first, ...others] = steps;
+        for (const other of [
+            [kind, turn, Number(first) + 1, ...others],
+            [kind, Number(turn) + 10, ...steps],
+            [kind, turn, ...others],
+            [kind, turn, ...steps, 0],
+            [kind, turn, `${first}.0`, ...others],
+            [kind, turn, first!.replace(/\d/, "0$&"), ...others],
+            [kind, turn, "1e3", ...others],
+            [kind, turn, "9".repeat(400), ...others],
+        ]) {
+            expect(stepped.keyOf(other.join(":")), other.join(":")).toBeUndefined();
+        }
+    });
+
+    it.each([
+        ["Ammann-Beenker", tiles],
+        ["Binary Rhombs", stepped],
+    ])("has one tile on every side and at every point of %s, however far out", (_, tiles) => {
         for (const [x, y] of [
             [-6, -6],
             [-120, 1],

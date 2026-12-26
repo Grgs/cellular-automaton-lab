@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import json
 import math
+import sys
 import unittest
+from pathlib import Path
 
 from shapely import unary_union
 from shapely.geometry import Polygon
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from backend.simulation import aperiodic_binary_rhombs as binary
 from backend.simulation import aperiodic_goodman_strauss_7_fold as goodman_strauss
@@ -12,6 +19,7 @@ from backend.simulation import aperiodic_harriss_9_fold as harriss
 from backend.simulation.aperiodic_rhomb_substitution import Rhomb, RhombSubstitution
 
 RULES = (goodman_strauss.RULE, harriss.RULE, binary.RULE)
+_FIXTURE_PATH = ROOT / "frontend" / "test-fixtures" / "binary-rhombs-splits.json"
 
 
 def _polygon(rule: RhombSubstitution, rhomb: Rhomb) -> Polygon:
@@ -61,6 +69,33 @@ class RhombSubstitutionTests(unittest.TestCase):
                 self.assertEqual(len(whole.interiors), 0)
                 total = sum(polygon.area for polygon in polygons)
                 self.assertAlmostEqual(whole.area, total, places=2)
+
+    def test_large_patches_are_complete_around_the_middle(self) -> None:
+        # Well past the boards, in exact numbers. Where the corners at a point make up a
+        # full turn and no side has more than two tiles, there are no gaps or overlaps.
+        # The part without gaps grows as fast as the tiles do, so nothing is out of reach.
+        for rule, depth, complete_to in zip(RULES, (3, 3, 6), (49, 55, 43), strict=True):
+            with self.subTest(n=rule.n):
+                corners: dict[tuple[int, ...], int] = {}
+                sides: dict[frozenset[tuple[int, ...]], int] = {}
+                for rhomb in rule.patch(depth):
+                    outline = rule.outline(rhomb)
+                    sizes = (rhomb.angle, rule.n - rhomb.angle) * 2
+                    for at, (corner, size) in enumerate(zip(outline, sizes, strict=True)):
+                        corners[corner] = corners.get(corner, 0) + size
+                        side = frozenset((corner, outline[at - 1]))
+                        sides[side] = sides.get(side, 0) + 1
+                self.assertEqual(max(sides.values()), 2)
+                self.assertEqual(max(corners.values()), 2 * rule.n)
+                nearest = min(
+                    abs(rule.position(corner))
+                    for corner, size in corners.items()
+                    if size < 2 * rule.n
+                )
+                self.assertGreater(nearest, complete_to)
+
+    def test_browser_tests_use_these_splits(self) -> None:
+        self.assertEqual(json.loads(_FIXTURE_PATH.read_text()), binary.RULE.describe_splits())
 
     def test_growth_is_the_published_factor(self) -> None:
         factors = {
