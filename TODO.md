@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 14 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 13 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -37,8 +37,8 @@ view asks in place of the repeated block.
 So are those whose large tiles split into smaller ones while larger patches keep every
 tile in place: Ammann-Beenker, Goodman-Strauss 7-Fold, Harriss 9-Fold, Binary Rhombs,
 Ammann A2, Ammann A4, Equithirds, Conch, Tuebingen Triangle, Taylor-Socolar, Schlottmann
-Square-Triangle, Penrose P2 Kite-Dart, and Robinson Triangles. With them came the shared way
-from huge tiles down to those in view
+Square-Triangle, Penrose P2 Kite-Dart, Robinson Triangles, and Penrose P1. With them came the
+shared way from huge tiles down to those in view
 ([wall-splits.ts](frontend/standalone/wall-splits.ts)). It works with places as x and y or as
 whole steps, with growth that also turns or mirrors, and with tiles that bend inward or meet
 along only a part of a side. It expects tiles around the middle that are there again after
@@ -47,11 +47,12 @@ Where neighboring large tiles share pieces, as in Schlottmann Square-Triangle, t
 has to give each piece to only one of them.
 Where large tiles are made of whole halves of small ones, as in Penrose P2, split the halves
 and let one of each pair stand for the tile.
+Where growing moves and turns the middle of the board, as in Penrose P1, turn it back in each
+split and give the `shift` that moves it back. Boards of each depth then stay where they are.
 
 In the rest, large tiles split into smaller ones too, but larger patches move some or all tiles.
 Find out first how the board of today lies in a larger patch.
 
-- Penrose P1
 - Danzer 7-Fold
 - Ammann A3
 - Girih

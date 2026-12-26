@@ -102,6 +102,35 @@ describe("tiles from splitting larger ones", () => {
         }
     });
 
+    it("lays the tiling where the tiles around the middle are moved to", () => {
+        const rhombs = binaryRhombsSplits as unknown as TilingSplits;
+        const move = [3, -2, 5, 1];
+        const grown = (rhombs.growth as number[][])
+            .map((steps, at) => steps.map((step) => step * move[at]!))
+            .reduce((one, other) => one.map((value, at) => value + other[at]!));
+        const moved = createSplitTiles({
+            cells: [],
+            splits: {
+                ...rhombs,
+                start: rhombs.start.map(([tile, ...place]) => [
+                    tile,
+                    ...place.map((value, at) => value + move[at]!),
+                ]),
+                shift: move.map((value, at) => value - grown[at]!),
+            },
+        })!;
+        for (const [x, y] of [
+            [0.1, 0.2],
+            [-70_000, 41_000],
+        ] as const) {
+            const key = stepped.at(x, y);
+            const [kind, turn, ...steps] = stepped.idOf(key).split(":");
+            const id = [kind, turn, ...steps.map((step, at) => Number(step) + move[at]!)].join(":");
+            expect(moved.idOf(moved.keyOf(id)!)).toBe(id);
+            expect(moved.neighborsOf(moved.keyOf(id)!)).toHaveLength(4);
+        }
+    });
+
     it.each([
         ["Ammann-Beenker", tiles],
         ["Binary Rhombs", stepped],
