@@ -33,6 +33,7 @@ from backend.simulation import (
     aperiodic_heptagonal_7_fold,
     aperiodic_socolar_12_fold,
     aperiodic_socolar_hexagonal,
+    aperiodic_taylor_socolar,
     aperiodic_tridecagonal_13_fold,
     aperiodic_tuebingen_triangle,
 )
@@ -52,6 +53,7 @@ from backend.simulation.aperiodic_family_manifest import (
     PENROSE_VERTEX_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
     SOCOLAR_HEXAGONAL_GEOMETRY,
+    TAYLOR_SOCOLAR_GEOMETRY,
     THICK_RHOMB_KIND,
     THIN_RHOMB_KIND,
     TRIDECAGONAL_13_FOLD_GEOMETRY,
@@ -128,6 +130,7 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     EQUITHIRDS_GEOMETRY: aperiodic_equithirds.describe_splits(),
     CONCH_GEOMETRY: aperiodic_conch.describe_splits(),
     TUEBINGEN_TRIANGLE_GEOMETRY: aperiodic_tuebingen_triangle.describe_splits(),
+    TAYLOR_SOCOLAR_GEOMETRY: aperiodic_taylor_socolar.describe_splits(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

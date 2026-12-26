@@ -89,6 +89,32 @@ describe("merged tilings", () => {
         });
     });
 
+    it("keep Taylor-Socolar drawings that name cells by their former hand", async () => {
+        const { parsePatternText } = await import("./parsers/pattern.js");
+        const taylor = (cells: Record<string, number>): Record<string, number> =>
+            parsePatternText(patternText("taylor-socolar", cells)).cellsById;
+        // Pairs from the generator before and after.
+        expect(
+            taylor({
+                "taylor:chirality-left:orientation-0:p1000000:0:0:0:p1000000:0": 1,
+                "taylor:chirality-left:orientation-120:n500000:n866025:p16500000:p866025:n500000:p23382686": 2,
+                "taylor:chirality-left:orientation-240:n500000:p866025:n25500000:n866025:n500000:p866025": 1,
+                "taylor:chirality-left:orientation-300:p500000:p866025:p9000000:n866025:p500000:n8660254": 1,
+                "taylor:chirality-right:orientation-180:n1000000:0:n6000000:0:n1000000:p25980762": 1,
+            }),
+        ).toEqual({
+            "taylor:0:0:0": 1,
+            "taylor:2:3:27": 2,
+            "taylor:4:-26:1": 1,
+            "taylor:5:14:-10": 1,
+            "taylor:3:-21:30": 1,
+        });
+        expect(taylor({ "taylor:5:14:-10": 1, other: 1 })).toEqual({
+            "taylor:5:14:-10": 1,
+            other: 1,
+        });
+    });
+
     it("leave other tilings' patterns alone", async () => {
         const { parsePatternText } = await import("./parsers/pattern.js");
         const pattern = parsePatternText(patternText("cairo-pentagonal", { "p:c:0:1": 1 }));

@@ -50,8 +50,7 @@ def topology_revision(
 def _normalize_negative_zero(value: Any) -> Any:
     """Recursively normalize ``-0.0`` to ``0.0`` in a JSON-shaped payload.
 
-    Some geometry builders (notably ``aperiodic_taylor_socolar``) compute
-    centers / vertices via libm trig that produces ``-0.0`` on one
+    Some geometry builders compute centers / vertices via libm trig that produces ``-0.0`` on one
     platform and ``0.0`` on another for the same input. Python treats
     ``-0.0 == 0.0`` as True, so dict-equality drift checks don't notice,
     but ``json.dumps`` serializes them differently (``"-0.0"`` vs

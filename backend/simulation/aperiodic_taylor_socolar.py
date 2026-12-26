@@ -1,180 +1,203 @@
-"""Half-hex substitution underlying the Socolar-Taylor monotile, with
-binary chirality propagation.
+"""Generator for Taylor's half-hexagon tiling, whose hexagons are the Socolar-Taylor tiles.
 
-What this generator produces
-----------------------------
-The 1-into-4 half-hex substitution from the Bielefeld Tilings Encyclopedia
-(``/substitution/half-hex/``), attributed by Bielefeld to Grünbaum &
-Shephard 1987 / Frettlöh 2002. Each prototile is an isosceles trapezoid
-(half of a regular hexagon); each parent substitutes into 4 smaller
-half-hexes (one in-place + three rotated by 120°, 180°, 240°).
+One hexagonal tile and its mirror image force a tiling that never repeats. Cut every
+hexagon in half, and the halves follow a substitution: each doubles in size and becomes
+four halves. Without marks they are all alike. The published rule tells apart seven
+letters, A to G, an upper and a lower half of each, and the two hands. A cell's kind is
+its hand: both halves of a hexagon have the same one, and where the left- and right-handed
+hexagons lie is all that is needed to recover the marks of the tile.
 
-Per Baake-Gähler-Grimm 2012 (arXiv:1210.3967), the bare half-hex
-substitution is a topological factor of the Socolar-Taylor LI class:
-the underlying geometric substitution is identical, with the full
-Taylor tiling adding a 14-prototile labelling (7 hex colours A-G × 2
-chiralities) on top. This generator carries the **chirality** layer
-of that labelling — the binary L/R split — by flipping chirality on
-the one substitution child that is geometrically reflected. Specifically:
+Each half here lies to the left of its long side, whatever its letter, so all are cut
+alike. The mirror image of a half splits into the mirror images of its pieces, so the
+table below lists left-handed halves only. A place is the two whole numbers that count
+steps along 0 and 60 degrees, one side of a hexagon long, so everything stays exact until
+the final coordinates.
 
-- 3 of the 4 children (``in-place``, ``outer-left``, ``outer-right``)
-  inherit the parent's chirality.
-- 1 child (``paired`` — the one translated up and rotated by π) flips
-  chirality. This child is the geometrically reflected one in the
-  classical half-hex picture (Grünbaum-Shephard 1987 Fig. 10.1.7;
-  Baake-Gähler-Grimm Fig. 1).
+The seed is a hexagon of letter C. A half always has the same half of a C in the middle of
+its long side, so that hexagon is there again after every step and each patch continues
+the one before.
 
-Both roots seed with the same chirality (``left``) so the central pair
-forms one full chiral hexagon. The resulting depth-d cell counts
-balance toward 50/50 L/R as the substitution iterates.
-
-What this generator does NOT produce
-------------------------------------
-The full 14-state Taylor substitution (Socolar-Taylor 2011 Fig. 9 /
-Baake-Gähler-Grimm 2012 Fig. 7) carries 7 hex colours alongside the
-chirality bit; the colour transitions determine the exact R1 stripe
-and R2 flag positions per hex. This generator implements **only** the
-chirality bit. The 7-colour labelling and the per-hex R1/R2 marking
-positions are not computed.
-
-See ``docs/TILING_KNOWN_DEVIATIONS.md`` for the remaining gap.
+Sources:
+- Baake, Gaehler, and Grimm 2012, Figure 7, https://arxiv.org/abs/1210.3967
+- Socolar and Taylor 2012, https://arxiv.org/abs/1009.1419
 """
 
 from __future__ import annotations
 
 import math
+from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_family_manifest import (
     TAYLOR_HALF_HEX_LEFT_KIND,
     TAYLOR_HALF_HEX_RIGHT_KIND,
 )
-from backend.simulation.aperiodic_substitution import (
-    SubstitutionChild,
-    SubstitutionLeafTemplate,
-    build_substitution_patch,
-)
 from backend.simulation.aperiodic_support import (
-    Affine,
     AperiodicPatch,
+    PatchRecord,
     Vec,
-    affine_multiply,
-    affine_orientation_token,
-    rotation,
-    scale,
-    translation,
+    patch_from_records,
+    polygon_centroid,
+    rounded_point,
 )
 
-_SQRT3 = math.sqrt(3)
-_HALF_HEX_BASE_VERTICES = (
-    Vec(-1.0, 0.0),
-    Vec(-0.5, _SQRT3 / 2),
-    Vec(0.5, _SQRT3 / 2),
-    Vec(1.0, 0.0),
+Place = tuple[int, int]
+
+ORIGIN: Place = (0, 0)
+DIRECTIONS = 6
+UPPER = "upper"
+LOWER = "lower"
+LEFT = "left"
+RIGHT = "right"
+
+_KINDS = {LEFT: TAYLOR_HALF_HEX_LEFT_KIND, RIGHT: TAYLOR_HALF_HEX_RIGHT_KIND}
+_HALVES = {"+": UPPER, "-": LOWER}
+_HANDS = {"L": LEFT, "R": RIGHT}
+_OTHER_HAND = {LEFT: RIGHT, RIGHT: LEFT}
+
+# What a left-handed half becomes: the pieces along its long side, its left, its top, and
+# its right. Each is a letter, + for an upper or - for a lower half, and the hand.
+_RULE = """
+    A+  C+L G-R D-L G-L
+    A-  C-L A-R D-R A-L
+    B+  C+L G-R F-L B+R
+    B-  C-L G+L F-R A-L
+    C+  C+L F+L E+R F+R
+    C-  C-L D+L E+L D+R
+    D+  C+L B-R D-L B-L
+    D-  C-L A+L E-R A+R
+    E+  C+L B+L E-L B+R
+    E-  C-L G+L E-R G+R
+    F+  C+L B-R F-L B+R
+    F-  C-L G+L E-R A+R
+    G+  C+L G-R D-L B-L
+    G-  C-L A+L F-R A-L
+"""
+
+
+class Tile(NamedTuple):
+    """Half a hexagon, to the left of its long side, whose middle is its place."""
+
+    letter: str
+    half: str
+    hand: str
+    direction: int
+    place: Place
+
+
+def _turn(place: Place, times: int) -> Place:
+    """Turn by 60 degrees at a time, which takes the first step to the second."""
+    a, b = place
+    for _ in range(times % DIRECTIONS):
+        a, b = -b, a + b
+    return a, b
+
+
+def _read_rule() -> dict[tuple[str, str], list[tuple[str, str, str]]]:
+    rows = (line.split() for line in _RULE.strip().splitlines())
+    return {
+        (name[0], _HALVES[name[1]]): [
+            (piece[0], _HALVES[piece[1]], _HANDS[piece[2]]) for piece in pieces
+        ]
+        for name, *pieces in rows
+    }
+
+
+_PIECES = _read_rule()
+# Where the four pieces lie in a half that has just doubled: the direction and the middle
+# of their long sides, in the order of the table.
+_SLOTS: tuple[tuple[int, Place], ...] = ((0, ORIGIN), (4, (-2, 1)), (3, (-1, 2)), (2, (1, 1)))
+_OUTLINE: tuple[Place, ...] = ((1, 0), (0, 1), (-1, 1), (-1, 0))
+
+SEED: tuple[Tile, ...] = (
+    Tile("C", UPPER, LEFT, 0, ORIGIN),
+    Tile("C", LOWER, LEFT, 3, ORIGIN),
 )
 
-# Substitution children, with their roles. Roles:
-#   - ``in-place``: scale 0.5, no rotation. Lower-centre of parent.
-#   - ``paired``:   scale 0.5, rotated π, translated up. Upper of parent.
-#                   This is the **reflected** child whose chirality is
-#                   flipped relative to the parent.
-#   - ``outer-left``:  scale 0.5, rotated 240°, translated left wing.
-#   - ``outer-right``: scale 0.5, rotated 120°, translated right wing.
-_HALF_HEX_CHILDREN: tuple[tuple[Affine, str], ...] = (
-    (scale(0.5), "in-place"),
-    (
-        affine_multiply(
-            translation(0.0, _SQRT3 / 2), affine_multiply(rotation(math.pi), scale(0.5))
-        ),
-        "paired",
-    ),
-    (
-        affine_multiply(
-            translation(-0.75, _SQRT3 / 4),
-            affine_multiply(rotation((4 * math.pi) / 3), scale(0.5)),
-        ),
-        "outer-left",
-    ),
-    (
-        affine_multiply(
-            translation(0.75, _SQRT3 / 4),
-            affine_multiply(rotation((2 * math.pi) / 3), scale(0.5)),
-        ),
-        "outer-right",
-    ),
-)
 
-_CHIRALITY_FLIPPING_ROLES: frozenset[str] = frozenset({"paired"})
+def substitute(tile: Tile) -> tuple[Tile, ...]:
+    """Double one half in size and cut it into four."""
+    pieces = _PIECES[tile.letter, tile.half]
+    if tile.hand == RIGHT:
+        middle, left, top, right = pieces
+        pieces = [
+            (letter, half, _OTHER_HAND[hand]) for letter, half, hand in (middle, right, top, left)
+        ]
+    a, b = tile.place
+    found = []
+    for (letter, half, hand), (turn, slot) in zip(pieces, _SLOTS, strict=True):
+        x, y = _turn(slot, tile.direction)
+        direction = (tile.direction + turn) % DIRECTIONS
+        found.append(Tile(letter, half, hand, direction, (2 * a + x, 2 * b + y)))
+    return tuple(found)
 
 
-def _opposite_chirality(chirality: str) -> str:
-    return "right" if chirality == "left" else "left"
+def outline(tile: Tile) -> tuple[Place, ...]:
+    """Return a tile's exact corners."""
+    a, b = tile.place
+    return tuple((a + x, b + y) for x, y in (_turn(own, tile.direction) for own in _OUTLINE))
 
 
-def _kind_for_chirality(chirality: str) -> str:
-    return TAYLOR_HALF_HEX_LEFT_KIND if chirality == "left" else TAYLOR_HALF_HEX_RIGHT_KIND
+def _position(place: Place) -> tuple[float, float]:
+    a, b = place
+    return a + b / 2, b * math.sqrt(3) / 2
 
 
-def _half_hex_children(node: SubstitutionChild, depth: int) -> tuple[SubstitutionChild, ...]:
-    del depth
-    # Default the parent's chirality to "left" so roots without an
-    # explicit chirality_token still produce a deterministic subtree.
-    parent_chirality = node.chirality_token or "left"
-    children: list[SubstitutionChild] = []
-    for transform, role in _HALF_HEX_CHILDREN:
-        child_chirality = (
-            _opposite_chirality(parent_chirality)
-            if role in _CHIRALITY_FLIPPING_ROLES
-            else parent_chirality
-        )
-        children.append(
-            SubstitutionChild(
-                "half-hex",
-                transform,
-                chirality_token=child_chirality,
-                decoration_tokens=(f"substitution-role:{role}",),
-            )
-        )
-    return tuple(children)
+def _id_prefix(tile: Tile) -> str:
+    # No hand, letter or half: no two tiles lie at one place in the same direction.
+    return f"taylor:{tile.direction}"
 
 
-def _half_hex_leaf_templates(node: SubstitutionChild) -> tuple[SubstitutionLeafTemplate, ...]:
-    chirality = node.chirality_token or "left"
-    return (
-        SubstitutionLeafTemplate(
-            kind=_kind_for_chirality(chirality),
-            id_prefix="taylor",
-            vertices=_HALF_HEX_BASE_VERTICES,
-            orientation_token=affine_orientation_token(
-                node.transform,
-                angle_step_degrees=60.0,
-            ),
-            chirality_token=chirality,
-        ),
-    )
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there.
+
+    Every half is listed once for each hand and direction. Places count steps along 0 and
+    60 degrees, as in a tile's id.
+    """
+    tiles = [
+        Tile(letter, half, hand, direction, ORIGIN)
+        for letter, half in _PIECES
+        for hand in (LEFT, RIGHT)
+        for direction in range(DIRECTIONS)
+    ]
+    places = {tile: at for at, tile in enumerate(tiles)}
+
+    def pieces(parts: tuple[Tile, ...]) -> list[list[int]]:
+        return [[places[part._replace(place=ORIGIN)], *part.place] for part in parts]
+
+    return {
+        "growth": 2,
+        "directions": [list(_position(step)) for step in ((1, 0), (0, 1))],
+        "tiles": [
+            {
+                "pieces": pieces(substitute(tile)),
+                "shape": {
+                    "prefix": _id_prefix(tile),
+                    "kind": _KINDS[tile.hand],
+                    "outline": [list(corner) for corner in outline(tile)],
+                },
+            }
+            for tile in tiles
+        ],
+        "start": pieces(SEED),
+    }
+
+
+def _record(tile: Tile) -> PatchRecord:
+    vertices = tuple(_position(corner) for corner in outline(tile))
+    a, b = tile.place
+    return {
+        "id": f"{_id_prefix(tile)}:{a}:{b}",
+        "kind": _KINDS[tile.hand],
+        "center": rounded_point(polygon_centroid(tuple(Vec(x, y) for x, y in vertices))),
+        "vertices": tuple(rounded_point(vertex) for vertex in vertices),
+        "orientation_token": str(tile.direction * 60),
+        "chirality_token": tile.hand,
+    }
 
 
 def build_taylor_socolar_patch(patch_depth: int) -> AperiodicPatch:
-    # The two roots together form one full hexagon at the patch centre,
-    # so they share a single chirality (``left``). After substitution,
-    # the ``paired`` child rule introduces ``right`` cells from depth 1
-    # onward; cell counts balance toward 50/50 by depth ~5.
-    root_scale = 2 ** int(patch_depth)
-    return build_substitution_patch(
-        patch_depth,
-        root_items=(
-            SubstitutionChild(
-                "half-hex",
-                scale(root_scale),
-                chirality_token="left",
-                decoration_tokens=("hex-half:upper",),
-            ),
-            SubstitutionChild(
-                "half-hex",
-                affine_multiply(rotation(math.pi), scale(root_scale)),
-                chirality_token="left",
-                decoration_tokens=("hex-half:lower",),
-            ),
-        ),
-        expand_children=_half_hex_children,
-        leaf_templates_for_label=_half_hex_leaf_templates,
-    )
+    depth = max(0, int(patch_depth))
+    tiles = SEED
+    for _ in range(depth):
+        tiles = tuple(piece for tile in tiles for piece in substitute(tile))
+    return patch_from_records(depth, [_record(tile) for tile in tiles])

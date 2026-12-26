@@ -233,7 +233,14 @@ The order is intentional:
   - [Hat metatiles](https://tilings.math.uni-bielefeld.de/substitution/hat-metatiles/)
   - [christianp/aperiodic-monotile](https://github.com/christianp/aperiodic-monotile) (independent canonical Turtle outline used in congruence tests)
 - `taylor-socolar`
-  - [Half-hex](https://tilings.math.uni-bielefeld.de/substitution/half-hex/)
+  - [Baake, Gaehler, and Grimm 2012](https://arxiv.org/abs/1210.3967)
+  - The source of its Figure 7 is a program with the rule for all 28 marked halves,
+    seven letters in two halves and two hands, and the generator follows it.
+  - [Socolar and Taylor 2012](https://arxiv.org/abs/1009.1419)
+  - Its two drawings of the left- and right-handed hexagons were read from their
+    vector files as a check. Its tile (0, 0) is the middle of the board.
+  - [Half-hex](https://tilings.math.uni-bielefeld.de/substitution/half-hex/), the same
+    rule without marks
   - [Lee and Moody 2013](https://www.mdpi.com/2073-8994/5/1/1)
 - `sphinx`
   - [Sphinx](https://tilings.math.uni-bielefeld.de/substitution/sphinx/)
