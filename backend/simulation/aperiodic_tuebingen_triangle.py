@@ -9,8 +9,7 @@ The mirror image of a tile splits into the mirror images of its pieces.
 Growing by the golden mean replaces a thick triangle by two thick ones and a thin one,
 and a thin triangle by one of each. Pieces always meet along whole sides. Here growing
 also gives the tiling half a turn: ``z**2 + z**3``, with z a turn by 72 degrees, is minus
-the golden mean. A corner is the four whole numbers that count its steps along 1, z,
-``z**2``, and ``z**3``, so everything stays exact until the final coordinates.
+the golden mean.
 
 The seed is ten thick triangles around one corner, in an order of hands that occurs in
 the tiling. Growing swaps the hands of those ten, and so does the half turn, so the seed
@@ -21,7 +20,6 @@ Source: https://tilings.math.uni-bielefeld.de/substitution/tuebingen-triangle/
 
 from __future__ import annotations
 
-import math
 from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_family_manifest import (
@@ -29,27 +27,24 @@ from backend.simulation.aperiodic_family_manifest import (
     TUEBINGEN_THIN_KIND,
     TUEBINGEN_TILE_FAMILY,
 )
-from backend.simulation.aperiodic_golden_triangles import triangle_record
+from backend.simulation.aperiodic_golden_triangles import (
+    DIRECTIONS,
+    LEFT,
+    ORIGIN,
+    RIGHT,
+    SIDES,
+    STEPS,
+    UNITS,
+    Corner,
+    add,
+    grow,
+    position,
+    triangle_record,
+)
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
     patch_from_records,
-)
-
-Corner = tuple[int, int, int, int]
-
-ORIGIN: Corner = (0, 0, 0, 0)
-DIRECTIONS = 10
-LEFT = "left"
-RIGHT = "right"
-
-_ROOT = math.sqrt(5)
-# 1, z, z**2 and z**3, without cosines, whose last digit depends on the platform.
-_STEPS = (
-    complex(1, 0),
-    complex((_ROOT - 1) / 4, math.sqrt((5 + _ROOT) / 8)),
-    complex(-(_ROOT + 1) / 4, math.sqrt((5 - _ROOT) / 8)),
-    complex(-(_ROOT + 1) / 4, -math.sqrt((5 - _ROOT) / 8)),
 )
 
 
@@ -74,43 +69,18 @@ SEED: tuple[Tile, ...] = tuple(
 )
 
 
-def _add(corner: Corner, other: Corner, times: int = 1) -> Corner:
-    a, b, c, d = (x + times * y for x, y in zip(corner, other, strict=True))
-    return (a, b, c, d)
-
-
-def _turn(corner: Corner) -> Corner:
-    """Multiply by z, using ``z**4 = -1 - z - z**2 - z**3``."""
-    a, b, c, d = corner
-    return (-d, a - d, b - d, c - d)
-
-
-def _grow(corner: Corner) -> Corner:
-    """Multiply by ``z**2 + z**3``, which is minus the golden mean."""
-    twice = _turn(_turn(corner))
-    return _add(twice, _turn(twice))
-
-
-def _long_sides() -> tuple[Corner, ...]:
-    sides = [(1, 0, 0, 0)]
-    while len(sides) < DIRECTIONS:
-        # Three turns by 72 degrees and half a turn make 36 degrees.
-        sides.append(_add(ORIGIN, _turn(_turn(_turn(sides[-1]))), -1))
-    return tuple(sides)
-
-
-_LONG = _long_sides()
+_LONG = SIDES
 # A short side is the golden mean less one, times the long one.
-_SHORT = tuple(_add(_add(ORIGIN, _grow(side), -1), side, -1) for side in _LONG)
-_GROWN = tuple(_grow(side) for side in _LONG)
+_SHORT = tuple(add(add(ORIGIN, grow(side), -1), side, -1) for side in _LONG)
+_GROWN = tuple(grow(side) for side in _LONG)
 
 
 def substitute(tile: Tile) -> tuple[Tile, ...]:
     """Grow one tile by the golden mean, give it half a turn, and cut it into whole tiles."""
-    corner = _grow(tile.corner)
+    corner = grow(tile.corner)
     along = tile.direction
     after = (along + 1) % DIRECTIONS
-    far = _add(corner, _GROWN[along])
+    far = add(corner, _GROWN[along])
 
     def thick(hand: str, turn: int, at: Corner) -> Tile:
         return Tile(TUEBINGEN_THICK_KIND, hand, (along + turn) % DIRECTIONS, at)
@@ -123,11 +93,11 @@ def substitute(tile: Tile) -> tuple[Tile, ...]:
             return (thick(RIGHT, 5, corner), thin(RIGHT, 9, far), thick(LEFT, 8, far))
         return (
             thick(LEFT, 5, corner),
-            thin(LEFT, 7, _add(corner, _LONG[along], -1)),
-            thick(RIGHT, 2, _add(corner, _GROWN[after])),
+            thin(LEFT, 7, add(corner, _LONG[along], -1)),
+            thick(RIGHT, 2, add(corner, _GROWN[after])),
         )
     if tile.hand == LEFT:
-        return (thin(LEFT, 1, _add(corner, _LONG[after], -1)), thick(LEFT, 9, far))
+        return (thin(LEFT, 1, add(corner, _LONG[after], -1)), thick(LEFT, 9, far))
     return (thin(RIGHT, 9, far), thick(RIGHT, 5, corner))
 
 
@@ -136,13 +106,9 @@ def outline(tile: Tile) -> tuple[Corner, Corner, Corner]:
     second = _LONG if tile.kind == TUEBINGEN_THICK_KIND else _SHORT
     return (
         tile.corner,
-        _add(tile.corner, _LONG[tile.direction]),
-        _add(tile.corner, second[(tile.direction + 1) % DIRECTIONS]),
+        add(tile.corner, _LONG[tile.direction]),
+        add(tile.corner, second[(tile.direction + 1) % DIRECTIONS]),
     )
-
-
-def position(corner: Corner) -> complex:
-    return sum((count * step for count, step in zip(corner, _STEPS, strict=True)), 0j)
 
 
 def _id_prefix(tile: Tile) -> str:
@@ -166,10 +132,9 @@ def describe_splits() -> dict[str, Any]:
     def pieces(parts: tuple[Tile, ...]) -> list[list[int]]:
         return [[places[part._replace(corner=ORIGIN)], *part.corner] for part in parts]
 
-    units: tuple[Corner, ...] = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
     return {
-        "growth": [list(_grow(unit)) for unit in units],
-        "directions": [[step.real, step.imag] for step in _STEPS],
+        "growth": [list(grow(unit)) for unit in UNITS],
+        "directions": [[step.real, step.imag] for step in STEPS],
         "tiles": [
             {
                 "pieces": pieces(substitute(tile)),

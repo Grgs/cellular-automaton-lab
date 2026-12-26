@@ -9,16 +9,18 @@ from backend.simulation.aperiodic_family_manifest import (
     TUEBINGEN_THICK_KIND,
     TUEBINGEN_THIN_KIND,
 )
-from backend.simulation.aperiodic_tuebingen_triangle import (
+from backend.simulation.aperiodic_golden_triangles import (
     LEFT,
     ORIGIN,
     RIGHT,
-    SEED,
     Corner,
+    position,
+)
+from backend.simulation.aperiodic_tuebingen_triangle import (
+    SEED,
     Tile,
     build_tuebingen_triangle_patch,
     outline,
-    position,
     substitute,
 )
 

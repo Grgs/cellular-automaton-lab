@@ -194,7 +194,9 @@ The backend is the build-time generator and the reference the browser is checked
 - [backend/simulation/literature_reference_verification.py](../backend/simulation/literature_reference_verification.py)
   Verifier that compares canonical regular, periodic, and aperiodic topology samples against source-backed invariants, and checks the exact-affine Pinwheel path.
 - [backend/simulation/aperiodic_golden_triangles.py](../backend/simulation/aperiodic_golden_triangles.py)
-  Shared golden-triangle geometry and metadata helpers for Robinson and Tuebingen families.
+  Exact corners and patch records shared by the Penrose P2, Robinson, and Tuebingen families.
+- [backend/simulation/aperiodic_penrose_halves.py](../backend/simulation/aperiodic_penrose_halves.py)
+  The splitting in halves that Penrose P2 and the Robinson triangles share.
 - [backend/simulation/aperiodic_penrose_p2.py](../backend/simulation/aperiodic_penrose_p2.py)
 - [backend/simulation/aperiodic_ammann_beenker.py](../backend/simulation/aperiodic_ammann_beenker.py)
 - [backend/simulation/aperiodic_spectre.py](../backend/simulation/aperiodic_spectre.py)

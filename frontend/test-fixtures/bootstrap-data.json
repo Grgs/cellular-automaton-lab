@@ -4289,8 +4289,7 @@
       "promotion_blocker": null,
       "public_cell_kinds": [
         "kite",
-        "dart",
-        "dart-half-obtuse"
+        "dart"
       ]
     },
     {
