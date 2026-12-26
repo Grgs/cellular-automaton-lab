@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 
 from shapely import unary_union
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
 from backend.simulation.aperiodic_equithirds import (
     Triangle,
@@ -56,6 +56,24 @@ class EquithirdsTests(unittest.TestCase):
                     if (0.0, 0.0) in cell.vertices
                 )
                 self.assertEqual(at_origin, {EQUITHIRDS_OBTUSE_KIND: 12})
+
+    def test_larger_patches_keep_every_tile_and_its_name(self) -> None:
+        for depth in range(6):
+            smaller, larger = (
+                {cell.id: (cell.kind, frozenset(cell.vertices)) for cell in patch.cells}
+                for patch in (build_equithirds_patch(depth), build_equithirds_patch(depth + 1))
+            )
+            self.assertLessEqual(smaller.items(), larger.items())
+
+    def test_patch_has_no_gaps(self) -> None:
+        # One depth more than the largest board's.
+        polygons = [Polygon(cell.vertices) for cell in build_equithirds_patch(6).cells]
+        whole = unary_union([polygon.buffer(1e-6) for polygon in polygons])
+        self.assertIsInstance(whole, Polygon)
+        self.assertEqual(len(whole.interiors), 0)
+        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=1)
+        # It goes on as far on every side of the middle.
+        self.assertGreater(whole.exterior.distance(Point(0, 0)), 26)
 
     def test_tiles_away_from_the_edge_have_three_neighbors(self) -> None:
         patch = build_equithirds_patch(4)
