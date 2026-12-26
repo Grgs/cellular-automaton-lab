@@ -20,7 +20,7 @@ from shapely import STRtree, union_all
 from shapely.geometry import Polygon
 
 from backend.rules import RuleRegistry
-from backend.simulation import aperiodic_penrose_p1
+from backend.simulation import aperiodic_danzer_7_fold, aperiodic_penrose_p1
 from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
 from backend.simulation.aperiodic_support import AperiodicPatch
 from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
@@ -721,8 +721,8 @@ class ComputedTilingParityTests(WallEngineTestCase):
     geometries = (*LINE_GRID_TILINGS, *WINDOW_TILINGS, *SPLIT_TILINGS)
     # Where two depths more than the board's is not much larger. The first gaps of
     # windows that were a little too small lay just past depth 44.
-    # Two of the rhomb rules make about 14 tiles of each one, and Taylor-Socolar four of
-    # each of its 2,048, so one depth is plenty. A depth of the square-triangle tiling is
+    # Two of the rhomb rules make about 14 tiles of each one, Danzer's eight, and
+    # Taylor-Socolar four of each of its 2,048, so one depth is plenty. A depth of the square-triangle tiling is
     # one more ring of neighbors.
     larger_depths: ClassVar[dict[str, int]] = {
         "socolar-hexagonal": 60,
@@ -730,10 +730,12 @@ class ComputedTilingParityTests(WallEngineTestCase):
         "harriss-9-fold": 3,
         "taylor-socolar": 6,
         "dodecagonal-square-triangle": 50,
+        "danzer-7-fold": 3,
     }
     # Where a larger patch lies elsewhere, how to lay it over a smaller one.
     laid_over: ClassVar[dict[str, Callable[[int, int], AperiodicPatch]]] = {
         "penrose-p1": aperiodic_penrose_p1.build_penrose_p1_patch,
+        "danzer-7-fold": aperiodic_danzer_7_fold.build_danzer_7_fold_patch,
     }
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}

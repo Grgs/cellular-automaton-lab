@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import unittest
+from collections import Counter
 
 from shapely import unary_union
 from shapely.geometry import Polygon
@@ -12,7 +13,9 @@ from backend.simulation.aperiodic_danzer_7_fold import (
     Corner,
     Tile,
     build_danzer_7_fold_patch,
+    lay_over,
     outline,
+    patch_tiles,
     position,
     substitute,
 )
@@ -69,6 +72,27 @@ class Danzer7FoldTests(unittest.TestCase):
                 stars.setdefault(tile.corner, set()).add((tile.direction, tile.hand))
         self.assertIn({(tile.direction, tile.hand) for tile in SEED}, stars.values())
         self.assertLessEqual(set(SEED), set(_grow(SEED, 2)))
+
+    def test_each_patch_continues_the_smaller_ones(self) -> None:
+        larger = patch_tiles(4)
+        for depth in range(4):
+            with self.subTest(depth=depth):
+                # The same tiles with the same names, not only the same outlines.
+                self.assertLess(set(patch_tiles(depth)), set(lay_over(larger, 4, depth)))
+
+    def test_a_larger_patch_has_no_gaps_or_overlaps(self) -> None:
+        sides: Counter[tuple[Corner, Corner]] = Counter()
+        for tile in patch_tiles(4):
+            corners = outline(tile)[:: tile.hand]
+            sides.update((corners[at - 1], corner) for at, corner in enumerate(corners))
+        self.assertEqual(set(sides.values()), {1})
+        # The sides without a tile across are the rim: one ring around the star.
+        after = {start: end for start, end in sides if (end, start) not in sides}
+        rim = [next(iter(after))]
+        while (following := after[rim[-1]]) != rim[0]:
+            rim.append(following)
+        self.assertEqual(len(rim), len(after))
+        self.assertGreater(min(abs(position(corner)) for corner in rim), 100)
 
     def test_patch_has_no_gaps(self) -> None:
         polygons = [Polygon(cell.vertices) for cell in build_danzer_7_fold_patch(2).cells]
