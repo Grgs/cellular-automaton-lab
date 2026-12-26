@@ -1,6 +1,7 @@
 /**
- * Tilings that were in the catalog twice, under two names. Links, saved walls, and
- * patterns that name the entry that was removed open the one that was kept.
+ * Tilings that were in the catalog twice, under two names, and cells whose names changed.
+ * Links, saved walls, and patterns that name the entry that was removed open the one that
+ * was kept, and drawings stay on their cells.
  */
 
 import type { BoardSize } from "./types/domain.js";
@@ -76,6 +77,22 @@ export function renamedTiling(name: string): string {
 
 const CELL_ID = /^(.*):(-?\d+):(-?\d+)$/;
 
+/**
+ * Taylor-Socolar cells were once named by their hand, which was often the wrong one, their
+ * turn in degrees, and six numbers in millionths for how they were turned and moved, of
+ * which the third and the last are the middle of the long side.
+ */
+function currentTaylorCell(id: string): string {
+    if (!id.startsWith("taylor:chirality-")) {
+        return id;
+    }
+    const [, , turn = "", , , x = "", , , y = ""] = id.split(":");
+    const units = (text: string): number => Number(text.replace("p", "").replace("n", "-")) / 1e6;
+    // Steps along 0 and 60 degrees.
+    const up = Math.round(units(y) / Math.sqrt(0.75));
+    return `taylor:${Number(turn.split("-")[1]) / 60}:${Math.round(units(x) - up / 2)}:${up}`;
+}
+
 /** The names a tiling's removed duplicate had. */
 export function formerNames(geometry: string): string[] {
     return [...MERGED_TILINGS].flatMap(([name, { into, label }]) =>
@@ -109,12 +126,20 @@ export function currentBoardSizes(
     return Object.fromEntries([...moved, ...kept]);
 }
 
-/** A pattern drawn on a removed tiling, as the same drawing on the one that was kept. */
+/** A pattern drawn on a removed tiling or on cells with former names, as the same drawing today. */
 export function currentPattern<
     Spec extends BoardSize & { tiling_family: string },
     Cells extends Readonly<Record<string, number>>,
 >(spec: Spec, cells: Cells): { spec: Spec; cells: Cells | Record<string, number> } {
     const merged = MERGED_TILINGS.get(spec.tiling_family);
+    if (spec.tiling_family === "taylor-socolar") {
+        return {
+            spec,
+            cells: Object.fromEntries(
+                Object.entries(cells).map(([id, state]) => [currentTaylorCell(id), state]),
+            ),
+        };
+    }
     if (!merged) {
         return { spec, cells };
     }

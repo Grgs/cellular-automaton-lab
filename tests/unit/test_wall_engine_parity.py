@@ -703,11 +703,13 @@ class ComputedTilingParityTests(WallEngineTestCase):
     geometries = (*LINE_GRID_TILINGS, *WINDOW_TILINGS, *SPLIT_TILINGS)
     # Where two depths more than the board's is not much larger. The first gaps of
     # windows that were a little too small lay just past depth 44.
-    # Two of the rhomb rules make about 14 tiles of each one, so one depth is plenty.
+    # Two of the rhomb rules make about 14 tiles of each one, and Taylor-Socolar four of
+    # each of its 2,048, so one depth is plenty.
     larger_depths: ClassVar[dict[str, int]] = {
         "socolar-hexagonal": 60,
         "goodman-strauss-7-fold": 3,
         "harriss-9-fold": 3,
+        "taylor-socolar": 6,
     }
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}

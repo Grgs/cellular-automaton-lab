@@ -80,6 +80,9 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - the Turtle is `Tile(sqrt(3), 1)` in the hat continuum, built as the exact per-edge-class deformation of the verified Hat tiling, so it shares the Hat's `H8`-rooted metatile substitution structure and adjacency at every depth
   - representative patches should include opposite-chirality Turtle adjacencies, and reflected turtles are isolated as reflected hats are
   - each tile is additionally checked for congruence against the independent canonical Turtle outline (edge-length and turn-angle multisets)
+- `taylor-socolar`
+  - the two halves of a hexagon have the same letter and hand, and are an upper and a lower half
+  - left- and right-handed hexagons lie as in Socolar and Taylor's published drawing
 - `tuebingen-triangle`
   - chirality metadata is part of the expected output, and the two hands split into mirror images
   - triangles meet along whole sides, in the 13 ways that the published patch has around a corner
