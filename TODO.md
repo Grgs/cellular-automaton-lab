@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 20 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 19 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -37,14 +37,13 @@ view asks in place of the repeated block.
 ### 1. Large tiles split into smaller ones, and larger patches keep every tile in place
 
 Ammann-Beenker, Goodman-Strauss 7-Fold, Harriss 9-Fold, Binary Rhombs, Ammann A2,
-Ammann A4, and Equithirds are done, and with them the shared way from huge tiles down to
-those in view
+Ammann A4, Equithirds, and Conch are done, and with them the shared way from huge tiles
+down to those in view
 ([wall-splits.ts](frontend/standalone/wall-splits.ts)). It works with places as x and y or as
 whole steps, with growth that also turns or mirrors, and with tiles that bend inward or meet
 along only a part of a side. It expects tiles around the middle that are there again after
 every split; where that takes several steps of the rule, as in Ammann A2, those make one split.
 
-- Conch
 - Tuebingen Triangle
 - Taylor-Socolar
 - Schlottmann Square-Triangle

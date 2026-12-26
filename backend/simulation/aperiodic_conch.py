@@ -23,7 +23,7 @@ Source: https://tilings.math.uni-bielefeld.de/substitution/conch/
 
 from __future__ import annotations
 
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_family_manifest import (
     CONCH_SIDES_1_2_KIND,
@@ -99,6 +99,13 @@ def substitute(tile: Tile) -> tuple[Tile, ...]:
     return (Tile(0, side, corner), Tile(1, side, corner))
 
 
+def _split(tiles: tuple[Tile, ...]) -> tuple[Tile, ...]:
+    """Take the steps that make up one patch depth."""
+    for _ in range(STEPS_PER_DEPTH):
+        tiles = tuple(child for tile in tiles for child in substitute(tile))
+    return tiles
+
+
 def outline(tile: Tile) -> tuple[Corner, ...]:
     """Return a tile's exact corners."""
     beside = _along(tile.corner, tile.first)
@@ -114,13 +121,52 @@ def position(corner: Corner) -> complex:
     return sum((count * side for count, side in zip(corner, _SIDES, strict=True)), 0j)
 
 
+def _id_prefix(tile: Tile) -> str:
+    return f"conch:{tile.first + 1}{tile.second + 1}"
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there.
+
+    One split is one patch depth: with a split for each step, there would be three times
+    as many to go through for every tile. Places count steps along the four sides, as in
+    a tile's id.
+    """
+    origin: Corner = (0, 0, 0, 0)
+    tiles = [Tile(first, second, origin) for first, second in _KINDS]
+    places = {tile: at for at, tile in enumerate(tiles)}
+
+    def pieces(parts: tuple[Tile, ...]) -> list[list[int]]:
+        return [[places[part._replace(corner=origin)], *part.corner] for part in parts]
+
+    growth = [_along(origin, side) for side in range(len(_SIDES))]
+    for _ in range(STEPS_PER_DEPTH):
+        growth = [_grow(steps) for steps in growth]
+    return {
+        "growth": [list(steps) for steps in growth],
+        "directions": [[side.real, side.imag] for side in _SIDES],
+        "tiles": [
+            {
+                "pieces": pieces(_split((tile,))),
+                "shape": {
+                    "prefix": _id_prefix(tile),
+                    "kind": _KINDS[tile.first, tile.second],
+                    "outline": [list(corner) for corner in outline(tile)],
+                },
+            }
+            for tile in tiles
+        ],
+        "start": pieces(SEED),
+    }
+
+
 def _record(tile: Tile) -> PatchRecord:
     points = [position(corner) for corner in outline(tile)]
     vertices = tuple(rounded_point((point.real, point.imag)) for point in points)
     centroid = polygon_centroid(tuple(Vec(x, y) for x, y in vertices))
     a, b, c, d = tile.corner
     return {
-        "id": f"conch:{tile.first + 1}{tile.second + 1}:{a}:{b}:{c}:{d}",
+        "id": f"{_id_prefix(tile)}:{a}:{b}:{c}:{d}",
         "kind": _KINDS[tile.first, tile.second],
         "center": rounded_point((centroid.x, centroid.y)),
         "vertices": vertices,
@@ -131,6 +177,6 @@ def _record(tile: Tile) -> PatchRecord:
 def build_conch_patch(patch_depth: int) -> AperiodicPatch:
     depth = max(0, int(patch_depth))
     tiles = SEED
-    for _ in range(depth * STEPS_PER_DEPTH):
-        tiles = tuple(child for tile in tiles for child in substitute(tile))
+    for _ in range(depth):
+        tiles = _split(tiles)
     return patch_from_records(depth, [_record(tile) for tile in tiles])
