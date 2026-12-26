@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict, deque
 from functools import lru_cache
+from typing import Any
 
 from backend.simulation.aperiodic_family_manifest import (
     DODECAGONAL_SQUARE_TRIANGLE_SQUARE_KIND,
@@ -44,6 +45,8 @@ from backend.simulation.aperiodic_support import (
 _SQRT3 = math.sqrt(3.0)
 _COS30 = _SQRT3 / 2.0
 _COORD_DECIMALS = 6
+# How far from a side a point may be and still count as on it; others are far off.
+_ON_SIDE = 1e-6
 
 _TRIANGLE_RED = "triangle-red"
 _TRIANGLE_YELLOW = "triangle-yellow"
@@ -210,6 +213,14 @@ _SELF_SLOT_T = (0, 0, 0, -1)
 Module = tuple[int, int, int, int]
 Pose = tuple[int, int, Module]
 
+# Where every shared piece belongs to only one large tile (see _belongs_to), the pieces of
+# the anchor tile alone do not reach all around it. With those of the square on its upper
+# left side they do. That square is there again after every step too.
+_MIDDLE: tuple[tuple[str, Pose], ...] = (
+    (_SEED_LABEL, (0, 0, (0, 0, 0, 0))),
+    (_SQUARE_PLAIN, (5, 0, (0, -1, -1, 1))),
+)
+
 
 def _madd(v: Module, w: Module) -> Module:
     return (v[0] + w[0], v[1] + w[1], v[2] + w[2], v[3] + w[3])
@@ -275,6 +286,20 @@ def _pose_compose(outer: Pose, inner: Pose) -> Pose:
     return (k, m, _madd(_mrot(tt, k2), t2))
 
 
+def _corners(label: str, pose: Pose) -> tuple[Module, ...]:
+    return tuple(sorted(_pose_apply(pose, v) for v in _PROTOTILE_VERTICES[label]))
+
+
+def _split(label: str, pose: Pose) -> list[tuple[str, Pose]]:
+    """Grow a tile and cut it, with all the pieces that it shares with its neighbors."""
+    k, m, t = pose
+    grown = (k, m, _mscale_lam(t))
+    return [
+        (child, _pose_compose(grown, (ck, cm, ct)))
+        for child, ck, cm, ct in _SUBSTITUTION_RULES[label]
+    ]
+
+
 @lru_cache(maxsize=8)
 def _seed_pose_translation(levels: int) -> Module:
     """Top-level translation T with lam^levels * T + sum(lam^i * tau) = 0, so
@@ -311,7 +336,7 @@ def _expand_pruned(
         if not region_reaches_ball(pose[2], remaining):
             return
         if remaining == 0:
-            verts = tuple(sorted(_pose_apply(pose, v) for v in _PROTOTILE_VERTICES[label]))
+            verts = _corners(label, pose)
             existing = tiles.get(verts)
             if existing is not None:
                 if existing[0] != label:
@@ -321,10 +346,8 @@ def _expand_pruned(
                 return
             tiles[verts] = (label, pose)
             return
-        k, m, t = pose
-        scaled = (k, m, _mscale_lam(t))
-        for child_label, ck, cm, ct in _SUBSTITUTION_RULES[label]:
-            walk(child_label, _pose_compose(scaled, (ck, cm, ct)), remaining - 1)
+        for child_label, child_pose in _split(label, pose):
+            walk(child_label, child_pose, remaining - 1)
 
     walk(_SEED_LABEL, (0, 0, _seed_pose_translation(levels)), levels)
     return tiles
@@ -356,15 +379,90 @@ def _canonical_vertex_order(
     return tuple(verts_sorted[order[(start + j) % len(order)]] for j in range(len(order)))
 
 
-def _orientation_token_from_first_edge(
-    vertices: tuple[tuple[float, float], ...],
-) -> str:
-    edge = (
-        vertices[1][0] - vertices[0][0],
-        vertices[1][1] - vertices[0][1],
-    )
-    angle = math.degrees(math.atan2(edge[1], edge[0])) % 360.0
-    return str(int(round(angle / 30.0) * 30) % 360)
+def _orientation(ordered: tuple[Module, ...]) -> int:
+    """The direction of a tile's first edge, in degrees."""
+    (x, y), (next_x, next_y) = map(_module_xy, ordered[:2])
+    angle = math.degrees(math.atan2(next_y - y, next_x - x)) % 360.0
+    return int(round(angle / 30.0) * 30) % 360
+
+
+def _belongs_to(grown: tuple[Module, ...], piece: tuple[Module, ...]) -> bool:
+    """Whether a piece counts as this grown tile's own, given the corners of both.
+
+    A shared piece has its middle on the side between the two grown tiles, which runs one
+    way around one of them and the other way around the other. It belongs to the one around
+    which that side runs up, or to the right where it is level.
+    """
+    corners = [_module_xy(v) for v in _canonical_vertex_order(grown)]
+    x, y = (sum(axis) / len(piece) for axis in zip(*map(_module_xy, piece), strict=True))
+    for at, (left, top) in enumerate(corners):
+        right, bottom = corners[(at + 1) % len(corners)]
+        dx, dy = right - left, bottom - top
+        if abs((x - left) * dy - (y - top) * dx) < _ON_SIDE:
+            return dy > _ON_SIDE or (abs(dy) <= _ON_SIDE and dx > 0)
+    return True
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there.
+
+    Every marked tile is listed once for each way it lies and splits: turns that change
+    neither make no difference to its smaller pieces, either. A place is five whole
+    numbers, as in a tile's id: four for the corner that names it, and its orientation.
+    That last one moves nothing, and growing drops it, so only a tile's own is left.
+    """
+    # Growing also moves everything by this, which keeps the anchor tile where it is.
+    move = _mmulz(_mmulz(_mmulz((1, 0, 0, 0))))
+    listed: list[tuple[str, Pose]] = []
+    places: dict[object, int] = {}
+
+    def place(label: str, pose: Pose) -> list[int]:
+        """The number of a tile in the list, which grows as new ones turn up, and its place."""
+        k, m, t = pose
+        ordered = _canonical_vertex_order(_corners(label, pose))
+        corner = ordered[0]
+        own: Pose = (k, m, (t[0] - corner[0], t[1] - corner[1], t[2] - corner[2], t[3] - corner[3]))
+        looks = (
+            label,
+            _corners(label, own),
+            frozenset((piece, _corners(piece, at)) for piece, at in _split(label, own)),
+        )
+        if looks not in places:
+            places[looks] = len(listed)
+            listed.append((label, own))
+        return [places[looks], *corner, _orientation(ordered)]
+
+    start = [place(label, pose) for label, pose in _MIDDLE]
+    tiles: list[dict[str, Any]] = []
+    # The list grows on the way, until every tile's pieces are in it.
+    for label, pose in listed:
+        corners = _corners(label, pose)
+        grown = tuple(_mscale_lam(v) for v in corners)
+        tiles.append(
+            {
+                "pieces": [
+                    place(piece, (k, m, _madd(t, move)))
+                    for piece, (k, m, t) in _split(label, pose)
+                    if _belongs_to(grown, _corners(piece, (k, m, t)))
+                ],
+                "shape": {
+                    "prefix": _id_prefix(label),
+                    "kind": _PUBLIC_KIND[label],
+                    "outline": [[*v, 0] for v in _canonical_vertex_order(corners)],
+                },
+            }
+        )
+    units: tuple[Module, ...] = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+    return {
+        "growth": [*([*_mscale_lam(unit), 0] for unit in units), [0, 0, 0, 0, 0]],
+        "directions": [*(list(_module_xy(unit)) for unit in units), [0, 0]],
+        "tiles": tiles,
+        "start": start,
+    }
+
+
+def _id_prefix(label: str) -> str:
+    return f"dst:st:{_ID_CODE[label]}"
 
 
 def _record_for_tile(
@@ -383,18 +481,14 @@ def _record_for_tile(
         round(sum(v[0] for v in float_verts) / len(float_verts), _COORD_DECIMALS),
         round(sum(v[1] for v in float_verts) / len(float_verts), _COORD_DECIMALS),
     )
-    anchor = ordered[0]
-    tile_id = (
-        f"dst:st:{_ID_CODE[label]}:{anchor[0]}:{anchor[1]}:{anchor[2]}:{anchor[3]}:"
-        f"{_orientation_token_from_first_edge(float_verts)}"
-    )
+    orientation = _orientation(ordered)
     return {
-        "id": tile_id,
+        "id": f"{_id_prefix(label)}:{':'.join(map(str, ordered[0]))}:{orientation}",
         "kind": _PUBLIC_KIND[label],
         "center": center,
         "vertices": float_verts,
         "tile_family": _TILE_FAMILY,
-        "orientation_token": _orientation_token_from_first_edge(float_verts),
+        "orientation_token": str(orientation),
         "chirality_token": _TRIANGLE_CHIRALITY.get(label),
         "decoration_tokens": None,
     }

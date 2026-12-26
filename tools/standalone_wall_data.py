@@ -25,6 +25,7 @@ from backend.simulation import (
     aperiodic_ammann_beenker,
     aperiodic_binary_rhombs,
     aperiodic_conch,
+    aperiodic_dodecagonal_square_triangle,
     aperiodic_enneagonal_9_fold,
     aperiodic_equithirds,
     aperiodic_goodman_strauss_7_fold,
@@ -43,6 +44,7 @@ from backend.simulation.aperiodic_family_manifest import (
     AMMANN_BEENKER_GEOMETRY,
     BINARY_RHOMBS_GEOMETRY,
     CONCH_GEOMETRY,
+    DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
     GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
@@ -131,6 +133,7 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     CONCH_GEOMETRY: aperiodic_conch.describe_splits(),
     TUEBINGEN_TRIANGLE_GEOMETRY: aperiodic_tuebingen_triangle.describe_splits(),
     TAYLOR_SOCOLAR_GEOMETRY: aperiodic_taylor_socolar.describe_splits(),
+    DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY: (aperiodic_dodecagonal_square_triangle.describe_splits()),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
