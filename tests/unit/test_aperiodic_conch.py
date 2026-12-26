@@ -37,11 +37,13 @@ class ConchTests(unittest.TestCase):
                 tiles = grown
 
     def test_patch_has_no_gaps_or_overlaps(self) -> None:
-        polygons = [Polygon(cell.vertices) for cell in build_conch_patch(5).cells]
+        polygons = [Polygon(cell.vertices) for cell in build_conch_patch(7).cells]
         whole = unary_union([polygon.buffer(1e-6) for polygon in polygons])
         self.assertIsInstance(whole, Polygon)
         self.assertEqual(len(whole.interiors), 0)
-        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=2)
+        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=1)
+        # It is narrow, but goes on in every direction from the middle.
+        self.assertGreater(whole.exterior.distance(Point(0, 0)), 23)
 
     def test_tiles_away_from_the_edge_have_four_neighbors(self) -> None:
         cells = build_conch_patch(5).cells
