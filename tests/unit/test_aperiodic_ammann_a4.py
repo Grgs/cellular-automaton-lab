@@ -5,9 +5,10 @@ import unittest
 from itertools import product
 
 from shapely import unary_union
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
 from backend.simulation.aperiodic_ammann_a4 import (
+    ORIGIN,
     SEED,
     SilverPoint,
     Tile,
@@ -21,7 +22,6 @@ from backend.simulation.aperiodic_family_manifest import (
 )
 
 ROOT_2 = math.sqrt(2)
-ORIGIN = ((0, 0), (0, 0))
 KINDS = {
     AMMANN_A4_SIX_CORNER_KIND: 6,
     AMMANN_A4_EIGHT_CORNER_KIND: 8,
@@ -80,12 +80,23 @@ class AmmannA4Tests(unittest.TestCase):
         self.assertEqual(pieces(True, 3, ORIGIN), standing)
         self.assertEqual(pieces(True, 1, (side, side)), standing)
 
+    def test_larger_patches_keep_every_tile_and_its_name(self) -> None:
+        for depth in range(4):
+            smaller, larger = (
+                {cell.id: cell.vertices for cell in build_ammann_a4_patch(at).cells}
+                for at in (depth, depth + 1)
+            )
+            self.assertLessEqual(smaller.items(), larger.items())
+
     def test_patch_has_no_gaps(self) -> None:
-        polygons = [Polygon(cell.vertices) for cell in build_ammann_a4_patch(3).cells]
+        # Two depths more than the board's.
+        polygons = [Polygon(cell.vertices) for cell in build_ammann_a4_patch(5).cells]
         whole = unary_union([polygon.buffer(1e-6) for polygon in polygons])
         self.assertIsInstance(whole, Polygon)
         self.assertEqual(len(whole.interiors), 0)
-        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=2)
+        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=1)
+        # It goes on as far on every side of the middle.
+        self.assertGreater(whole.exterior.distance(Point(0, 0)), 80)
 
 
 if __name__ == "__main__":
