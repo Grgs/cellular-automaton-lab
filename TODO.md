@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 17 never repeat, so their tiles have to
+**Endless** works on tilings that repeat. These 16 never repeat, so their tiles have to
 be worked out as the view reaches them. Take them one at a time, in this order, and
 remove each when it is done. Kaleidoscope stays unavailable on them.
 
@@ -34,20 +34,18 @@ Those whose tiles are computed directly at any place are done: Penrose P3, the 7
 part, a `TileSource` ([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless
 view asks in place of the repeated block.
 
-### 1. Large tiles split into smaller ones, and larger patches keep every tile in place
-
-Ammann-Beenker, Goodman-Strauss 7-Fold, Harriss 9-Fold, Binary Rhombs, Ammann A2,
-Ammann A4, Equithirds, Conch, Tuebingen Triangle, and Taylor-Socolar are done, and with
-them the shared way from huge tiles down to those in view
+So are those whose large tiles split into smaller ones while larger patches keep every
+tile in place: Ammann-Beenker, Goodman-Strauss 7-Fold, Harriss 9-Fold, Binary Rhombs,
+Ammann A2, Ammann A4, Equithirds, Conch, Tuebingen Triangle, Taylor-Socolar, and Schlottmann
+Square-Triangle. With them came the shared way from huge tiles down to those in view
 ([wall-splits.ts](frontend/standalone/wall-splits.ts)). It works with places as x and y or as
 whole steps, with growth that also turns or mirrors, and with tiles that bend inward or meet
 along only a part of a side. It expects tiles around the middle that are there again after
 every split; where that takes several steps of the rule, as in Ammann A2, those make one split.
+Where neighboring large tiles share pieces, as in Schlottmann Square-Triangle, the generator
+has to give each piece to only one of them.
 
-- Schlottmann Square-Triangle
-
-### 2. Large tiles split into smaller ones, but larger patches move some or all tiles
-
+In the rest, large tiles split into smaller ones too, but larger patches move some or all tiles.
 Find out first how the board of today lies in a larger patch.
 
 - Penrose P2 Kite-Dart and Robinson Triangles, which share a generator

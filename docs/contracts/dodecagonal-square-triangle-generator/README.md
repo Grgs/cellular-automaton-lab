@@ -34,6 +34,12 @@ substitution (Tilings Encyclopedia, `substitution/square-triangle/`):
    edges, and returns the BFS-cropped subgraph from the square nearest the
    anchor.
 
+The **Endless** view goes on past any patch with the same rule, from the table that
+`describe_splits()` returns. There every shared child belongs to only one of its two
+supertiles: the one around which their common side runs up. The supertiles of the anchor
+tile alone would then never reach all around it, so the table starts from the anchor and
+the plain square on its upper left side, which is there again after every step too.
+
 A depth step adds one ring of neighbors, not a round of substitution, so cell
 counts grow with the square of the depth: 85 cells at depth 6, 1,245 at 24. The
 comparison wall uses depth 24 (`COMPARISON_PATCH_DEPTHS`).
@@ -55,6 +61,10 @@ patch (recoverable from repo history; formerly vendored as
   `sigma^3` expansion from every prototile produces no kind conflicts;
 - the triangle:square census converges to the canonical `4/sqrt(3)` and the
   triangle-colour frequencies match the literature patch.
+
+In that file 926 of the 4,999 cells are shared children listed twice. The 4,073 distinct
+tiles, colors included, also occur together in the runtime's own tiling, in all twelve
+directions and mirrored.
 
 ## Public Vocabulary
 
