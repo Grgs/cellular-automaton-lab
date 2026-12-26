@@ -330,15 +330,18 @@ export interface TileWindow {
     limits: [direction: number, p: number, q: number][];
 }
 
+/** An x and a y, or how many steps to take along each of the `directions`. */
+type SplitPlace = number[];
+
 /** What a tile looks like and is called, seen from its own corner. */
 export interface SplitShape {
     /** How its ids start, before the points that name it. */
     prefix: string;
     kind: string;
     /** Its corners, in order; it bends inward at none of them. */
-    outline: [x: number, y: number][];
-    /** The points in its ids. */
-    named: [x: number, y: number][];
+    outline: SplitPlace[];
+    /** The points in its ids; missing when those hold the steps to its own corner. */
+    named?: SplitPlace[];
     /** Set when ids have those as decimals, as in `abs:-2.414214:0.0:-1.0:0.0`. */
     decimals?: true;
 }
@@ -348,16 +351,18 @@ export interface SplitShape {
  * listed once for every way it can be turned, and split after growing.
  */
 export interface TilingSplits {
-    /** How many times larger tiles are before they split. */
-    growth: number;
+    /** How many times larger tiles are before they split, or the steps that each step grows to. */
+    growth: number | SplitPlace[];
+    /** One step along each direction; missing when places are an x and a y. */
+    directions?: [x: number, y: number][];
     tiles: {
         /** The tiles it splits into, as places in this list, and where they lie in it. */
-        pieces: [tile: number, x: number, y: number][];
+        pieces: [tile: number, ...place: SplitPlace][];
         /** Missing for the other half of a tile, which its first half stands for. */
         shape?: SplitShape;
     }[];
     /** The tiles around the middle, which are there again each time that they split. */
-    start: [tile: number, x: number, y: number][];
+    start: [tile: number, ...place: SplitPlace][];
 }
 
 export interface TopologyPreview {
