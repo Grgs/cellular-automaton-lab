@@ -81,7 +81,8 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - representative patches should include opposite-chirality Turtle adjacencies, and reflected turtles are isolated as reflected hats are
   - each tile is additionally checked for congruence against the independent canonical Turtle outline (edge-length and turn-angle multisets)
 - `tuebingen-triangle`
-  - chirality metadata is part of the expected output
+  - chirality metadata is part of the expected output, and the two hands split into mirror images
+  - triangles meet along whole sides, in the 13 ways that the published patch has around a corner
   - direct canonical patch fixtures now pin both the first handed substitution patch and the representative depth-`3` sample
 - `dodecagonal-square-triangle`
   - public output collapses internal marked tiles to square/triangle kinds, but orientation and chirality metadata remain meaningful

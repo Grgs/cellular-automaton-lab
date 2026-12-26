@@ -163,7 +163,7 @@ class AperiodicRegistryTests(unittest.TestCase):
 
         self.assertEqual(len(seen), len(patch.cells))
 
-    def test_tuebingen_patch_uses_segment_overlap_neighbors_to_stay_connected(self) -> None:
+    def test_tuebingen_patch_is_connected(self) -> None:
         patch = build_aperiodic_patch("tuebingen-triangle", 3)
         by_id = {cell.id: cell for cell in patch.cells}
 

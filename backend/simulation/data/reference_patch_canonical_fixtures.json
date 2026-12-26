@@ -278862,54 +278862,6 @@
       "cells": [
         {
           "center": [
-            1.015028,
-            1.73477
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              1.618034,
-              1.538842
-            ],
-            [
-              0.809017,
-              2.126627
-            ],
-            [
-              0.618034,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.515028,
-            0.195928
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              2.118034,
-              0.0
-            ],
-            [
-              1.309017,
-              0.587785
-            ],
-            [
-              1.118034,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
             2.22104,
             1.73477
           ],
@@ -278958,30 +278910,6 @@
         },
         {
           "center": [
-            0.745356,
-            0.512947
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "108",
-          "vertices": [
-            [
-              1.118034,
-              0.0
-            ],
-            [
-              0.809017,
-              0.951057
-            ],
-            [
-              0.309017,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
             1.245356,
             2.051789
           ],
@@ -279006,8 +278934,56 @@
         },
         {
           "center": [
-            2.324045,
-            0.391857
+            1.015028,
+            1.73477
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              1.618034,
+              1.538842
+            ],
+            [
+              0.809017,
+              2.126627
+            ],
+            [
+              0.618034,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.515028,
+            0.195928
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              2.118034,
+              0.0
+            ],
+            [
+              1.309017,
+              0.587785
+            ],
+            [
+              1.118034,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.515028,
+            2.881756
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -279015,16 +278991,16 @@
           "orientation_token": "180",
           "vertices": [
             [
-              2.927051,
-              0.587785
-            ],
-            [
-              1.927051,
-              0.587785
-            ],
-            [
               2.118034,
-              0.0
+              3.077684
+            ],
+            [
+              1.118034,
+              3.077684
+            ],
+            [
+              1.309017,
+              2.489899
             ]
           ]
         },
@@ -279054,97 +279030,25 @@
         },
         {
           "center": [
-            1.72104,
-            2.881756
+            1.245356,
+            1.025895
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              1.118034,
-              3.077684
-            ],
-            [
-              1.927051,
-              2.489899
-            ],
-            [
-              2.118034,
-              3.077684
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.22104,
-            1.342914
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
+          "orientation_token": "216",
           "vertices": [
             [
               1.618034,
-              1.538842
-            ],
-            [
-              2.427051,
-              0.951057
-            ],
-            [
-              2.618034,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.990712,
-            2.051789
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              1.618034,
-              1.538842
-            ],
-            [
-              2.427051,
-              2.126627
-            ],
-            [
-              1.927051,
-              2.489899
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.372678,
-            2.051789
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              0.0,
               1.538842
             ],
             [
               0.809017,
-              2.126627
+              0.951057
             ],
             [
-              0.309017,
-              2.489899
+              1.309017,
+              0.587785
             ]
           ]
         },
@@ -279153,7 +279057,7 @@
             1.618034,
             0.904804
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "252",
@@ -279193,6 +279097,30 @@
             [
               3.236068,
               1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.372678,
+            1.025895
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              0.0,
+              1.538842
+            ],
+            [
+              0.309017,
+              0.587785
+            ],
+            [
+              0.809017,
+              0.951057
             ]
           ]
         },
@@ -279246,7 +279174,127 @@
         },
         {
           "center": [
-            0.309017,
+            0.912023,
+            0.391857
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              0.309017,
+              0.587785
+            ],
+            [
+              1.118034,
+              0.0
+            ],
+            [
+              1.309017,
+              0.587785
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.22104,
+            1.342914
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              1.618034,
+              1.538842
+            ],
+            [
+              2.427051,
+              0.951057
+            ],
+            [
+              2.618034,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.990712,
+            2.051789
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              1.618034,
+              1.538842
+            ],
+            [
+              2.427051,
+              2.126627
+            ],
+            [
+              1.927051,
+              2.489899
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.490712,
+            0.512947
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              2.118034,
+              0.0
+            ],
+            [
+              2.927051,
+              0.587785
+            ],
+            [
+              2.427051,
+              0.951057
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.372678,
+            2.051789
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              0.0,
+              1.538842
+            ],
+            [
+              0.809017,
+              2.126627
+            ],
+            [
+              0.309017,
+              2.489899
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.927051,
             1.221823
           ],
           "chirality_token": "left",
@@ -279255,15 +279303,15 @@
           "orientation_token": "72",
           "vertices": [
             [
-              0.309017,
+              2.927051,
               0.587785
             ],
             [
-              0.618034,
+              3.236068,
               1.538842
             ],
             [
-              0.0,
+              2.618034,
               1.538842
             ]
           ]
@@ -279273,54 +279321,6 @@
             1.618034,
             2.17288
           ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              1.618034,
-              1.538842
-            ],
-            [
-              1.927051,
-              2.489899
-            ],
-            [
-              1.309017,
-              2.489899
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.86339,
-            1.025895
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              3.236068,
-              1.538842
-            ],
-            [
-              2.427051,
-              0.951057
-            ],
-            [
-              2.927051,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.245356,
-            1.025895
-          ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
@@ -279331,35 +279331,35 @@
               1.538842
             ],
             [
-              0.809017,
-              0.951057
+              1.927051,
+              2.489899
             ],
             [
               1.309017,
-              0.587785
+              2.489899
             ]
           ]
         },
         {
           "center": [
-            2.427051,
+            0.809017,
             0.708876
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "0",
           "vertices": [
             [
-              1.927051,
+              0.309017,
               0.587785
             ],
             [
-              2.927051,
+              1.309017,
               0.587785
             ],
             [
-              2.427051,
+              0.809017,
               0.951057
             ]
           ]
@@ -279369,7 +279369,7 @@
             2.157379,
             2.564737
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "108",
@@ -279390,25 +279390,25 @@
         },
         {
           "center": [
-            1.451367,
-            2.685827
+            2.657379,
+            1.025895
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "144",
+          "orientation_token": "108",
           "vertices": [
             [
-              1.927051,
-              2.489899
+              2.927051,
+              0.587785
             ],
             [
-              1.118034,
-              3.077684
+              2.618034,
+              1.538842
             ],
             [
-              1.309017,
-              2.489899
+              2.427051,
+              0.951057
             ]
           ]
         },
@@ -279417,7 +279417,7 @@
             0.809017,
             2.368808
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "180",
@@ -279441,7 +279441,7 @@
             0.475684,
             1.73477
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "216",
@@ -279462,49 +279462,25 @@
         },
         {
           "center": [
-            0.578689,
-            1.025895
+            1.784701,
+            2.685827
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "252",
+          "orientation_token": "216",
           "vertices": [
             [
-              0.618034,
-              1.538842
-            ],
-            [
-              0.309017,
-              0.587785
-            ],
-            [
-              0.809017,
-              0.951057
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.078689,
-            0.512947
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "288",
-          "vertices": [
-            [
-              0.809017,
-              0.951057
-            ],
-            [
-              1.118034,
-              0.0
+              2.118034,
+              3.077684
             ],
             [
               1.309017,
-              0.587785
+              2.489899
+            ],
+            [
+              1.927051,
+              2.489899
             ]
           ]
         },
@@ -279534,24 +279510,24 @@
         },
         {
           "center": [
-            2.760384,
+            0.475684,
             1.342914
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "36",
+          "orientation_token": "324",
           "vertices": [
             [
-              2.427051,
-              0.951057
-            ],
-            [
-              3.236068,
+              0.0,
               1.538842
             ],
             [
-              2.618034,
+              0.809017,
+              0.951057
+            ],
+            [
+              0.618034,
               1.538842
             ]
           ]
@@ -279561,7 +279537,7 @@
             2.657379,
             2.051789
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "72",
@@ -279579,6 +279555,30 @@
               2.126627
             ]
           ]
+        },
+        {
+          "center": [
+            2.157379,
+            0.512947
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              2.118034,
+              0.0
+            ],
+            [
+              2.427051,
+              0.951057
+            ],
+            [
+              1.927051,
+              0.587785
+            ]
+          ]
         }
       ],
       "depth": 1,
@@ -279588,55 +279588,7 @@
       "cells": [
         {
           "center": [
-            3.633062,
-            4.224668
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              4.236068,
-              4.02874
-            ],
-            [
-              3.427051,
-              4.616525
-            ],
-            [
-              3.236068,
-              4.02874
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.133062,
-            2.685826
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              4.736068,
-              2.489898
-            ],
-            [
-              3.927051,
-              3.077683
-            ],
-            [
-              3.736068,
-              2.489898
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.442079,
+            1.412023,
             1.73477
           ],
           "chirality_token": "left",
@@ -279645,16 +279597,64 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.045085,
+              0.809017,
               1.538842
             ],
             [
-              4.236068,
+              1.809017,
+              1.538842
+            ],
+            [
+              1.618034,
               2.126627
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.22104,
+            4.224668
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              1.618034,
+              4.02874
             ],
             [
-              4.045085,
-              1.538842
+              2.618034,
+              4.02874
+            ],
+            [
+              2.427051,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.530057,
+            0.195928
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              2.927051,
+              0.0
+            ],
+            [
+              3.927051,
+              0.0
+            ],
+            [
+              3.736068,
+              0.587785
             ]
           ]
         },
@@ -279684,8 +279684,8 @@
         },
         {
           "center": [
-            4.942079,
-            0.195928
+            5.648091,
+            6.714567
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -279693,118 +279693,22 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.545085,
-              0.0
-            ],
-            [
-              4.736068,
-              0.587785
-            ],
-            [
-              4.545085,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.751096,
-            2.685826
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              6.354102,
-              2.489898
-            ],
-            [
-              5.545085,
-              3.077683
-            ],
-            [
-              5.354102,
-              2.489898
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.251096,
-            4.224668
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              6.854102,
-              4.02874
+              5.045085,
+              6.518638
             ],
             [
               6.045085,
-              4.616525
+              6.518638
             ],
             [
               5.854102,
-              4.02874
+              7.106424
             ]
           ]
         },
         {
           "center": [
-            6.957108,
-            2.685826
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              6.354102,
-              2.489898
-            ],
-            [
-              7.354102,
-              2.489898
-            ],
-            [
-              7.163119,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.060113,
-            1.73477
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              7.663119,
-              1.538842
-            ],
-            [
-              6.854102,
-              2.126627
-            ],
-            [
-              6.663119,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.560113,
+            7.766125,
             5.175725
           ],
           "chirality_token": "left",
@@ -279813,40 +279717,16 @@
           "orientation_token": "0",
           "vertices": [
             [
+              7.163119,
+              4.979797
+            ],
+            [
               8.163119,
               4.979797
             ],
             [
-              7.354102,
+              7.972136,
               5.567582
-            ],
-            [
-              7.163119,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.86913,
-            4.224668
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              8.472136,
-              4.02874
-            ],
-            [
-              7.663119,
-              4.616525
-            ],
-            [
-              7.472136,
-              4.02874
             ]
           ]
         },
@@ -279877,7 +279757,7 @@
         {
           "center": [
             1.412023,
-            1.73477
+            6.714567
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -279886,39 +279766,15 @@
           "vertices": [
             [
               0.809017,
-              1.538842
+              6.518638
             ],
             [
               1.809017,
-              1.538842
+              6.518638
             ],
             [
               1.618034,
-              2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.22104,
-            4.224668
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              1.618034,
-              4.02874
-            ],
-            [
-              2.618034,
-              4.02874
-            ],
-            [
-              2.427051,
-              4.616525
+              7.106424
             ]
           ]
         },
@@ -279948,54 +279804,6 @@
         },
         {
           "center": [
-            2.72104,
-            5.76351
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              2.118034,
-              5.567582
-            ],
-            [
-              3.118034,
-              5.567582
-            ],
-            [
-              2.927051,
-              6.155367
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.530057,
-            0.195928
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              2.927051,
-              0.0
-            ],
-            [
-              3.927051,
-              0.0
-            ],
-            [
-              3.736068,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
             3.530057,
             5.175725
           ],
@@ -280020,7 +279828,7 @@
         },
         {
           "center": [
-            5.648091,
+            4.030057,
             1.73477
           ],
           "chirality_token": "right",
@@ -280029,71 +279837,119 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.045085,
+              3.427051,
               1.538842
             ],
             [
-              6.045085,
+              4.427051,
               1.538842
             ],
             [
-              5.854102,
+              4.236068,
               2.126627
             ]
           ]
         },
         {
           "center": [
-            2.118034,
-            1.855861
+            4.030057,
+            6.714567
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
-          "orientation_token": "108",
+          "orientation_token": "0",
           "vertices": [
             [
-              2.118034,
-              2.489898
+              3.427051,
+              6.518638
             ],
             [
-              1.809017,
-              1.538842
+              4.427051,
+              6.518638
             ],
             [
-              2.427051,
-              1.538842
+              4.236068,
+              7.106424
             ]
           ]
         },
         {
           "center": [
-            2.118034,
-            6.835657
+            6.957108,
+            2.685826
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              6.354102,
+              2.489898
+            ],
+            [
+              7.354102,
+              2.489898
+            ],
+            [
+              7.163119,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.245356,
+            4.541687
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "108",
           "vertices": [
+            [
+              1.618034,
+              4.02874
+            ],
+            [
+              1.309017,
+              4.979797
+            ],
+            [
+              0.809017,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.054373,
+            7.031586
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              2.427051,
+              6.518638
+            ],
             [
               2.118034,
               7.469695
             ],
             [
-              1.809017,
-              6.518638
-            ],
-            [
-              2.427051,
-              6.518638
+              1.618034,
+              7.106424
             ]
           ]
         },
         {
           "center": [
-            2.927051,
-            7.423443
+            3.054373,
+            2.051789
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -280101,40 +279957,16 @@
           "orientation_token": "108",
           "vertices": [
             [
-              2.927051,
-              8.05748
+              3.427051,
+              1.538842
             ],
             [
-              2.618034,
-              7.106424
-            ],
-            [
-              3.236068,
-              7.106424
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.36339,
-            3.002845
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "108",
-          "vertices": [
-            [
-              3.736068,
+              3.118034,
               2.489898
             ],
             [
-              3.427051,
-              3.440955
-            ],
-            [
-              2.927051,
-              3.077683
+              2.618034,
+              2.126627
             ]
           ]
         },
@@ -280164,6 +279996,78 @@
         },
         {
           "center": [
+            4.672407,
+            2.051789
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              5.045085,
+              1.538842
+            ],
+            [
+              4.736068,
+              2.489898
+            ],
+            [
+              4.236068,
+              2.126627
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.981424,
+            6.080529
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              6.354102,
+              5.567582
+            ],
+            [
+              6.045085,
+              6.518638
+            ],
+            [
+              5.545085,
+              6.155367
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.290441,
+            2.051789
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              7.663119,
+              1.538842
+            ],
+            [
+              7.354102,
+              2.489898
+            ],
+            [
+              6.854102,
+              2.126627
+            ]
+          ]
+        },
+        {
+          "center": [
             8.099458,
             4.541687
           ],
@@ -280188,8 +280092,8 @@
         },
         {
           "center": [
-            1.618034,
-            3.394702
+            1.745356,
+            3.002845
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -280197,16 +280101,40 @@
           "orientation_token": "108",
           "vertices": [
             [
-              1.618034,
-              4.02874
+              2.118034,
+              2.489898
+            ],
+            [
+              1.809017,
+              3.440955
             ],
             [
               1.309017,
               3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.554373,
+            0.512947
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              2.927051,
+              0.0
             ],
             [
-              1.927051,
-              3.077683
+              2.618034,
+              0.951056
+            ],
+            [
+              2.118034,
+              0.587785
             ]
           ]
         },
@@ -280236,6 +280164,30 @@
         },
         {
           "center": [
+            5.172407,
+            0.512947
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              5.545085,
+              0.0
+            ],
+            [
+              5.236068,
+              0.951056
+            ],
+            [
+              4.736068,
+              0.587785
+            ]
+          ]
+        },
+        {
+          "center": [
             5.981424,
             3.002845
           ],
@@ -280260,8 +280212,8 @@
         },
         {
           "center": [
-            7.599458,
-            3.002845
+            6.481424,
+            4.541687
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -280269,23 +280221,23 @@
           "orientation_token": "108",
           "vertices": [
             [
-              7.972136,
-              2.489898
+              6.854102,
+              4.02874
             ],
             [
-              7.663119,
-              3.440955
+              6.545085,
+              4.979797
             ],
             [
-              7.163119,
-              3.077683
+              6.045085,
+              4.616525
             ]
           ]
         },
         {
           "center": [
-            1.181695,
-            6.005691
+            0.706011,
+            5.175725
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -280293,23 +280245,23 @@
           "orientation_token": "144",
           "vertices": [
             [
-              0.809017,
-              6.518638
+              1.309017,
+              4.979797
             ],
             [
-              1.118034,
+              0.5,
               5.567582
             ],
             [
-              1.618034,
-              5.930853
+              0.309017,
+              4.979797
             ]
           ]
         },
         {
           "center": [
-            4.442079,
-            6.714567
+            1.515028,
+            2.685826
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -280317,23 +280269,47 @@
           "orientation_token": "144",
           "vertices": [
             [
-              5.045085,
-              6.518638
+              2.118034,
+              2.489898
             ],
+            [
+              1.309017,
+              3.077683
+            ],
+            [
+              1.118034,
+              2.489898
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.633062,
+            4.224668
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
             [
               4.236068,
-              7.106424
+              4.02874
             ],
             [
-              4.045085,
-              6.518638
+              3.427051,
+              4.616525
+            ],
+            [
+              3.236068,
+              4.02874
             ]
           ]
         },
         {
           "center": [
-            5.442079,
-            6.714567
+            5.751096,
+            2.685826
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -280341,16 +280317,16 @@
           "orientation_token": "144",
           "vertices": [
             [
-              6.045085,
-              6.518638
+              6.354102,
+              2.489898
             ],
             [
-              5.236068,
-              7.106424
+              5.545085,
+              3.077683
             ],
             [
-              5.045085,
-              6.518638
+              5.354102,
+              2.489898
             ]
           ]
         },
@@ -280380,32 +280356,32 @@
         },
         {
           "center": [
-            1.681695,
-            2.564736
+            7.86913,
+            4.224668
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "144",
           "vertices": [
             [
-              1.309017,
-              3.077683
+              8.472136,
+              4.02874
             ],
             [
-              1.618034,
-              2.126627
+              7.663119,
+              4.616525
             ],
             [
-              2.118034,
-              2.489898
+              7.472136,
+              4.02874
             ]
           ]
         },
         {
           "center": [
-            2.490712,
-            1.976951
+            2.824045,
+            1.73477
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -280413,16 +280389,16 @@
           "orientation_token": "144",
           "vertices": [
             [
-              2.118034,
-              2.489898
+              3.427051,
+              1.538842
+            ],
+            [
+              2.618034,
+              2.126627
             ],
             [
               2.427051,
               1.538842
-            ],
-            [
-              2.927051,
-              1.902113
             ]
           ]
         },
@@ -280452,8 +280428,8 @@
         },
         {
           "center": [
-            3.299729,
-            7.544533
+            4.133062,
+            2.685826
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -280461,71 +280437,23 @@
           "orientation_token": "144",
           "vertices": [
             [
-              2.927051,
-              8.05748
+              4.736068,
+              2.489898
             ],
             [
-              3.236068,
-              7.106424
+              3.927051,
+              3.077683
             ],
             [
               3.736068,
-              7.469695
+              2.489898
             ]
           ]
         },
         {
           "center": [
-            3.799729,
-            6.005691
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "144",
-          "vertices": [
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              3.736068,
-              5.567582
-            ],
-            [
-              4.236068,
-              5.930853
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.417763,
-            6.005691
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "144",
-          "vertices": [
-            [
-              5.045085,
-              6.518638
-            ],
-            [
-              5.354102,
-              5.567582
-            ],
-            [
-              5.854102,
-              5.930853
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.917763,
-            7.544533
+            4.942079,
+            0.195928
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -280534,15 +280462,111 @@
           "vertices": [
             [
               5.545085,
-              8.05748
+              0.0
+            ],
+            [
+              4.736068,
+              0.587785
+            ],
+            [
+              4.545085,
+              0.0
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.751096,
+            5.76351
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              6.354102,
+              5.567582
+            ],
+            [
+              5.545085,
+              6.155367
+            ],
+            [
+              5.354102,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.251096,
+            4.224668
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              6.854102,
+              4.02874
+            ],
+            [
+              6.045085,
+              4.616525
             ],
             [
               5.854102,
-              7.106424
+              4.02874
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.060113,
+            1.73477
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              7.663119,
+              1.538842
             ],
             [
-              6.354102,
-              7.469695
+              6.854102,
+              2.126627
+            ],
+            [
+              6.663119,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.824045,
+            1.342913
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "180",
+          "vertices": [
+            [
+              3.427051,
+              1.538842
+            ],
+            [
+              2.427051,
+              1.538842
+            ],
+            [
+              2.618034,
+              0.951056
             ]
           ]
         },
@@ -280572,8 +280596,8 @@
         },
         {
           "center": [
-            4.942079,
-            2.881755
+            4.133062,
+            5.371654
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -280581,16 +280605,16 @@
           "orientation_token": "180",
           "vertices": [
             [
-              5.545085,
-              3.077683
-            ],
-            [
-              4.545085,
-              3.077683
-            ],
-            [
               4.736068,
-              2.489898
+              5.567582
+            ],
+            [
+              3.736068,
+              5.567582
+            ],
+            [
+              3.927051,
+              4.979797
             ]
           ]
         },
@@ -280644,30 +280668,6 @@
         },
         {
           "center": [
-            5.751096,
-            5.371654
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              6.354102,
-              5.567582
-            ],
-            [
-              5.354102,
-              5.567582
-            ],
-            [
-              5.545085,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
             6.251096,
             3.832812
           ],
@@ -280716,55 +280716,7 @@
         },
         {
           "center": [
-            7.86913,
-            3.832812
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              8.472136,
-              4.02874
-            ],
-            [
-              7.472136,
-              4.02874
-            ],
-            [
-              7.663119,
-              3.440955
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.603006,
-            3.832812
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              0.0,
-              4.02874
-            ],
-            [
-              0.809017,
-              3.440955
-            ],
-            [
-              1.0,
-              4.02874
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.912023,
+            0.706011,
             2.881755
           ],
           "chirality_token": "right",
@@ -280773,40 +280725,16 @@
           "orientation_token": "180",
           "vertices": [
             [
+              1.309017,
+              3.077683
+            ],
+            [
               0.309017,
               3.077683
             ],
             [
-              1.118034,
+              0.5,
               2.489898
-            ],
-            [
-              1.309017,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.412023,
-            6.32271
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              0.809017,
-              6.518638
-            ],
-            [
-              1.618034,
-              5.930853
-            ],
-            [
-              1.809017,
-              6.518638
             ]
           ]
         },
@@ -280836,78 +280764,6 @@
         },
         {
           "center": [
-            2.22104,
-            3.832812
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              1.618034,
-              4.02874
-            ],
-            [
-              2.427051,
-              3.440955
-            ],
-            [
-              2.618034,
-              4.02874
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.72104,
-            5.371654
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              2.118034,
-              5.567582
-            ],
-            [
-              2.927051,
-              4.979797
-            ],
-            [
-              3.118034,
-              5.567582
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.530057,
-            7.861552
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              2.927051,
-              8.05748
-            ],
-            [
-              3.736068,
-              7.469695
-            ],
-            [
-              3.927051,
-              8.05748
-            ]
-          ]
-        },
-        {
-          "center": [
             3.633062,
             3.832812
           ],
@@ -280932,31 +280788,7 @@
         },
         {
           "center": [
-            4.030057,
-            6.32271
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              4.236068,
-              5.930853
-            ],
-            [
-              4.427051,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.339074,
+            5.751096,
             5.371654
           ],
           "chirality_token": "right",
@@ -280965,22 +280797,46 @@
           "orientation_token": "180",
           "vertices": [
             [
-              3.736068,
+              6.354102,
               5.567582
             ],
             [
-              4.545085,
+              5.354102,
+              5.567582
+            ],
+            [
+              5.545085,
               4.979797
-            ],
-            [
-              4.736068,
-              5.567582
             ]
           ]
         },
         {
           "center": [
-            4.839074,
+            7.060113,
+            1.342913
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "180",
+          "vertices": [
+            [
+              7.663119,
+              1.538842
+            ],
+            [
+              6.663119,
+              1.538842
+            ],
+            [
+              6.854102,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.86913,
             3.832812
           ],
           "chirality_token": "right",
@@ -280989,23 +280845,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              4.236068,
+              8.472136,
               4.02874
             ],
             [
-              5.045085,
+              7.472136,
+              4.02874
+            ],
+            [
+              7.663119,
               3.440955
-            ],
-            [
-              5.236068,
-              4.02874
             ]
           ]
         },
         {
           "center": [
-            2.054373,
-            6.005691
+            1.745356,
+            5.054635
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -281013,16 +280869,16 @@
           "orientation_token": "216",
           "vertices": [
             [
-              2.427051,
-              6.518638
-            ],
-            [
-              1.618034,
-              5.930853
-            ],
-            [
               2.118034,
               5.567582
+            ],
+            [
+              1.309017,
+              4.979797
+            ],
+            [
+              1.809017,
+              4.616525
             ]
           ]
         },
@@ -281052,32 +280908,8 @@
         },
         {
           "center": [
-            4.172407,
-            7.544533
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "216",
-          "vertices": [
-            [
-              4.545085,
-              8.05748
-            ],
-            [
-              3.736068,
-              7.469695
-            ],
-            [
-              4.236068,
-              7.106424
-            ]
-          ]
-        },
-        {
-          "center": [
             4.672407,
-            6.005691
+            1.025894
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -281086,15 +280918,15 @@
           "vertices": [
             [
               5.045085,
-              6.518638
+              1.538842
             ],
             [
               4.236068,
-              5.930853
+              0.951056
             ],
             [
               4.736068,
-              5.567582
+              0.587785
             ]
           ]
         },
@@ -281124,32 +280956,56 @@
         },
         {
           "center": [
-            1.412023,
-            6.714567
+            5.981424,
+            5.054635
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "216",
           "vertices": [
             [
-              0.809017,
-              6.518638
+              6.354102,
+              5.567582
             ],
             [
-              1.809017,
-              6.518638
+              5.545085,
+              4.979797
             ],
             [
-              1.618034,
-              7.106424
+              6.045085,
+              4.616525
             ]
           ]
         },
         {
           "center": [
-            2.22104,
-            1.146985
+            6.481424,
+            3.515793
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
+            [
+              6.854102,
+              4.02874
+            ],
+            [
+              6.045085,
+              3.440955
+            ],
+            [
+              6.545085,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.245356,
+            3.515793
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -281158,22 +281014,70 @@
           "vertices": [
             [
               1.618034,
-              0.951056
+              4.02874
             ],
             [
-              2.618034,
-              0.951056
+              0.809017,
+              3.440955
             ],
+            [
+              1.309017,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.054373,
+            1.025894
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
             [
               2.427051,
               1.538842
+            ],
+            [
+              1.618034,
+              0.951056
+            ],
+            [
+              2.118034,
+              0.587785
             ]
           ]
         },
         {
           "center": [
-            4.839074,
-            1.146985
+            3.054373,
+            6.005691
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              2.618034,
+              5.930853
+            ],
+            [
+              3.118034,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.86339,
+            3.515793
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -281182,14 +281086,62 @@
           "vertices": [
             [
               4.236068,
-              0.951056
+              4.02874
             ],
             [
-              5.236068,
-              0.951056
+              3.427051,
+              3.440955
             ],
+            [
+              3.927051,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.672407,
+            6.005691
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
             [
               5.045085,
+              6.518638
+            ],
+            [
+              4.236068,
+              5.930853
+            ],
+            [
+              4.736068,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.981424,
+            1.976951
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
+            [
+              6.354102,
+              2.489898
+            ],
+            [
+              5.545085,
+              1.902113
+            ],
+            [
+              6.045085,
               1.538842
             ]
           ]
@@ -281220,6 +281172,30 @@
         },
         {
           "center": [
+            8.099458,
+            3.515793
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "216",
+          "vertices": [
+            [
+              8.472136,
+              4.02874
+            ],
+            [
+              7.663119,
+              3.440955
+            ],
+            [
+              8.163119,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
             0.809017,
             5.884601
           ],
@@ -281244,80 +281220,32 @@
         },
         {
           "center": [
-            1.309017,
-            4.345759
+            2.927051,
+            7.423443
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "252",
           "vertices": [
-            [
-              1.309017,
-              4.979797
-            ],
-            [
-              1.0,
-              4.02874
-            ],
-            [
-              1.618034,
-              4.02874
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.490712,
-            3.002845
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              2.118034,
-              2.489898
-            ],
             [
               2.927051,
-              3.077683
+              8.05748
             ],
             [
-              2.427051,
-              3.440955
+              2.618034,
+              7.106424
+            ],
+            [
+              3.236068,
+              7.106424
             ]
           ]
         },
         {
           "center": [
-            3.427051,
-            5.884601
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              3.118034,
-              5.567582
-            ],
-            [
-              3.736068,
-              5.567582
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.608746,
-            4.541687
+            4.236068,
+            0.317019
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -281326,87 +281254,15 @@
           "vertices": [
             [
               4.236068,
-              4.02874
+              0.951056
             ],
             [
-              5.045085,
-              4.616525
+              3.927051,
+              0.0
             ],
             [
               4.545085,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.372678,
-            4.541687
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              0.0,
-              4.02874
-            ],
-            [
-              0.809017,
-              4.616525
-            ],
-            [
-              0.309017,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.990712,
-            4.541687
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              1.618034,
-              4.02874
-            ],
-            [
-              2.427051,
-              4.616525
-            ],
-            [
-              1.927051,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.990712,
-            4.541687
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              2.618034,
-              4.02874
-            ],
-            [
-              3.427051,
-              4.616525
-            ],
-            [
-              2.927051,
-              4.979797
+              0.0
             ]
           ]
         },
@@ -281415,7 +281271,7 @@
             4.236068,
             3.394702
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "252",
@@ -281439,7 +281295,7 @@
             5.045085,
             5.884601
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "252",
@@ -281454,6 +281310,102 @@
             ],
             [
               5.354102,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.354102,
+            1.855861
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "252",
+          "vertices": [
+            [
+              6.354102,
+              2.489898
+            ],
+            [
+              6.045085,
+              1.538842
+            ],
+            [
+              6.663119,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.118034,
+            1.855861
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "252",
+          "vertices": [
+            [
+              2.118034,
+              2.489898
+            ],
+            [
+              1.809017,
+              1.538842
+            ],
+            [
+              2.427051,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.118034,
+            4.933544
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "252",
+          "vertices": [
+            [
+              2.118034,
+              5.567582
+            ],
+            [
+              1.809017,
+              4.616525
+            ],
+            [
+              2.427051,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.427051,
+            5.884601
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "252",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              3.118034,
+              5.567582
+            ],
+            [
+              3.736068,
               5.567582
             ]
           ]
@@ -281508,56 +281460,8 @@
         },
         {
           "center": [
-            6.354102,
-            4.933544
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              6.354102,
-              5.567582
-            ],
-            [
-              6.045085,
-              4.616525
-            ],
-            [
-              6.663119,
-              4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.72678,
-            3.002845
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              6.354102,
-              2.489898
-            ],
-            [
-              7.163119,
-              3.077683
-            ],
-            [
-              6.663119,
-              3.440955
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.22678,
-            4.541687
+            6.854102,
+            3.394702
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -281569,12 +281473,12 @@
               4.02874
             ],
             [
-              7.663119,
-              4.616525
+              6.545085,
+              3.077683
             ],
             [
               7.163119,
-              4.979797
+              3.077683
             ]
           ]
         },
@@ -281604,8 +281508,8 @@
         },
         {
           "center": [
-            0.872678,
-            5.054635
+            0.372678,
+            3.515793
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -281613,16 +281517,112 @@
           "orientation_token": "288",
           "vertices": [
             [
-              0.5,
-              5.567582
+              0.0,
+              4.02874
+            ],
+            [
+              0.309017,
+              3.077683
             ],
             [
               0.809017,
-              4.616525
+              3.440955
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.181695,
+            6.005691
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              0.809017,
+              6.518638
             ],
             [
-              1.309017,
-              4.979797
+              1.118034,
+              5.567582
+            ],
+            [
+              1.618034,
+              5.930853
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.990712,
+            3.515793
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              2.618034,
+              4.02874
+            ],
+            [
+              2.927051,
+              3.077683
+            ],
+            [
+              3.427051,
+              3.440955
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.799729,
+            6.005691
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              3.736068,
+              5.567582
+            ],
+            [
+              4.236068,
+              5.930853
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.22678,
+            3.515793
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              6.854102,
+              4.02874
+            ],
+            [
+              7.163119,
+              3.077683
+            ],
+            [
+              7.663119,
+              3.440955
             ]
           ]
         },
@@ -281631,7 +281631,7 @@
             2.490712,
             5.054635
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "288",
@@ -281652,10 +281652,34 @@
         },
         {
           "center": [
+            3.299729,
+            7.544533
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              2.927051,
+              8.05748
+            ],
+            [
+              3.236068,
+              7.106424
+            ],
+            [
+              3.736068,
+              7.469695
+            ]
+          ]
+        },
+        {
+          "center": [
             3.799729,
             1.025894
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "288",
@@ -281671,54 +281695,6 @@
             [
               4.236068,
               0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.854102,
-            4.662778
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "288",
-          "vertices": [
-            [
-              6.854102,
-              4.02874
-            ],
-            [
-              7.163119,
-              4.979797
-            ],
-            [
-              6.545085,
-              4.979797
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.372678,
-            3.515793
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "288",
-          "vertices": [
-            [
-              0.0,
-              4.02874
-            ],
-            [
-              0.309017,
-              3.077683
-            ],
-            [
-              0.809017,
-              3.440955
             ]
           ]
         },
@@ -281772,8 +281748,8 @@
         },
         {
           "center": [
-            5.545085,
-            0.634037
+            5.917763,
+            7.544533
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -281782,22 +281758,22 @@
           "vertices": [
             [
               5.545085,
-              0.0
+              8.05748
             ],
             [
               5.854102,
-              0.951056
+              7.106424
             ],
             [
-              5.236068,
-              0.951056
+              6.354102,
+              7.469695
             ]
           ]
         },
         {
           "center": [
-            6.354102,
-            1.221823
+            6.417763,
+            1.025894
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -281805,208 +281781,40 @@
           "orientation_token": "288",
           "vertices": [
             [
+              6.045085,
+              1.538842
+            ],
+            [
               6.354102,
               0.587785
-            ],
-            [
-              6.663119,
-              1.538842
-            ],
-            [
-              6.045085,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.354102,
-            6.201619
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "288",
-          "vertices": [
-            [
-              6.354102,
-              5.567582
-            ],
-            [
-              6.663119,
-              6.518638
-            ],
-            [
-              6.045085,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.554373,
-            0.512947
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              2.927051,
-              0.0
-            ],
-            [
-              2.618034,
-              0.951056
-            ],
-            [
-              2.118034,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.054373,
-            2.051789
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              3.427051,
-              1.538842
-            ],
-            [
-              3.118034,
-              2.489898
-            ],
-            [
-              2.618034,
-              2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.672407,
-            2.051789
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              5.045085,
-              1.538842
-            ],
-            [
-              4.736068,
-              2.489898
-            ],
-            [
-              4.236068,
-              2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.172407,
-            0.512947
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              5.545085,
-              0.0
-            ],
-            [
-              5.236068,
-              0.951056
-            ],
-            [
-              4.736068,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.648091,
-            1.342913
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              5.045085,
-              1.538842
-            ],
-            [
-              5.854102,
-              0.951056
-            ],
-            [
-              6.045085,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.981424,
-            6.080529
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              6.354102,
-              5.567582
-            ],
-            [
-              6.045085,
-              6.518638
-            ],
-            [
-              5.545085,
-              6.155367
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.790441,
-            5.492744
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              7.163119,
-              4.979797
             ],
             [
               6.854102,
-              5.930853
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.603006,
+            3.832812
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              0.0,
+              4.02874
             ],
             [
-              6.354102,
-              5.567582
+              0.809017,
+              3.440955
+            ],
+            [
+              1.0,
+              4.02874
             ]
           ]
         },
@@ -282015,7 +281823,7 @@
             1.412023,
             1.342913
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "324",
@@ -282036,25 +281844,49 @@
         },
         {
           "center": [
-            3.030057,
-            1.342913
+            2.72104,
+            5.371654
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "324",
           "vertices": [
             [
-              2.427051,
-              1.538842
+              2.118034,
+              5.567582
             ],
             [
-              3.236068,
-              0.951056
+              2.927051,
+              4.979797
             ],
             [
-              3.427051,
-              1.538842
+              3.118034,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.530057,
+            2.881755
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              2.927051,
+              3.077683
+            ],
+            [
+              3.736068,
+              2.489898
+            ],
+            [
+              3.927051,
+              3.077683
             ]
           ]
         },
@@ -282063,7 +281895,7 @@
             4.030057,
             1.342913
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "324",
@@ -282084,8 +281916,56 @@
         },
         {
           "center": [
-            7.290441,
-            2.051789
+            4.030057,
+            6.32271
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              4.236068,
+              5.930853
+            ],
+            [
+              4.427051,
+              6.518638
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.957108,
+            5.371654
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              6.354102,
+              5.567582
+            ],
+            [
+              7.163119,
+              4.979797
+            ],
+            [
+              7.354102,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.412023,
+            6.32271
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -282093,16 +281973,328 @@
           "orientation_token": "324",
           "vertices": [
             [
-              7.663119,
+              0.809017,
+              6.518638
+            ],
+            [
+              1.618034,
+              5.930853
+            ],
+            [
+              1.809017,
+              6.518638
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.22104,
+            3.832812
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              1.618034,
+              4.02874
+            ],
+            [
+              2.427051,
+              3.440955
+            ],
+            [
+              2.618034,
+              4.02874
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.530057,
+            7.861552
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              2.927051,
+              8.05748
+            ],
+            [
+              3.736068,
+              7.469695
+            ],
+            [
+              3.927051,
+              8.05748
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.839074,
+            3.832812
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              4.236068,
+              4.02874
+            ],
+            [
+              5.045085,
+              3.440955
+            ],
+            [
+              5.236068,
+              4.02874
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.648091,
+            1.342913
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              5.045085,
               1.538842
             ],
             [
-              7.354102,
+              5.854102,
+              0.951056
+            ],
+            [
+              6.045085,
+              1.538842
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.766125,
+            2.881755
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              7.163119,
+              3.077683
+            ],
+            [
+              7.972136,
               2.489898
             ],
             [
+              8.163119,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.490712,
+            3.002845
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              2.118034,
+              2.489898
+            ],
+            [
+              2.927051,
+              3.077683
+            ],
+            [
+              2.427051,
+              3.440955
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.299729,
+            0.512947
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              2.927051,
+              0.0
+            ],
+            [
+              3.736068,
+              0.587785
+            ],
+            [
+              3.236068,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.799729,
+            7.031586
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              4.236068,
+              7.106424
+            ],
+            [
+              3.736068,
+              7.469695
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.608746,
+            4.541687
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              4.236068,
+              4.02874
+            ],
+            [
+              5.045085,
+              4.616525
+            ],
+            [
+              4.545085,
+              4.979797
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.108746,
+            3.002845
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              4.736068,
+              2.489898
+            ],
+            [
+              5.545085,
+              3.077683
+            ],
+            [
+              5.045085,
+              3.440955
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.917763,
+            0.512947
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              5.545085,
+              0.0
+            ],
+            [
+              6.354102,
+              0.587785
+            ],
+            [
+              5.854102,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.417763,
+            7.031586
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              6.045085,
+              6.518638
+            ],
+            [
               6.854102,
-              2.126627
+              7.106424
+            ],
+            [
+              6.354102,
+              7.469695
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.372678,
+            4.541687
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              0.0,
+              4.02874
+            ],
+            [
+              0.809017,
+              4.616525
+            ],
+            [
+              0.309017,
+              4.979797
             ]
           ]
         },
@@ -282111,7 +282303,7 @@
             1.181695,
             2.051789
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "36",
@@ -282132,80 +282324,8 @@
         },
         {
           "center": [
-            3.633062,
-            6.910495
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              4.236068,
-              7.106424
-            ],
-            [
-              3.236068,
-              7.106424
-            ],
-            [
-              3.427051,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.251096,
-            6.910495
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              6.854102,
-              7.106424
-            ],
-            [
-              5.854102,
-              7.106424
-            ],
-            [
-              6.045085,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.060113,
-            1.342913
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              7.663119,
-              1.538842
-            ],
-            [
-              6.663119,
-              1.538842
-            ],
-            [
-              6.854102,
-              0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.299729,
-            0.512947
+            2.990712,
+            4.541687
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -282213,16 +282333,16 @@
           "orientation_token": "36",
           "vertices": [
             [
+              2.618034,
+              4.02874
+            ],
+            [
+              3.427051,
+              4.616525
+            ],
+            [
               2.927051,
-              0.0
-            ],
-            [
-              3.736068,
-              0.587785
-            ],
-            [
-              3.236068,
-              0.951056
+              4.979797
             ]
           ]
         },
@@ -282252,145 +282372,25 @@
         },
         {
           "center": [
-            4.299729,
-            0.512947
+            7.22678,
+            4.541687
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "36",
           "vertices": [
-            [
-              3.927051,
-              0.0
-            ],
-            [
-              4.736068,
-              0.587785
-            ],
-            [
-              4.236068,
-              0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.917763,
-            0.512947
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              5.545085,
-              0.0
-            ],
-            [
-              6.354102,
-              0.587785
-            ],
-            [
-              5.854102,
-              0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.417763,
-            2.051789
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              6.045085,
-              1.538842
-            ],
             [
               6.854102,
-              2.126627
-            ],
-            [
-              6.354102,
-              2.489898
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.809017,
-            2.172879
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              0.809017,
-              1.538842
-            ],
-            [
-              1.118034,
-              2.489898
-            ],
-            [
-              0.5,
-              2.489898
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.245356,
-            3.515793
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              1.618034,
               4.02874
             ],
             [
-              0.809017,
-              3.440955
-            ],
-            [
-              1.309017,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.745356,
-            5.054635
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              2.118034,
-              5.567582
-            ],
-            [
-              1.309017,
-              4.979797
-            ],
-            [
-              1.809017,
+              7.663119,
               4.616525
+            ],
+            [
+              7.163119,
+              4.979797
             ]
           ]
         },
@@ -282420,8 +282420,8 @@
         },
         {
           "center": [
-            2.927051,
-            0.634037
+            2.118034,
+            6.201619
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -282429,40 +282429,16 @@
           "orientation_token": "72",
           "vertices": [
             [
-              2.927051,
-              0.0
+              2.118034,
+              5.567582
             ],
             [
-              3.236068,
-              0.951056
+              2.427051,
+              6.518638
             ],
             [
-              2.618034,
-              0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.927051,
-            3.711721
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              2.927051,
-              3.077683
-            ],
-            [
-              3.236068,
-              4.02874
-            ],
-            [
-              2.618034,
-              4.02874
+              1.809017,
+              6.518638
             ]
           ]
         },
@@ -282492,10 +282468,154 @@
         },
         {
           "center": [
-            4.236068,
+            5.545085,
+            0.634037
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              5.545085,
+              0.0
+            ],
+            [
+              5.854102,
+              0.951056
+            ],
+            [
+              5.236068,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.545085,
+            3.711721
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              5.545085,
+              3.077683
+            ],
+            [
+              5.854102,
+              4.02874
+            ],
+            [
+              5.236068,
+              4.02874
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.854102,
             4.662778
           ],
           "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              6.854102,
+              4.02874
+            ],
+            [
+              7.163119,
+              4.979797
+            ],
+            [
+              6.545085,
+              4.979797
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.663119,
+            2.172879
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              7.663119,
+              1.538842
+            ],
+            [
+              7.972136,
+              2.489898
+            ],
+            [
+              7.354102,
+              2.489898
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.809017,
+            2.172879
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              0.809017,
+              1.538842
+            ],
+            [
+              1.118034,
+              2.489898
+            ],
+            [
+              0.5,
+              2.489898
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.927051,
+            0.634037
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thick",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              2.927051,
+              0.0
+            ],
+            [
+              3.236068,
+              0.951056
+            ],
+            [
+              2.618034,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.236068,
+            4.662778
+          ],
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thick",
           "orientation_token": "72",
@@ -282516,80 +282636,8 @@
         },
         {
           "center": [
-            5.481424,
-            3.515793
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              5.854102,
-              4.02874
-            ],
-            [
-              5.045085,
-              3.440955
-            ],
-            [
-              5.545085,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.481424,
-            3.515793
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              6.854102,
-              4.02874
-            ],
-            [
-              6.045085,
-              3.440955
-            ],
-            [
-              6.545085,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            8.099458,
-            3.515793
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              8.472136,
-              4.02874
-            ],
-            [
-              7.663119,
-              3.440955
-            ],
-            [
-              8.163119,
-              3.077683
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.86339,
-            3.515793
+            4.236068,
+            7.740461
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -282598,15 +282646,15 @@
           "vertices": [
             [
               4.236068,
-              4.02874
+              7.106424
             ],
             [
-              3.427051,
-              3.440955
+              4.545085,
+              8.05748
             ],
             [
               3.927051,
-              3.077683
+              8.05748
             ]
           ]
         },
@@ -282636,8 +282684,8 @@
         },
         {
           "center": [
-            5.981424,
-            5.054635
+            6.354102,
+            6.201619
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -282649,60 +282697,12 @@
               5.567582
             ],
             [
-              5.545085,
-              4.979797
+              6.663119,
+              6.518638
             ],
             [
               6.045085,
-              4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.163119,
-            3.711721
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              7.163119,
-              3.077683
-            ],
-            [
-              7.472136,
-              4.02874
-            ],
-            [
-              6.854102,
-              4.02874
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.663119,
-            2.172879
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thick",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              7.663119,
-              1.538842
-            ],
-            [
-              7.972136,
-              2.489898
-            ],
-            [
-              7.354102,
-              2.489898
+              6.518638
             ]
           ]
         },
@@ -282732,8 +282732,8 @@
         },
         {
           "center": [
-            2.927051,
-            1.659932
+            1.618034,
+            5.688672
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -282741,40 +282741,16 @@
           "orientation_token": "0",
           "vertices": [
             [
-              2.427051,
-              1.538842
+              1.118034,
+              5.567582
             ],
             [
-              3.427051,
-              1.538842
+              2.118034,
+              5.567582
             ],
             [
-              2.927051,
-              1.902113
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.736068,
-            7.227514
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              3.236068,
-              7.106424
-            ],
-            [
-              4.236068,
-              7.106424
-            ],
-            [
-              3.736068,
-              7.469695
+              1.618034,
+              5.930853
             ]
           ]
         },
@@ -282804,79 +282780,7 @@
         },
         {
           "center": [
-            5.045085,
-            3.198774
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              4.545085,
-              3.077683
-            ],
-            [
-              5.545085,
-              3.077683
-            ],
-            [
-              5.045085,
-              3.440955
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.854102,
-            5.688672
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              5.354102,
-              5.567582
-            ],
-            [
-              6.354102,
-              5.567582
-            ],
-            [
-              5.854102,
-              5.930853
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.354102,
-            7.227514
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              5.854102,
-              7.106424
-            ],
-            [
-              6.854102,
-              7.106424
-            ],
-            [
-              6.354102,
-              7.469695
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.618034,
+            2.618034,
             5.688672
           ],
           "chirality_token": "right",
@@ -282885,47 +282789,119 @@
           "orientation_token": "0",
           "vertices": [
             [
-              1.118034,
-              5.567582
-            ],
-            [
               2.118034,
               5.567582
             ],
             [
-              1.618034,
+              3.118034,
+              5.567582
+            ],
+            [
+              2.618034,
               5.930853
             ]
           ]
         },
         {
           "center": [
-            0.539345,
-            5.054635
+            3.427051,
+            3.198774
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "108",
+          "orientation_token": "0",
           "vertices": [
             [
-              0.809017,
-              4.616525
+              2.927051,
+              3.077683
             ],
             [
-              0.5,
-              5.567582
+              3.927051,
+              3.077683
             ],
             [
-              0.309017,
-              4.979797
+              3.427051,
+              3.440955
             ]
           ]
         },
         {
           "center": [
-            2.157379,
-            5.054635
+            5.545085,
+            1.659932
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              5.045085,
+              1.538842
+            ],
+            [
+              6.045085,
+              1.538842
+            ],
+            [
+              5.545085,
+              1.902113
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.854102,
+            5.688672
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              6.354102,
+              5.567582
+            ],
+            [
+              7.354102,
+              5.567582
+            ],
+            [
+              6.854102,
+              5.930853
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.663119,
+            3.198774
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "0",
+          "vertices": [
+            [
+              7.163119,
+              3.077683
+            ],
+            [
+              8.163119,
+              3.077683
+            ],
+            [
+              7.663119,
+              3.440955
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.657379,
+            3.515793
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -282933,16 +282909,16 @@
           "orientation_token": "108",
           "vertices": [
             [
+              2.927051,
+              3.077683
+            ],
+            [
+              2.618034,
+              4.02874
+            ],
+            [
               2.427051,
-              4.616525
-            ],
-            [
-              2.118034,
-              5.567582
-            ],
-            [
-              1.927051,
-              4.979797
+              3.440955
             ]
           ]
         },
@@ -282972,6 +282948,30 @@
         },
         {
           "center": [
+            4.775413,
+            5.054635
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              5.045085,
+              4.616525
+            ],
+            [
+              4.736068,
+              5.567582
+            ],
+            [
+              4.545085,
+              4.979797
+            ]
+          ]
+        },
+        {
+          "center": [
             6.08443,
             1.025894
           ],
@@ -282996,97 +282996,121 @@
         },
         {
           "center": [
-            6.893447,
-            3.515793
+            1.848362,
+            6.005691
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "108",
           "vertices": [
             [
-              7.163119,
+              2.118034,
+              5.567582
+            ],
+            [
+              1.809017,
+              6.518638
+            ],
+            [
+              1.618034,
+              5.930853
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.966396,
+            7.544533
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              4.236068,
+              7.106424
+            ],
+            [
+              3.927051,
+              8.05748
+            ],
+            [
+              3.736068,
+              7.469695
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.275413,
+            3.515793
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "108",
+          "vertices": [
+            [
+              5.545085,
               3.077683
             ],
             [
-              6.854102,
+              5.236068,
               4.02874
             ],
             [
-              6.663119,
+              5.045085,
               3.440955
             ]
           ]
         },
         {
           "center": [
-            1.348362,
-            2.564736
+            1.951367,
+            3.636883
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "108",
+          "orientation_token": "144",
           "vertices": [
             [
+              2.427051,
+              3.440955
+            ],
+            [
               1.618034,
-              2.126627
+              4.02874
             ],
             [
-              1.309017,
-              3.077683
-            ],
-            [
-              1.118034,
-              2.489898
+              1.809017,
+              3.440955
             ]
           ]
         },
         {
           "center": [
-            2.657379,
-            3.515793
+            3.260384,
+            2.685826
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "108",
+          "orientation_token": "144",
           "vertices": [
+            [
+              3.736068,
+              2.489898
+            ],
             [
               2.927051,
               3.077683
             ],
             [
-              2.618034,
-              4.02874
-            ],
-            [
-              2.427051,
-              3.440955
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.775413,
-            5.054635
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "108",
-          "vertices": [
-            [
-              5.045085,
-              4.616525
-            ],
-            [
-              4.736068,
-              5.567582
-            ],
-            [
-              4.545085,
-              4.979797
+              3.118034,
+              2.489898
             ]
           ]
         },
@@ -283116,6 +283140,30 @@
         },
         {
           "center": [
+            6.687435,
+            5.175725
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "144",
+          "vertices": [
+            [
+              7.163119,
+              4.979797
+            ],
+            [
+              6.354102,
+              5.567582
+            ],
+            [
+              6.545085,
+              4.979797
+            ]
+          ]
+        },
+        {
+          "center": [
             7.496452,
             2.685826
           ],
@@ -283140,8 +283188,8 @@
         },
         {
           "center": [
-            0.64235,
-            2.685826
+            1.14235,
+            4.224668
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -283149,23 +283197,23 @@
           "orientation_token": "144",
           "vertices": [
             [
-              1.118034,
-              2.489898
+              1.618034,
+              4.02874
             ],
             [
-              0.309017,
-              3.077683
+              0.809017,
+              4.616525
             ],
             [
-              0.5,
-              2.489898
+              1.0,
+              4.02874
             ]
           ]
         },
         {
           "center": [
             1.951367,
-            3.636883
+            6.714567
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -283174,22 +283222,22 @@
           "vertices": [
             [
               2.427051,
-              3.440955
+              6.518638
             ],
             [
               1.618034,
-              4.02874
+              7.106424
             ],
             [
               1.809017,
-              3.440955
+              6.518638
             ]
           ]
         },
         {
           "center": [
-            2.760384,
-            1.146985
+            4.569401,
+            1.73477
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -283197,23 +283245,23 @@
           "orientation_token": "144",
           "vertices": [
             [
-              3.236068,
-              0.951056
-            ],
-            [
-              2.427051,
+              5.045085,
               1.538842
             ],
             [
-              2.618034,
-              0.951056
+              4.236068,
+              2.126627
+            ],
+            [
+              4.427051,
+              1.538842
             ]
           ]
         },
         {
           "center": [
-            3.260384,
-            2.685826
+            4.569401,
+            6.714567
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -283221,64 +283269,88 @@
           "orientation_token": "144",
           "vertices": [
             [
-              3.736068,
-              2.489898
+              5.045085,
+              6.518638
             ],
             [
-              2.927051,
-              3.077683
+              4.236068,
+              7.106424
             ],
+            [
+              4.427051,
+              6.518638
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.618034,
+            2.368808
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "180",
+          "vertices": [
             [
               3.118034,
               2.489898
+            ],
+            [
+              2.118034,
+              2.489898
+            ],
+            [
+              2.618034,
+              2.126627
             ]
           ]
         },
         {
           "center": [
-            4.069401,
-            5.175725
+            3.427051,
+            4.858706
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "144",
+          "orientation_token": "180",
           "vertices": [
-            [
-              4.545085,
-              4.979797
-            ],
-            [
-              3.736068,
-              5.567582
-            ],
             [
               3.927051,
               4.979797
+            ],
+            [
+              2.927051,
+              4.979797
+            ],
+            [
+              3.427051,
+              4.616525
             ]
           ]
         },
         {
           "center": [
-            6.687435,
-            5.175725
+            5.545085,
+            6.397548
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "144",
+          "orientation_token": "180",
           "vertices": [
             [
-              7.163119,
-              4.979797
+              6.045085,
+              6.518638
             ],
             [
-              6.354102,
-              5.567582
+              5.045085,
+              6.518638
             ],
             [
-              6.545085,
-              4.979797
+              5.545085,
+              6.155367
             ]
           ]
         },
@@ -283308,55 +283380,31 @@
         },
         {
           "center": [
-            2.118034,
-            0.829966
+            7.663119,
+            4.858706
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "180",
           "vertices": [
             [
-              2.618034,
-              0.951056
+              8.163119,
+              4.979797
             ],
             [
-              1.618034,
-              0.951056
+              7.163119,
+              4.979797
             ],
             [
-              2.118034,
-              0.587785
+              7.663119,
+              4.616525
             ]
           ]
         },
         {
           "center": [
-            2.618034,
-            2.368808
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              3.118034,
-              2.489898
-            ],
-            [
-              2.118034,
-              2.489898
-            ],
-            [
-              2.618034,
-              2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.427051,
+            0.809017,
             4.858706
           ],
           "chirality_token": "right",
@@ -283365,16 +283413,40 @@
           "orientation_token": "180",
           "vertices": [
             [
-              3.927051,
+              1.309017,
               4.979797
             ],
             [
-              2.927051,
+              0.309017,
               4.979797
             ],
             [
-              3.427051,
+              0.809017,
               4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            1.618034,
+            2.368808
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "180",
+          "vertices": [
+            [
+              2.118034,
+              2.489898
+            ],
+            [
+              1.118034,
+              2.489898
+            ],
+            [
+              1.618034,
+              2.126627
             ]
           ]
         },
@@ -283404,82 +283476,10 @@
         },
         {
           "center": [
-            4.736068,
-            0.829966
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              5.236068,
-              0.951056
-            ],
-            [
-              4.236068,
-              0.951056
-            ],
-            [
-              4.736068,
-              0.587785
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.545085,
-            6.397548
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              6.045085,
-              6.518638
-            ],
-            [
-              5.045085,
-              6.518638
-            ],
-            [
-              5.545085,
-              6.155367
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.663119,
-            4.858706
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              8.163119,
-              4.979797
-            ],
-            [
-              7.163119,
-              4.979797
-            ],
-            [
-              7.663119,
-              4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
             3.093718,
             4.224668
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "216",
@@ -283500,82 +283500,10 @@
         },
         {
           "center": [
-            3.902735,
-            1.73477
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "216",
-          "vertices": [
-            [
-              4.236068,
-              2.126627
-            ],
-            [
-              3.427051,
-              1.538842
-            ],
-            [
-              4.045085,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.902735,
-            6.714567
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "216",
-          "vertices": [
-            [
-              4.236068,
-              7.106424
-            ],
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              4.045085,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.402735,
-            0.195928
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "216",
-          "vertices": [
-            [
-              4.736068,
-              0.587785
-            ],
-            [
-              3.927051,
-              0.0
-            ],
-            [
-              4.545085,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
             5.211752,
             2.685826
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "216",
@@ -283597,33 +283525,9 @@
         {
           "center": [
             6.520769,
-            1.73477
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "216",
-          "vertices": [
-            [
-              6.854102,
-              2.126627
-            ],
-            [
-              6.045085,
-              1.538842
-            ],
-            [
-              6.663119,
-              1.538842
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.520769,
             6.714567
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "216",
@@ -283647,7 +283551,7 @@
             7.329786,
             4.224668
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "216",
@@ -283668,25 +283572,73 @@
         },
         {
           "center": [
-            3.196723,
-            3.515793
+            0.975684,
+            2.685826
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "252",
+          "orientation_token": "216",
           "vertices": [
             [
-              3.236068,
-              4.02874
-            ],
-            [
-              2.927051,
+              1.309017,
               3.077683
             ],
             [
+              0.5,
+              2.489898
+            ],
+            [
+              1.118034,
+              2.489898
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.093718,
+            1.146985
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "216",
+          "vertices": [
+            [
               3.427051,
-              3.440955
+              1.538842
+            ],
+            [
+              2.618034,
+              0.951056
+            ],
+            [
+              3.236068,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.402735,
+            5.175725
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "216",
+          "vertices": [
+            [
+              4.736068,
+              5.567582
+            ],
+            [
+              3.927051,
+              4.979797
+            ],
+            [
+              4.545085,
+              4.979797
             ]
           ]
         },
@@ -283695,7 +283647,7 @@
             2.387706,
             6.005691
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "252",
@@ -283719,7 +283671,7 @@
             4.50574,
             7.544533
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "252",
@@ -283743,7 +283695,7 @@
             5.314757,
             1.976951
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "252",
@@ -283767,7 +283719,7 @@
             5.814757,
             3.515793
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "252",
@@ -283789,33 +283741,9 @@
         {
           "center": [
             6.623774,
-            1.025894
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "252",
-          "vertices": [
-            [
-              6.663119,
-              1.538842
-            ],
-            [
-              6.354102,
-              0.587785
-            ],
-            [
-              6.854102,
-              0.951056
-            ]
-          ]
-        },
-        {
-          "center": [
-            6.623774,
             6.005691
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "252",
@@ -283836,7 +283764,7 @@
         },
         {
           "center": [
-            7.432791,
+            1.578689,
             3.515793
           ],
           "chirality_token": "right",
@@ -283845,88 +283773,88 @@
           "orientation_token": "252",
           "vertices": [
             [
-              7.472136,
+              1.618034,
               4.02874
             ],
             [
-              7.163119,
+              1.309017,
               3.077683
             ],
             [
-              7.663119,
+              1.809017,
               3.440955
             ]
           ]
         },
         {
           "center": [
-            3.696723,
-            3.002845
+            2.387706,
+            1.025894
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "288",
+          "orientation_token": "252",
           "vertices": [
             [
-              3.427051,
-              3.440955
+              2.427051,
+              1.538842
             ],
             [
-              3.736068,
-              2.489898
+              2.118034,
+              0.587785
             ],
             [
-              3.927051,
-              3.077683
+              2.618034,
+              0.951056
             ]
           ]
         },
         {
           "center": [
-            5.814757,
-            4.541687
+            5.00574,
+            1.025894
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "288",
+          "orientation_token": "252",
           "vertices": [
             [
-              5.545085,
-              4.979797
+              5.045085,
+              1.538842
             ],
             [
-              5.854102,
-              4.02874
+              4.736068,
+              0.587785
+            ],
+            [
+              5.236068,
+              0.951056
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.314757,
+            5.054635
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "252",
+          "vertices": [
+            [
+              6.354102,
+              5.567582
             ],
             [
               6.045085,
               4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.123774,
-            5.492744
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "288",
-          "vertices": [
-            [
-              6.854102,
-              5.930853
             ],
             [
-              7.163119,
+              6.545085,
               4.979797
-            ],
-            [
-              7.354102,
-              5.567582
             ]
           ]
         },
@@ -283935,7 +283863,7 @@
             1.578689,
             4.541687
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "288",
@@ -283959,7 +283887,7 @@
             2.387706,
             7.031586
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "288",
@@ -283983,7 +283911,7 @@
             5.00574,
             7.031586
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "288",
@@ -284007,7 +283935,7 @@
             6.314757,
             3.002845
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "288",
@@ -284028,8 +283956,8 @@
         },
         {
           "center": [
-            7.932791,
-            3.002845
+            2.387706,
+            2.051789
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -284037,23 +283965,119 @@
           "orientation_token": "288",
           "vertices": [
             [
-              7.663119,
-              3.440955
-            ],
-            [
-              7.972136,
+              2.118034,
               2.489898
             ],
             [
-              8.163119,
-              3.077683
+              2.427051,
+              1.538842
+            ],
+            [
+              2.618034,
+              2.126627
             ]
           ]
         },
         {
           "center": [
-            1.784701,
-            2.881755
+            4.50574,
+            0.512947
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              4.236068,
+              0.951056
+            ],
+            [
+              4.545085,
+              0.0
+            ],
+            [
+              4.736068,
+              0.587785
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.314757,
+            6.080529
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              5.045085,
+              6.518638
+            ],
+            [
+              5.354102,
+              5.567582
+            ],
+            [
+              5.545085,
+              6.155367
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.814757,
+            4.541687
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              5.545085,
+              4.979797
+            ],
+            [
+              5.854102,
+              4.02874
+            ],
+            [
+              6.045085,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.623774,
+            2.051789
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "288",
+          "vertices": [
+            [
+              6.354102,
+              2.489898
+            ],
+            [
+              6.663119,
+              1.538842
+            ],
+            [
+              6.854102,
+              2.126627
+            ]
+          ]
+        },
+        {
+          "center": [
+            0.975684,
+            5.371654
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -284061,16 +284085,40 @@
           "orientation_token": "324",
           "vertices": [
             [
+              0.5,
+              5.567582
+            ],
+            [
               1.309017,
-              3.077683
+              4.979797
             ],
             [
-              2.118034,
-              2.489898
+              1.118034,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.093718,
+            6.910495
+          ],
+          "chirality_token": "left",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              2.618034,
+              7.106424
             ],
             [
-              1.927051,
-              3.077683
+              3.427051,
+              6.518638
+            ],
+            [
+              3.236068,
+              7.106424
             ]
           ]
         },
@@ -284100,10 +284148,34 @@
         },
         {
           "center": [
+            3.093718,
+            3.832812
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "324",
+          "vertices": [
+            [
+              2.618034,
+              4.02874
+            ],
+            [
+              3.427051,
+              3.440955
+            ],
+            [
+              3.236068,
+              4.02874
+            ]
+          ]
+        },
+        {
+          "center": [
             5.211752,
             5.371654
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "324",
@@ -284124,121 +284196,49 @@
         },
         {
           "center": [
-            5.711752,
-            6.910495
+            6.520769,
+            1.342913
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "324",
           "vertices": [
             [
-              5.236068,
-              7.106424
-            ],
-            [
               6.045085,
-              6.518638
+              1.538842
             ],
             [
-              5.854102,
-              7.106424
+              6.854102,
+              0.951056
+            ],
+            [
+              6.663119,
+              1.538842
             ]
           ]
         },
         {
           "center": [
-            6.520769,
-            4.420597
+            7.329786,
+            3.832812
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "324",
           "vertices": [
-            [
-              6.045085,
-              4.616525
-            ],
             [
               6.854102,
               4.02874
             ],
             [
-              6.663119,
-              4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
-            7.829786,
-            5.371654
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              7.354102,
-              5.567582
+              7.663119,
+              3.440955
             ],
             [
-              8.163119,
-              4.979797
-            ],
-            [
-              7.972136,
-              5.567582
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.975684,
-            5.371654
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              0.5,
-              5.567582
-            ],
-            [
-              1.309017,
-              4.979797
-            ],
-            [
-              1.118034,
-              5.567582
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.093718,
-            6.910495
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "324",
-          "vertices": [
-            [
-              2.618034,
-              7.106424
-            ],
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              3.236068,
-              7.106424
+              7.472136,
+              4.02874
             ]
           ]
         },
@@ -284292,78 +284292,6 @@
         },
         {
           "center": [
-            1.951367,
-            6.32271
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              1.618034,
-              5.930853
-            ],
-            [
-              2.427051,
-              6.518638
-            ],
-            [
-              1.809017,
-              6.518638
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.260384,
-            5.371654
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              2.927051,
-              4.979797
-            ],
-            [
-              3.736068,
-              5.567582
-            ],
-            [
-              3.118034,
-              5.567582
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.069401,
-            7.861552
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "36",
-          "vertices": [
-            [
-              3.736068,
-              7.469695
-            ],
-            [
-              4.545085,
-              8.05748
-            ],
-            [
-              3.927051,
-              8.05748
-            ]
-          ]
-        },
-        {
-          "center": [
             4.569401,
             1.342913
           ],
@@ -284412,49 +284340,121 @@
         },
         {
           "center": [
-            5.378418,
-            3.832812
+            1.951367,
+            4.420597
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              1.618034,
+              4.02874
+            ],
+            [
+              2.427051,
+              4.616525
+            ],
+            [
+              1.809017,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.260384,
+            5.371654
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              2.927051,
+              4.979797
+            ],
+            [
+              3.736068,
+              5.567582
+            ],
+            [
+              3.118034,
+              5.567582
+            ]
+          ]
+        },
+        {
+          "center": [
+            5.378418,
+            6.910495
+          ],
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "36",
           "vertices": [
             [
               5.045085,
-              3.440955
+              6.518638
             ],
             [
               5.854102,
-              4.02874
+              7.106424
             ],
             [
               5.236068,
-              4.02874
+              7.106424
             ]
           ]
         },
         {
           "center": [
-            1.039345,
-            4.541687
+            6.687435,
+            2.881755
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
-          "orientation_token": "72",
+          "orientation_token": "36",
           "vertices": [
             [
-              1.0,
-              4.02874
+              6.354102,
+              2.489898
             ],
             [
-              1.309017,
+              7.163119,
+              3.077683
+            ],
+            [
+              6.545085,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            7.496452,
+            5.371654
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "36",
+          "vertices": [
+            [
+              7.163119,
               4.979797
             ],
             [
-              0.809017,
-              4.616525
+              7.972136,
+              5.567582
+            ],
+            [
+              7.354102,
+              5.567582
             ]
           ]
         },
@@ -284479,78 +284479,6 @@
             [
               1.618034,
               2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.848362,
-            7.031586
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              1.809017,
-              6.518638
-            ],
-            [
-              2.118034,
-              7.469695
-            ],
-            [
-              1.618034,
-              7.106424
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.657379,
-            4.541687
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              2.618034,
-              4.02874
-            ],
-            [
-              2.927051,
-              4.979797
-            ],
-            [
-              2.427051,
-              4.616525
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.157379,
-            6.080529
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              3.118034,
-              5.567582
-            ],
-            [
-              3.427051,
-              6.518638
-            ],
-            [
-              2.927051,
-              6.155367
             ]
           ]
         },
@@ -284580,34 +284508,10 @@
         },
         {
           "center": [
-            6.08443,
-            2.051789
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "kind": "tuebingen-thin",
-          "orientation_token": "72",
-          "vertices": [
-            [
-              6.045085,
-              1.538842
-            ],
-            [
-              6.354102,
-              2.489898
-            ],
-            [
-              5.854102,
-              2.126627
-            ]
-          ]
-        },
-        {
-          "center": [
             5.275413,
             4.541687
           ],
-          "chirality_token": "right",
+          "chirality_token": "left",
           "decoration_tokens": null,
           "kind": "tuebingen-thin",
           "orientation_token": "72",
@@ -284623,6 +284527,102 @@
             [
               5.045085,
               4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            2.657379,
+            4.541687
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              2.618034,
+              4.02874
+            ],
+            [
+              2.927051,
+              4.979797
+            ],
+            [
+              2.427051,
+              4.616525
+            ]
+          ]
+        },
+        {
+          "center": [
+            3.466396,
+            7.031586
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              3.427051,
+              6.518638
+            ],
+            [
+              3.736068,
+              7.469695
+            ],
+            [
+              3.236068,
+              7.106424
+            ]
+          ]
+        },
+        {
+          "center": [
+            4.775413,
+            3.002845
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              4.736068,
+              2.489898
+            ],
+            [
+              5.045085,
+              3.440955
+            ],
+            [
+              4.545085,
+              3.077683
+            ]
+          ]
+        },
+        {
+          "center": [
+            6.08443,
+            7.031586
+          ],
+          "chirality_token": "right",
+          "decoration_tokens": null,
+          "kind": "tuebingen-thin",
+          "orientation_token": "72",
+          "vertices": [
+            [
+              6.045085,
+              6.518638
+            ],
+            [
+              6.354102,
+              7.469695
+            ],
+            [
+              5.854102,
+              7.106424
             ]
           ]
         }

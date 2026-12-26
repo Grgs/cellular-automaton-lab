@@ -34,6 +34,7 @@ from backend.simulation import (
     aperiodic_socolar_12_fold,
     aperiodic_socolar_hexagonal,
     aperiodic_tridecagonal_13_fold,
+    aperiodic_tuebingen_triangle,
 )
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A2_GEOMETRY,
@@ -54,6 +55,7 @@ from backend.simulation.aperiodic_family_manifest import (
     THICK_RHOMB_KIND,
     THIN_RHOMB_KIND,
     TRIDECAGONAL_13_FOLD_GEOMETRY,
+    TUEBINGEN_TRIANGLE_GEOMETRY,
 )
 from backend.simulation.aperiodic_rhomb_multigrid import RhombMultigridTiling
 from backend.simulation.penrose import PENROSE_P3_OFFSETS
@@ -125,6 +127,7 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     AMMANN_A4_GEOMETRY: aperiodic_ammann_a4.describe_splits(),
     EQUITHIRDS_GEOMETRY: aperiodic_equithirds.describe_splits(),
     CONCH_GEOMETRY: aperiodic_conch.describe_splits(),
+    TUEBINGEN_TRIANGLE_GEOMETRY: aperiodic_tuebingen_triangle.describe_splits(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
