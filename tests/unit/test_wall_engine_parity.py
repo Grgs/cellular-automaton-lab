@@ -10,7 +10,8 @@ import json
 import math
 import tempfile
 import unittest
-from collections.abc import Collection, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from itertools import batched, compress, islice
 from pathlib import Path
 from typing import Any, ClassVar
@@ -19,7 +20,9 @@ from shapely import STRtree, union_all
 from shapely.geometry import Polygon
 
 from backend.rules import RuleRegistry
+from backend.simulation import aperiodic_penrose_p1
 from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
+from backend.simulation.aperiodic_support import AperiodicPatch
 from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
 from backend.simulation.periodic_neighbor_maps import installed_neighbor_map
 from backend.simulation.seeding.comparison import MAX_BOARD_CELLS, board_size_for
@@ -37,8 +40,10 @@ from tools.standalone_wall_data import (
     LINE_GRID_TILINGS,
     MAX_GRID_SIZE,
     MIN_GRID_SIZE,
+    SPLIT_STARTS,
     SPLIT_TILINGS,
     WINDOW_TILINGS,
+    patch_cell_counts,
     patch_depths,
     write_wall_data,
 )
@@ -216,6 +221,19 @@ def _surrounded(outlines: Sequence[Sequence[tuple[float, float]]]) -> list[bool]
         at not in reached or tile.boundary.intersection(edge.buffer(1e-4)).length < 1e-2
         for at, tile in enumerate(tiles)
     ]
+
+
+def _penrose_p1_names(depth: int, smaller_depth: int) -> dict[str, str]:
+    """What the cells of a board are called on a smaller one, which lies elsewhere."""
+    tiles = aperiodic_penrose_p1.patch_tiles(depth)
+    laid_over = aperiodic_penrose_p1.lay_over(tiles, depth, smaller_depth)
+    return dict(
+        zip(
+            map(aperiodic_penrose_p1.cell_id, tiles),
+            map(aperiodic_penrose_p1.cell_id, laid_over),
+            strict=True,
+        )
+    )
 
 
 def _unit_place(cell_id: str) -> tuple[str, int, int]:
@@ -713,30 +731,41 @@ class ComputedTilingParityTests(WallEngineTestCase):
         "taylor-socolar": 6,
         "dodecagonal-square-triangle": 50,
     }
+    # Where a larger patch lies elsewhere, how to lay it over a smaller one.
+    laid_over: ClassVar[dict[str, Callable[[int, int], AperiodicPatch]]] = {
+        "penrose-p1": aperiodic_penrose_p1.build_penrose_p1_patch,
+    }
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
     # Where corners lie on the sides of other tiles, so a side can have several neighbors.
     partly_shared_sides = ("ammann-a2", "ammann-a4")
 
     def _complete(
-        self,
-        geometry: str,
-        outlines: Sequence[Sequence[tuple[float, float]]],
-        neighbors: Sequence[Collection[object]],
+        self, geometry: str, outlines: Sequence[Sequence[tuple[float, float]]]
     ) -> list[bool]:
         """Whether each cell has every neighbor that it has in the whole tiling."""
         if geometry in self.partly_shared_sides:
             return _surrounded(outlines)
-        return [len(row) == len(own) for own, row in zip(outlines, neighbors, strict=True)]
+        # Counting neighbors is not enough: a pentagon in the notch of a star has two sides
+        # in common with it.
+        ends = [[(round(x, 3), round(y, 3)) for x, y in outline] for outline in outlines]
+        sides = [
+            [frozenset((corners[at - 1], corner)) for at, corner in enumerate(corners)]
+            for corners in ends
+        ]
+        uses = Counter(side for own in sides for side in own)
+        return [all(uses[side] == 2 for side in own) for own in sides]
 
     def test_tiles_computed_past_the_edge_are_those_of_a_larger_patch(self) -> None:
         requests: list[dict[str, Any]] = []
         patches = []
         for geometry in self.geometries:
-            patch = build_aperiodic_patch(
-                self.sharing_edges.get(geometry, geometry),
-                self.larger_depths.get(geometry, comparison_patch_depth(geometry) + 2),
-            )
+            usual = comparison_patch_depth(geometry)
+            larger = self.larger_depths.get(geometry, usual + 2)
+            if geometry in self.laid_over:
+                patch = self.laid_over[geometry](larger, usual)
+            else:
+                patch = build_aperiodic_patch(self.sharing_edges.get(geometry, geometry), larger)
             for corners in (False, True):
                 patches.append(patch)
                 requests.append(
@@ -801,9 +830,7 @@ class ComputedTilingParityTests(WallEngineTestCase):
                     compress(
                         keys,
                         self._complete(
-                            request["geometry"],
-                            [cell.vertices for cell in patch.cells],
-                            sharing,
+                            request["geometry"], [cell.vertices for cell in patch.cells]
                         ),
                     )
                 )
@@ -818,7 +845,40 @@ class ComputedTilingParityTests(WallEngineTestCase):
                     elif not touching <= set(found):
                         wrong += 1
                 self.assertEqual(wrong, 0)
-                self.assertGreater(inside, 0.8 * len(patch.cells))
+                self.assertGreater(inside, 0.75 * len(patch.cells))
+
+    def test_boards_of_every_depth_go_on_where_they_lie(self) -> None:
+        self.assertEqual(self.laid_over.keys(), SPLIT_STARTS.keys())
+        requests: list[dict[str, Any]] = []
+        expected = []
+        for geometry, lay_over in self.laid_over.items():
+            if geometry not in self.geometries:
+                continue
+            width, height, _ = board_size_for(geometry, 16)
+            for depth in patch_depths(geometry):
+                board = {cell.id for cell in build_aperiodic_patch(geometry, depth).cells}
+                larger = lay_over(depth + 1, depth).cells
+                # The whole board, and a fifth of what lies past it, on every side.
+                cells = [cell for cell in larger if cell.id in board]
+                self.assertEqual(len(cells), len(board))
+                cells += [cell for cell in larger if cell.id not in board][::5]
+                expected.append(cells)
+                size = {"width": width, "height": height, "patch_depth": depth}
+                requests.append({"geometry": geometry, "ids": [cell.id for cell in cells], **size})
+        for request, cells, actual in zip(
+            requests, expected, self._run_engine(tiles=requests)["tiles"], strict=True
+        ):
+            geometry, depth = request["geometry"], request["patch_depth"]
+            with self.subTest(geometry, depth=depth):
+                self.assertEqual(actual["on_board"], patch_cell_counts(geometry)[depth])
+                self.assertEqual(actual["names"], request["ids"])
+                self.assertEqual(actual["kinds"], [cell.kind for cell in cells])
+                farthest = max(
+                    math.dist(corner, other)
+                    for cell, outline in zip(cells, actual["outlines"], strict=True)
+                    for corner, other in zip(cell.vertices, outline, strict=True)
+                )
+                self.assertLess(farthest, 2e-6)
 
     def test_a_drawing_on_a_tiling_that_never_repeats_runs_past_the_edge(self) -> None:
         # As above, with the browser's board far smaller than the one Python runs on.
@@ -840,7 +900,6 @@ class ComputedTilingParityTests(WallEngineTestCase):
                     [(vertex["x"], vertex["y"]) for vertex in cell["vertices"]]
                     for cell in sharing["cells"]
                 ],
-                sharing["neighbors"],
             )
             inside = {
                 cell["id"]
@@ -851,6 +910,12 @@ class ComputedTilingParityTests(WallEngineTestCase):
                 # Every tile around a corner is there when each has all its own.
                 and (geometry not in self.sharing_edges or all(complete[near] for near in row))
             }
+            # The browser's board is the smallest, which may lie elsewhere.
+            names = (
+                _penrose_p1_names(comparison_patch_depth(geometry), 0)
+                if geometry == "penrose-p1"
+                else {}
+            )
             for rule, seed in rules.items():
                 result = run_filmstrip_request(
                     _filmstrip(rule, seed=seed, geometries=[geometry], grid_size=16, frames=16)
@@ -859,7 +924,7 @@ class ComputedTilingParityTests(WallEngineTestCase):
                 for frame in result["tilings"][0]["frames"]:
                     if not frame.keys() <= inside:
                         break
-                    frames.append(frame)
+                    frames.append({names.get(cell, cell): state for cell, state in frame.items()})
                 self.assertGreaterEqual(len(frames), 3, f"{rule} on {geometry}")
                 planes.append(
                     {

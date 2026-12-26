@@ -363,6 +363,8 @@ export interface TilingSplits {
     }[];
     /** The tiles around the middle, which are there again each time that they split. */
     start: [tile: number, ...place: SplitPlace][];
+    /** How far they have to be moved for that after growing; missing when they need not be. */
+    shift?: SplitPlace;
 }
 
 export interface TopologyPreview {

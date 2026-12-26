@@ -12,7 +12,7 @@ the Python engine.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -32,6 +32,7 @@ from backend.simulation import (
     aperiodic_harriss_9_fold,
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
+    aperiodic_penrose_p1,
     aperiodic_penrose_p2,
     aperiodic_robinson_triangles,
     aperiodic_socolar_12_fold,
@@ -54,6 +55,7 @@ from backend.simulation.aperiodic_family_manifest import (
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
     PENROSE_GEOMETRY,
+    PENROSE_P1_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     ROBINSON_TRIANGLES_GEOMETRY,
@@ -140,6 +142,11 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY: (aperiodic_dodecagonal_square_triangle.describe_splits()),
     PENROSE_P2_GEOMETRY: aperiodic_penrose_p2.describe_splits(),
     ROBINSON_TRIANGLES_GEOMETRY: aperiodic_robinson_triangles.describe_splits(),
+    PENROSE_P1_GEOMETRY: aperiodic_penrose_p1.describe_splits(),
+}
+# What else those need whose boards of different depths lie in different places.
+SPLIT_STARTS: Final[dict[str, Callable[[int], dict[str, Any]]]] = {
+    PENROSE_P1_GEOMETRY: aperiodic_penrose_p1.describe_start,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
@@ -245,6 +252,8 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     grids = LINE_GRID_TILINGS.get(geometry)
     windows = WINDOW_TILINGS.get(geometry)
     splits = SPLIT_TILINGS.get(geometry)
+    if splits and geometry in SPLIT_STARTS:
+        splits = {**splits, **SPLIT_STARTS[geometry](depth)}
     return {
         **header,
         **({"grids": grids} if grids else {}),

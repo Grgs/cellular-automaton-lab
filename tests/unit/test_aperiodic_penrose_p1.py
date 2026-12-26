@@ -3,6 +3,7 @@ from __future__ import annotations
 import cmath
 import math
 import unittest
+from collections import Counter
 
 from shapely import unary_union
 from shapely.geometry import Polygon
@@ -16,7 +17,10 @@ from backend.simulation.aperiodic_family_manifest import (
 from backend.simulation.aperiodic_penrose_p1 import (
     SEED,
     Tile,
+    lay_over,
+    middle_star,
     outline,
+    patch_tiles,
     position,
     substitute,
 )
@@ -81,6 +85,30 @@ class PenroseP1Tests(unittest.TestCase):
         self.assertEqual(len(grown), 1)
         self.assertAlmostEqual(grown[0].x, middle.x * PHI**2)
         self.assertAlmostEqual(grown[0].y, middle.y * PHI**2)
+
+    def test_each_patch_continues_the_smaller_ones(self) -> None:
+        larger = patch_tiles(5)
+        for depth in range(5):
+            with self.subTest(depth=depth):
+                # The same tiles with the same names, not only the same outlines.
+                self.assertLess(set(patch_tiles(depth)), set(lay_over(larger, 5, depth)))
+
+    def test_a_larger_patch_has_no_gaps_or_overlaps(self) -> None:
+        tiles = patch_tiles(5)
+        sides = Counter(
+            (corners[at - 1], corner)
+            for corners in map(outline, tiles)
+            for at, corner in enumerate(corners)
+        )
+        self.assertEqual(set(sides.values()), {1})
+        # The sides without a tile across are the rim: one ring around the middle star.
+        after = {start: end for start, end in sides if (end, start) not in sides}
+        rim = [next(iter(after))]
+        while (following := after[rim[-1]]) != rim[0]:
+            rim.append(following)
+        self.assertEqual(len(rim), len(after))
+        middle = position(middle_star(5).corner)
+        self.assertGreater(min(abs(position(corner) - middle) for corner in rim), 60)
 
     def test_the_tiling_is_penroses(self) -> None:
         """In internal space, the pentagons that point one way fill a regular pentagon.

@@ -136,7 +136,7 @@ export function createSplitTiles({
     if (!splits) {
         return null;
     }
-    const { growth, tiles } = splits;
+    const { growth, shift, tiles } = splits;
     const directions = splits.directions ?? [
         [1, 0],
         [0, 1],
@@ -157,6 +157,12 @@ export function createSplitTiles({
         }
         const grown = growth.map((steps, at) => steps.map((step) => step * place[at]!));
         return [tile, ...grown.reduce(add)];
+    }
+
+    /** Where a tile around the middle has to be, for its pieces to be there again. */
+    function growStart(placed: PlacedTile): PlacedTile {
+        const [tile, ...place] = grow(placed);
+        return [tile, ...(shift ? add(place, shift) : place)];
     }
 
     const shapes = tiles.map(({ shape }) => {
@@ -201,7 +207,7 @@ export function createSplitTiles({
     for (;;) {
         const smaller = levels.at(-1)!;
         const larger = splitting.map((pieces) => join(pieces, smaller));
-        start = start.map(grow);
+        start = start.map(growStart);
         const next = join(start, larger);
         if (next.count > Number.MAX_SAFE_INTEGER) {
             break;
