@@ -32,6 +32,8 @@ from backend.simulation import (
     aperiodic_harriss_9_fold,
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
+    aperiodic_penrose_p2,
+    aperiodic_robinson_triangles,
     aperiodic_socolar_12_fold,
     aperiodic_socolar_hexagonal,
     aperiodic_taylor_socolar,
@@ -52,7 +54,9 @@ from backend.simulation.aperiodic_family_manifest import (
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
     PENROSE_GEOMETRY,
+    PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
+    ROBINSON_TRIANGLES_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
     SOCOLAR_HEXAGONAL_GEOMETRY,
     TAYLOR_SOCOLAR_GEOMETRY,
@@ -134,6 +138,8 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     TUEBINGEN_TRIANGLE_GEOMETRY: aperiodic_tuebingen_triangle.describe_splits(),
     TAYLOR_SOCOLAR_GEOMETRY: aperiodic_taylor_socolar.describe_splits(),
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY: (aperiodic_dodecagonal_square_triangle.describe_splits()),
+    PENROSE_P2_GEOMETRY: aperiodic_penrose_p2.describe_splits(),
+    ROBINSON_TRIANGLES_GEOMETRY: aperiodic_robinson_triangles.describe_splits(),
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

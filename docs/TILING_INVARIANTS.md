@@ -103,7 +103,11 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - shallower patch IDs must remain subsets of deeper patch IDs
   - a vendored literature sample is re-diffed bidirectionally against runtime output
   - automated checks pass, but picker promotion still requires independent manual visual review
+- `penrose-p2-kite-dart`
+  - every cell is a whole kite or dart, and tiles meet around a corner in Penrose's seven ways only
 - `robinson-triangles`
+  - chirality metadata is part of the expected output
+  - triangles meet along whole sides and pair up into the rhombs of Penrose P3
   - direct canonical patch fixtures now pin both the first refined Robinson triangle patch and the representative depth-`3` sample
 - `chair`
   - representative patches should follow the true inflation-by-2 chair substitution from a two-chair rectangular seed

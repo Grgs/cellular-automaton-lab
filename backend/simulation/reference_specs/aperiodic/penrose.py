@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from backend.simulation.aperiodic_family_manifest import (
-    DART_HALF_OBTUSE_KIND,
     DART_KIND,
     KITE_KIND,
     P1_BOAT_KIND,
@@ -152,7 +151,7 @@ SPECS = {
         geometry=PENROSE_P2_GEOMETRY,
         display_name=_reference_label(PENROSE_P2_GEOMETRY),
         source_urls=("https://tilings.math.uni-bielefeld.de/substitution/penrose-kite-dart/",),
-        root_seed_policy="five-kite sun seed",
+        root_seed_policy="five kites around a corner, or five darts for odd depths",
         allowed_public_cell_kinds=_public_cell_kinds(PENROSE_P2_GEOMETRY),
         required_metadata=(),
         depth_expectations={
@@ -163,8 +162,8 @@ SPECS = {
                 required_adjacency_pairs=((KITE_KIND, KITE_KIND),),
             ),
             1: ReferenceDepthExpectation(
-                exact_total_cells=15,
-                expected_kind_counts=((DART_KIND, 5), (KITE_KIND, 10)),
+                exact_total_cells=10,
+                expected_kind_counts=((DART_KIND, 5), (KITE_KIND, 5)),
                 required_kinds=(KITE_KIND, DART_KIND),
                 required_adjacency_pairs=(
                     (DART_KIND, KITE_KIND),
@@ -173,31 +172,18 @@ SPECS = {
             ),
             2: ReferenceDepthExpectation(
                 exact_total_cells=45,
-                expected_kind_counts=(
-                    (DART_KIND, 10),
-                    (DART_HALF_OBTUSE_KIND, 10),
-                    (KITE_KIND, 25),
-                ),
+                expected_kind_counts=((DART_KIND, 20), (KITE_KIND, 25)),
             ),
             3: ReferenceDepthExpectation(
-                exact_total_cells=115,
-                expected_kind_counts=(
-                    (DART_KIND, 30),
-                    (DART_HALF_OBTUSE_KIND, 20),
-                    (KITE_KIND, 65),
-                ),
+                exact_total_cells=75,
+                expected_kind_counts=((DART_KIND, 30), (KITE_KIND, 45)),
             ),
         },
         notes=(
-            "Built from the canonical Robinson half-tile substitution (matrix [[2,1],[1,1]], "
-            "leading eigenvalue phi^2 ~ 2.618) seeded with the 5-kite sun. After substitution, "
-            "acute halves pair into kites along long edges and obtuse halves pair into darts "
-            "along short edges (Conway / de Bruijn convention). The 5-kite sun seed is "
-            "geometrically asymmetric under this substitution: at every depth every acute "
-            "finds a kite partner, while perimeter obtuses can be left unpaired and emitted "
-            "as ``dart-half-obtuse`` cells (Option 2 from "
-            "docs/PENROSE_CANONICAL_SUBSTITUTION_PLAN.md). Depth >= 2 patches therefore "
-            "show visibly halved darts around the sun's outer boundary, but no halved kites.",
+            "The published rule, worked out on exact halves of kites and darts. Patches of even "
+            "depth grow from five kites and those of odd depth from five darts, and each contains "
+            "the one before. All 6,598 tiles of the encyclopedia's own patch, read from its vector "
+            "file, are in this tiling, place for place.",
         ),
     ),
 }

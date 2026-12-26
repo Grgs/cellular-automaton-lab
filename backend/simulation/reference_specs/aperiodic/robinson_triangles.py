@@ -6,6 +6,7 @@ from backend.simulation.aperiodic_family_manifest import (
     ROBINSON_TRIANGLES_GEOMETRY,
 )
 from backend.simulation.reference_specs.types import (
+    MetadataRequirement,
     ReferenceDepthExpectation,
     ReferenceFamilySpec,
 )
@@ -17,9 +18,18 @@ SPECS = {
         geometry=ROBINSON_TRIANGLES_GEOMETRY,
         display_name=_reference_label(ROBINSON_TRIANGLES_GEOMETRY),
         source_urls=("https://tilings.math.uni-bielefeld.de/substitution/robinson-triangle/",),
-        root_seed_policy="five-kite sun seed (10 acute Robinson halves)",
+        root_seed_policy="ten thick triangles that make a star of five rhombs",
         allowed_public_cell_kinds=_public_cell_kinds(ROBINSON_TRIANGLES_GEOMETRY),
-        required_metadata=(),
+        required_metadata=(
+            MetadataRequirement(
+                kind=ROBINSON_THICK_KIND,
+                fields=("tile_family", "orientation_token", "chirality_token"),
+            ),
+            MetadataRequirement(
+                kind=ROBINSON_THIN_KIND,
+                fields=("tile_family", "orientation_token", "chirality_token"),
+            ),
+        ),
         depth_expectations={
             0: ReferenceDepthExpectation(
                 exact_total_cells=10,
@@ -57,11 +67,10 @@ SPECS = {
             ),
         },
         notes=(
-            "Built from the canonical Robinson half-tile substitution (matrix [[2,1],[1,1]], "
-            "leading eigenvalue phi^2 ~ 2.618) seeded with the 5-kite sun (10 acute halves). "
-            "All half-tiles are emitted directly without pairing into full kites/darts; the "
-            "depth-d cell counts (10, 30, 80, 210, ...) follow the Bielefeld substitution at "
-            "https://tilings.math.uni-bielefeld.de/substitution/robinson-triangle/.",
+            "The published rule, worked out on exact corners: thick triangles are halves of thick "
+            "rhombs and thin ones of thin rhombs. All 6,250 whole triangles of the encyclopedia's "
+            "own patch, read from its picture, are in this tiling, place for place and hand for "
+            "hand.",
         ),
     ),
 }

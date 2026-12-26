@@ -1,6 +1,12 @@
 # Plan: Canonical Penrose Substitution Rewrite
 
-> **Status: historical plan, partly implemented. Not current state.**
+> **Status: historical plan, replaced. Not current state.**
+>
+> The rule below puts some pieces the wrong way around. Kites came out as parallelograms, and
+> darts stayed cut in half all over the patch, not only at its edge. Since December 2026
+> `penrose-p2-kite-dart` and `robinson-triangles` follow the published rule pictures instead,
+> see [`backend/simulation/aperiodic_penrose_halves.py`](../backend/simulation/aperiodic_penrose_halves.py),
+> and are checked against the published patches. What follows is kept as it was.
 >
 > - **Implemented (May 2026, Option 2):** `penrose-p2-kite-dart` and
 >   `robinson-triangles` now run the canonical Robinson half-tile substitution

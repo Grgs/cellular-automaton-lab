@@ -220,6 +220,9 @@ The order is intentional:
     pentagon colors match.
 - `penrose-p2-kite-dart`
   - [Penrose kite-dart](https://tilings.math.uni-bielefeld.de/substitution/penrose-kite-dart/)
+  - The rule picture shows where the pieces of a kite and a dart lie, and the generator
+    follows it on halves. All 6,598 tiles of the page's vector patch are in the generated
+    tiling, place for place.
 - `ammann-beenker`
   - [Ammann-Beenker](https://tilings.math.uni-bielefeld.de/substitution/ammann-beenker/)
 - `spectre`
@@ -313,6 +316,10 @@ The order is intentional:
     changing the underlying substitution rule.
 - `robinson-triangles`
   - [Robinson triangle](https://tilings.math.uni-bielefeld.de/substitution/robinson-triangle/)
+  - These are halves of the Penrose P3 rhombs, not of kites and darts, whose halves have the
+    same two shapes in other sizes. The rule picture shows all four handed triangles with
+    their pieces. All 6,250 whole triangles of the published patch, read from its picture,
+    are in the generated tiling, place for place and hand for hand.
 - `tuebingen-triangle`
   - [Tuebingen Triangle](https://tilings.math.uni-bielefeld.de/substitution/tuebingen-triangle/)
   - The rule picture shows all four handed triangles with their pieces, and the

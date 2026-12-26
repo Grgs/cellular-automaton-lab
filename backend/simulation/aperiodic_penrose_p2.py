@@ -1,95 +1,123 @@
-"""Penrose P2 (kite-dart) tiling.
+"""Generator for Penrose's kites and darts (P2).
 
-Built from the canonical Robinson half-tile substitution
-(``aperiodic_penrose_canonical``) starting from the 5-kite sun seed. After
-substitution we pair half-tiles into full Penrose tiles using the standard
-convention:
+Large kites and darts are not made of whole smaller ones: darts lie halfway across a
+large kite's long sides. Halves are, so the splitting works with those (see
+``aperiodic_penrose_halves``), and every tile of which it finds a half is then a tile of
+the patch, whole. So a patch goes a little past the large tiles that it comes from.
 
-* Two acute halves glued along a long edge form a kite.
-* Two obtuse halves glued along a short edge form a dart.
+In the middle of every patch are five kites, the "sun". Patches of odd depth grow from
+five darts, the "star", which turn into a sun and back at every step.
 
-Half-tiles whose pairing partner lies outside the patch (because the matching
-edge sits on the patch perimeter) are emitted as half-tile cells. This is the
-"Option 2" boundary-half-tile treatment from
-``docs/PENROSE_CANONICAL_SUBSTITUTION_PLAN.md`` and matches the canonical
-Conway / de Bruijn deflation; the trade-off is that depth-d patches now have
-visibly halved tiles at the sun perimeter.
-
-For the 5-kite sun seed the boundary structure is asymmetric: every acute half
-finds a long-edge kite partner at every depth, but obtuse halves on the
-perimeter can be left without a short-edge partner. In practice only
-``DART_HALF_OBTUSE_KIND`` cells are produced for this family; the
-``KITE_HALF_ACUTE_KIND`` branch is kept as a defensive emit path that would
-correctly handle any future seed that does expose unpaired acutes.
+Source: https://tilings.math.uni-bielefeld.de/substitution/penrose-kite-dart/
 """
 
 from __future__ import annotations
 
-from backend.simulation.aperiodic_family_manifest import (
-    DART_HALF_OBTUSE_KIND,
-    DART_KIND,
-    KITE_HALF_ACUTE_KIND,
-    KITE_KIND,
+from typing import Any
+
+from backend.simulation.aperiodic_family_manifest import DART_KIND, KITE_KIND
+from backend.simulation.aperiodic_golden_triangles import (
+    DIRECTIONS,
+    ORIGIN,
+    SIDES,
+    Corner,
+    add,
+    position,
 )
-from backend.simulation.aperiodic_penrose_canonical import (
-    PHI,
-    acute_polygon,
-    build_p2_sun_seed,
-    dart_polygon,
-    kite_polygon,
-    obtuse_polygon,
-    pair_halves_into_kites_and_darts,
-    substitute_all,
+from backend.simulation.aperiodic_penrose_halves import (
+    Half,
+    HalfRule,
+    along,
+    direction_of,
+    shrink,
 )
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
     Vec,
-    encode_float,
     patch_from_records,
     polygon_centroid,
     rounded_point,
 )
 
 
-def _cell_id(prefix: str, vertices: tuple[tuple[float, float], ...]) -> str:
-    centroid = polygon_centroid(tuple(Vec(v[0], v[1]) for v in vertices))
-    return f"{prefix}:{encode_float(centroid.x)}:{encode_float(centroid.y)}"
+def cut(half: Half) -> tuple[Half, ...]:
+    """Cut a grown half: of a kite, from its sharp to its blunt end and then the side corner,
+    or of a dart, from its tip to the inward corner and then the wing."""
+    kind, end, middle, side = half
+    if kind == KITE_KIND:
+        on_middle, on_side = along(end, middle), along(side, end)
+        return (
+            Half(KITE_KIND, side, on_middle, middle),
+            Half(KITE_KIND, side, on_middle, on_side),
+            Half(DART_KIND, end, on_side, on_middle),
+        )
+    on_side = along(end, side)
+    return (Half(KITE_KIND, end, middle, on_side), Half(DART_KIND, side, on_side, middle))
 
 
-def _record_for_full_tile(
-    prefix: str,
-    kind: str,
-    vertices: tuple[tuple[float, float], ...],
-) -> PatchRecord:
-    rounded = tuple(rounded_point(v) for v in vertices)
-    centroid = polygon_centroid(tuple(Vec(v[0], v[1]) for v in rounded))
+def _around(kind: str, direction: int) -> tuple[Half, Half]:
+    """Both halves of a tile whose end is in the middle, given where the tile points."""
+    axis = SIDES[direction]
+    middle = axis if kind == KITE_KIND else shrink(axis)
+    return (
+        Half(kind, ORIGIN, middle, SIDES[(direction + 1) % DIRECTIONS]),
+        Half(kind, ORIGIN, middle, SIDES[direction - 1]),
+    )
+
+
+RULE = HalfRule(
+    cut=cut,
+    even=tuple(half for direction in range(0, 10, 2) for half in _around(KITE_KIND, direction)),
+    odd=tuple(half for direction in range(1, 10, 2) for half in _around(DART_KIND, direction)),
+)
+
+
+def outline(half: Half) -> tuple[Corner, Corner, Corner, Corner]:
+    """Return the exact corners of the whole tile, starting from its end."""
+    _, end, middle, _ = half
+    direction = direction_of(end, middle)
+    return (
+        end,
+        add(end, SIDES[direction - 1]),
+        middle,
+        add(end, SIDES[(direction + 1) % DIRECTIONS]),
+    )
+
+
+def _id_prefix(half: Half) -> str:
+    return f"{half.kind}:{direction_of(half.first, half.second)}"
+
+
+def _shape(half: Half) -> dict[str, Any] | None:
+    corners = outline(half)
+    if half.third != corners[-1]:
+        # The other half stands for the tile.
+        return None
     return {
-        "id": _cell_id(prefix, rounded),
-        "kind": kind,
-        "center": rounded_point(centroid),
-        "vertices": rounded,
+        "prefix": _id_prefix(half),
+        "kind": half.kind,
+        "outline": [list(corner) for corner in corners],
+    }
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return what decides, at any place, which tile is there."""
+    return RULE.describe_splits(_shape)
+
+
+def _record(half: Half) -> PatchRecord:
+    points = [position(corner) for corner in outline(half)]
+    vertices = tuple(rounded_point((point.real, point.imag)) for point in points)
+    return {
+        "id": f"{_id_prefix(half)}:{':'.join(map(str, half.first))}",
+        "kind": half.kind,
+        "center": rounded_point(polygon_centroid(tuple(Vec(x, y) for x, y in vertices))),
+        "vertices": vertices,
     }
 
 
 def build_penrose_p2_patch(patch_depth: int) -> AperiodicPatch:
-    resolved_depth = max(0, int(patch_depth))
-    seed = build_p2_sun_seed(PHI**resolved_depth)
-    halves = substitute_all(seed, resolved_depth)
-    pairing = pair_halves_into_kites_and_darts(halves)
-
-    records: list[PatchRecord] = []
-    for left_index, right_index in pairing.kite_pairs:
-        kite_vertices = kite_polygon(halves[left_index], halves[right_index])
-        records.append(_record_for_full_tile("p2k", KITE_KIND, kite_vertices))
-    for left_index, right_index in pairing.dart_pairs:
-        dart_vertices = dart_polygon(halves[left_index], halves[right_index])
-        records.append(_record_for_full_tile("p2d", DART_KIND, dart_vertices))
-    for index in pairing.unpaired_acute:
-        half_vertices = acute_polygon(halves[index])
-        records.append(_record_for_full_tile("p2ka", KITE_HALF_ACUTE_KIND, half_vertices))
-    for index in pairing.unpaired_obtuse:
-        half_vertices = obtuse_polygon(halves[index])
-        records.append(_record_for_full_tile("p2do", DART_HALF_OBTUSE_KIND, half_vertices))
-
-    return patch_from_records(resolved_depth, records, neighbor_mode="segment_overlap")
+    depth = max(0, int(patch_depth))
+    whole = {(half.kind, half.first, half.second): half for half in RULE.halves(depth)}
+    return patch_from_records(depth, [_record(half) for half in whole.values()])
