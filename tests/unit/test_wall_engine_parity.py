@@ -10,12 +10,12 @@ import json
 import math
 import tempfile
 import unittest
-from collections.abc import Mapping, Sequence
-from itertools import batched, islice
+from collections.abc import Collection, Mapping, Sequence
+from itertools import batched, compress, islice
 from pathlib import Path
 from typing import Any, ClassVar
 
-from shapely import STRtree
+from shapely import STRtree, union_all
 from shapely.geometry import Polygon
 
 from backend.rules import RuleRegistry
@@ -205,6 +205,17 @@ def _touching_cells(preview: Mapping[str, Any]) -> list[list[int]]:
         if cell != other:
             touching[cell].append(other)
     return [sorted(row) for row in touching]
+
+
+def _surrounded(outlines: Sequence[Sequence[tuple[float, float]]]) -> list[bool]:
+    """Whether each cell has others along all of its sides, by the edge of them all."""
+    tiles = [Polygon(outline) for outline in outlines]
+    edge = union_all(tiles, grid_size=1e-6).boundary
+    reached = set(STRtree(tiles).query(edge, predicate="dwithin", distance=1e-4).tolist())
+    return [
+        at not in reached or tile.boundary.intersection(edge.buffer(1e-4)).length < 1e-2
+        for at, tile in enumerate(tiles)
+    ]
 
 
 def _unit_place(cell_id: str) -> tuple[str, int, int]:
@@ -700,6 +711,19 @@ class ComputedTilingParityTests(WallEngineTestCase):
     }
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
+    # Where corners lie on the sides of other tiles, so a side can have several neighbors.
+    partly_shared_sides = ("ammann-a2",)
+
+    def _complete(
+        self,
+        geometry: str,
+        outlines: Sequence[Sequence[tuple[float, float]]],
+        neighbors: Sequence[Collection[object]],
+    ) -> list[bool]:
+        """Whether each cell has every neighbor that it has in the whole tiling."""
+        if geometry in self.partly_shared_sides:
+            return _surrounded(outlines)
+        return [len(row) == len(own) for own, row in zip(outlines, neighbors, strict=True)]
 
     def test_tiles_computed_past_the_edge_are_those_of_a_larger_patch(self) -> None:
         requests: list[dict[str, Any]] = []
@@ -769,11 +793,16 @@ class ComputedTilingParityTests(WallEngineTestCase):
                     }
                     expected = [{keys[at] for at in row} for row in _touching_cells(preview)]
                 # The patch ends somewhere, so only what is well inside has every neighbor.
-                complete = {
-                    key
-                    for key, cell, around in zip(keys, patch.cells, sharing, strict=True)
-                    if len(around) == len(cell.vertices)
-                }
+                complete = set(
+                    compress(
+                        keys,
+                        self._complete(
+                            request["geometry"],
+                            [cell.vertices for cell in patch.cells],
+                            sharing,
+                        ),
+                    )
+                )
                 inside = 0
                 wrong = 0
                 for key, around, touching, found in zip(
@@ -801,10 +830,14 @@ class ComputedTilingParityTests(WallEngineTestCase):
                 build_topology_preview({"geometry": shown, "grid_size": 16})
                 for shown in (geometry, self.sharing_edges.get(geometry, geometry))
             )
-            complete = [
-                len(row) == len(cell["vertices"])
-                for cell, row in zip(sharing["cells"], sharing["neighbors"], strict=True)
-            ]
+            complete = self._complete(
+                geometry,
+                [
+                    [(vertex["x"], vertex["y"]) for vertex in cell["vertices"]]
+                    for cell in sharing["cells"]
+                ],
+                sharing["neighbors"],
+            )
             inside = {
                 cell["id"]
                 for at, (cell, row) in enumerate(
