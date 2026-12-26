@@ -308,6 +308,9 @@ The order is intentional:
   - [Robinson triangle](https://tilings.math.uni-bielefeld.de/substitution/robinson-triangle/)
 - `tuebingen-triangle`
   - [Tuebingen Triangle](https://tilings.math.uni-bielefeld.de/substitution/tuebingen-triangle/)
+  - The rule picture shows all four handed triangles with their pieces, and the
+    generator follows it. The published patch was read tile by tile as a check.
+    The ten triangles in the middle of a patch occur in the tiling in the same order.
 - `dodecagonal-square-triangle`
   - [Square-triangle (Schlottmann)](https://tilings.math.uni-bielefeld.de/substitution/square-triangle/)
   - The runtime is the canonical Schlottmann quasi-periodic square-triangle

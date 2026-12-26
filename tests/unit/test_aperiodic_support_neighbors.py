@@ -80,7 +80,7 @@ class FloatSegmentOverlapNeighborTests(unittest.TestCase):
 
     def test_segment_overlap_tolerates_vertices_rounded_off_the_line(self) -> None:
         # Six-decimal rounding leaves a shared edge a few 1e-7 off its partner's
-        # line; the contact must still count, as in the Tuebingen triangles.
+        # line; the contact must still count.
         records: list[PatchRecord] = [
             {
                 "id": "long",
