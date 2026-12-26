@@ -78,6 +78,56 @@ function isSamePlace(one: PointPayload, other: PointPayload): boolean {
     return Math.hypot(one.x - other.x, one.y - other.y) <= SAME_PLACE;
 }
 
+/** The middle of a tile's area, which is where Python puts its center. */
+function centerOfMass(outline: readonly PointPayload[]): PointPayload {
+    let [x, y, doubleArea] = [0, 0, 0];
+    for (const [side, from] of outline.entries()) {
+        const to = outline[(side + 1) % outline.length]!;
+        const cross = from.x * to.y - to.x * from.y;
+        x += (from.x + to.x) * cross;
+        y += (from.y + to.y) * cross;
+        doubleArea += cross;
+    }
+    return { x: x / (3 * doubleArea), y: y / (3 * doubleArea) };
+}
+
+/** How far inside an outline a point is; less than zero outside it. */
+function depthInside(outline: readonly PointPayload[], { x, y }: PointPayload): number {
+    let nearest = Infinity;
+    let isInside = false;
+    for (const [side, from] of outline.entries()) {
+        const to = outline[(side + 1) % outline.length]!;
+        const [dx, dy] = [to.x - from.x, to.y - from.y];
+        const along = ((x - from.x) * dx + (y - from.y) * dy) / (dx * dx + dy * dy);
+        const on = Math.min(1, Math.max(0, along));
+        nearest = Math.min(nearest, Math.hypot(from.x + on * dx - x, from.y + on * dy - y));
+        // Inside, a line to one side crosses the outline an odd number of times.
+        if (from.y > y !== to.y > y && x < from.x + ((y - from.y) / dy) * dx) {
+            isInside = !isInside;
+        }
+    }
+    return isInside ? nearest : -nearest;
+}
+
+/** Whether some side of one outline runs along a side of the other, if only for a part. */
+function shareSide(one: readonly PointPayload[], other: readonly PointPayload[]): boolean {
+    return one.some((from, side) => {
+        const to = one[(side + 1) % one.length]!;
+        const length = Math.hypot(to.x - from.x, to.y - from.y);
+        const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length];
+        const seen = other.map(({ x, y }) => ({
+            along: (x - from.x) * dx + (y - from.y) * dy,
+            isOnLine: Math.abs((y - from.y) * dx - (x - from.x) * dy) <= SAME_PLACE,
+        }));
+        return seen.some((start, at) => {
+            const end = seen[(at + 1) % seen.length]!;
+            const first = Math.max(0, Math.min(start.along, end.along));
+            const last = Math.min(length, Math.max(start.along, end.along));
+            return start.isOnLine && end.isOnLine && last - first > SAME_PLACE;
+        });
+    });
+}
+
 /** Null for a tiling without splits, or a board that is not a part of it. */
 export function createSplitTiles({
     cells,
@@ -114,12 +164,7 @@ export function createSplitTiles({
             return undefined;
         }
         const outline = shape.outline.map(pointAt);
-        // The board's tiles have their centers in the middle of their corners.
-        const center = {
-            x: outline.reduce((sum, { x }) => sum + x, 0) / outline.length,
-            y: outline.reduce((sum, { y }) => sum + y, 0) / outline.length,
-        };
-        return { ...shape, outline, center };
+        return { ...shape, outline, center: centerOfMass(outline) };
     });
     type Shape = NonNullable<(typeof shapes)[number]>;
 
@@ -245,16 +290,7 @@ export function createSplitTiles({
         eachIn(
             [x - SAME_PLACE, y - SAME_PLACE, x + SAME_PLACE, y + SAME_PLACE],
             (key, tile, ownX, ownY) => {
-                const { outline } = shapes[tile]!;
-                // How far inside every side it is; sides go round the same way.
-                const inside = Math.min(
-                    ...outline.map((from, side) => {
-                        const to = outline[(side + 1) % outline.length]!;
-                        const [dx, dy] = [to.x - from.x, to.y - from.y];
-                        const across = dx * (y - ownY - from.y) - dy * (x - ownX - from.x);
-                        return across / Math.hypot(dx, dy);
-                    }),
-                );
+                const inside = depthInside(shapes[tile]!.outline, { x: x - ownX, y: y - ownY });
                 if (inside > best) {
                     best = inside;
                     found = key;
@@ -264,7 +300,7 @@ export function createSplitTiles({
         return best >= -SAME_PLACE ? found : -1;
     }
 
-    /** The tiles that have two corners in common with this one, and so a side. */
+    /** The tiles that have a side, or a part of one, in common with this one. */
     function neighborsOf(key: number): number[] {
         const corners = outlineOf(key);
         const found: number[] = [];
@@ -272,10 +308,11 @@ export function createSplitTiles({
         eachIn(
             [left - SAME_PLACE, top - SAME_PLACE, right + SAME_PLACE, bottom + SAME_PLACE],
             (other, tile, x, y) => {
-                const shared = shapes[tile]!.outline.filter((own) =>
-                    corners.some((corner) => isSamePlace(corner, { x: x + own.x, y: y + own.y })),
-                );
-                if (other !== key && shared.length > 1) {
+                const outline = shapes[tile]!.outline.map((own) => ({
+                    x: x + own.x,
+                    y: y + own.y,
+                }));
+                if (other !== key && shareSide(corners, outline)) {
                     found.push(other);
                 }
             },

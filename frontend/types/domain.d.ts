@@ -338,7 +338,7 @@ export interface SplitShape {
     /** How its ids start, before the points that name it. */
     prefix: string;
     kind: string;
-    /** Its corners, in order; it bends inward at none of them. */
+    /** Its corners, in order. It may bend inward, but its center of mass is inside it. */
     outline: SplitPlace[];
     /** The points in its ids; missing when those hold the steps to its own corner. */
     named?: SplitPlace[];

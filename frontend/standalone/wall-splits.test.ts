@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import ammannA2Splits from "../test-fixtures/ammann-a2-splits.json";
 import ammannBeenkerSplits from "../test-fixtures/ammann-beenker-splits.json";
 import binaryRhombsSplits from "../test-fixtures/binary-rhombs-splits.json";
 import type { TilingSplits, TopologyPreview } from "../types/domain.js";
@@ -20,6 +21,11 @@ const plane = createTiledPlane({}, tiles);
 const stepped = createSplitTiles({
     cells: [],
     splits: binaryRhombsSplits as unknown as TilingSplits,
+})!;
+// Its tiles are L-shaped, and their corners often lie on the sides of others.
+const bent = createSplitTiles({
+    cells: [],
+    splits: ammannA2Splits as unknown as TilingSplits,
 })!;
 
 describe("tiles from splitting larger ones", () => {
@@ -117,6 +123,75 @@ describe("tiles from splitting larger ones", () => {
                 const center = tiles.centerOf(key);
                 expect(tiles.at(center.x, center.y)).toBe(key);
             }
+        }
+    });
+
+    it("finds the tiles along every side of a tile that bends inward", () => {
+        for (const [x, y] of [
+            [-6, -6],
+            [250_000, -300_000],
+        ] as const) {
+            const keys = bent.keysIn({ x, y, width: 24, height: 24 });
+            expect(keys.length).toBeGreaterThan(80);
+            let mostOnOneSide = 0;
+            for (const key of keys) {
+                const center = bent.centerOf(key);
+                expect(bent.at(center.x, center.y)).toBe(key);
+                expect(bent.keyOf(bent.idOf(key))).toBe(key);
+                const outline = bent.outlineOf(key);
+                const beside = new Set<number>();
+                for (const [side, from] of outline.entries()) {
+                    const onSide = new Set<number>();
+                    const to = outline[(side + 1) % outline.length]!;
+                    // Outlines go round so that the outside is on this side of every side.
+                    const out = {
+                        x: Math.sign(to.y - from.y) * 0.01,
+                        y: -Math.sign(to.x - from.x) * 0.01,
+                    };
+                    for (let part = 0.01; part < 1; part += 0.02) {
+                        const on = {
+                            x: from.x + (to.x - from.x) * part,
+                            y: from.y + (to.y - from.y) * part,
+                        };
+                        expect(bent.at(on.x - out.x, on.y - out.y)).toBe(key);
+                        onSide.add(bent.at(on.x + out.x, on.y + out.y));
+                    }
+                    onSide.forEach((neighbor) => beside.add(neighbor));
+                    mostOnOneSide = Math.max(mostOnOneSide, onSide.size);
+                }
+                expect(new Set(bent.neighborsOf(key))).toEqual(beside);
+            }
+            expect(mostOnOneSide).toBeGreaterThan(1);
+        }
+    });
+
+    it("counts the tiles that touch at a corner on a side", () => {
+        const [sides, corners] = [false, true].map((cornersToo) =>
+            createTiledPlane(cornersToo ? { corner_neighbors: true } : {}, bent),
+        );
+        for (const key of bent.keysIn({ x: -900, y: 1200, width: 24, height: 24 })) {
+            const outline = bent.outlineOf(key);
+            const touching = new Set<number>();
+            // Look all around the points of the outline, close by.
+            for (const [side, from] of outline.entries()) {
+                const to = outline[(side + 1) % outline.length]!;
+                const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 0.02);
+                for (let step = 0; step < steps; step += 1) {
+                    const x = from.x + ((to.x - from.x) * step) / steps;
+                    const y = from.y + ((to.y - from.y) * step) / steps;
+                    for (const [dx, dy] of [
+                        [0.03, 0.03],
+                        [0.03, -0.03],
+                        [-0.03, 0.03],
+                        [-0.03, -0.03],
+                    ] as const) {
+                        touching.add(bent.at(x + dx, y + dy));
+                    }
+                }
+            }
+            touching.delete(key);
+            expect(new Set(corners!.neighborsOf(key))).toEqual(touching);
+            expect([...touching]).toEqual(expect.arrayContaining([...sides!.neighborsOf(key)]));
         }
     });
 

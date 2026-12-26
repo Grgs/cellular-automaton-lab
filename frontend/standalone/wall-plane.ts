@@ -238,6 +238,17 @@ const SAME_CORNER = 1e-4;
 /** Neighbors are looked up again and again, but not all of a long journey's are kept. */
 const MAX_KNOWN_NEIGHBORS = 100_000;
 
+/** Whether a point is on an outline, at a corner or along a side. */
+function isOnOutline(outline: readonly PointPayload[], { x, y }: PointPayload): boolean {
+    return outline.some((from, side) => {
+        const to = outline[(side + 1) % outline.length] ?? from;
+        const [dx, dy] = [to.x - from.x, to.y - from.y];
+        const along = ((x - from.x) * dx + (y - from.y) * dy) / (dx * dx + dy * dy);
+        const on = Math.min(1, Math.max(0, along));
+        return Math.hypot(from.x + on * dx - x, from.y + on * dy - y) < SAME_CORNER;
+    });
+}
+
 /** The same answers, worked out once for each tile. */
 function remembering(neighborsOf: TileSource["neighborsOf"]): TileSource["neighborsOf"] {
     const known = new Map<number, readonly number[]>();
@@ -275,17 +286,29 @@ export function createTiledPlane(
         return row;
     }
 
+    /** The corners on a tile's outline: its own, and those of others along its sides. */
+    function cornersOn(key: number): PointPayload[] {
+        const own = tiles.outlineOf(key);
+        const corners = [...own];
+        for (const corner of sharingSides(key).flatMap(tiles.outlineOf)) {
+            const isKnown = corners.some(
+                ({ x, y }) => Math.hypot(x - corner.x, y - corner.y) < SAME_CORNER,
+            );
+            if (!isKnown && isOnOutline(own, corner)) {
+                corners.push(corner);
+            }
+        }
+        return corners;
+    }
+
     /** The tiles around each corner, found by going from neighbor to neighbor. */
     function touching(key: number): number[] {
         const found = new Set<number>();
-        for (const corner of tiles.outlineOf(key)) {
+        for (const corner of cornersOn(key)) {
             const around = new Set([key]);
             for (const tile of around) {
                 for (const neighbor of sharingSides(tile)) {
-                    const isAtCorner = tiles
-                        .outlineOf(neighbor)
-                        .some(({ x, y }) => Math.hypot(x - corner.x, y - corner.y) < SAME_CORNER);
-                    if (isAtCorner) {
+                    if (isOnOutline(tiles.outlineOf(neighbor), corner)) {
                         around.add(neighbor);
                         found.add(neighbor);
                     }

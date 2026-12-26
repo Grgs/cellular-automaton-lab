@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+import json
 import math
+import sys
 import unittest
+from pathlib import Path
 
 from shapely import unary_union
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from backend.simulation.aperiodic_ammann_a2 import (
     ORIGIN,
     SEED,
     Tile,
     build_ammann_a2_patch,
+    describe_splits,
     outline,
     position,
     substitute,
@@ -23,6 +31,7 @@ from backend.simulation.aperiodic_family_manifest import (
 
 ROOT_PHI = math.sqrt((1 + math.sqrt(5)) / 2)
 KINDS = (AMMANN_A2_SMALL_KIND, AMMANN_A2_LARGE_KIND)
+_FIXTURE_PATH = ROOT / "frontend" / "test-fixtures" / "ammann-a2-splits.json"
 
 
 def _polygon(tile: Tile) -> Polygon:
@@ -68,11 +77,17 @@ class AmmannA2Tests(unittest.TestCase):
             self.assertLessEqual(set(tiles_at_depth(depth)), set(tiles_at_depth(depth + 1)))
 
     def test_patch_has_no_gaps(self) -> None:
-        polygons = [Polygon(cell.vertices) for cell in build_ammann_a2_patch(4).cells]
+        # Two depths more than the board's.
+        polygons = [Polygon(cell.vertices) for cell in build_ammann_a2_patch(6).cells]
         whole = unary_union([polygon.buffer(1e-6) for polygon in polygons])
         self.assertIsInstance(whole, Polygon)
         self.assertEqual(len(whole.interiors), 0)
-        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=2)
+        self.assertAlmostEqual(whole.area, sum(polygon.area for polygon in polygons), places=1)
+        # It goes on as far on every side of the middle.
+        self.assertGreater(whole.exterior.distance(Point(0, 0)), 80)
+
+    def test_browser_tests_use_these_splits(self) -> None:
+        self.assertEqual(json.loads(_FIXTURE_PATH.read_text()), describe_splits())
 
 
 if __name__ == "__main__":
