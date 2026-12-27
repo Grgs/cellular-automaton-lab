@@ -2,15 +2,22 @@ from __future__ import annotations
 
 import math
 import unittest
+from collections import Counter
+from itertools import pairwise
 
 from shapely import unary_union
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
 from backend.simulation.aperiodic_ammann_a3 import (
     SEED,
     Tile,
     build_ammann_a3_patch,
+    describe_start,
+    lay_over,
+    middle_tile,
     outline,
+    patch_tiles,
+    position,
     substitute,
 )
 from backend.simulation.aperiodic_family_manifest import (
@@ -26,6 +33,10 @@ KINDS = {
     AMMANN_A3_EIGHT_CORNER_KIND: 8,
     AMMANN_A3_TEN_CORNER_KIND: 10,
 }
+
+
+def _length(value: tuple[int, int]) -> float:
+    return value[0] + value[1] * PHI
 
 
 def _polygon(tile: Tile, scale: float = 1.0) -> Polygon:
@@ -63,6 +74,53 @@ class AmmannA3Tests(unittest.TestCase):
         anchor = next(tile for tile in SEED if tile.shift == ORIGIN)
         places = [t for t in tiles if t[:2] == anchor[:2]]
         self.assertTrue(any(all(moved(tile, by) in present for tile in SEED) for by in places))
+
+    def test_each_patch_continues_the_smaller_ones(self) -> None:
+        larger = patch_tiles(7)
+        for depth in range(7):
+            with self.subTest(depth=depth):
+                # The same tiles with the same names, not only the same outlines.
+                self.assertLess(set(patch_tiles(depth)), set(lay_over(larger, 7, depth)))
+
+    def test_the_middle_tile_holds_the_point_that_stays(self) -> None:
+        for depth in range(7):
+            with self.subTest(depth=depth):
+                self.assertIn(middle_tile(depth), patch_tiles(depth))
+                # Where x + yi = -i * phi * (x + yi) + shift.
+                xa, xb, ya, yb = describe_start(depth)["shift"]
+                shift = complex(*position(((xa, xb), (ya, yb))))
+                stays = shift / (1 + 1j * PHI)
+                own = Polygon([position(corner) for corner in outline(middle_tile(depth))])
+                self.assertTrue(own.contains(Point(stays.real, stays.imag)))
+
+    def test_a_larger_patch_has_no_gaps_or_overlaps(self) -> None:
+        # Tiles go around counterclockwise, so along a shared side they cancel out, also
+        # where one runs along only a part of the other. Only the rim is left.
+        ends: dict[tuple[int, tuple[int, int]], Counter[tuple[int, int]]] = {}
+        for tile in patch_tiles(8):
+            corners = outline(tile)
+            for start, end in pairwise((*corners, corners[0])):
+                level = int(start[0] != end[0])
+                line = ends.setdefault((level, start[level]), Counter())
+                line[start[1 - level]] += 1
+                line[end[1 - level]] -= 1
+        after: dict[tuple[tuple[int, int], ...], tuple[tuple[int, int], ...]] = {}
+        for (level, across), line in ends.items():
+            places = sorted((at for at, count in line.items() if count), key=_length)
+            running = 0
+            for one, other in pairwise(places):
+                running += line[one]
+                self.assertIn(running, (-1, 0, 1))
+                if running:
+                    first, last = (one, other)[::running]
+                    corner = (first, across) if level else (across, first)
+                    self.assertNotIn(corner, after)
+                    after[corner] = (last, across) if level else (across, last)
+        # It is one ring, so there are no gaps, and no tile lies on another.
+        rim = [next(iter(after))]
+        while (following := after[rim[-1]]) != rim[0]:
+            rim.append(following)
+        self.assertEqual(len(rim), len(after))
 
     def test_patch_has_no_gaps(self) -> None:
         polygons = [Polygon(cell.vertices) for cell in build_ammann_a3_patch(4).cells]

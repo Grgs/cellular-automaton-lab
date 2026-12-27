@@ -14,8 +14,10 @@ that stand for ``a + b*phi``, so everything stays exact until the final
 coordinates.
 
 The seed is five tiles that cover an exact square, with part of the fifth
-sticking out. The group occurs in the tiling, so it grows into larger pieces of
-the tiling.
+sticking out. Growing it once gives the same group again, a quarter turn further and
+moved. Turned and moved back after each growth, it is there again with the same
+corners, and so is every tile that it grows into: each patch is a part of one endless
+tiling, see ``describe_start``.
 
 Source: https://tilings.math.uni-bielefeld.de/substitution/ammann-a3/
 """
@@ -23,7 +25,7 @@ Source: https://tilings.math.uni-bielefeld.de/substitution/ammann-a3/
 from __future__ import annotations
 
 import math
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A3_EIGHT_CORNER_KIND,
@@ -55,6 +57,7 @@ _P4: Golden = (2, 3)
 _DOUBLE_P3: Golden = (2, 4)
 _P3_PLUS_P1: Golden = (1, 3)
 _MINUS_P0: Golden = (-1, 0)
+_ORIGIN: GoldenPoint = (_ZERO, _ZERO)
 
 _OUTLINES: dict[str, tuple[GoldenPoint, ...]] = {
     AMMANN_A3_SIX_CORNER_KIND: (
@@ -123,6 +126,12 @@ SEED: tuple[Tile, ...] = (
     Tile(AMMANN_A3_EIGHT_CORNER_KIND, 0, (_ZERO, _ZERO)),
     Tile(AMMANN_A3_TEN_CORNER_KIND, 1, ((2, 3), (3, 4))),
 )
+# Where the seed is again after growing once and turning back.
+_SEED_MOVE: GoldenPoint = (_ZERO, (-5, -8))
+
+# Every way a tile can lie, by its number in ``describe_splits``.
+_LISTED = tuple(Tile(kind, turns, _ORIGIN) for kind in _OUTLINES for turns in range(4))
+_NUMBERS = {tile: number for number, tile in enumerate(_LISTED)}
 
 
 def _add(left: Golden, right: Golden) -> Golden:
@@ -144,6 +153,11 @@ def _turn(point: GoldenPoint, quarter_turns: int) -> GoldenPoint:
 
 def _move(point: GoldenPoint, shift: GoldenPoint) -> GoldenPoint:
     return (_add(point[0], shift[0]), _add(point[1], shift[1]))
+
+
+def _negative(point: GoldenPoint) -> GoldenPoint:
+    (xa, xb), (ya, yb) = point
+    return ((-xa, -xb), (-ya, -yb))
 
 
 def substitute(tile: Tile) -> tuple[Tile, ...]:
@@ -169,13 +183,104 @@ def _to_float(value: Golden) -> float:
     return (value[0] + value[1] * _PHI) / _UNIT
 
 
-def _record(tile: Tile) -> PatchRecord:
-    vertices = tuple(rounded_point((_to_float(x), _to_float(y))) for x, y in outline(tile))
-    centroid = polygon_centroid(tuple(Vec(x, y) for x, y in vertices))
-    (xa, xb), (ya, yb) = tile.shift
-    corners = len(vertices)
+def position(point: GoldenPoint) -> tuple[float, float]:
+    x, y = point
+    return (_to_float(x), _to_float(y))
+
+
+def _id_prefix(tile: Tile) -> str:
+    return f"ammann-a3:{len(_OUTLINES[tile.kind])}:{tile.quarter_turns}"
+
+
+def cell_id(tile: Tile) -> str:
+    x, y = tile.shift
+    return ":".join([_id_prefix(tile), *map(str, (*x, *y))])
+
+
+def _turn_back(tile: Tile) -> Tile:
+    """Turn a tile a quarter back about the origin."""
+    return tile._replace(quarter_turns=(tile.quarter_turns - 1) % 4, shift=_turn(tile.shift, -1))
+
+
+def _move_back(patch_depth: int) -> GoldenPoint:
+    """Return what moves the next patch, turned back, over the patch of this depth."""
+    move = _negative(_SEED_MOVE)
+    for _ in range(patch_depth):
+        move = _grow(move)
+    return move
+
+
+def _lay_back(tile: Tile, move: GoldenPoint) -> Tile:
+    turned = _turn_back(tile)
+    return turned._replace(shift=_move(turned.shift, move))
+
+
+def _place(tile: Tile) -> list[int]:
+    x, y = tile.shift
+    return [_NUMBERS[tile._replace(shift=_ORIGIN)], *x, *y]
+
+
+def describe_splits() -> dict[str, Any]:
+    """Return how tiles split, for finding the tile at any place.
+
+    Places are the four whole numbers of a point, as in an id. Each split also turns a
+    quarter back, so that the seed lies as it did.
+    """
+    units: tuple[GoldenPoint, ...] = (
+        (_P0, _ZERO),
+        (_P1, _ZERO),
+        (_ZERO, _P0),
+        (_ZERO, _P1),
+    )
     return {
-        "id": f"ammann-a3:{corners}:{tile.quarter_turns}:{xa}:{xb}:{ya}:{yb}",
+        "growth": [[*x, *y] for x, y in (_turn(_grow(unit), -1) for unit in units)],
+        "directions": [list(position(unit)) for unit in units],
+        "tiles": [
+            {
+                "pieces": [_place(_turn_back(piece)) for piece in substitute(tile)],
+                "shape": {
+                    "prefix": _id_prefix(tile),
+                    "kind": tile.kind,
+                    "outline": [[*x, *y] for x, y in outline(tile)],
+                },
+            }
+            for tile in _LISTED
+        ],
+    }
+
+
+def middle_tile(patch_depth: int) -> Tile:
+    """Return the tile of a patch that is one of its own pieces after growing.
+
+    There is exactly one. Growing, turning, and moving back leaves one point in place,
+    and its x and y have the square root of five below the line, so no side of any tile
+    can go through it.
+    """
+    tiles = SEED
+    for depth in range(patch_depth + 1):
+        move = _move_back(depth)
+        (tile,) = (
+            tile for tile in tiles if tile in {_lay_back(piece, move) for piece in substitute(tile)}
+        )
+        tiles = substitute(tile)
+    return tile
+
+
+def describe_start(patch_depth: int) -> dict[str, Any]:
+    """Return where the tiling lies of which the patch of this depth is a part.
+
+    The seed's place after growing lies farther out in each patch, so each has its own
+    shift.
+    """
+    x, y = _move_back(patch_depth)
+    return {"start": [_place(middle_tile(patch_depth))], "shift": [*x, *y]}
+
+
+def _record(tile: Tile) -> PatchRecord:
+    vertices = tuple(rounded_point(position(corner)) for corner in outline(tile))
+    centroid = polygon_centroid(tuple(Vec(x, y) for x, y in vertices))
+    return {
+        "id": cell_id(tile),
         "kind": tile.kind,
         "center": rounded_point((centroid.x, centroid.y)),
         "vertices": vertices,
@@ -184,11 +289,27 @@ def _record(tile: Tile) -> PatchRecord:
     }
 
 
-def build_ammann_a3_patch(patch_depth: int) -> AperiodicPatch:
-    depth = max(0, int(patch_depth))
+def patch_tiles(patch_depth: int) -> tuple[Tile, ...]:
     tiles = SEED
-    for _ in range(depth):
+    for _ in range(patch_depth):
         tiles = tuple(child for tile in tiles for child in substitute(tile))
+    return tiles
+
+
+def lay_over(tiles: tuple[Tile, ...], patch_depth: int, smaller_depth: int) -> tuple[Tile, ...]:
+    """Turn and move a patch so that a smaller patch is a part of it."""
+    for depth in range(patch_depth - 1, smaller_depth - 1, -1):
+        move = _move_back(depth)
+        tiles = tuple(_lay_back(tile, move) for tile in tiles)
+    return tiles
+
+
+def build_ammann_a3_patch(patch_depth: int, laid_over: int | None = None) -> AperiodicPatch:
+    """Build the patch, or lay it over the smaller one of another depth, which it continues."""
+    depth = max(0, int(patch_depth))
+    tiles = patch_tiles(depth)
+    if laid_over is not None:
+        tiles = lay_over(tiles, depth, laid_over)
     # Corners often lie on the sides of other tiles.
     return patch_from_records(
         depth, [_record(tile) for tile in tiles], neighbor_mode="segment_overlap"

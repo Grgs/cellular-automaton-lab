@@ -20,7 +20,11 @@ from shapely import STRtree, union_all
 from shapely.geometry import Polygon
 
 from backend.rules import RuleRegistry
-from backend.simulation import aperiodic_danzer_7_fold, aperiodic_penrose_p1
+from backend.simulation import (
+    aperiodic_ammann_a3,
+    aperiodic_danzer_7_fold,
+    aperiodic_penrose_p1,
+)
 from backend.simulation.aperiodic_prototiles import build_aperiodic_patch
 from backend.simulation.aperiodic_support import AperiodicPatch
 from backend.simulation.periodic_face_tilings import PERIODIC_FACE_TILING_GEOMETRIES
@@ -223,17 +227,11 @@ def _surrounded(outlines: Sequence[Sequence[tuple[float, float]]]) -> list[bool]
     ]
 
 
-def _penrose_p1_names(depth: int, smaller_depth: int) -> dict[str, str]:
+def _names_on_smaller(generator: Any, depth: int, smaller_depth: int) -> dict[str, str]:
     """What the cells of a board are called on a smaller one, which lies elsewhere."""
-    tiles = aperiodic_penrose_p1.patch_tiles(depth)
-    laid_over = aperiodic_penrose_p1.lay_over(tiles, depth, smaller_depth)
-    return dict(
-        zip(
-            map(aperiodic_penrose_p1.cell_id, tiles),
-            map(aperiodic_penrose_p1.cell_id, laid_over),
-            strict=True,
-        )
-    )
+    tiles = generator.patch_tiles(depth)
+    laid_over = generator.lay_over(tiles, depth, smaller_depth)
+    return dict(zip(map(generator.cell_id, tiles), map(generator.cell_id, laid_over), strict=True))
 
 
 def _unit_place(cell_id: str) -> tuple[str, int, int]:
@@ -736,11 +734,17 @@ class ComputedTilingParityTests(WallEngineTestCase):
     laid_over: ClassVar[dict[str, Callable[[int, int], AperiodicPatch]]] = {
         "penrose-p1": aperiodic_penrose_p1.build_penrose_p1_patch,
         "danzer-7-fold": aperiodic_danzer_7_fold.build_danzer_7_fold_patch,
+        "ammann-a3": aperiodic_ammann_a3.build_ammann_a3_patch,
+    }
+    # Where a cell of the usual board is not named the same on the smallest.
+    renamed: ClassVar[dict[str, Any]] = {
+        "penrose-p1": aperiodic_penrose_p1,
+        "ammann-a3": aperiodic_ammann_a3,
     }
     # Where corners always count, the tiling with the same cells in which they do not.
     sharing_edges: ClassVar[dict[str, str]] = {"penrose-p3-rhombs-vertex": "penrose-p3-rhombs"}
     # Where corners lie on the sides of other tiles, so a side can have several neighbors.
-    partly_shared_sides = ("ammann-a2", "ammann-a4")
+    partly_shared_sides = ("ammann-a2", "ammann-a3", "ammann-a4")
 
     def _complete(
         self, geometry: str, outlines: Sequence[Sequence[tuple[float, float]]]
@@ -914,8 +918,8 @@ class ComputedTilingParityTests(WallEngineTestCase):
             }
             # The browser's board is the smallest, which may lie elsewhere.
             names = (
-                _penrose_p1_names(comparison_patch_depth(geometry), 0)
-                if geometry == "penrose-p1"
+                _names_on_smaller(self.renamed[geometry], comparison_patch_depth(geometry), 0)
+                if geometry in self.renamed
                 else {}
             )
             for rule, seed in rules.items():

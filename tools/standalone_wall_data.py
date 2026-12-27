@@ -21,6 +21,7 @@ from typing import Any, Final
 from backend.rules import RuleRegistry
 from backend.simulation import (
     aperiodic_ammann_a2,
+    aperiodic_ammann_a3,
     aperiodic_ammann_a4,
     aperiodic_ammann_beenker,
     aperiodic_binary_rhombs,
@@ -44,6 +45,7 @@ from backend.simulation import (
 )
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A2_GEOMETRY,
+    AMMANN_A3_GEOMETRY,
     AMMANN_A4_GEOMETRY,
     AMMANN_BEENKER_GEOMETRY,
     BINARY_RHOMBS_GEOMETRY,
@@ -146,11 +148,13 @@ SPLIT_TILINGS: Final[dict[str, dict[str, Any]]] = {
     ROBINSON_TRIANGLES_GEOMETRY: aperiodic_robinson_triangles.describe_splits(),
     PENROSE_P1_GEOMETRY: aperiodic_penrose_p1.describe_splits(),
     DANZER_7_FOLD_GEOMETRY: aperiodic_danzer_7_fold.describe_splits(),
+    AMMANN_A3_GEOMETRY: aperiodic_ammann_a3.describe_splits(),
 }
 # What else those need whose boards of different depths lie in different places.
 SPLIT_STARTS: Final[dict[str, Callable[[int], dict[str, Any]]]] = {
     PENROSE_P1_GEOMETRY: aperiodic_penrose_p1.describe_start,
     DANZER_7_FOLD_GEOMETRY: aperiodic_danzer_7_fold.describe_start,
+    AMMANN_A3_GEOMETRY: aperiodic_ammann_a3.describe_start,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
