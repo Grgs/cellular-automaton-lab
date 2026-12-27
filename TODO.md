@@ -20,8 +20,8 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat, and on most that never do. Two of those are
-left. Kaleidoscope stays unavailable on all that never repeat.
+**Endless** works on tilings that repeat, and on all flat ones that never do, except
+one. Kaleidoscope stays unavailable on all that never repeat.
 
 Each tiling needs three things anywhere on the plane: the tiles in a view, the neighbors
 of a tile, and a name for each tile that never changes, for links and refreshes. The
@@ -38,9 +38,9 @@ only have one if the two also lie like that in the tiling itself.
 [test_split_loops.py](tests/unit/test_split_loops.py) checks that. Older tilings have
 their own `describe_splits` for the same data.
 
-- Pinwheel and Pinwheel 2-1, which share a generator. Their tiles lie in ever more
-  directions, so [wall-splits.ts](frontend/standalone/wall-splits.ts) has to turn pieces
-  as it places them. Pinwheel 2-1 also has ever smaller tiles.
+- Pinwheel 2-1. It shares a generator with Pinwheel, whose
+  [SimilaritySplits](backend/simulation/aperiodic_exact_similarity.py) turns pieces as they
+  are placed. But it also has ever smaller tiles, which soon are too small to tell apart.
 
 ## Later
 

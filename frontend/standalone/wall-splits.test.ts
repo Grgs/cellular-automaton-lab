@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import ammannA2Splits from "../test-fixtures/ammann-a2-splits.json";
 import ammannBeenkerSplits from "../test-fixtures/ammann-beenker-splits.json";
 import binaryRhombsSplits from "../test-fixtures/binary-rhombs-splits.json";
-import type { TilingSplits, TopologyPreview } from "../types/domain.js";
+import pinwheelSplits from "../test-fixtures/pinwheel-splits.json";
+import type { PointPayload, TilingSplits, TopologyPreview } from "../types/domain.js";
 import { stepperFor } from "./wall-engine.js";
 import { createTiledPlane, planeCells } from "./wall-plane.js";
 import { createSplitTiles } from "./wall-splits.js";
@@ -26,6 +27,11 @@ const stepped = createSplitTiles({
 const bent = createSplitTiles({
     cells: [],
     splits: ammannA2Splits as unknown as TilingSplits,
+})!;
+// Its tiles lie in ever more directions, so each piece says how it is turned.
+const turning = createSplitTiles({
+    cells: [],
+    splits: pinwheelSplits as unknown as TilingSplits,
 })!;
 
 describe("tiles from splitting larger ones", () => {
@@ -192,6 +198,47 @@ describe("tiles from splitting larger ones", () => {
             }
             expect(mostOnOneSide).toBeGreaterThan(1);
         }
+    });
+
+    it("turns tiles in ever more directions, and leaves no gaps between them", () => {
+        const directions = new Set<number>();
+        for (const [x, y] of [
+            [-20, -20],
+            [250_000, -300_000],
+        ] as const) {
+            const keys = turning.keysIn({ x, y, width: 40, height: 40 });
+            // Each tile has an area of 1, so about as many fit as the view is large.
+            expect(Math.abs(keys.length - 1600)).toBeLessThan(40);
+            expect(new Set(keys).size).toBe(keys.length);
+            for (const key of keys) {
+                const [sharp, right, wide] = turning.outlineOf(key) as [
+                    PointPayload,
+                    PointPayload,
+                    PointPayload,
+                ];
+                const [along, up] = [right, wide].map((to, side) => {
+                    const from = [sharp, right][side]!;
+                    return { x: to.x - from.x, y: to.y - from.y };
+                }) as [PointPayload, PointPayload];
+                expect(Math.hypot(along.x, along.y)).toBeCloseTo(2, 6);
+                expect(Math.hypot(up.x, up.y)).toBeCloseTo(1, 6);
+                const hand = along.x * up.y - along.y * up.x;
+                expect(Math.abs(hand)).toBeCloseTo(2, 6);
+                directions.add(Math.round(Math.atan2(along.y, along.x) * 1000));
+
+                const id = turning.idOf(key);
+                expect(id).toMatch(hand > 0 ? /^pinwheel:left:/ : /^pinwheel:right:/);
+                expect(turning.keyOf(id)).toBe(key);
+                const center = turning.centerOf(key);
+                expect(turning.at(center.x, center.y)).toBe(key);
+                const around = turning.neighborsOf(key);
+                expect([3, 4]).toContain(around.length);
+                for (const neighbor of around) {
+                    expect(turning.neighborsOf(neighbor)).toContain(key);
+                }
+            }
+        }
+        expect(directions.size).toBeGreaterThan(24);
     });
 
     it("counts the tiles that touch at a corner on a side", () => {

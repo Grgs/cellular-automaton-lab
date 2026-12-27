@@ -41,6 +41,7 @@ from backend.simulation import (
     aperiodic_p_pentomino,
     aperiodic_penrose_p1,
     aperiodic_penrose_p2,
+    aperiodic_pinwheel,
     aperiodic_robinson_triangles,
     aperiodic_shield,
     aperiodic_socolar_12_fold,
@@ -52,6 +53,7 @@ from backend.simulation import (
     aperiodic_tuebingen_triangle,
     aperiodic_turtle,
 )
+from backend.simulation.aperiodic_exact_similarity import SimilaritySplits
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A2_GEOMETRY,
     AMMANN_A3_GEOMETRY,
@@ -76,6 +78,7 @@ from backend.simulation.aperiodic_family_manifest import (
     PENROSE_P1_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
+    PINWHEEL_GEOMETRY,
     ROBINSON_TRIANGLES_GEOMETRY,
     SHIELD_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
@@ -178,7 +181,7 @@ SPLIT_STARTS: Final[dict[str, Callable[[int], dict[str, Any]]]] = {
     AMMANN_A3_GEOMETRY: aperiodic_ammann_a3.describe_start,
 }
 # The same for those that a loop of steps through their rule leads all over.
-SPLIT_LOOPS: Final[dict[str, SplitRule]] = {
+SPLIT_LOOPS: Final[dict[str, SplitRule | SimilaritySplits]] = {
     GIRIH_GEOMETRY: aperiodic_girih.SPLITS,
     SHIELD_GEOMETRY: aperiodic_shield.SPLITS,
     L_TETROMINO_GEOMETRY: aperiodic_l_tetromino.SPLITS,
@@ -190,6 +193,7 @@ SPLIT_LOOPS: Final[dict[str, SplitRule]] = {
     HAT_MONOTILE_GEOMETRY: aperiodic_hat.SPLITS,
     TURTLE_MONOTILE_GEOMETRY: aperiodic_turtle.SPLITS,
     SPECTRE_GEOMETRY: aperiodic_spectre.SPLITS,
+    PINWHEEL_GEOMETRY: aperiodic_pinwheel.SPLITS,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

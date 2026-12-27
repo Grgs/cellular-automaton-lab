@@ -181,6 +181,8 @@ The backend is the build-time generator and the reference the browser is checked
   Public aperiodic patch facade and Penrose P3 conversion path.
 - [backend/simulation/aperiodic_split_loop.py](../backend/simulation/aperiodic_split_loop.py)
   `SplitRule`: from how large tiles split, and a loop of steps back to the same kind of tile, works out what the browser needs to go on past the edge of a board.
+- [backend/simulation/aperiodic_exact_similarity.py](../backend/simulation/aperiodic_exact_similarity.py)
+  The rule that both Pinwheels share, in exact fractions, and `SimilaritySplits`: the same as `SplitRule` for tiles that lie in ever more directions.
 - [backend/simulation/aperiodic_support/](../backend/simulation/aperiodic_support/)
   Shared aperiodic patch package. `types.py` holds the dataclasses and TypedDict records, `geometry.py` the vertex/edge/centroid helpers, `affine.py` the 2D affine math + orientation/chirality tokens, `neighbors.py` the float and exact-Fraction edge-neighbour detection, and `patches.py` the high-level patch constructors. `__init__.py` re-exports everything so legacy `from backend.simulation.aperiodic_support import X` callers work unchanged.
 - [backend/simulation/aperiodic_substitution.py](../backend/simulation/aperiodic_substitution.py)

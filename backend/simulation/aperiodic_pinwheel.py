@@ -15,6 +15,7 @@ from fractions import Fraction
 from backend.simulation.aperiodic_exact_similarity import (
     ExactSimilaritySubstitution,
     ExactTriangle,
+    SimilaritySplits,
 )
 from backend.simulation.aperiodic_family_manifest import (
     PINWHEEL_TILE_FAMILY,
@@ -78,6 +79,10 @@ _SUBSTITUTION = ExactSimilaritySubstitution(
     root_kind=PINWHEEL_TRIANGLE_KIND,
     inflation_factor=math.sqrt(5),
 )
+
+# Children 1 and 2 of a larger tile make the same rectangle as the two roots, and the
+# other three lie around it.
+SPLITS = SimilaritySplits(_SUBSTITUTION, child=2)
 
 
 def collect_pinwheel_exact_records(patch_depth: int) -> tuple[ExactPatchRecord, ...]:

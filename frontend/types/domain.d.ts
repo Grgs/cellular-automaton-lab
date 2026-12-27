@@ -340,7 +340,10 @@ export interface SplitShape {
     kind: string;
     /** Its corners, in order. It may bend inward, but its center of mass is inside it. */
     outline: SplitPlace[];
-    /** The points in its ids; missing when those hold the steps to its own corner. */
+    /**
+     * The points in its ids; missing when those hold the steps to its own corner, and only
+     * that corner itself where pieces are turned.
+     */
     named?: SplitPlace[];
     /** Set when ids have those as decimals, as in `abs:-2.414214:0.0:-1.0:0.0`. */
     decimals?: true;
@@ -348,7 +351,9 @@ export interface SplitShape {
 
 /**
  * How the large tiles of a never-repeating tiling split into smaller ones. Each tile is
- * listed once for every way it can be turned, and split after growing.
+ * listed once for every way it can be turned, and split after growing. Where there is no
+ * end to those ways, each place is an x and a y, followed by the cosine and the sine of how
+ * the tile is turned.
  */
 export interface TilingSplits {
     /** How many times larger tiles are before they split, or the steps that each step grows to. */

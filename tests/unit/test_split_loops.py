@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import cmath
+import json
 import unittest
 from functools import cache
 from itertools import batched
@@ -19,11 +20,13 @@ from backend.simulation.aperiodic_spectre import (
     _SPECTRE_LABELS,
     _pieces_after_two_steps,
 )
+from backend.simulation.aperiodic_spectre import SPLITS as SPECTRE_SPLITS
 from backend.simulation.aperiodic_support import AperiodicPatch
 from backend.simulation.aperiodic_turtle import _META_STEPS as _TURTLE_META_STEPS
 from backend.simulation.seeding.patches import comparison_patch_depth
 from backend.simulation.seeding.request import run_filmstrip_request
 from tests.unit.test_wall_engine_parity import WallEngineTestCase, _filmstrip
+from tools._common import ROOT_DIR
 from tools.standalone_wall_data import SPLIT_LOOPS, patch_cell_counts
 
 # Larger patches than this take too long to build and compare.
@@ -32,7 +35,7 @@ MOST_CELLS = 9_000
 
 def _depths_around(geometry: str) -> int:
     """How many depths one time around the loop is."""
-    rule = SPLIT_LOOPS[geometry]
+    rule: Any = SPLIT_LOOPS[geometry]
     # Spectre splits in two steps at once.
     return len(rule.loop) * (2 if rule.seed(2)[1] == 1 else 1)
 
@@ -53,7 +56,7 @@ def _cells_near(geometry: str, depth: int) -> int:
 
 def _lay_over(geometry: str, larger: int, smaller: int) -> list[list[complex]]:
     """Return a patch's outlines where it goes on past a smaller one, which is its piece."""
-    rule = SPLIT_LOOPS[geometry]
+    rule: Any = SPLIT_LOOPS[geometry]
     tile, steps = rule.seed(larger)
     wanted, smaller_steps = rule.seed(smaller)
     for left in range(steps, smaller_steps, -1):
@@ -98,7 +101,7 @@ class SplitLoopTests(unittest.TestCase):
             (_META_STEPS, "hat-monotile"),
             (_TURTLE_META_STEPS, "turtle-monotile"),
         ):
-            rule = SPLIT_LOOPS[geometry]
+            rule: Any = SPLIT_LOOPS[geometry]
             for meta, pieces in rule.pieces.items():
                 for child, piece in zip(_substitution_children(meta), pieces, strict=True):
                     edges = child.dist
@@ -106,12 +109,24 @@ class SplitLoopTests(unittest.TestCase):
                     for times in range(5):
                         self.assertEqual(rule.grow(piece.place, times), meta_place(edges, steps))
                         edges = tuple(part for edge in edges for part in _meta_edge_reps(edge))
-        rule = SPLIT_LOOPS["spectre"]
+        rule = SPECTRE_SPLITS
         for label in _SPECTRE_LABELS:
             for times in range(5):
                 larger = _pieces_after_two_steps(label, times)
                 for piece, same in zip(rule.pieces[label], larger, strict=True):
                     self.assertEqual(rule.grow(piece.place, times), same.place)
+
+    def test_browser_tests_use_the_splits_of_pinwheel(self) -> None:
+        # The third board, whose tiles are not turned by a round number.
+        fixture = ROOT_DIR / "frontend" / "test-fixtures" / "pinwheel-splits.json"
+        rule = SPLIT_LOOPS["pinwheel"]
+        expected = {**rule.describe_splits(), **rule.describe_start(3)}
+        found = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual(found["tiles"], expected["tiles"])
+        self.assertEqual(found["growth"], expected["growth"])
+        ours, theirs = ([*side["start"][0], *side["shift"]] for side in (found, expected))
+        for one, other in zip(ours, theirs, strict=True):
+            self.assertAlmostEqual(one, other, 9)
 
 
 class SplitLoopParityTests(WallEngineTestCase):
@@ -209,6 +224,7 @@ class SplitLoopParityTests(WallEngineTestCase):
                 "hat-monotile": "hat:P1:5:p998800000:p1001402495",
                 "l-tetromino": "l-tetromino:m1:p1000000000:p1000000000",
                 "p-pentomino": "p-pentomino:m3:p1001000000:p1000000000",
+                "pinwheel": "pinwheel:left:p999533119:p999985103",
                 "shield": "shield:3:1:p999749811:p999749811",
                 "spectre": "spectre:8:p999607510:p1002786311",
                 "sphinx": "sphinx:5:p999500000:p1001991392",
