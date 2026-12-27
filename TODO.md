@@ -15,7 +15,6 @@ follow-up work that affects future preview releases or the published site.
 ### Future release follow-up
 
 - Check the landing page and the wall on an Android phone, and in Firefox and desktop Safari. An iPhone has been tried.
-- Let a pinch zoom the enlarged board on a phone. Now it zooms the whole page, which pushes the tools off the screen. Boards allow the browser's own pinch (`touch-action: pinch-zoom` in [compare-panel.css](frontend/compare/compare-panel.css)), so the board would have to handle two fingers itself.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
 

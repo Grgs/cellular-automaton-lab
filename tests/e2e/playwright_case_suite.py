@@ -2875,6 +2875,66 @@ class CellularAutomatonUITests(SharedUiFlowMixin, BrowserAppTestCase):
         painted.to_have_count(1)
         self._expect_clean_console()
 
+    def test_pinching_zooms_the_enlarged_board_and_not_the_page(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        touch = self.page.context.new_cdp_session(self.page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+        self._open_wall_at_rest()
+        self._select_compare_board(0)
+        slot = self.page.locator(".is-hero .compare-filmstrip-slot")
+        svg = slot.locator("svg.compare-thumb")
+        painted = self._expect(".compare-filmstrip-board.is-painted")
+        shared = sorted(self._board_cells(0))
+        self.page.get_by_role("button", name="Draw cells", exact=True).click()
+        box = slot.bounding_box()
+        assert box is not None
+        left, top, wide = box["x"], box["y"], box["width"]
+        x, y = left + wide / 2, top + box["height"] / 2
+
+        def view() -> list[float]:
+            return [float(part) for part in str(svg.get_attribute("viewBox")).split()]
+
+        def send(kind: str, *points: tuple[float, float]) -> None:
+            fingers = [{"x": px, "y": py, "id": at} for at, (px, py) in enumerate(points)]
+            touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": fingers})
+
+        def pinch(start: float, end: float, dx: float = 0) -> None:
+            """Two fingers this far from their middle, which moves by `dx`."""
+            send("touchStart", (x - start, y))
+            send("touchStart", (x - start, y), (x + start, y))
+            for step in range(1, 11):
+                apart = start + (end - start) * step / 10
+                middle = x + dx * step / 10
+                send("touchMove", (middle - apart, y), (middle + apart, y))
+                self.page.wait_for_timeout(16)
+            send("touchEnd")
+
+        # Spreading twice as far shows half as much, and draws nothing.
+        whole = view()
+        pinch(40, 80)
+        near = view()
+        self.assertAlmostEqual(near[2], whole[2] / 2, delta=whole[2] * 0.02)
+        self.assertEqual(sorted(self._board_cells(0)), shared)
+        painted.to_have_count(0)
+
+        # Moving both fingers takes the board along.
+        pinch(60, 60, dx=30)
+        moved = view()
+        self.assertAlmostEqual(moved[2], near[2], delta=near[2] * 0.02)
+        self.assertAlmostEqual(moved[0], near[0] - 30 * near[2] / wide, delta=near[2] * 0.02)
+        pinch(80, 40)
+        self.assertGreater(view()[2], near[2] * 1.5)
+        self.assertEqual(sorted(self._board_cells(0)), shared)
+        painted.to_have_count(0)
+        self.assertEqual(self.page.evaluate("visualViewport.scale"), 1)
+
+        # One finger still draws.
+        send("touchStart", (x - 40, y - 40))
+        send("touchMove", (x + 40, y - 40))
+        send("touchEnd")
+        painted.to_have_count(1)
+        self._expect_clean_console()
+
     def test_all_tilings_sorts_a_run_by_outcome_and_chooses_the_wall(self) -> None:
         self._open_wall_at_rest()
         self.page.select_option(
