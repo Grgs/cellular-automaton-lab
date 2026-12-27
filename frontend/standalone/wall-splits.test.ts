@@ -34,7 +34,8 @@ const turning = createSplitTiles({
     splits: pinwheelSplits as unknown as TilingSplits,
 })!;
 
-describe("tiles from splitting larger ones", () => {
+// Some of these look at every tile in a large view, which takes seconds on a slow machine.
+describe("tiles from splitting larger ones", { timeout: 30_000 }, () => {
     it("names tiles as Python does", () => {
         // Two of the board's tiles, one of each shape.
         expect(cells.map(({ id }) => id)).toEqual(
