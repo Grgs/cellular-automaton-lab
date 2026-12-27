@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 from backend.simulation.aperiodic_family_manifest import SPHINX_KIND
+from backend.simulation.aperiodic_split_loop import Placed, Shape, SplitRule
 from backend.simulation.aperiodic_substitution import (
     SubstitutionChild,
     SubstitutionLeafTemplate,
@@ -152,6 +153,39 @@ def _sphinx_leaf_templates(node: SubstitutionChild) -> tuple[SubstitutionLeafTem
             ),
         ),
     )
+
+
+def _placed(transform: Affine) -> Placed:
+    """Return a placement in whole steps along two sides of a triangle."""
+    a, _, x, d, _, y = transform
+    mirrored = affine_chirality_token(transform) == "right"
+    up = round(y / _SQRT3_OVER_2)
+    # ``_placement_transform`` mirrors left to right, which is top to bottom and half a turn.
+    return Placed(
+        "sphinx", round(math.atan2(d, a) / (math.pi / 3)) % 6, (round(x - up / 2), up), mirrored
+    )
+
+
+def _splits(root: Affine, loop: tuple[int, ...]) -> SplitRule:
+    corners = tuple(_placed(translation(at.x, at.y)).place for at in _SPHINX_BASE_VERTICES)
+    return SplitRule(
+        turns=6,
+        growth=((2, 0),),
+        pieces={
+            "sphinx": tuple(
+                _placed(affine_multiply(scale(2), child)) for child in _SPHINX_CHILD_TRANSFORMS
+            )
+        },
+        shapes={"sphinx": (Shape("sphinx", SPHINX_KIND, corners),)},
+        loop=loop,
+        seed=lambda depth: (_placed(affine_multiply(scale(2**depth), root)), depth),
+        frame=lambda _depth: (1, False),
+    )
+
+
+# Which piece of the first tile leads back to it, with the second tile beside it.
+SPLITS_COMPACT_PAIR = _splits(_SPHINX_COMPACT_PAIR_ROOT_TRANSFORMS[0], loop=(3,))
+SPLITS_WIDE_PAIR = _splits(AFFINE_IDENTITY, loop=(1, 0))
 
 
 def build_sphinx_patch(patch_depth: int) -> AperiodicPatch:

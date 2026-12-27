@@ -20,52 +20,30 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat. These 11 never repeat, so their tiles have to
-be worked out as the view reaches them. Take them one at a time, in this order, and
-remove each when it is done. Kaleidoscope stays unavailable on them.
+**Endless** works on tilings that repeat, and on most that never do. Five of those are
+left. Kaleidoscope stays unavailable on all that never repeat.
 
 Each tiling needs three things anywhere on the plane: the tiles in a view, the neighbors
 of a tile, and a name for each tile that never changes, for links and refreshes. The
 board of today has to stay a part of the plane, so that saved drawings still fit. Check
-each against a larger patch from Python.
+each against a larger patch from Python. The endless view asks a `TileSource`
+([wall-plane.ts](frontend/standalone/wall-plane.ts)) in place of the repeated block.
 
-Those whose tiles are computed directly at any place are done: Penrose P3, the 7-, 9-,
-11-, 12-, and 13-fold rhombs, and Socolar (hexagon-square-rhomb). With them came the shared
-part, a `TileSource` ([wall-plane.ts](frontend/standalone/wall-plane.ts)) that the endless
-view asks in place of the repeated block.
+Where large tiles split into smaller ones, describe the rule as a `SplitRule`
+([aperiodic_split_loop.py](backend/simulation/aperiodic_split_loop.py)) and find its `loop`:
+the steps that lead from the board's large tile to a piece of the same kind. Try the
+pieces one after another, then pieces of pieces. A loop is right when the tiles above
+the board hold all of it and reach past it on every side.
+[test_split_loops.py](tests/unit/test_split_loops.py) checks that. Older tilings have
+their own `describe_splits` for the same data.
 
-So are those whose large tiles split into smaller ones while larger patches keep every
-tile in place: Ammann-Beenker, Goodman-Strauss 7-Fold, Harriss 9-Fold, Binary Rhombs,
-Ammann A2, Ammann A4, Equithirds, Conch, Tuebingen Triangle, Taylor-Socolar, Schlottmann
-Square-Triangle, Penrose P2 Kite-Dart, Robinson Triangles, Penrose P1, Danzer 7-Fold,
-and Ammann A3. With them came the shared way from huge tiles down to those in view
-([wall-splits.ts](frontend/standalone/wall-splits.ts)). It works with places as x and y or as
-whole steps, with growth that also turns or mirrors, and with tiles that bend inward or meet
-along only a part of a side. It expects tiles around the middle that are there again after
-every split; where that takes several steps of the rule, as in Ammann A2, those make one split.
-Where neighboring large tiles share pieces, as in Schlottmann Square-Triangle, the generator
-has to give each piece to only one of them.
-Where large tiles are made of whole halves of small ones, as in Penrose P2, split the halves
-and let one of each pair stand for the tile.
-Where growing moves and turns the middle of the board, as in Penrose P1, turn it back in each
-split and give the `shift` that moves it back. Boards of each depth then stay where they are.
-Where it is only turned, as in Danzer 7-Fold, no `shift` is needed, but each depth has its own
-`start`.
-Where the seed comes back turned and in another place, as in Ammann A3, do both. To find out,
-look for the seed, turned every way, among the tiles it grows into. One tile is enough as the
-`start`: the one that holds the point that stays.
-
-In the rest, large tiles split into smaller ones too, but larger patches move some or all tiles.
-Find out first how the board of today lies in a larger patch.
-
-- Girih
-- Shield
-- Chair
-- L-Tetromino and P-Pentomino, which share a generator
-- Sphinx, with its two paired versions
-- Pinwheel and Pinwheel 2-1, which share a generator
-- Hat, then Turtle, which is built from it; their cells are numbered in order, so they also need names that depend on the place
-- Spectre
+- Chair, P-Pentomino, and Sphinx. Their boards are two large tiles that never lie like
+  this in the tiling itself, not among 4,096 tiles, and the two have no loop in common
+  up to six steps. Each alone has one. So one of the two has to be replaced by a tile that
+  does occur beside the other, and drawings on that half will no longer fit.
+- Pinwheel and Pinwheel 2-1, which share a generator. Their tiles lie in ever more
+  directions, so [wall-splits.ts](frontend/standalone/wall-splits.ts) has to turn pieces
+  as it places them. Pinwheel 2-1 also has ever smaller tiles.
 
 ## Later
 

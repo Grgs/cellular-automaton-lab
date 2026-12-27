@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from backend.simulation.aperiodic_split_loop import Placed, Shape, SplitRule
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
@@ -43,6 +44,14 @@ def matrix_apply(matrix: Matrix, x: float, y: float) -> tuple[float, float]:
     return (a * x + b * y, c * x + d * y)
 
 
+def _placed(matrix: Matrix, x: float, y: float) -> Placed:
+    a, b, c, d = matrix
+    # Where the matrix takes one step to the right says how far it turns.
+    return Placed(
+        "tile", {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}[a, c], (x, y), a * d < b * c
+    )
+
+
 @dataclass(frozen=True)
 class Rep4PolyominoSubstitution:
     """One rep-4 polyomino family.
@@ -72,6 +81,21 @@ class Rep4PolyominoSubstitution:
         depth = max(0, int(patch_depth))
         return patch_from_records(
             depth, self.collect_records(depth), neighbor_mode="segment_overlap"
+        )
+
+    def splits(self, *, loop: tuple[int, ...], root: int = 0) -> SplitRule:
+        """Return how tiles split, with a loop from one of the roots back to it."""
+        _, matrix, x, y = self.roots[root]
+        corners = tuple((vertex.x, vertex.y) for vertex in self.base_polygon)
+        return SplitRule(
+            turns=4,
+            growth=((2, 0),),
+            pieces={"tile": tuple(_placed(child, *at) for child, at in self.children)},
+            shapes={"tile": (Shape(self.id_prefix, self.kind, corners),)},
+            loop=loop,
+            # Boards of every depth are the same size, so their tiles are ever smaller.
+            seed=lambda depth: (_placed(matrix, x * 2**depth, y * 2**depth), depth),
+            frame=lambda depth: (0.5**depth, False),
         )
 
     def _collect(

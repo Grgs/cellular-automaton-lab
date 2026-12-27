@@ -35,6 +35,7 @@ from backend.simulation.aperiodic_family_manifest import (
     GIRIH_HEXAGON_KIND,
     GIRIH_TILE_FAMILY,
 )
+from backend.simulation.aperiodic_split_loop import Placed, Shape, SplitRule
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
@@ -140,6 +141,22 @@ def outline(tile: Tile) -> tuple[Corner, ...]:
 
 def position(corner: Corner) -> complex:
     return sum((count * step for count, step in zip(corner, _STEPS, strict=True)), 0j)
+
+
+# The decagon's middle piece is a decagon again, half a turn further.
+SPLITS = SplitRule(
+    turns=_DIRECTIONS,
+    growth=(_grow((1, 0, 0, 0)),),
+    pieces={
+        kind: tuple(Placed(child.kind, child.turn, child.corner) for child in children)
+        for kind, children in _CHILDREN.items()
+    },
+    shapes={kind: (Shape(kind, kind, outline(Tile(kind, _ORIGIN, 0))),) for kind in _SIDES},
+    loop=(0,),
+    seed=lambda depth: (Placed(SEED[0].kind, SEED[0].turn, SEED[0].corner), depth),
+    frame=lambda _depth: (1, False),
+    named_by_steps=True,
+)
 
 
 def _record(tile: Tile) -> PatchRecord:

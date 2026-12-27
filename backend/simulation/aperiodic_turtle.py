@@ -33,10 +33,12 @@ unchanged.
 
 from __future__ import annotations
 
+import cmath
 import math
 
 from backend.simulation.aperiodic_family_manifest import TURTLE_KIND, TURTLE_TILE_FAMILY
-from backend.simulation.aperiodic_hat import _OUTPUT_SCALE, build_hat_patch
+from backend.simulation.aperiodic_hat import _OUTPUT_SCALE, build_hat_patch, hat_splits, meta_seed
+from backend.simulation.aperiodic_split_loop import Placed, Steps, subtract
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     AperiodicPatchCell,
@@ -68,6 +70,33 @@ _VERTEX_KEY_PRECISION = 7
 _OUTPUT_PRECISION = 9
 
 _Point = tuple[float, float]
+
+# The Hat's metatiles with the Turtle's sides. Sides that were long are now one step, and
+# those that were short lie halfway between two directions.
+_META_STEPS: dict[str, Steps] = {
+    **dict.fromkeys(("A+", "A-", "B+", "B-"), (8, -4)),
+    **dict.fromkeys(("X+", "X-", "F+", "F-"), (2, 0)),
+    "L": (4, -2),
+}
+
+
+def _seed(depth: int) -> Placed:
+    """Return the first large metatile, moved so that the first tile starts at the origin."""
+    large = meta_seed(depth, _META_STEPS)
+    first = large
+    for steps in range(depth, 0, -1):
+        first = SPLITS.split(first, steps)[0]
+    return large._replace(place=subtract(large.place, first.place))
+
+
+SPLITS = hat_splits(
+    "turtle",
+    TURTLE_KIND,
+    sides={"T1": (1, 0), "T2": (2, -1), "T3": (4, -2)},
+    steps=_META_STEPS,
+    seed=_seed,
+    first_step=2 * _OUTPUT_SCALE * cmath.exp(1j * math.pi / 6),
+)
 
 
 def _edge_scale(start: _Point, end: _Point) -> float:

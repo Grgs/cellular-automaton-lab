@@ -30,18 +30,25 @@ from backend.simulation import (
     aperiodic_dodecagonal_square_triangle,
     aperiodic_enneagonal_9_fold,
     aperiodic_equithirds,
+    aperiodic_girih,
     aperiodic_goodman_strauss_7_fold,
     aperiodic_harriss_9_fold,
+    aperiodic_hat,
     aperiodic_hendecagonal_11_fold,
     aperiodic_heptagonal_7_fold,
+    aperiodic_l_tetromino,
     aperiodic_penrose_p1,
     aperiodic_penrose_p2,
     aperiodic_robinson_triangles,
+    aperiodic_shield,
     aperiodic_socolar_12_fold,
     aperiodic_socolar_hexagonal,
+    aperiodic_spectre,
+    aperiodic_sphinx,
     aperiodic_taylor_socolar,
     aperiodic_tridecagonal_13_fold,
     aperiodic_tuebingen_triangle,
+    aperiodic_turtle,
 )
 from backend.simulation.aperiodic_family_manifest import (
     AMMANN_A2_GEOMETRY,
@@ -54,24 +61,33 @@ from backend.simulation.aperiodic_family_manifest import (
     DODECAGONAL_SQUARE_TRIANGLE_GEOMETRY,
     ENNEAGONAL_9_FOLD_GEOMETRY,
     EQUITHIRDS_GEOMETRY,
+    GIRIH_GEOMETRY,
     GOODMAN_STRAUSS_7_FOLD_GEOMETRY,
     HARRISS_9_FOLD_GEOMETRY,
+    HAT_MONOTILE_GEOMETRY,
     HENDECAGONAL_11_FOLD_GEOMETRY,
     HEPTAGONAL_7_FOLD_GEOMETRY,
+    L_TETROMINO_GEOMETRY,
     PENROSE_GEOMETRY,
     PENROSE_P1_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
     ROBINSON_TRIANGLES_GEOMETRY,
+    SHIELD_GEOMETRY,
     SOCOLAR_12_FOLD_GEOMETRY,
     SOCOLAR_HEXAGONAL_GEOMETRY,
+    SPECTRE_GEOMETRY,
+    SPHINX_COMPACT_PAIR_GEOMETRY,
+    SPHINX_WIDE_PAIR_GEOMETRY,
     TAYLOR_SOCOLAR_GEOMETRY,
     THICK_RHOMB_KIND,
     THIN_RHOMB_KIND,
     TRIDECAGONAL_13_FOLD_GEOMETRY,
     TUEBINGEN_TRIANGLE_GEOMETRY,
+    TURTLE_MONOTILE_GEOMETRY,
 )
 from backend.simulation.aperiodic_rhomb_multigrid import RhombMultigridTiling
+from backend.simulation.aperiodic_split_loop import SplitRule
 from backend.simulation.penrose import PENROSE_P3_OFFSETS
 from backend.simulation.periodic_face_pattern_data import load_periodic_face_pattern_payloads
 from backend.simulation.rule_context_geometry import regular_geometry
@@ -155,6 +171,17 @@ SPLIT_STARTS: Final[dict[str, Callable[[int], dict[str, Any]]]] = {
     PENROSE_P1_GEOMETRY: aperiodic_penrose_p1.describe_start,
     DANZER_7_FOLD_GEOMETRY: aperiodic_danzer_7_fold.describe_start,
     AMMANN_A3_GEOMETRY: aperiodic_ammann_a3.describe_start,
+}
+# The same for those that a loop of steps through their rule leads all over.
+SPLIT_LOOPS: Final[dict[str, SplitRule]] = {
+    GIRIH_GEOMETRY: aperiodic_girih.SPLITS,
+    SHIELD_GEOMETRY: aperiodic_shield.SPLITS,
+    L_TETROMINO_GEOMETRY: aperiodic_l_tetromino.SPLITS,
+    SPHINX_COMPACT_PAIR_GEOMETRY: aperiodic_sphinx.SPLITS_COMPACT_PAIR,
+    SPHINX_WIDE_PAIR_GEOMETRY: aperiodic_sphinx.SPLITS_WIDE_PAIR,
+    HAT_MONOTILE_GEOMETRY: aperiodic_hat.SPLITS,
+    TURTLE_MONOTILE_GEOMETRY: aperiodic_turtle.SPLITS,
+    SPECTRE_GEOMETRY: aperiodic_spectre.SPLITS,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6
@@ -262,6 +289,8 @@ def _build_patch(geometry: str, depth: int) -> dict[str, Any]:
     splits = SPLIT_TILINGS.get(geometry)
     if splits and geometry in SPLIT_STARTS:
         splits = {**splits, **SPLIT_STARTS[geometry](depth)}
+    if loop := SPLIT_LOOPS.get(geometry):
+        splits = {**loop.describe_splits(), **loop.describe_start(depth)}
     return {
         **header,
         **({"grids": grids} if grids else {}),
