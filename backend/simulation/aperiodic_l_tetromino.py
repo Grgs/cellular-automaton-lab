@@ -81,6 +81,9 @@ L_TETROMINO_SUBSTITUTION = Rep4PolyominoSubstitution(
     roots=_ROOTS,
 )
 
+# The third piece of a tile lies half a turn from it, and well inside.
+SPLITS = L_TETROMINO_SUBSTITUTION.splits(loop=(2,))
+
 
 def build_l_tetromino_patch(patch_depth: int) -> AperiodicPatch:
     return L_TETROMINO_SUBSTITUTION.build_patch(patch_depth)

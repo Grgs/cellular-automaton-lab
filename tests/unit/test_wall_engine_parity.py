@@ -147,9 +147,10 @@ writeFileSync(outputPath, JSON.stringify({
             );
         });
     }),
-    tiles: tiles.map(({ ids, ...request }) => {
+    tiles: tiles.map(({ ids, points, ...request }) => {
         const plane = planeFor(request);
-        const keys = ids.map((id) => plane.keyOf(id) ?? null);
+        const keys = ids?.map((id) => plane.keyOf(id) ?? null)
+            ?? points.map(([x, y]) => plane.tiles.at(x, y));
         return {
             keys,
             on_board: keys.filter((key) => plane.indexOf(key) !== undefined).length,

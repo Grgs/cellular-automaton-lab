@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from backend.simulation.aperiodic_family_manifest import HAT_KIND, HAT_TILE_FAMILY
+from backend.simulation.aperiodic_split_loop import Placed, Shape, SplitRule, Steps, add, turn
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
@@ -500,6 +502,100 @@ def _hat_vertices(placed: _PlacedHat) -> tuple[Vec, ...]:
         current = Vec(current.x + step.x, current.y + step.y)
         points.append(current)
     return tuple(Vec(point.x * _OUTPUT_SCALE, point.y * _OUTPUT_SCALE) for point in points[:-1])
+
+
+def meta_place(dist: tuple[_MetaEdge, ...], steps: Mapping[str, Steps]) -> Steps:
+    """Return where edges lead: as they are, and after growing once and twice.
+
+    Larger metatiles are not scaled copies of smaller ones, but these three say where the
+    edges lead after growing any number of times.
+    """
+    points: list[float] = []
+    for _ in range(3):
+        end: Steps = (0, 0)
+        for edge in dist:
+            end = add(end, turn(steps[edge.kind], edge.turn, 6))
+        points += end
+        dist = tuple(child for edge in dist for child in _meta_edge_reps(edge))
+    return tuple(points)
+
+
+def meta_seed(depth: int, steps: Mapping[str, Steps]) -> Placed:
+    """Return the first large metatile of a board."""
+    root = _H8_ROOT_SEED[0]
+    dist = root.dist
+    for _ in range(depth):
+        dist = tuple(child for edge in dist for child in _meta_edge_reps(edge))
+    return Placed(root.meta, root.turn % 6, meta_place(dist, steps))
+
+
+def _corners(
+    placed: _PlacedHat, sides: Mapping[str, Steps], steps: Mapping[str, Steps]
+) -> tuple[Steps, ...]:
+    edges = _shift_edges(
+        _FLIPPED_HAT_TEMPLATE if placed.flipped else _HAT_TEMPLATE,
+        placed.shift,
+    )
+    corners = [meta_place(placed.dist, steps)[:2]]
+    for edge in edges[:-1]:
+        # Sides of type T1 lie halfway between the six directions, the others along them.
+        side = turn(sides[edge.kind], (placed.turn + edge.turn) // 2, 6)
+        corners.append(add(corners[-1], side))
+    return tuple(corners)
+
+
+def hat_splits(
+    name: str,
+    kind: str,
+    *,
+    sides: Mapping[str, Steps],
+    steps: Mapping[str, Steps],
+    seed: Callable[[int], Placed],
+    first_step: complex,
+) -> SplitRule:
+    """Return how the metatiles of the Hat split, for tiles with sides of any two lengths.
+
+    ``sides`` has the steps of a tile's sides in the first direction, or right after it,
+    and ``steps`` those of the metatiles' edges.
+    """
+    metatiles = (_META_H, _META_T, _META_P, _META_F)
+    return SplitRule(
+        turns=6,
+        # The metatiles' L edges turn by one direction each time, so these turn too.
+        growth=((1, -1), (-4, 3), (4, -1)),
+        pieces={
+            meta: tuple(
+                Placed(child.meta, child.turn % 6, meta_place(child.dist, steps))
+                for child in _substitution_children(meta)
+            )
+            for meta in metatiles
+        },
+        shapes={
+            meta: tuple(
+                Shape(f"{name}:{meta}{number}", kind, _corners(hat, sides, steps))
+                for number, hat in enumerate(_metatile_to_hats(_PlacedMetatile(meta, 0, ())))
+            )
+            for meta in metatiles
+        },
+        # The second H in an H, a third of a turn from it.
+        loop=(1,),
+        seed=lambda depth: (seed(depth), depth),
+        frame=lambda _depth: (first_step, False),
+    )
+
+
+_META_STEPS: dict[str, Steps] = {
+    **dict.fromkeys(("A+", "A-", "B+", "B-"), (6, 0)),
+    **dict.fromkeys(("X+", "X-", "F+", "F-", "L"), (2, 0)),
+}
+SPLITS = hat_splits(
+    "hat",
+    HAT_KIND,
+    sides={"T1": (1, 1), "T2": (1, 0), "T3": (2, 0)},
+    steps=_META_STEPS,
+    seed=lambda depth: meta_seed(depth, _META_STEPS),
+    first_step=2 * _OUTPUT_SCALE,
+)
 
 
 def _orientation_token(turn: int) -> str:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import cmath
 import math
 from typing import Literal
 
@@ -8,6 +9,15 @@ from backend.simulation.aperiodic_family_manifest import (
     SHIELD_SQUARE_KIND,
     SHIELD_TILE_FAMILY,
     SHIELD_TRIANGLE_KIND,
+)
+from backend.simulation.aperiodic_split_loop import (
+    Placed,
+    Shape,
+    SplitRule,
+    Steps,
+    add,
+    unit,
+    walk,
 )
 from backend.simulation.aperiodic_support import (
     Affine,
@@ -278,6 +288,69 @@ def _collect_records(
             ),
             records=records,
         )
+
+
+# From here on, places are steps along the sides of tiles, which lie at multiples of 30
+# degrees. Tiles of the next depth lie 15 degrees off those, so each split turns by 15.
+_TURNS = 12
+_SIDE_DIRECTIONS = {
+    SHIELD_TRIANGLE_KIND: (0, 4, 8),
+    SHIELD_SQUARE_KIND: (0, 3, 6, 9),
+    SHIELD_SHIELD_KIND: (0, 1, 4, 5, 8, 9),
+}
+
+
+def _placed_child(
+    label: ShieldTileLabel,
+    placement: tuple[float, float, float, float, float, float],
+    rotation_degrees: float,
+) -> Placed:
+    place: Steps = (0, 0, 0, 0)
+    for power, count in enumerate(placement):
+        place = add(place, tuple(count * step for step in unit(power, _TURNS)))
+    return Placed(label, (round(rotation_degrees) - 15) // 30 % _TURNS, place)
+
+
+def _seed(depth: int) -> tuple[Placed, int]:
+    """Return the large shield of a board, moved as ``_centered_records`` moves its tiles."""
+    shield = Placed("right-shield", depth // 2, (0, 0, 0, 0))
+    corners = [
+        corner
+        for tile in SPLITS.split_fully(shield, depth)
+        for outline in SPLITS.outlines(tile, depth)
+        for corner in outline
+    ]
+    across = [round(corner.real, 6) for corner in corners]
+    down = [round(corner.imag, 6) for corner in corners]
+    middle = complex(max(across) + min(across), max(down) + min(down)) / 2
+    # The fourth direction is at a right angle to the first.
+    moved = -middle / SPLITS.step(0, depth)
+    return shield._replace(place=(round(moved.real, 9), 0, 0, round(moved.imag, 9))), depth
+
+
+# A right shield has a right square, that has a right black triangle, and that grows into
+# a right shield.
+SPLITS = SplitRule(
+    turns=_TURNS,
+    growth=(add(unit(0, _TURNS), unit(-1, _TURNS)),),
+    pieces={
+        label: tuple(_placed_child(*child) for child in children)
+        for label, children in _SUBSTITUTION_RULES.items()
+    },
+    shapes={
+        label: (
+            Shape(
+                f"shield:{len(_SIDE_DIRECTIONS[kind])}",
+                kind,
+                walk(_SIDE_DIRECTIONS[kind], _TURNS),
+            ),
+        )
+        for label, kind in _PUBLIC_KIND_BY_LABEL.items()
+    },
+    loop=(2, 1, 0),
+    seed=_seed,
+    frame=lambda depth: (cmath.exp(1j * math.pi / 12 * (depth % 2)), False),
+)
 
 
 def build_shield_patch(patch_depth: int) -> AperiodicPatch:
