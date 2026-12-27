@@ -1,8 +1,30 @@
 {
   "chair": {
     "3": {
-      "chair:root1.child3.child0.child0:o0:sp125000:p1000000:p1000000": {
+      "chair:root1.child1.child1.child2:o2:sp125000:p2000000:p1000000": {
         "neighbors": [
+          {
+            "area": 0.046875,
+            "chirality_token": null,
+            "decoration_tokens": null,
+            "delta": [
+              0.0,
+              -0.291666
+            ],
+            "kind": "chair",
+            "orientation_token": "1"
+          },
+          {
+            "area": 0.046875,
+            "chirality_token": null,
+            "decoration_tokens": null,
+            "delta": [
+              0.25,
+              -0.041666
+            ],
+            "kind": "chair",
+            "orientation_token": "1"
+          },
           {
             "area": 0.046875,
             "chirality_token": null,
@@ -12,7 +34,7 @@
               -0.125
             ],
             "kind": "chair",
-            "orientation_token": "0"
+            "orientation_token": "2"
           },
           {
             "area": 0.046875,
@@ -23,37 +45,15 @@
               0.125
             ],
             "kind": "chair",
-            "orientation_token": "0"
+            "orientation_token": "2"
           },
           {
             "area": 0.046875,
             "chirality_token": null,
             "decoration_tokens": null,
             "delta": [
-              0.041666,
-              -0.25
-            ],
-            "kind": "chair",
-            "orientation_token": "1"
-          },
-          {
-            "area": 0.046875,
-            "chirality_token": null,
-            "decoration_tokens": null,
-            "delta": [
-              0.291666,
+              -0.291666,
               0.0
-            ],
-            "kind": "chair",
-            "orientation_token": "1"
-          },
-          {
-            "area": 0.046875,
-            "chirality_token": null,
-            "decoration_tokens": null,
-            "delta": [
-              -0.25,
-              0.041666
             ],
             "kind": "chair",
             "orientation_token": "3"
@@ -63,8 +63,8 @@
             "chirality_token": null,
             "decoration_tokens": null,
             "delta": [
-              0.0,
-              0.291666
+              -0.041666,
+              0.25
             ],
             "kind": "chair",
             "orientation_token": "3"
@@ -76,7 +76,7 @@
           "decoration_tokens": null,
           "degree": 6,
           "kind": "chair",
-          "orientation_token": "0"
+          "orientation_token": "2"
         }
       }
     }

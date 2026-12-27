@@ -69,11 +69,12 @@ _SPHINX_CHILD_TRANSFORMS = (
     ),
 )
 
+# With the first tile this makes a parallelogram, as they also lie in larger tiles.
 _SPHINX_ROOT_TRANSFORM = _placement_transform(
     reflected=False,
-    rotation_turns=2,
-    tx=1.0,
-    ty=-math.sqrt(3),
+    rotation_turns=3,
+    tx=3.0,
+    ty=0.0,
 )
 
 _SPHINX_COMPACT_PAIR_ROOT_TRANSFORMS = (
@@ -184,6 +185,7 @@ def _splits(root: Affine, loop: tuple[int, ...]) -> SplitRule:
 
 
 # Which piece of the first tile leads back to it, with the second tile beside it.
+SPLITS = _splits(AFFINE_IDENTITY, loop=(0, 1))
 SPLITS_COMPACT_PAIR = _splits(_SPHINX_COMPACT_PAIR_ROOT_TRANSFORMS[0], loop=(3,))
 SPLITS_WIDE_PAIR = _splits(AFFINE_IDENTITY, loop=(1, 0))
 

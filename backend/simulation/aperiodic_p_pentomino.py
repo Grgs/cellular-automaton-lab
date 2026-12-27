@@ -15,8 +15,9 @@ affine recursion reproduces it exactly; the unit tests assert area conservation,
 congruence to the prototile, and a gap/overlap-free cover.
 
 The rendered representative patch starts from two P-pentomino supertiles that
-form a compact 5-by-2 rectangle, then applies the same substitution to each
-root, so the default view fills the canvas instead of a lone pentomino.
+form a 4-by-3 rectangle less a 2-by-1 corner, then applies the same substitution
+to each root, so the default view fills the canvas instead of a lone pentomino.
+The two also lie like this in larger supertiles, so the tiling goes on past them.
 
 Unlike the L-tetromino (whose substitution closes over the four-element Klein
 group), the P-pentomino is chiral, so its substitution closes over the full
@@ -60,11 +61,11 @@ _ORIENTATIONS: tuple[Matrix, ...] = (
     (0, -1, -1, 0),  # reflection across y = -x
 )
 
-# Two canonical P-pentomino supertiles arranged as a 5x2 horizontal rectangle.
+# Two canonical P-pentomino supertiles in a 4x3 rectangle less a 2x1 corner.
 # Each root is substituted independently by the same rep-4 rule.
 _ROOTS: tuple[RootSeed, ...] = (
     ("root0", _ORIENTATIONS[1], 5.0, 0.0),
-    ("root1", _ORIENTATIONS[3], 0.0, 2.0),
+    ("root1", _ORIENTATIONS[5], 1.0, 3.0),
 )
 
 # Canonical rep-4 children as (matrix, translation) in the doubled-tile frame.
@@ -87,6 +88,9 @@ P_PENTOMINO_SUBSTITUTION = Rep4PolyominoSubstitution(
     children=_CHILDREN,
     roots=_ROOTS,
 )
+
+# The third piece of a tile lies a quarter turn from it.
+SPLITS = P_PENTOMINO_SUBSTITUTION.splits(loop=(2,))
 
 
 def build_p_pentomino_patch(patch_depth: int) -> AperiodicPatch:

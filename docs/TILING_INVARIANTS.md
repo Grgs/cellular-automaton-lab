@@ -110,9 +110,9 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - triangles meet along whole sides and pair up into the rhombs of Penrose P3
   - direct canonical patch fixtures now pin both the first refined Robinson triangle patch and the representative depth-`3` sample
 - `chair`
-  - representative patches should follow the true inflation-by-2 chair substitution from a two-chair rectangular seed
+  - representative patches should follow the true inflation-by-2 chair substitution from two chairs back to back, which also occur in larger chairs
   - low-depth samples should preserve exact representative depth totals and orientation-token distributions
-  - rooted local-reference fixtures now pin a canonical depth-3 neighborhood inside the corrected rectangular substitution patch
+  - rooted local-reference fixtures now pin a canonical depth-3 neighborhood inside the substitution patch
 
 ## What Is Not Yet Proved
 

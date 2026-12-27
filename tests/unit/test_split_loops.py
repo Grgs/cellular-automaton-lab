@@ -204,11 +204,14 @@ class SplitLoopParityTests(WallEngineTestCase):
         self.assertEqual(
             names,
             {
+                "chair": "chair:1:p1001000000:p1000000000",
                 "girih": "girih-bowtie:2:489:469:592:168",
                 "hat-monotile": "hat:P1:5:p998800000:p1001402495",
                 "l-tetromino": "l-tetromino:m1:p1000000000:p1000000000",
+                "p-pentomino": "p-pentomino:m3:p1001000000:p1000000000",
                 "shield": "shield:3:1:p999749811:p999749811",
                 "spectre": "spectre:8:p999607510:p1002786311",
+                "sphinx": "sphinx:5:p999500000:p1001991392",
                 "sphinx-compact-pair": "sphinx:m0:p999000000:p999393316",
                 "sphinx-wide-pair": "sphinx:m3:p1001000000:p1001125367",
                 "turtle-monotile": "turtle:P0:5:p998354085:p997040000",

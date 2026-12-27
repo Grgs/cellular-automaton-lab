@@ -168,7 +168,7 @@ class SimulationTopologyAperiodicTests(unittest.TestCase):
         self.assertEqual(shallow.cell_count, 8)
         self.assertEqual(medium.cell_count, 32)
         self.assertEqual(deep.cell_count, 128)
-        self.assertEqual(deep.width, deep.height)
+        self.assertGreater(deep.width, deep.height)
         self.assertEqual([cell.id for cell in deep.cells], [cell.id for cell in repeated.cells])
         self.assertGreater(deep.cell_count, shallow.cell_count)
         self.assertTrue(all(cell.kind == "sphinx" for cell in deep.cells))
@@ -183,14 +183,16 @@ class SimulationTopologyAperiodicTests(unittest.TestCase):
                 self.assertIn(cell.id, deep.get_cell(neighbor_id).neighbors)
 
     def test_sphinx_seed_variants_build_distinct_connected_topologies(self) -> None:
-        balanced = build_topology(SPHINX_GEOMETRY, 0, 0, patch_depth=3)
+        usual = build_topology(SPHINX_GEOMETRY, 0, 0, patch_depth=3)
         compact = build_topology(SPHINX_COMPACT_PAIR_GEOMETRY, 0, 0, patch_depth=3)
         wide = build_topology(SPHINX_WIDE_PAIR_GEOMETRY, 0, 0, patch_depth=3)
 
-        self.assertEqual(compact.cell_count, balanced.cell_count)
-        self.assertEqual(wide.cell_count, balanced.cell_count)
-        self.assertLess(compact.height, balanced.height)
-        self.assertGreater(wide.width / wide.height, balanced.width / balanced.height)
+        self.assertEqual(compact.cell_count, usual.cell_count)
+        self.assertEqual(wide.cell_count, usual.cell_count)
+        self.assertEqual(
+            len({frozenset(cell.id for cell in board.cells) for board in (usual, compact, wide)}), 3
+        )
+        self.assertGreater(wide.width / wide.height, compact.width / compact.height)
         for topology in (compact, wide):
             with self.subTest(geometry=topology.geometry):
                 for cell in topology.cells:
@@ -217,7 +219,7 @@ class SimulationTopologyAperiodicTests(unittest.TestCase):
         self.assertTrue(all(cell.orientation_token is not None for cell in deep.cells))
         self.assertEqual(
             Counter(cell.orientation_token for cell in deep.cells),
-            Counter({"0": 32, "1": 32, "2": 32, "3": 32}),
+            Counter({"0": 28, "1": 28, "2": 36, "3": 36}),
         )
         for cell in deep.cells:
             self.assertEqual(len(cell.neighbors), len(set(cell.neighbors)))

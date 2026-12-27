@@ -57,7 +57,7 @@ class LiteratureReferenceVerificationAperiodicTests(unittest.TestCase):
         )
         self.assertEqual(
             result.observations[-1].orientation_token_counts,
-            (("0", 32), ("1", 32), ("2", 32), ("3", 32)),
+            (("0", 28), ("1", 28), ("2", 36), ("3", 36)),
         )
 
     def test_hat_reference_verifier_accepts_reflected_neighbor_pattern(self) -> None:

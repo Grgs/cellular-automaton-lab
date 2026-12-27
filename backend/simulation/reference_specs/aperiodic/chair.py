@@ -17,7 +17,7 @@ SPECS = {
         geometry=CHAIR_GEOMETRY,
         display_name=_reference_label(CHAIR_GEOMETRY),
         source_urls=("https://tilings.math.uni-bielefeld.de/substitution/chair/",),
-        root_seed_policy="two-chair rectangular representative seed",
+        root_seed_policy="two chairs back to back, as in larger chairs",
         allowed_public_cell_kinds=_public_cell_kinds(CHAIR_GEOMETRY),
         required_metadata=(
             MetadataRequirement(
@@ -28,29 +28,29 @@ SPECS = {
         depth_expectations={
             0: ReferenceDepthExpectation(
                 exact_total_cells=2,
-                expected_orientation_token_counts=(("0", 1), ("2", 1)),
+                expected_orientation_token_counts=(("2", 1), ("3", 1)),
                 required_kinds=(CHAIR_KIND,),
             ),
             1: ReferenceDepthExpectation(
                 exact_total_cells=8,
-                expected_orientation_token_counts=(("0", 2), ("1", 2), ("2", 2), ("3", 2)),
+                expected_orientation_token_counts=(("0", 1), ("1", 1), ("2", 3), ("3", 3)),
                 required_adjacency_pairs=((CHAIR_KIND, CHAIR_KIND),),
                 min_unique_orientation_tokens=4,
             ),
             2: ReferenceDepthExpectation(
                 exact_total_cells=32,
-                expected_orientation_token_counts=(("0", 8), ("1", 8), ("2", 8), ("3", 8)),
+                expected_orientation_token_counts=(("0", 6), ("1", 6), ("2", 10), ("3", 10)),
                 min_unique_orientation_tokens=4,
             ),
             3: ReferenceDepthExpectation(
                 exact_total_cells=128,
-                expected_orientation_token_counts=(("0", 32), ("1", 32), ("2", 32), ("3", 32)),
+                expected_orientation_token_counts=(("0", 28), ("1", 28), ("2", 36), ("3", 36)),
                 min_unique_orientation_tokens=4,
             ),
         },
         notes=(
             "The representative patch is a true chair substitution over four orientation classes.",
-            "It starts from two chairs arranged as a 3x2 rectangle so the default view fills the canvas better.",
+            "It starts from two chairs back to back, 4 by 2 units, which also occur in larger chairs.",
             "Patch depth counts substitution rounds, not the earlier nested-corner hierarchy.",
         ),
     ),

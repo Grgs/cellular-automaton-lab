@@ -128,16 +128,18 @@ class PPentominoRecordTests(unittest.TestCase):
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["orientation_token"], "0")
 
-    def test_default_depth_zero_is_wide_rectangular_seed(self) -> None:
+    def test_default_depth_zero_is_rectangle_less_a_corner(self) -> None:
         records = P_PENTOMINO_SUBSTITUTION.collect_records(0)
         self.assertEqual(len(records), len(P_PENTOMINO_SUBSTITUTION.roots))
-        self.assertEqual({record["orientation_token"] for record in records}, {"1", "3"})
+        self.assertEqual({record["orientation_token"] for record in records}, {"1", "5"})
         covered_once: set[tuple[int, int]] = set()
         for record in records:
             cells = covered_unit_cells([(x, y) for x, y in record["vertices"]])
             self.assertTrue(covered_once.isdisjoint(cells))
             covered_once.update(cells)
-        self.assertEqual(covered_once, {(x, y) for x in range(5) for y in range(2)})
+        self.assertEqual(
+            covered_once, {(x, y) for x in range(1, 5) for y in range(3)} - {(3, 2), (4, 2)}
+        )
 
     def test_record_ids_are_unique(self) -> None:
         ids = [record["id"] for record in P_PENTOMINO_SUBSTITUTION.collect_records(3)]
@@ -155,12 +157,12 @@ class PPentominoPatchTests(unittest.TestCase):
                 self.assertEqual(len(patch.cells), 2 * 4**depth)
                 self.assertEqual(patch.patch_depth, depth)
 
-    def test_patch_uses_wide_rectangular_extent(self) -> None:
+    def test_patch_is_wider_than_high(self) -> None:
         for depth in range(4):
             with self.subTest(depth=depth):
                 patch = build_p_pentomino_patch(depth)
-                self.assertEqual(patch.width, 5)
-                self.assertEqual(patch.height, 2)
+                self.assertEqual(patch.width, 4)
+                self.assertEqual(patch.height, 3)
 
     def test_patch_is_connected_at_depth_two(self) -> None:
         patch = build_p_pentomino_patch(2)
