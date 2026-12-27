@@ -91,7 +91,7 @@ After scaffolding, follow the printed checklist:
 
 The scaffold wires the catalog the same way for every family, but the *generator* is yours to write, and the repo has three distinct frameworks. Pick the one that matches the family before you start, because the default generated skeleton only fits the first:
 
-- **Exact triangle similarity** — [`aperiodic_exact_similarity.py`](../backend/simulation/aperiodic_exact_similarity.py)'s `ExactSimilaritySubstitution`. Use it when the prototiles are triangles that subdivide into scaled copies of themselves with an exact (often irrational, kept as `Fraction`) similarity ratio. Examples: `pinwheel`, `pinwheel-2-1`. **This is what the default scaffold skeleton targets.**
+- **Exact triangle similarity** — [`aperiodic_exact_similarity.py`](../backend/simulation/aperiodic_exact_similarity.py)'s `ExactSimilaritySubstitution`. Use it when the prototiles are triangles that subdivide into scaled copies of themselves with an exact similarity ratio. Give the corners as `Fraction` where they can be, or as floats, as `pinwheel-2-1` does. Examples: `pinwheel`, `pinwheel-2-1`. **This is what the default scaffold skeleton targets.**
 - **Affine label substitution** — [`aperiodic_substitution.py`](../backend/simulation/aperiodic_substitution.py)'s `build_substitution_patch` / `SubstitutionChild`. Use it when the family is a set of labelled prototiles placed by per-child affine transforms (the supertile-of-labels model). Examples: `spectre`, `sphinx`.
 - **Bespoke patch builder** — emit `PatchRecord`s yourself and call `patch_from_records` / `patch_from_exact_records` / `patch_from_cells` from [`aperiodic_support`](../backend/simulation/aperiodic_support/__init__.py). Use it when the family does not fit the two frameworks above — a hand-rolled metatile inflation, a de Bruijn/multigrid crop, an image-derived patch, or a deformation of another tiling. Examples: `hat-monotile`, `turtle-monotile`, `ammann-beenker`, `chair`, `robinson-triangles`, `shield`, `penrose-p2-kite-dart`.
 
@@ -114,6 +114,14 @@ Notes for the bespoke builders:
 The scaffold runs `ruff` over the Python it generates, so the new files are import-sorted and formatted before you start editing.
 
 The rest of this document is the manual reference. Use it for regular grids, non-substitution aperiodic families, or when you need to understand what the automation is doing.
+
+### Letting Endless go on past the edge
+
+**Endless** needs three things anywhere on the plane: the tiles in a view, the neighbors of a tile, and a name for each tile that never changes, for links and refreshes. The board has to be a part of that plane, so that drawings on it still fit. The endless view asks a `TileSource` ([wall-plane.ts](../frontend/standalone/wall-plane.ts)) for them.
+
+Where large tiles split into smaller ones, describe the rule as a `SplitRule` ([aperiodic_split_loop.py](../backend/simulation/aperiodic_split_loop.py)), or as `SimilaritySplits` ([aperiodic_exact_similarity.py](../backend/simulation/aperiodic_exact_similarity.py)) if tiles lie in ever more directions. Then find its loop: the steps that lead from the board's large tile to a piece of the same kind. Try the pieces one after another, then pieces of pieces. A loop is right when the tiles above the board hold all of it and reach past it on every side. A board of two large tiles can only have one if the two also lie like that in the tiling itself. Add the rule to `SPLIT_LOOPS` in [standalone_wall_data.py](../tools/standalone_wall_data.py), and [test_split_loops.py](../tests/unit/test_split_loops.py) checks it against larger patches. Older tilings have their own `describe_splits` for the same data.
+
+If tiles of ever more sizes come up, check the rule against its source again. Pinwheel 2-1 seemed impossible for that reason, and its rule was wrong.
 
 ## Decide The Topology Type
 

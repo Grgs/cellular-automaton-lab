@@ -42,6 +42,7 @@ from backend.simulation import (
     aperiodic_penrose_p1,
     aperiodic_penrose_p2,
     aperiodic_pinwheel,
+    aperiodic_pinwheel_2_1,
     aperiodic_robinson_triangles,
     aperiodic_shield,
     aperiodic_socolar_12_fold,
@@ -78,6 +79,7 @@ from backend.simulation.aperiodic_family_manifest import (
     PENROSE_P1_GEOMETRY,
     PENROSE_P2_GEOMETRY,
     PENROSE_VERTEX_GEOMETRY,
+    PINWHEEL_2_1_GEOMETRY,
     PINWHEEL_GEOMETRY,
     ROBINSON_TRIANGLES_GEOMETRY,
     SHIELD_GEOMETRY,
@@ -194,6 +196,7 @@ SPLIT_LOOPS: Final[dict[str, SplitRule | SimilaritySplits]] = {
     TURTLE_MONOTILE_GEOMETRY: aperiodic_turtle.SPLITS,
     SPECTRE_GEOMETRY: aperiodic_spectre.SPLITS,
     PINWHEEL_GEOMETRY: aperiodic_pinwheel.SPLITS,
+    PINWHEEL_2_1_GEOMETRY: aperiodic_pinwheel_2_1.SPLITS,
 }
 # Large enough that every neighbor offset occurs away from the board's edge.
 _SAMPLE_DIMENSION: Final = 6

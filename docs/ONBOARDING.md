@@ -67,8 +67,9 @@ from backend.simulation.engine import SimulationEngine
 from backend.rules import ConwayLifeRule
 
 # any catalog geometry works the same way -- "hex", "pinwheel", "shield", ...
-board = board_from_cells_by_id("square", width=5, height=5,
-                                cells_by_id={"c:1:2": 1, "c:2:2": 1, "c:3:2": 1})
+board = board_from_cells_by_id(
+    "square", width=5, height=5, cells_by_id={"c:1:2": 1, "c:2:2": 1, "c:3:2": 1}
+)
 
 engine = SimulationEngine()
 rule = ConwayLifeRule()

@@ -209122,8 +209122,8 @@
       "cells": [
         {
           "center": [
-            1.455214,
-            1.738172
+            1.490712,
+            1.734259
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209132,23 +209132,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              4.123106,
-              2.061553
+              4.236068,
+              2.058171
             ],
             [
-              0.242536,
-              1.09141
+              0.236068,
+              1.086434
             ],
             [
               0.0,
-              2.061553
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            5.578319,
-            1.738172
+            5.72678,
+            1.734259
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209157,23 +209157,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ],
             [
-              4.365641,
-              1.09141
+              4.472136,
+              1.086434
             ],
             [
-              4.123106,
-              2.061553
+              4.236068,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            2.667892,
-            0.323381
+            2.745356,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209186,19 +209186,19 @@
               0.0
             ],
             [
-              3.88057,
-              0.970143
+              4.0,
+              0.971737
             ],
             [
-              4.123106,
+              4.236068,
               0.0
             ]
           ]
         },
         {
           "center": [
-            6.790998,
-            0.323381
+            6.981424,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209207,123 +209207,123 @@
           "orientation_token": "180",
           "vertices": [
             [
-              4.123106,
+              4.236068,
               0.0
             ],
             [
-              8.003676,
-              0.970143
+              8.236068,
+              0.971737
             ],
             [
-              8.246211,
+              8.472136,
               0.0
             ]
           ]
         },
         {
           "center": [
-            2.991273,
-            1.09141
+            3.060113,
+            1.086434
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              0.485071,
-              0.121268
+              0.472136,
+              0.114698
             ],
             [
-              4.365641,
-              1.09141
+              4.472136,
+              1.086434
             ],
             [
-              4.123106,
-              2.061553
+              4.236068,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            6.629307,
-            0.970143
+            6.824045,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              4.123106,
+              4.236068,
               0.0
             ],
             [
-              8.003676,
-              0.970143
+              8.236068,
+              0.971737
             ],
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            1.616904,
-            1.09141
+            1.648091,
+            1.086434
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              4.123106,
-              2.061553
+              4.236068,
+              2.058171
             ],
             [
-              0.242536,
-              1.09141
+              0.236068,
+              1.086434
             ],
             [
-              0.485071,
-              0.121268
+              0.472136,
+              0.114698
             ]
           ]
         },
         {
           "center": [
-            5.254939,
-            0.970143
+            5.412023,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ],
             [
-              3.88057,
-              0.970143
+              4.0,
+              0.971737
             ],
             [
-              4.123106,
+              4.236068,
               0.0
             ]
           ]
         },
         {
           "center": [
-            8.084521,
-            1.333946
+            8.314757,
+            1.333881
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209332,23 +209332,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              8.246211,
+              8.472136,
               0.0
             ],
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ],
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            0.16169,
-            0.727607
+            0.157379,
+            0.72429
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209358,11 +209358,11 @@
           "vertices": [
             [
               0.0,
-              2.061553
+              2.058171
             ],
             [
-              0.485071,
-              0.121268
+              0.472136,
+              0.114698
             ],
             [
               0.0,
@@ -209378,8 +209378,8 @@
       "cells": [
         {
           "center": [
-            2.48599,
-            7.023427
+            2.490712,
+            6.984294
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209388,23 +209388,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ],
             [
-              1.273312,
-              7.670189
+              1.236068,
+              7.632118
             ],
             [
-              1.030776,
-              6.700047
+              1.0,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            6.609096,
-            7.023427
+            6.72678,
+            6.984294
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209413,23 +209413,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ],
             [
-              5.396418,
-              7.670189
+              5.472136,
+              7.632118
             ],
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            9.701425,
-            0.323381
+            9.962848,
+            0.323912
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209438,23 +209438,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              12.369317,
+              12.708204,
               0.0
             ],
             [
-              8.488747,
-              0.970143
+              8.708204,
+              0.971737
             ],
             [
-              8.246211,
+              8.472136,
               0.0
             ]
           ]
         },
         {
           "center": [
-            13.824531,
-            0.323381
+            14.198916,
+            0.323912
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209463,23 +209463,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              16.492423,
+              16.944272,
               0.0
             ],
             [
-              12.611853,
-              0.970143
+              12.944272,
+              0.971737
             ],
             [
-              12.369317,
+              12.708204,
               0.0
             ]
           ]
         },
         {
           "center": [
-            20.009189,
-            7.023427
+            20.434984,
+            6.984294
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209488,23 +209488,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ],
             [
-              18.796511,
-              7.670189
+              19.18034,
+              7.632118
             ],
             [
-              18.553975,
-              6.700047
+              18.944272,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            24.132295,
-            7.023427
+            24.671052,
+            6.984294
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209513,23 +209513,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              26.800187,
-              6.700047
+              27.416408,
+              6.660381
             ],
             [
-              22.919617,
-              7.670189
+              23.416408,
+              7.632118
             ],
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            27.224624,
-            0.323381
+            27.90712,
+            0.323912
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209538,23 +209538,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              29.892516,
+              30.652476,
               0.0
             ],
             [
-              26.011946,
-              0.970143
+              26.652476,
+              0.971737
             ],
             [
-              25.76941,
+              26.416408,
               0.0
             ]
           ]
         },
         {
           "center": [
-            31.34773,
-            0.323381
+            32.143188,
+            0.323912
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -209563,73 +209563,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              34.015621,
+              34.888544,
               0.0
             ],
             [
-              30.135051,
-              0.970143
+              30.888544,
+              0.971737
             ],
             [
-              29.892516,
+              30.652476,
               0.0
             ]
           ]
         },
         {
           "center": [
-            0.363803,
-            0.434543
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              1.030776,
-              0.515388
-            ],
-            [
-              0.060634,
-              0.272853
-            ],
-            [
-              0.0,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.39458,
-            0.434543
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              2.061553,
-              0.515388
-            ],
-            [
-              1.09141,
-              0.272853
-            ],
-            [
-              1.030776,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.48599,
-            6.376666
+            2.490712,
+            6.336469
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209638,23 +209588,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ],
             [
-              1.273312,
-              5.729904
+              1.236068,
+              5.688645
             ],
             [
-              1.030776,
-              6.700047
+              1.0,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            2.971061,
-            4.436381
+            2.962848,
+            4.392996
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209663,23 +209613,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ],
             [
-              1.758383,
-              3.789619
+              1.708204,
+              3.745172
             ],
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            6.609096,
-            6.376666
+            6.72678,
+            6.336469
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209688,23 +209638,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ],
             [
-              5.396418,
-              5.729904
+              5.472136,
+              5.688645
             ],
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            7.154801,
-            2.132292
+            7.254644,
+            2.105429
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209713,23 +209663,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              9.822693,
-              2.455673
+              10.0,
+              2.429341
             ],
             [
-              5.942123,
-              1.485531
+              6.0,
+              1.457605
             ],
             [
-              5.699587,
-              2.455673
+              5.763932,
+              2.429341
             ]
           ]
         },
         {
           "center": [
-            10.732201,
-            8.438219
+            10.962848,
+            8.39464
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209738,23 +209688,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              13.400093,
-              8.761599
+              13.708204,
+              8.718552
             ],
             [
-              9.519523,
-              7.791457
+              9.708204,
+              7.746816
             ],
             [
-              9.276988,
-              8.761599
+              9.472136,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            11.217273,
-            6.497934
+            11.434984,
+            6.451167
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209763,23 +209713,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              13.885165,
-              6.821314
+              14.18034,
+              6.775079
             ],
             [
-              10.004595,
-              5.851172
+              10.18034,
+              5.803343
             ],
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            14.855307,
-            8.438219
+            15.198916,
+            8.39464
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209788,23 +209738,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              17.523199,
-              8.761599
+              17.944272,
+              8.718552
             ],
             [
-              13.642629,
-              7.791457
+              13.944272,
+              7.746816
             ],
             [
-              13.400093,
-              8.761599
+              13.708204,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            15.401012,
-            4.193845
+            15.72678,
+            4.1636
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209813,23 +209763,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              18.068904,
-              4.517226
+              18.472136,
+              4.487512
             ],
             [
-              14.188334,
-              3.547084
+              14.472136,
+              3.515776
             ],
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ]
           ]
         },
         {
           "center": [
-            18.432708,
-            3.920993
+            18.90712,
+            3.907128
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209838,23 +209788,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ],
             [
-              17.220029,
-              3.274231
+              17.652476,
+              3.259303
             ],
             [
-              16.977494,
-              4.244373
+              17.416408,
+              4.23104
             ]
           ]
         },
         {
           "center": [
-            20.009189,
-            6.376666
+            20.434984,
+            6.336469
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209863,23 +209813,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ],
             [
-              18.796511,
-              5.729904
+              19.18034,
+              5.688645
             ],
             [
-              18.553975,
-              6.700047
+              18.944272,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            22.616447,
-            1.616904
+            23.198916,
+            1.619561
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209888,23 +209838,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ],
             [
-              21.403769,
-              0.970143
+              21.944272,
+              0.971737
             ],
             [
-              21.161233,
-              1.940285
+              21.708204,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            24.132295,
-            6.376666
+            24.671052,
+            6.336469
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209913,23 +209863,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              26.800187,
-              6.700047
+              27.416408,
+              6.660381
             ],
             [
-              22.919617,
-              5.729904
+              23.416408,
+              5.688645
             ],
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            26.678919,
-            5.982545
+            27.379256,
+            5.965299
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209938,23 +209888,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              29.346811,
-              6.305926
+              30.124612,
+              6.289211
             ],
             [
-              25.466241,
-              5.335784
+              26.124612,
+              5.317474
             ],
             [
-              25.223705,
-              6.305926
+              25.888544,
+              6.289211
             ]
           ]
         },
         {
           "center": [
-            28.2554,
-            8.438219
+            28.90712,
+            8.39464
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209963,23 +209913,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              30.923292,
-              8.761599
+              31.652476,
+              8.718552
             ],
             [
-              27.042722,
-              7.791457
+              27.652476,
+              7.746816
             ],
             [
-              26.800187,
-              8.761599
+              27.416408,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            30.862658,
-            3.678457
+            31.671052,
+            3.677732
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -209988,23 +209938,23 @@
           "orientation_token": "0",
           "vertices": [
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ],
             [
-              29.64998,
-              3.031695
+              30.416408,
+              3.029908
             ],
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            32.378506,
-            8.438219
+            33.143188,
+            8.39464
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210013,523 +209963,373 @@
           "orientation_token": "0",
           "vertices": [
             [
-              35.046398,
-              8.761599
+              35.888544,
+              8.718552
             ],
             [
-              31.165828,
-              7.791457
+              31.888544,
+              7.746816
             ],
             [
-              30.923292,
-              8.761599
+              31.652476,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            0.485071,
-            5.446946
+            0.333333,
+            5.974324
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.1.3",
+          "id": "pinwheel-2-1:root1.0.0.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
               0.0,
-              6.700047
+              8.718552
             ],
             [
-              0.485071,
-              4.759762
+              0.0,
+              4.60221
             ],
             [
-              0.970143,
-              4.881029
+              1.0,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            0.545705,
-            7.265963
+            1.333333,
+            1.857982
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.2.0.4",
+          "id": "pinwheel-2-1:root1.0.0.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
-              0.060634,
-              8.519064
+              1.0,
+              4.60221
             ],
             [
-              0.545705,
-              6.578779
+              1.0,
+              0.485868
             ],
             [
-              1.030776,
-              6.700047
+              2.0,
+              0.485868
             ]
           ]
         },
         {
           "center": [
-            1.515848,
-            1.32384
+            17.277605,
+            1.372114
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.2.3",
+          "id": "pinwheel-2-1:root0.1.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
-              1.030776,
-              2.576941
+              16.944272,
+              4.116342
             ],
             [
-              1.515848,
-              0.636656
+              16.944272,
+              0.0
             ],
             [
-              2.000919,
-              0.757924
+              17.944272,
+              0.0
             ]
           ]
         },
         {
           "center": [
-            1.515848,
-            3.385393
+            35.221877,
+            1.372114
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.3.0.1",
+          "id": "pinwheel-2-1:root0.2.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
-              1.030776,
-              4.638494
+              34.888544,
+              4.116342
             ],
             [
-              1.515848,
-              2.698209
+              34.888544,
+              0.0
             ],
             [
-              2.000919,
-              2.819477
+              35.888544,
+              0.0
             ]
           ]
         },
         {
           "center": [
-            2.48599,
-            1.566376
+            1.962848,
+            2.010913
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.3.0.2",
+          "id": "pinwheel-2-1:root1.3.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
-              2.000919,
-              2.819477
+              1.0,
+              4.60221
             ],
             [
-              2.48599,
-              0.879192
+              2.888544,
+              0.94466
             ],
             [
-              2.971061,
-              1.000459
+              2.0,
+              0.485868
             ]
           ]
         },
         {
           "center": [
-            16.977494,
-            0.808452
+            17.90712,
+            1.525045
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.1.0.3",
+          "id": "pinwheel-2-1:root0.4.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
+          "orientation_token": "104",
           "vertices": [
             [
-              16.492423,
-              2.061553
+              16.944272,
+              4.116342
             ],
             [
-              16.977494,
-              0.121268
+              18.832816,
+              0.458792
             ],
             [
-              17.462565,
-              0.242536
+              17.944272,
+              0.0
             ]
           ]
         },
         {
           "center": [
-            16.977494,
-            2.870005
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.4.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              16.492423,
-              4.123106
-            ],
-            [
-              16.977494,
-              2.182821
-            ],
-            [
-              17.462565,
-              2.304088
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.947636,
-            1.050988
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.4.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              17.462565,
-              2.304088
-            ],
-            [
-              17.947636,
-              0.363803
-            ],
-            [
-              18.432708,
-              0.485071
-            ]
-          ]
-        },
-        {
-          "center": [
-            18.068904,
-            7.265963
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.1.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              17.583833,
-              8.519064
-            ],
-            [
-              18.068904,
-              6.578779
-            ],
-            [
-              18.553975,
-              6.700047
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.53055,
-            6.750575
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.2.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              33.045479,
-              8.003676
-            ],
-            [
-              33.53055,
-              6.063391
-            ],
-            [
-              34.015621,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.500693,
-            0.808452
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.2.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              34.015621,
-              2.061553
-            ],
-            [
-              34.500693,
-              0.121268
-            ],
-            [
-              34.985764,
-              0.242536
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.561327,
-            2.627469
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.1.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "118",
-          "vertices": [
-            [
-              34.076255,
-              3.88057
-            ],
-            [
-              34.561327,
-              1.940285
-            ],
-            [
-              35.046398,
-              2.061553
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.022049,
-            7.670189
+            4.060113,
+            7.632118
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              1.515848,
-              8.640332
+              1.472136,
+              8.603854
             ],
             [
-              5.396418,
-              7.670189
+              5.472136,
+              7.632118
             ],
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            7.660083,
-            7.791457
+            7.824045,
+            7.746816
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              5.153882,
-              8.761599
+              5.236068,
+              8.718552
             ],
             [
-              9.034452,
-              7.791457
+              9.236068,
+              7.746816
             ],
             [
-              8.791916,
-              6.821314
+              9.0,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            11.237484,
-            0.970143
+            11.532249,
+            0.971737
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              8.731283,
-              1.940285
+              8.944272,
+              1.943473
             ],
             [
-              12.611853,
-              0.970143
+              12.944272,
+              0.971737
             ],
             [
-              12.369317,
+              12.708204,
               0.0
             ]
           ]
         },
         {
           "center": [
-            14.875518,
-            1.09141
+            15.296181,
+            1.086434
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ],
             [
-              16.249887,
-              1.09141
+              16.708204,
+              1.086434
             ],
             [
-              16.007351,
-              0.121268
+              16.472136,
+              0.114698
             ]
           ]
         },
         {
           "center": [
-            21.545248,
-            7.670189
+            22.004385,
+            7.632118
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              19.039047,
-              8.640332
+              19.416408,
+              8.603854
             ],
             [
-              22.919617,
-              7.670189
+              23.416408,
+              7.632118
             ],
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            25.183282,
-            7.791457
+            25.768317,
+            7.746816
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              22.677081,
-              8.761599
+              23.18034,
+              8.718552
             ],
             [
-              26.557651,
-              7.791457
+              27.18034,
+              7.746816
             ],
             [
-              26.315115,
-              6.821314
+              26.944272,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            28.760683,
-            0.970143
+            29.476521,
+            0.971737
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              26.254481,
-              1.940285
+              26.888544,
+              1.943473
             ],
             [
-              30.135051,
-              0.970143
+              30.888544,
+              0.971737
             ],
             [
-              29.892516,
+              30.652476,
               0.0
             ]
           ]
         },
         {
           "center": [
-            32.398717,
-            1.09141
+            33.240453,
+            1.086434
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "152",
+          "orientation_token": "153",
           "vertices": [
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ],
             [
-              33.773086,
-              1.09141
+              34.652476,
+              1.086434
             ],
             [
-              33.53055,
-              0.121268
+              34.416408,
+              0.114698
             ]
           ]
         },
         {
           "center": [
-            3.698668,
-            8.438219
+            3.745356,
+            8.39464
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210538,23 +210338,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              1.030776,
-              8.761599
+              1.0,
+              8.718552
             ],
             [
-              4.911346,
-              7.791457
+              5.0,
+              7.746816
             ],
             [
-              5.153882,
-              8.761599
+              5.236068,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            7.821774,
-            8.438219
+            7.981424,
+            8.39464
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210563,23 +210363,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              5.153882,
-              8.761599
+              5.236068,
+              8.718552
             ],
             [
-              9.034452,
-              7.791457
+              9.236068,
+              7.746816
             ],
             [
-              9.276988,
-              8.761599
+              9.472136,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            10.914103,
-            1.738172
+            11.217492,
+            1.734259
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210588,23 +210388,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ],
             [
-              12.126781,
-              1.09141
+              12.472136,
+              1.086434
             ],
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            15.037209,
-            1.738172
+            15.45356,
+            1.734259
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210613,23 +210413,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ],
             [
-              16.249887,
-              1.09141
+              16.708204,
+              1.086434
             ],
             [
-              16.492423,
-              2.061553
+              16.944272,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            21.221867,
-            8.438219
+            21.689628,
+            8.39464
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210638,23 +210438,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              18.553975,
-              8.761599
+              18.944272,
+              8.718552
             ],
             [
-              22.434545,
-              7.791457
+              22.944272,
+              7.746816
             ],
             [
-              22.677081,
-              8.761599
+              23.18034,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            25.344973,
-            8.438219
+            25.925696,
+            8.39464
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210663,23 +210463,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              22.677081,
-              8.761599
+              23.18034,
+              8.718552
             ],
             [
-              26.557651,
-              7.791457
+              27.18034,
+              7.746816
             ],
             [
-              26.800187,
-              8.761599
+              27.416408,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            28.437302,
-            1.738172
+            29.161764,
+            1.734259
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210688,23 +210488,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ],
             [
-              29.64998,
-              1.09141
+              30.416408,
+              1.086434
             ],
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            32.560408,
-            1.738172
+            33.397832,
+            1.734259
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -210713,23 +210513,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ],
             [
-              33.773086,
-              1.09141
+              34.652476,
+              1.086434
             ],
             [
-              34.015621,
-              2.061553
+              34.888544,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            2.667892,
-            0.323381
+            2.745356,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210742,19 +210542,19 @@
               0.0
             ],
             [
-              3.88057,
-              0.970143
+              4.0,
+              0.971737
             ],
             [
-              4.123106,
+              4.236068,
               0.0
             ]
           ]
         },
         {
           "center": [
-            4.18374,
-            5.083142
+            4.217492,
+            5.04082
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210763,23 +210563,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ],
             [
-              5.396418,
-              5.729904
+              5.472136,
+              5.688645
             ],
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            6.790998,
-            0.323381
+            6.981424,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210788,23 +210588,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              4.123106,
+              4.236068,
               0.0
             ],
             [
-              8.003676,
-              0.970143
+              8.236068,
+              0.971737
             ],
             [
-              8.246211,
+              8.472136,
               0.0
             ]
           ]
         },
         {
           "center": [
-            8.367479,
-            2.779054
+            8.509288,
+            2.753254
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210813,23 +210613,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              5.699587,
-              2.455673
+              5.763932,
+              2.429341
             ],
             [
-              9.580157,
-              3.425816
+              9.763932,
+              3.401078
             ],
             [
-              9.822693,
-              2.455673
+              10.0,
+              2.429341
             ]
           ]
         },
         {
           "center": [
-            10.914103,
-            2.384934
+            11.217492,
+            2.382083
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210838,23 +210638,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ],
             [
-              12.126781,
-              3.031695
+              12.472136,
+              3.029908
             ],
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            12.429951,
-            7.144695
+            12.689628,
+            7.098991
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210863,23 +210663,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ],
             [
-              13.642629,
-              7.791457
+              13.944272,
+              7.746816
             ],
             [
-              13.885165,
-              6.821314
+              14.18034,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            15.037209,
-            2.384934
+            15.45356,
+            2.382083
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210888,23 +210688,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ],
             [
-              16.249887,
-              3.031695
+              16.708204,
+              3.029908
             ],
             [
-              16.492423,
-              2.061553
+              16.944272,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            16.61369,
-            4.840607
+            16.981424,
+            4.811425
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210913,23 +210713,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ],
             [
-              17.826368,
-              5.487369
+              18.236068,
+              5.459249
             ],
             [
-              18.068904,
-              4.517226
+              18.472136,
+              4.487512
             ]
           ]
         },
         {
           "center": [
-            19.645386,
-            4.567754
+            20.161764,
+            4.554952
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210938,23 +210738,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              16.977494,
-              4.244373
+              17.416408,
+              4.23104
             ],
             [
-              20.858064,
-              5.214516
+              21.416408,
+              5.202777
             ],
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ]
           ]
         },
         {
           "center": [
-            20.191091,
-            0.323381
+            20.689628,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210963,23 +210763,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              17.523199,
+              17.944272,
               0.0
             ],
             [
-              21.403769,
-              0.970143
+              21.944272,
+              0.971737
             ],
             [
-              21.646305,
+              22.18034,
               0.0
             ]
           ]
         },
         {
           "center": [
-            23.829125,
-            2.263666
+            24.45356,
+            2.267385
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -210988,23 +210788,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              21.161233,
-              1.940285
+              21.708204,
+              1.943473
             ],
             [
-              25.041803,
-              2.910428
+              25.708204,
+              2.91521
             ],
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            24.314196,
-            0.323381
+            24.925696,
+            0.323912
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -211013,23 +210813,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              21.646305,
+              22.18034,
               0.0
             ],
             [
-              25.526875,
-              0.970143
+              26.18034,
+              0.971737
             ],
             [
-              25.76941,
+              26.416408,
               0.0
             ]
           ]
         },
         {
           "center": [
-            27.891597,
-            6.629307
+            28.6339,
+            6.613123
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -211038,23 +210838,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              25.223705,
-              6.305926
+              25.888544,
+              6.289211
             ],
             [
-              29.104275,
-              7.276069
+              29.888544,
+              7.260948
             ],
             [
-              29.346811,
-              6.305926
+              30.124612,
+              6.289211
             ]
           ]
         },
         {
           "center": [
-            28.437302,
-            2.384934
+            29.161764,
+            2.382083
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -211063,23 +210863,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ],
             [
-              29.64998,
-              3.031695
+              30.416408,
+              3.029908
             ],
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            32.075336,
-            4.325219
+            32.925696,
+            4.325556
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -211088,23 +210888,23 @@
           "orientation_token": "180",
           "vertices": [
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ],
             [
-              33.288015,
-              4.97198
+              34.18034,
+              4.973381
             ],
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            32.560408,
-            2.384934
+            33.397832,
+            2.382083
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -211113,3823 +210913,2323 @@
           "orientation_token": "180",
           "vertices": [
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ],
             [
-              33.773086,
-              3.031695
+              34.652476,
+              3.029908
             ],
             [
-              34.015621,
-              2.061553
+              34.888544,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            33.651818,
-            8.327056
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              32.984845,
-              8.246211
-            ],
-            [
-              33.954988,
-              8.488747
-            ],
-            [
-              34.015621,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.682594,
-            8.327056
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              34.015621,
-              8.246211
-            ],
-            [
-              34.985764,
-              8.488747
-            ],
-            [
-              35.046398,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.747818,
-            0.272853
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
-          "vertices": [
-            [
-              0.121268,
-              0.030317
-            ],
-            [
-              1.09141,
-              0.272853
-            ],
-            [
-              1.030776,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            4.022049,
-            5.729904
+            4.060113,
+            5.688645
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.2.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ],
             [
-              5.396418,
-              5.729904
+              5.472136,
+              5.688645
             ],
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            4.567754,
-            1.485531
+            4.587977,
+            1.457605
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.1.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              2.061553,
-              0.515388
+              2.0,
+              0.485868
             ],
             [
-              5.942123,
-              1.485531
+              6.0,
+              1.457605
             ],
             [
-              5.699587,
-              2.455673
+              5.763932,
+              2.429341
             ]
           ]
         },
         {
           "center": [
-            6.629307,
-            0.970143
+            6.824045,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.1.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              4.123106,
+              4.236068,
               0.0
             ],
             [
-              8.003676,
-              0.970143
+              8.236068,
+              0.971737
             ],
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            8.205789,
-            3.425816
+            8.351909,
+            3.401078
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.1.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              5.699587,
-              2.455673
+              5.763932,
+              2.429341
             ],
             [
-              9.580157,
-              3.425816
+              9.763932,
+              3.401078
             ],
             [
-              9.337622,
-              4.395958
+              9.527864,
+              4.372814
             ]
           ]
         },
         {
           "center": [
-            12.26826,
-            7.791457
+            12.532249,
+            7.746816
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.1.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ],
             [
-              13.642629,
-              7.791457
+              13.944272,
+              7.746816
             ],
             [
-              13.400093,
-              8.761599
+              13.708204,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            12.813966,
-            3.547084
+            13.060113,
+            3.515776
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.2.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              10.307764,
-              2.576941
+              10.472136,
+              2.544039
             ],
             [
-              14.188334,
-              3.547084
+              14.472136,
+              3.515776
             ],
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ]
           ]
         },
         {
           "center": [
-            14.875518,
-            3.031695
+            15.296181,
+            3.029908
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.2.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ],
             [
-              16.249887,
-              3.031695
+              16.708204,
+              3.029908
             ],
             [
-              16.007351,
-              4.001838
+              16.472136,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            16.452,
-            5.487369
+            16.824045,
+            5.459249
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.2.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ],
             [
-              17.826368,
-              5.487369
+              18.236068,
+              5.459249
             ],
             [
-              17.583833,
-              6.457511
+              18.0,
+              6.430985
             ]
           ]
         },
         {
           "center": [
-            20.0294,
-            0.970143
+            20.532249,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.1.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              17.523199,
+              17.944272,
               0.0
             ],
             [
-              21.403769,
-              0.970143
+              21.944272,
+              0.971737
             ],
             [
-              21.161233,
-              1.940285
+              21.708204,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            21.545248,
-            5.729904
+            22.004385,
+            5.688645
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.2.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              19.039047,
-              4.759762
+              19.416408,
+              4.716908
             ],
             [
-              22.919617,
-              5.729904
+              23.416408,
+              5.688645
             ],
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            23.667435,
-            2.910428
+            24.296181,
+            2.91521
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.1.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              21.161233,
-              1.940285
+              21.708204,
+              1.943473
             ],
             [
-              25.041803,
-              2.910428
+              25.708204,
+              2.91521
             ],
             [
-              24.799268,
-              3.88057
+              25.472136,
+              3.886946
             ]
           ]
         },
         {
           "center": [
-            24.152506,
-            0.970143
+            24.768317,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.1.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              21.646305,
+              22.18034,
               0.0
             ],
             [
-              25.526875,
-              0.970143
+              26.18034,
+              0.971737
             ],
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            28.275612,
-            3.031695
+            29.004385,
+            3.029908
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.2.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ],
             [
-              29.64998,
-              3.031695
+              30.416408,
+              3.029908
             ],
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            29.791459,
-            7.791457
+            30.476521,
+            7.746816
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.1.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              27.285258,
-              6.821314
+              27.888544,
+              6.775079
             ],
             [
-              31.165828,
-              7.791457
+              31.888544,
+              7.746816
             ],
             [
-              30.923292,
-              8.761599
+              31.652476,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            31.913646,
-            4.97198
+            32.768317,
+            4.973381
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.2.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ],
             [
-              33.288015,
-              4.97198
+              34.18034,
+              4.973381
             ],
             [
-              33.045479,
-              5.942123
+              33.944272,
+              5.945117
             ]
           ]
         },
         {
           "center": [
-            32.398717,
-            3.031695
+            33.240453,
+            3.029908
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.2.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ],
             [
-              33.773086,
-              3.031695
+              34.652476,
+              3.029908
             ],
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            34.642172,
-            8.488747
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
-          "vertices": [
-            [
-              34.015621,
-              8.246211
-            ],
-            [
-              34.985764,
-              8.488747
-            ],
-            [
-              34.92513,
-              8.731283
-            ]
-          ]
-        },
-        {
-          "center": [
-            5.172904,
-            2.541274
+            5.179305,
+            2.492017
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.4.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              2.971061,
-              1.000459
+              2.888544,
+              0.94466
             ],
             [
-              5.938556,
-              3.682618
+              5.996894,
+              3.643258
             ],
             [
-              6.609096,
-              2.940744
+              6.652476,
+              2.888133
             ]
           ]
         },
         {
           "center": [
-            8.810939,
-            4.481559
+            8.943237,
+            4.43549
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.4.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              6.609096,
-              2.940744
+              6.652476,
+              2.888133
             ],
             [
-              9.57659,
-              5.622903
+              9.760826,
+              5.586731
             ],
             [
-              10.24713,
-              4.881029
+              10.416408,
+              4.831606
             ]
           ]
         },
         {
           "center": [
-            12.509607,
-            4.117756
+            12.762897,
+            4.091396
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.3.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              10.307764,
-              2.576941
+              10.472136,
+              2.544039
             ],
             [
-              13.275259,
-              5.2591
+              13.580487,
+              5.242637
             ],
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ]
           ]
         },
         {
           "center": [
-            16.147641,
-            6.058041
+            16.526829,
+            6.034869
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.3.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ],
             [
-              16.913293,
-              7.199385
+              17.344419,
+              7.18611
             ],
             [
-              17.583833,
-              6.457511
+              18.0,
+              6.430985
             ]
           ]
         },
         {
           "center": [
-            20.634551,
-            2.025886
+            21.123577,
+            2.006149
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.4.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              18.432708,
-              0.485071
+              18.832816,
+              0.458792
             ],
             [
-              21.400202,
-              3.16723
+              21.941166,
+              3.157389
             ],
             [
-              22.070742,
-              2.425356
+              22.596748,
+              2.402265
             ]
           ]
         },
         {
           "center": [
-            24.272585,
-            3.966171
+            24.887509,
+            3.949622
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.4.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              22.070742,
-              2.425356
+              22.596748,
+              2.402265
             ],
             [
-              25.038237,
-              5.107515
+              25.705098,
+              5.100862
             ],
             [
-              25.708776,
-              4.365641
+              26.36068,
+              4.345738
             ]
           ]
         },
         {
           "center": [
-            27.971253,
-            3.602367
+            28.707169,
+            3.605528
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.3.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ],
             [
-              28.736905,
-              4.743711
+              29.524758,
+              4.756769
             ],
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            31.609288,
-            5.542652
+            32.471101,
+            5.549001
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.3.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "208",
+          "orientation_token": "207",
           "vertices": [
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ],
             [
-              32.374939,
-              6.683996
+              33.28869,
+              6.700242
             ],
             [
-              33.045479,
-              5.942123
+              33.944272,
+              5.945117
             ]
           ]
         },
         {
           "center": [
-            5.096815,
-            3.371126
+            5.109141,
+            3.313959
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              3.341998,
-              1.335729
+              3.255435,
+              1.263186
             ],
             [
-              6.309493,
-              4.017888
+              6.363785,
+              3.961784
             ],
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            8.363912,
-            4.976141
+            8.506182,
+            4.938906
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              6.609096,
-              2.940744
+              6.652476,
+              2.888133
             ],
             [
-              9.57659,
-              5.622903
+              9.760826,
+              5.586731
             ],
             [
-              8.906051,
-              6.364777
+              9.105245,
+              6.341855
             ]
           ]
         },
         {
           "center": [
-            12.433517,
-            4.947608
+            12.692734,
+            4.913339
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              10.678701,
-              2.912211
+              10.839027,
+              2.862566
             ],
             [
-              13.646196,
-              5.59437
+              13.947378,
+              5.561163
             ],
             [
-              12.975656,
-              6.336243
+              13.291796,
+              6.316288
             ]
           ]
         },
         {
           "center": [
-            15.700615,
-            6.552623
+            16.089775,
+            6.538286
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ],
             [
-              16.913293,
-              7.199385
+              17.344419,
+              7.18611
             ],
             [
-              16.242753,
-              7.941258
+              16.688837,
+              7.941234
             ]
           ]
         },
         {
           "center": [
-            20.558461,
-            2.855738
+            21.053413,
+            2.828091
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              18.803644,
-              0.820341
+              19.199707,
+              0.777318
             ],
             [
-              21.771139,
-              3.5025
+              22.308057,
+              3.475916
             ],
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ]
           ]
         },
         {
           "center": [
-            23.825558,
-            4.460753
+            24.450454,
+            4.453038
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              22.070742,
-              2.425356
+              22.596748,
+              2.402265
             ],
             [
-              25.038237,
-              5.107515
+              25.705098,
+              5.100862
             ],
             [
-              24.367697,
-              5.849389
+              25.049517,
+              5.855987
             ]
           ]
         },
         {
           "center": [
-            27.895164,
-            4.43222
+            28.637005,
+            4.42747
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              26.140347,
-              2.396823
+              26.783299,
+              2.376697
             ],
             [
-              29.107842,
-              5.078981
+              29.891649,
+              5.075295
             ],
             [
-              28.437302,
-              5.820855
+              29.236068,
+              5.830419
             ]
           ]
         },
         {
           "center": [
-            31.162261,
-            6.037235
+            32.034046,
+            6.052417
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "236",
+          "orientation_token": "235",
           "vertices": [
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ],
             [
-              32.374939,
-              6.683996
+              33.28869,
+              6.700242
             ],
             [
-              31.7044,
-              7.42587
+              32.633109,
+              7.455366
             ]
           ]
         },
         {
           "center": [
-            0.485071,
-            3.830042
+            0.333333,
+            3.230096
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.4.3",
+          "id": "pinwheel-2-1:root1.0.0.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "242",
+          "orientation_token": "256",
           "vertices": [
             [
               0.0,
-              2.576941
-            ],
-            [
-              0.485071,
-              4.517226
-            ],
-            [
-              0.970143,
-              4.395958
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.545705,
-            2.011025
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.3.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "242",
-          "vertices": [
-            [
-              0.060634,
-              0.757924
-            ],
-            [
-              0.545705,
-              2.698209
-            ],
-            [
-              1.030776,
-              2.576941
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.500693,
-            7.437759
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.3.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "242",
-          "vertices": [
-            [
-              34.015621,
-              6.184658
-            ],
-            [
-              34.500693,
-              8.124943
-            ],
-            [
-              34.985764,
-              8.003676
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.561327,
-            5.618742
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.4.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "242",
-          "vertices": [
-            [
-              34.076255,
-              4.365641
-            ],
-            [
-              34.561327,
-              6.305926
-            ],
-            [
-              35.046398,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.16169,
-            1.849334
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.4.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              0.0,
-              0.515388
-            ],
-            [
-              0.485071,
-              2.455673
+              0.485868
             ],
             [
               0.0,
-              2.576941
+              4.60221
+            ],
+            [
+              1.0,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            0.16169,
-            3.910887
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.4.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              0.0,
-              2.576941
-            ],
-            [
-              0.485071,
-              4.517226
-            ],
-            [
-              0.0,
-              4.638494
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.177312,
-            5.457052
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.3.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              34.015621,
-              4.123106
-            ],
-            [
-              34.500693,
-              6.063391
-            ],
-            [
-              34.015621,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.177312,
-            7.518604
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.3.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              34.015621,
-              6.184658
-            ],
-            [
-              34.500693,
-              8.124943
-            ],
-            [
-              34.015621,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.869086,
-            5.97244
+            35.221877,
+            6.86057
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.2.0.1",
+          "id": "pinwheel-2-1:root0.0.0.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
+          "orientation_token": "256",
           "vertices": [
             [
-              1.030776,
-              4.638494
+              34.888544,
+              4.116342
             ],
             [
-              0.545705,
-              6.578779
+              34.888544,
+              8.232684
             ],
             [
-              1.030776,
-              6.700047
+              35.888544,
+              8.232684
             ]
           ]
         },
         {
           "center": [
-            0.869086,
-            8.033993
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.2.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              1.030776,
-              6.700047
-            ],
-            [
-              0.545705,
-              8.640332
-            ],
-            [
-              1.030776,
-              8.761599
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.839228,
-            2.09187
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.3.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              2.000919,
-              0.757924
-            ],
-            [
-              1.515848,
-              2.698209
-            ],
-            [
-              2.000919,
-              2.819477
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.300875,
-            1.576482
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.4.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              17.462565,
-              0.242536
-            ],
-            [
-              16.977494,
-              2.182821
-            ],
-            [
-              17.462565,
-              2.304088
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.422142,
-            7.791457
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.4.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              17.583833,
-              6.457511
-            ],
-            [
-              17.098762,
-              8.397796
-            ],
-            [
-              17.583833,
-              8.519064
-            ]
-          ]
-        },
-        {
-          "center": [
-            18.392285,
-            5.97244
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.1.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              18.553975,
-              4.638494
-            ],
-            [
-              18.068904,
-              6.578779
-            ],
-            [
-              18.553975,
-              6.700047
-            ]
-          ]
-        },
-        {
-          "center": [
-            18.392285,
-            8.033993
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.1.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              18.553975,
-              6.700047
-            ],
-            [
-              18.068904,
-              8.640332
-            ],
-            [
-              18.553975,
-              8.761599
-            ]
-          ]
-        },
-        {
-          "center": [
-            32.883788,
-            7.276069
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.3.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              33.045479,
-              5.942123
-            ],
-            [
-              32.560408,
-              7.882408
-            ],
-            [
-              33.045479,
-              8.003676
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.853931,
-            5.457052
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.2.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              34.015621,
-              4.123106
-            ],
-            [
-              33.53055,
-              6.063391
-            ],
-            [
-              34.015621,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.853931,
-            7.518604
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.2.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              34.015621,
-              6.184658
-            ],
-            [
-              33.53055,
-              8.124943
-            ],
-            [
-              34.015621,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.884707,
-            1.333946
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.1.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              35.046398,
-              0.0
-            ],
-            [
-              34.561327,
-              1.940285
-            ],
-            [
-              35.046398,
-              2.061553
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.884707,
-            3.395499
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.1.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              35.046398,
-              2.061553
-            ],
-            [
-              34.561327,
-              4.001838
-            ],
-            [
-              35.046398,
-              4.123106
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.404226,
-            0.272853
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
-          "vertices": [
-            [
-              1.030776,
-              0.515388
-            ],
-            [
-              0.060634,
-              0.272853
-            ],
-            [
-              0.121268,
-              0.030317
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.647681,
-            5.729904
+            2.648091,
+            5.688645
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.2.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ],
             [
-              1.273312,
-              5.729904
+              1.236068,
+              5.688645
             ],
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            3.132752,
-            3.789619
+            3.120227,
+            3.745172
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.2.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ],
             [
-              1.758383,
-              3.789619
+              1.708204,
+              3.745172
             ],
             [
-              2.000919,
-              2.819477
+              1.944272,
+              2.773435
             ]
           ]
         },
         {
           "center": [
-            5.254939,
-            0.970143
+            5.412023,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.1.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ],
             [
-              3.88057,
-              0.970143
+              4.0,
+              0.971737
             ],
             [
-              4.123106,
+              4.236068,
               0.0
             ]
           ]
         },
         {
           "center": [
-            6.770786,
-            5.729904
+            6.884159,
+            5.688645
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.2.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ],
             [
-              5.396418,
-              5.729904
+              5.472136,
+              5.688645
             ],
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            10.893892,
-            7.791457
+            11.120227,
+            7.746816
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.1.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              13.400093,
-              8.761599
+              13.708204,
+              8.718552
             ],
             [
-              9.519523,
-              7.791457
+              9.708204,
+              7.746816
             ],
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            11.378963,
-            5.851172
+            11.592363,
+            5.803343
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.1.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              13.885165,
-              6.821314
+              14.18034,
+              6.775079
             ],
             [
-              10.004595,
-              5.851172
+              10.18034,
+              5.803343
             ],
             [
-              10.24713,
-              4.881029
+              10.416408,
+              4.831606
             ]
           ]
         },
         {
           "center": [
-            13.50115,
-            3.031695
+            13.884159,
+            3.029908
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.2.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              16.007351,
-              4.001838
+              16.472136,
+              4.001644
             ],
             [
-              12.126781,
-              3.031695
+              12.472136,
+              3.029908
             ],
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            15.016997,
-            7.791457
+            15.356295,
+            7.746816
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.1.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              17.523199,
-              8.761599
+              17.944272,
+              8.718552
             ],
             [
-              13.642629,
-              7.791457
+              13.944272,
+              7.746816
             ],
             [
-              13.885165,
-              6.821314
+              14.18034,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            18.594398,
-            3.274231
+            19.064499,
+            3.259303
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.2.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ],
             [
-              17.220029,
-              3.274231
+              17.652476,
+              3.259303
             ],
             [
-              17.462565,
-              2.304088
+              17.888544,
+              2.287567
             ]
           ]
         },
         {
           "center": [
-            20.170879,
-            5.729904
+            20.592363,
+            5.688645
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.2.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ],
             [
-              18.796511,
-              5.729904
+              19.18034,
+              5.688645
             ],
             [
-              19.039047,
-              4.759762
+              19.416408,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            22.232432,
-            5.214516
+            22.828431,
+            5.202777
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.2.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              24.738634,
-              6.184658
+              25.416408,
+              6.174513
             ],
             [
-              20.858064,
-              5.214516
+              21.416408,
+              5.202777
             ],
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ]
           ]
         },
         {
           "center": [
-            22.778137,
-            0.970143
+            23.356295,
+            0.971737
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.1.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ],
             [
-              21.403769,
-              0.970143
+              21.944272,
+              0.971737
             ],
             [
-              21.646305,
+              22.18034,
               0.0
             ]
           ]
         },
         {
           "center": [
-            26.840609,
-            5.335784
+            27.536634,
+            5.317474
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.1.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              29.346811,
-              6.305926
+              30.124612,
+              6.289211
             ],
             [
-              25.466241,
-              5.335784
+              26.124612,
+              5.317474
             ],
             [
-              25.708776,
-              4.365641
+              26.36068,
+              4.345738
             ]
           ]
         },
         {
           "center": [
-            28.417091,
-            7.791457
+            29.064499,
+            7.746816
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.1.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              30.923292,
-              8.761599
+              31.652476,
+              8.718552
             ],
             [
-              27.042722,
-              7.791457
+              27.652476,
+              7.746816
             ],
             [
-              27.285258,
-              6.821314
+              27.888544,
+              6.775079
             ]
           ]
         },
         {
           "center": [
-            30.478644,
-            7.276069
+            31.300566,
+            7.260948
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.1.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              32.984845,
-              8.246211
+              33.888544,
+              8.232684
             ],
             [
-              29.104275,
-              7.276069
+              29.888544,
+              7.260948
             ],
             [
-              29.346811,
-              6.305926
+              30.124612,
+              6.289211
             ]
           ]
         },
         {
           "center": [
-            31.024349,
-            3.031695
+            31.828431,
+            3.029908
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.2.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ],
             [
-              29.64998,
-              3.031695
+              30.416408,
+              3.029908
             ],
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            34.29858,
-            8.488747
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
-          "vertices": [
-            [
-              34.92513,
-              8.731283
-            ],
-            [
-              33.954988,
-              8.488747
-            ],
-            [
-              34.015621,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            3.43711,
-            3.218947
+            3.417443,
+            3.169551
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.3.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ],
             [
-              2.671459,
-              2.077603
+              2.599853,
+              2.018311
             ],
             [
-              2.000919,
-              2.819477
+              1.944272,
+              2.773435
             ]
           ]
         },
         {
           "center": [
-            7.075145,
-            5.159232
+            7.181375,
+            5.113024
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.3.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ],
             [
-              6.309493,
-              4.017888
+              6.363785,
+              3.961784
             ],
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ]
           ]
         },
         {
           "center": [
-            10.773813,
-            4.795429
+            11.001035,
+            4.768931
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.4.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              12.975656,
-              6.336243
+              13.291796,
+              6.316288
             ],
             [
-              10.008161,
-              3.654085
+              10.183446,
+              3.61769
             ],
             [
-              9.337622,
-              4.395958
+              9.527864,
+              4.372814
             ]
           ]
         },
         {
           "center": [
-            14.411847,
-            6.735714
+            14.764967,
+            6.712404
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.4.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              16.61369,
-              8.276528
+              17.055728,
+              8.259761
             ],
             [
-              13.646196,
-              5.59437
+              13.947378,
+              5.561163
             ],
             [
-              12.975656,
-              6.336243
+              13.291796,
+              6.316288
             ]
           ]
         },
         {
           "center": [
-            18.898756,
-            2.703559
+            19.361715,
+            2.683683
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.3.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ],
             [
-              18.133105,
-              1.562215
+              18.544125,
+              1.532442
             ],
             [
-              17.462565,
-              2.304088
+              17.888544,
+              2.287567
             ]
           ]
         },
         {
           "center": [
-            22.536791,
-            4.643844
+            23.125647,
+            4.627156
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.3.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              24.738634,
-              6.184658
+              25.416408,
+              6.174513
             ],
             [
-              21.771139,
-              3.5025
+              22.308057,
+              3.475916
             ],
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ]
           ]
         },
         {
           "center": [
-            26.235459,
-            4.28004
+            26.945307,
+            4.283062
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.4.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              28.437302,
-              5.820855
+              29.236068,
+              5.830419
             ],
             [
-              25.469807,
-              3.138696
+              26.127717,
+              3.131822
             ],
             [
-              24.799268,
-              3.88057
+              25.472136,
+              3.886946
             ]
           ]
         },
         {
           "center": [
-            29.873493,
-            6.220325
+            30.709239,
+            6.226535
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.4.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "28",
+          "orientation_token": "27",
           "vertices": [
             [
-              32.075336,
-              7.76114
+              33.0,
+              7.773892
             ],
             [
-              29.107842,
-              5.078981
+              29.891649,
+              5.075295
             ],
             [
-              28.437302,
-              5.820855
+              29.236068,
+              5.830419
             ]
           ]
         },
         {
           "center": [
-            0.485071,
-            6.13413
+            0.666667,
+            7.346438
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.1.4",
+          "id": "pinwheel-2-1:root1.2.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              0.970143,
-              4.881029
+              1.0,
+              4.60221
             ],
             [
-              0.485071,
-              6.821314
+              1.0,
+              8.718552
             ],
             [
               0.0,
-              6.700047
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            0.545705,
-            7.953147
+            18.610939,
+            7.346438
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.2.0.3",
+          "id": "pinwheel-2-1:root1.1.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              1.030776,
-              6.700047
+              18.944272,
+              4.60221
             ],
             [
-              0.545705,
-              8.640332
+              18.944272,
+              8.718552
             ],
             [
-              0.060634,
-              8.519064
+              17.944272,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            1.515848,
-            2.011025
+            34.55521,
+            6.86057
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.2.4",
+          "id": "pinwheel-2-1:root0.0.0.2",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              2.000919,
-              0.757924
+              34.888544,
+              4.116342
             ],
             [
-              1.515848,
-              2.698209
+              34.888544,
+              8.232684
             ],
             [
-              1.030776,
-              2.576941
+              33.888544,
+              8.232684
             ]
           ]
         },
         {
           "center": [
-            16.977494,
-            1.495636
+            35.55521,
+            2.744228
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.1.0.4",
+          "id": "pinwheel-2-1:root0.0.0.1",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              17.462565,
-              0.242536
+              35.888544,
+              0.0
             ],
             [
-              16.977494,
-              2.182821
+              35.888544,
+              4.116342
             ],
             [
-              16.492423,
-              2.061553
+              34.888544,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            17.098762,
-            7.710612
+            17.981424,
+            7.193508
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.4.0.2",
+          "id": "pinwheel-2-1:root1.4.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              17.583833,
-              6.457511
+              18.944272,
+              4.60221
             ],
             [
-              17.098762,
-              8.397796
+              17.055728,
+              8.259761
             ],
             [
-              16.61369,
-              8.276528
+              17.944272,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            18.068904,
-            5.891595
+            33.925696,
+            6.70764
           ],
-          "chirality_token": "left",
+          "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.4.0.1",
+          "id": "pinwheel-2-1:root0.3.0.0",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
+          "orientation_token": "284",
           "vertices": [
             [
-              18.553975,
-              4.638494
+              34.888544,
+              4.116342
             ],
             [
-              18.068904,
-              6.578779
+              33.0,
+              7.773892
             ],
             [
-              17.583833,
-              6.457511
+              33.888544,
+              8.232684
             ]
           ]
         },
         {
           "center": [
-            18.068904,
-            7.953147
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.1.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              18.553975,
-              6.700047
-            ],
-            [
-              18.068904,
-              8.640332
-            ],
-            [
-              17.583833,
-              8.519064
-            ]
-          ]
-        },
-        {
-          "center": [
-            32.560408,
-            7.195224
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.3.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              33.045479,
-              5.942123
-            ],
-            [
-              32.560408,
-              7.882408
-            ],
-            [
-              32.075336,
-              7.76114
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.53055,
-            5.376206
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.3.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              34.015621,
-              4.123106
-            ],
-            [
-              33.53055,
-              6.063391
-            ],
-            [
-              33.045479,
-              5.942123
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.53055,
-            7.437759
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.2.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              34.015621,
-              6.184658
-            ],
-            [
-              33.53055,
-              8.124943
-            ],
-            [
-              33.045479,
-              8.003676
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.500693,
-            1.495636
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.2.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              34.985764,
-              0.242536
-            ],
-            [
-              34.500693,
-              2.182821
-            ],
-            [
-              34.015621,
-              2.061553
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.561327,
-            3.314654
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.1.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "298",
-          "vertices": [
-            [
-              35.046398,
-              2.061553
-            ],
-            [
-              34.561327,
-              4.001838
-            ],
-            [
-              34.076255,
-              3.88057
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.647681,
-            7.670189
+            2.648091,
+            7.632118
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              5.153882,
-              6.700047
+              5.236068,
+              6.660381
             ],
             [
-              1.273312,
-              7.670189
+              1.236068,
+              7.632118
             ],
             [
-              1.515848,
-              8.640332
+              1.472136,
+              8.603854
             ]
           ]
         },
         {
           "center": [
-            6.285715,
-            7.791457
+            6.412023,
+            7.746816
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.2.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              8.791916,
-              6.821314
+              9.0,
+              6.775079
             ],
             [
-              4.911346,
-              7.791457
+              5.0,
+              7.746816
             ],
             [
-              5.153882,
-              8.761599
+              5.236068,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            9.863115,
-            0.970143
+            10.120227,
+            0.971737
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              12.369317,
+              12.708204,
               0.0
             ],
             [
-              8.488747,
-              0.970143
+              8.708204,
+              0.971737
             ],
             [
-              8.731283,
-              1.940285
+              8.944272,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            13.50115,
-            1.09141
+            13.884159,
+            1.086434
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.1.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              16.007351,
-              0.121268
+              16.472136,
+              0.114698
             ],
             [
-              12.126781,
-              1.09141
+              12.472136,
+              1.086434
             ],
             [
-              12.369317,
-              2.061553
+              12.708204,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            20.170879,
-            7.670189
+            20.592363,
+            7.632118
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              22.677081,
-              6.700047
+              23.18034,
+              6.660381
             ],
             [
-              18.796511,
-              7.670189
+              19.18034,
+              7.632118
             ],
             [
-              19.039047,
-              8.640332
+              19.416408,
+              8.603854
             ]
           ]
         },
         {
           "center": [
-            23.808914,
-            7.791457
+            24.356295,
+            7.746816
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.1.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              26.315115,
-              6.821314
+              26.944272,
+              6.775079
             ],
             [
-              22.434545,
-              7.791457
+              22.944272,
+              7.746816
             ],
             [
-              22.677081,
-              8.761599
+              23.18034,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            27.386314,
-            0.970143
+            28.064499,
+            0.971737
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              29.892516,
+              30.652476,
               0.0
             ],
             [
-              26.011946,
-              0.970143
+              26.652476,
+              0.971737
             ],
             [
-              26.254481,
-              1.940285
+              26.888544,
+              1.943473
             ]
           ]
         },
         {
           "center": [
-            31.024349,
-            1.09141
+            31.828431,
+            1.086434
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.2.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "332",
+          "orientation_token": "333",
           "vertices": [
             [
-              33.53055,
-              0.121268
+              34.416408,
+              0.114698
             ],
             [
-              29.64998,
-              1.09141
+              30.416408,
+              1.086434
             ],
             [
-              29.892516,
-              2.061553
+              30.652476,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            3.884137,
-            2.724365
+            3.854497,
+            2.666135
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              5.638953,
-              4.759762
+              5.708204,
+              4.716908
             ],
             [
-              2.671459,
-              2.077603
+              2.599853,
+              2.018311
             ],
             [
-              3.341998,
-              1.335729
+              3.255435,
+              1.263186
             ]
           ]
         },
         {
           "center": [
-            7.151234,
-            4.32938
+            7.251538,
+            4.291082
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              8.906051,
-              6.364777
+              9.105245,
+              6.341855
             ],
             [
-              5.938556,
-              3.682618
+              5.996894,
+              3.643258
             ],
             [
-              6.609096,
-              2.940744
+              6.652476,
+              2.888133
             ]
           ]
         },
         {
           "center": [
-            11.220839,
-            4.300846
+            11.43809,
+            4.265514
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              12.975656,
-              6.336243
+              13.291796,
+              6.316288
             ],
             [
-              10.008161,
-              3.654085
+              10.183446,
+              3.61769
             ],
             [
-              10.678701,
-              2.912211
+              10.839027,
+              2.862566
             ]
           ]
         },
         {
           "center": [
-            14.487937,
-            5.905861
+            14.835131,
+            5.890461
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              16.242753,
-              7.941258
+              16.688837,
+              7.941234
             ],
             [
-              13.275259,
-              5.2591
+              13.580487,
+              5.242637
             ],
             [
-              13.945798,
-              4.517226
+              14.236068,
+              4.487512
             ]
           ]
         },
         {
           "center": [
-            19.345783,
-            2.208976
+            19.798769,
+            2.180267
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.3.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              21.100599,
-              4.244373
+              21.652476,
+              4.23104
             ],
             [
-              18.133105,
-              1.562215
+              18.544125,
+              1.532442
             ],
             [
-              18.803644,
-              0.820341
+              19.199707,
+              0.777318
             ]
           ]
         },
         {
           "center": [
-            22.61288,
-            3.813992
+            23.19581,
+            3.805214
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.4.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              24.367697,
-              5.849389
+              25.049517,
+              5.855987
             ],
             [
-              21.400202,
-              3.16723
+              21.941166,
+              3.157389
             ],
             [
-              22.070742,
-              2.425356
+              22.596748,
+              2.402265
             ]
           ]
         },
         {
           "center": [
-            26.682485,
-            3.785458
+            27.382361,
+            3.779646
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.4.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              28.437302,
-              5.820855
+              29.236068,
+              5.830419
             ],
             [
-              25.469807,
-              3.138696
+              26.127717,
+              3.131822
             ],
             [
-              26.140347,
-              2.396823
+              26.783299,
+              2.376697
             ]
           ]
         },
         {
           "center": [
-            29.949583,
-            5.390473
+            30.779402,
+            5.404593
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.3.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "56",
+          "orientation_token": "55",
           "vertices": [
             [
-              31.7044,
-              7.42587
+              32.633109,
+              7.455366
             ],
             [
-              28.736905,
-              4.743711
+              29.524758,
+              4.756769
             ],
             [
-              29.407445,
-              4.001838
+              30.18034,
+              4.001644
             ]
           ]
         },
         {
           "center": [
-            0.485071,
-            3.142857
+            0.666667,
+            1.857982
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.4.4",
+          "id": "pinwheel-2-1:root1.0.0.3",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "62",
+          "orientation_token": "76",
           "vertices": [
             [
-              0.970143,
-              4.395958
+              1.0,
+              4.60221
             ],
             [
-              0.485071,
-              2.455673
+              1.0,
+              0.485868
             ],
             [
               0.0,
-              2.576941
+              0.485868
             ]
           ]
         },
         {
           "center": [
-            0.545705,
-            1.32384
+            35.55521,
+            5.488456
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.3.3",
+          "id": "pinwheel-2-1:root0.0.0.4",
           "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "62",
+          "orientation_token": "76",
           "vertices": [
             [
-              1.030776,
-              2.576941
+              35.888544,
+              8.232684
             ],
             [
-              0.545705,
-              0.636656
+              35.888544,
+              4.116342
             ],
             [
-              0.060634,
-              0.757924
+              34.888544,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            34.500693,
-            6.750575
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.3.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "62",
-          "vertices": [
-            [
-              34.985764,
-              8.003676
-            ],
-            [
-              34.500693,
-              6.063391
-            ],
-            [
-              34.015621,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.561327,
-            4.931558
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.4.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "62",
-          "vertices": [
-            [
-              35.046398,
-              6.184658
-            ],
-            [
-              34.561327,
-              4.244373
-            ],
-            [
-              34.076255,
-              4.365641
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.869086,
-            1.242995
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.3.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              1.030776,
-              2.576941
-            ],
-            [
-              0.545705,
-              0.636656
-            ],
-            [
-              1.030776,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.869086,
-            3.304548
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.3.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              1.030776,
-              4.638494
-            ],
-            [
-              0.545705,
-              2.698209
-            ],
-            [
-              1.030776,
-              2.576941
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.884707,
-            4.850713
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.4.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              35.046398,
-              6.184658
-            ],
-            [
-              34.561327,
-              4.244373
-            ],
-            [
-              35.046398,
-              4.123106
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.884707,
-            6.912265
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.4.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              35.046398,
-              8.246211
-            ],
-            [
-              34.561327,
-              6.305926
-            ],
-            [
-              35.046398,
-              6.184658
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.16169,
-            5.366101
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.1.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              0.0,
-              6.700047
-            ],
-            [
-              0.485071,
-              4.759762
-            ],
-            [
-              0.0,
-              4.638494
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.16169,
-            7.427654
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.1.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              0.0,
-              8.761599
-            ],
-            [
-              0.485071,
-              6.821314
-            ],
-            [
-              0.0,
-              6.700047
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.192467,
-            1.242995
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.2.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              1.030776,
-              2.576941
-            ],
-            [
-              1.515848,
-              0.636656
-            ],
-            [
-              1.030776,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.192467,
-            3.304548
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.2.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              1.030776,
-              4.638494
-            ],
-            [
-              1.515848,
-              2.698209
-            ],
-            [
-              1.030776,
-              2.576941
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.162609,
-            1.485531
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.3.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              2.000919,
-              2.819477
-            ],
-            [
-              2.48599,
-              0.879192
-            ],
-            [
-              2.000919,
-              0.757924
-            ]
-          ]
-        },
-        {
-          "center": [
-            16.654113,
-            0.727607
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.1.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              16.492423,
-              2.061553
-            ],
-            [
-              16.977494,
-              0.121268
-            ],
-            [
-              16.492423,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            16.654113,
-            2.78916
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.1.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              16.492423,
-              4.123106
-            ],
-            [
-              16.977494,
-              2.182821
-            ],
-            [
-              16.492423,
-              2.061553
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.624255,
-            0.970143
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.4.0.3",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              17.462565,
-              2.304088
-            ],
-            [
-              17.947636,
-              0.363803
-            ],
-            [
-              17.462565,
-              0.242536
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.745523,
-            7.185118
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.4.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              17.583833,
-              8.519064
-            ],
-            [
-              18.068904,
-              6.578779
-            ],
-            [
-              17.583833,
-              6.457511
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.207169,
-            6.66973
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.3.0.4",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              33.045479,
-              8.003676
-            ],
-            [
-              33.53055,
-              6.063391
-            ],
-            [
-              33.045479,
-              5.942123
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.177312,
-            0.727607
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.2.0.2",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              34.015621,
-              2.061553
-            ],
-            [
-              34.500693,
-              0.121268
-            ],
-            [
-              34.015621,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.177312,
-            2.78916
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.2.0.1",
-          "kind": "pinwheel-2-1-large-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              34.015621,
-              4.123106
-            ],
-            [
-              34.500693,
-              2.182821
-            ],
-            [
-              34.015621,
-              2.061553
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.363803,
-            0.596233
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.3.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              1.030776,
-              0.515388
-            ],
-            [
-              0.060634,
-              0.757924
-            ],
-            [
-              0.0,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.379425,
-            4.203951
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.4.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              35.046398,
-              4.123106
-            ],
-            [
-              34.076255,
-              4.365641
-            ],
-            [
-              34.015621,
-              4.123106
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.363803,
-            8.680754
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.2.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              1.030776,
-              8.761599
-            ],
-            [
-              0.060634,
-              8.519064
-            ],
-            [
-              0.0,
-              8.761599
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.887002,
-            8.680754
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.1.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              18.553975,
-              8.761599
-            ],
-            [
-              17.583833,
-              8.519064
-            ],
-            [
-              17.523199,
-              8.761599
-            ]
-          ]
-        },
-        {
-          "center": [
-            33.348648,
-            8.165366
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.2.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              34.015621,
-              8.246211
-            ],
-            [
-              33.045479,
-              8.003676
-            ],
-            [
-              32.984845,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.379425,
-            4.04226
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.1.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "0",
-          "vertices": [
-            [
-              35.046398,
-              4.123106
-            ],
-            [
-              34.076255,
-              3.88057
-            ],
-            [
-              34.015621,
-              4.123106
-            ]
-          ]
-        },
-        {
-          "center": [
-            9.822693,
-            3.142857
+            10.0,
+            3.115398
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.1.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              9.337622,
-              4.395958
+              9.527864,
+              4.372814
             ],
             [
-              9.822693,
-              2.455673
+              10.0,
+              2.429341
             ],
             [
-              10.307764,
-              2.576941
+              10.472136,
+              2.544039
             ]
           ]
         },
         {
           "center": [
-            18.068904,
-            5.20441
+            18.472136,
+            5.173569
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.2.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              17.583833,
-              6.457511
+              18.0,
+              6.430985
             ],
             [
-              18.068904,
-              4.517226
+              18.472136,
+              4.487512
             ],
             [
-              18.553975,
-              4.638494
+              18.944272,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            25.284339,
-            2.627469
+            25.944272,
+            2.62953
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.1.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              24.799268,
-              3.88057
+              25.472136,
+              3.886946
             ],
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ],
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            33.53055,
-            4.689022
+            34.416408,
+            4.687701
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.2.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              33.045479,
-              5.942123
+              33.944272,
+              5.945117
             ],
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ],
             [
-              34.015621,
-              4.123106
+              34.888544,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            2.771326,
-            1.718555
+            2.696084,
+            1.660427
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.3.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              2.000919,
-              2.819477
+              1.944272,
+              2.773435
             ],
             [
-              3.341998,
-              1.335729
+              3.255435,
+              1.263186
             ],
             [
-              2.971061,
-              1.000459
+              2.888544,
+              0.94466
             ]
           ]
         },
         {
           "center": [
-            10.108029,
-            3.295037
+            10.279676,
+            3.259806
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.4.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              9.337622,
-              4.395958
+              9.527864,
+              4.372814
             ],
             [
-              10.678701,
-              2.912211
+              10.839027,
+              2.862566
             ],
             [
-              10.307764,
-              2.576941
+              10.472136,
+              2.544039
             ]
           ]
         },
         {
           "center": [
-            18.232972,
-            1.203167
+            18.640355,
+            1.174559
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.3.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              17.462565,
-              2.304088
+              17.888544,
+              2.287567
             ],
             [
-              18.803644,
-              0.820341
+              19.199707,
+              0.777318
             ],
             [
-              18.432708,
-              0.485071
+              18.832816,
+              0.458792
             ]
           ]
         },
         {
           "center": [
-            25.569675,
-            2.779648
+            26.223948,
+            2.773938
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.4.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "118",
+          "orientation_token": "117",
           "vertices": [
             [
-              24.799268,
-              3.88057
+              25.472136,
+              3.886946
             ],
             [
-              26.140347,
-              2.396823
+              26.783299,
+              2.376697
             ],
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            0.666973,
-            4.557649
+            0.666667,
+            0.323912
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.4.0",
+          "id": "pinwheel-2-1:root1.0.0.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
+          "orientation_token": "14",
           "vertices": [
+            [
+              2.0,
+              0.485868
+            ],
             [
               0.0,
-              4.638494
+              0.485868
             ],
-            [
-              0.970143,
-              4.395958
-            ],
-            [
-              1.030776,
-              4.638494
-            ]
-          ]
-        },
-        {
-          "center": [
-            34.682594,
-            8.165366
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.3.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              34.015621,
-              8.246211
-            ],
-            [
-              34.985764,
-              8.003676
-            ],
-            [
-              35.046398,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            0.666973,
-            4.719339
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.1.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
-          "vertices": [
             [
               0.0,
-              4.638494
-            ],
-            [
-              0.970143,
-              4.881029
-            ],
-            [
-              1.030776,
-              4.638494
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.697749,
-            0.596233
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.2.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              1.030776,
-              0.515388
-            ],
-            [
-              2.000919,
-              0.757924
-            ],
-            [
-              2.061553,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.159395,
-            0.080845
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.1.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              16.492423,
-              0.0
-            ],
-            [
-              17.462565,
-              0.242536
-            ],
-            [
-              17.523199,
               0.0
             ]
           ]
         },
         {
           "center": [
-            34.682594,
-            0.080845
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.2.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "180",
-          "vertices": [
-            [
-              34.015621,
-              0.0
-            ],
-            [
-              34.985764,
-              0.242536
-            ],
-            [
-              35.046398,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.240241,
-            8.519064
+            35.221877,
+            8.39464
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.4.0.0",
+          "id": "pinwheel-2-1:root0.0.0.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "208",
+          "orientation_token": "194",
           "vertices": [
             [
-              16.61369,
-              8.276528
+              33.888544,
+              8.232684
             ],
             [
-              17.583833,
-              8.519064
+              35.888544,
+              8.232684
             ],
             [
-              17.523199,
-              8.761599
+              35.888544,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            32.701887,
-            8.003676
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.3.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "208",
-          "vertices": [
-            [
-              32.075336,
-              7.76114
-            ],
-            [
-              33.045479,
-              8.003676
-            ],
-            [
-              32.984845,
-              8.246211
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.192467,
-            8.033993
+            1.157379,
+            7.994263
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -214938,23 +213238,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              1.030776,
-              6.700047
+              1.0,
+              6.660381
             ],
             [
-              1.515848,
-              8.640332
+              1.472136,
+              8.603854
             ],
             [
-              1.030776,
-              8.761599
+              1.0,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            8.407902,
-            1.333946
+            8.629515,
+            1.333881
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -214963,23 +213263,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              8.246211,
+              8.472136,
               0.0
             ],
             [
-              8.731283,
-              1.940285
+              8.944272,
+              1.943473
             ],
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            18.715666,
-            8.033993
+            19.101651,
+            7.994263
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -214988,23 +213288,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              18.553975,
-              6.700047
+              18.944272,
+              6.660381
             ],
             [
-              19.039047,
-              8.640332
+              19.416408,
+              8.603854
             ],
             [
-              18.553975,
-              8.761599
+              18.944272,
+              8.718552
             ]
           ]
         },
         {
           "center": [
-            25.931101,
-            1.333946
+            26.573787,
+            1.333881
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -215013,23 +213313,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              25.76941,
+              26.416408,
               0.0
             ],
             [
-              26.254481,
-              1.940285
+              26.888544,
+              1.943473
             ],
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            8.084521,
-            1.333946
+            8.314757,
+            1.333881
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215038,23 +213338,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              8.246211,
+              8.472136,
               0.0
             ],
             [
-              7.76114,
-              1.940285
+              8.0,
+              1.943473
             ],
             [
-              8.246211,
-              2.061553
+              8.472136,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            16.330732,
-            3.395499
+            16.786893,
+            3.392052
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215063,23 +213363,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              16.492423,
-              2.061553
+              16.944272,
+              2.058171
             ],
             [
-              16.007351,
-              4.001838
+              16.472136,
+              4.001644
             ],
             [
-              16.492423,
-              4.123106
+              16.944272,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            25.60772,
-            1.333946
+            26.259029,
+            1.333881
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215088,23 +213388,23 @@
           "orientation_token": "270",
           "vertices": [
             [
-              25.76941,
+              26.416408,
               0.0
             ],
             [
-              25.284339,
-              1.940285
+              25.944272,
+              1.943473
             ],
             [
-              25.76941,
-              2.061553
+              26.416408,
+              2.058171
             ]
           ]
         },
         {
           "center": [
-            33.853931,
-            3.395499
+            34.731165,
+            3.392052
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215113,298 +213413,223 @@
           "orientation_token": "270",
           "vertices": [
             [
-              34.015621,
-              2.061553
+              34.888544,
+              2.058171
             ],
             [
-              33.53055,
-              4.001838
+              34.416408,
+              4.001644
             ],
             [
-              34.015621,
-              4.123106
+              34.888544,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            35.005975,
-            8.579698
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.0.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "270",
-          "vertices": [
-            [
-              35.046398,
-              8.246211
-            ],
-            [
-              34.92513,
-              8.731283
-            ],
-            [
-              35.046398,
-              8.761599
-            ]
-          ]
-        },
-        {
-          "center": [
-            2.344511,
-            0.757924
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.3.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "28",
-          "vertices": [
-            [
-              2.971061,
-              1.000459
-            ],
-            [
-              2.000919,
-              0.757924
-            ],
-            [
-              2.061553,
-              0.515388
-            ]
-          ]
-        },
-        {
-          "center": [
-            17.806157,
-            0.242536
-          ],
-          "chirality_token": "left",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root0.4.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "28",
-          "vertices": [
-            [
-              18.432708,
-              0.485071
-            ],
-            [
-              17.462565,
-              0.242536
-            ],
-            [
-              17.523199,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.515848,
-            4.072577
+            1.472136,
+            4.030851
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.2.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              2.000919,
-              2.819477
+              1.944272,
+              2.773435
             ],
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ],
             [
-              1.030776,
-              4.638494
+              1.0,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            9.762059,
-            6.13413
+            9.944272,
+            6.089022
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.1.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              10.24713,
-              4.881029
+              10.416408,
+              4.831606
             ],
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ],
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            16.977494,
-            3.557189
+            17.416408,
+            3.544983
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.2.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              17.462565,
-              2.304088
+              17.888544,
+              2.287567
             ],
             [
-              16.977494,
-              4.244373
+              17.416408,
+              4.23104
             ],
             [
-              16.492423,
-              4.123106
+              16.944272,
+              4.116342
             ]
           ]
         },
         {
           "center": [
-            25.223705,
-            5.618742
+            25.888544,
+            5.603154
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.1.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              25.708776,
-              4.365641
+              26.36068,
+              4.345738
             ],
             [
-              25.223705,
-              6.305926
+              25.888544,
+              6.289211
             ],
             [
-              24.738634,
-              6.184658
+              25.416408,
+              6.174513
             ]
           ]
         },
         {
           "center": [
-            9.476723,
-            5.981951
+            9.664596,
+            5.944614
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.3.4.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              10.24713,
-              4.881029
+              10.416408,
+              4.831606
             ],
             [
-              8.906051,
-              6.364777
+              9.105245,
+              6.341855
             ],
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            16.813426,
-            7.558433
+            17.248188,
+            7.543993
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root1.4.3.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              17.583833,
-              6.457511
+              18.0,
+              6.430985
             ],
             [
-              16.242753,
-              7.941258
+              16.688837,
+              7.941234
             ],
             [
-              16.61369,
-              8.276528
+              17.055728,
+              8.259761
             ]
           ]
         },
         {
           "center": [
-            24.938369,
-            5.466563
+            25.608868,
+            5.458746
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.4.4.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              25.708776,
-              4.365641
+              26.36068,
+              4.345738
             ],
             [
-              24.367697,
-              5.849389
+              25.049517,
+              5.855987
             ],
             [
-              24.738634,
-              6.184658
+              25.416408,
+              6.174513
             ]
           ]
         },
         {
           "center": [
-            32.275072,
-            7.043044
+            33.19246,
+            7.058125
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
           "id": "pinwheel-2-1:root0.3.3.0",
           "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "298",
+          "orientation_token": "297",
           "vertices": [
             [
-              33.045479,
-              5.942123
+              33.944272,
+              5.945117
             ],
             [
-              31.7044,
-              7.42587
+              32.633109,
+              7.455366
             ],
             [
-              32.075336,
-              7.76114
+              33.0,
+              7.773892
             ]
           ]
         },
         {
           "center": [
-            9.115297,
-            7.427654
+            9.314757,
+            7.384671
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -215413,23 +213638,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              9.276988,
-              8.761599
+              9.472136,
+              8.718552
             ],
             [
-              8.791916,
-              6.821314
+              9.0,
+              6.775079
             ],
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            16.330732,
-            0.727607
+            16.786893,
+            0.72429
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -215438,23 +213663,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              16.492423,
-              2.061553
+              16.944272,
+              2.058171
             ],
             [
-              16.007351,
-              0.121268
+              16.472136,
+              0.114698
             ],
             [
-              16.492423,
+              16.944272,
               0.0
             ]
           ]
         },
         {
           "center": [
-            26.638496,
-            7.427654
+            27.259029,
+            7.384671
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -215463,23 +213688,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              26.800187,
-              8.761599
+              27.416408,
+              8.718552
             ],
             [
-              26.315115,
-              6.821314
+              26.944272,
+              6.775079
             ],
             [
-              26.800187,
-              6.700047
+              27.416408,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            33.853931,
-            0.727607
+            34.731165,
+            0.72429
           ],
           "chirality_token": "left",
           "decoration_tokens": null,
@@ -215488,48 +213713,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              34.015621,
-              2.061553
+              34.888544,
+              2.058171
             ],
             [
-              33.53055,
-              0.121268
+              34.416408,
+              0.114698
             ],
             [
-              34.015621,
+              34.888544,
               0.0
             ]
           ]
         },
         {
           "center": [
-            0.040423,
-            0.181902
-          ],
-          "chirality_token": "right",
-          "decoration_tokens": null,
-          "id": "pinwheel-2-1:root1.0.0.0",
-          "kind": "pinwheel-2-1-small-triangle",
-          "orientation_token": "90",
-          "vertices": [
-            [
-              0.0,
-              0.515388
-            ],
-            [
-              0.121268,
-              0.030317
-            ],
-            [
-              0.0,
-              0.0
-            ]
-          ]
-        },
-        {
-          "center": [
-            1.192467,
-            5.366101
+            1.157379,
+            5.3265
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215538,23 +213738,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              1.030776,
-              6.700047
+              1.0,
+              6.660381
             ],
             [
-              1.515848,
-              4.759762
+              1.472136,
+              4.716908
             ],
             [
-              1.030776,
-              4.638494
+              1.0,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            9.438678,
-            7.427654
+            9.629515,
+            7.384671
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215563,23 +213763,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              9.276988,
-              8.761599
+              9.472136,
+              8.718552
             ],
             [
-              9.762059,
-              6.821314
+              9.944272,
+              6.775079
             ],
             [
-              9.276988,
-              6.700047
+              9.472136,
+              6.660381
             ]
           ]
         },
         {
           "center": [
-            18.715666,
-            5.366101
+            19.101651,
+            5.3265
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215588,23 +213788,23 @@
           "orientation_token": "90",
           "vertices": [
             [
-              18.553975,
-              6.700047
+              18.944272,
+              6.660381
             ],
             [
-              19.039047,
-              4.759762
+              19.416408,
+              4.716908
             ],
             [
-              18.553975,
-              4.638494
+              18.944272,
+              4.60221
             ]
           ]
         },
         {
           "center": [
-            26.961877,
-            7.427654
+            27.573787,
+            7.384671
           ],
           "chirality_token": "right",
           "decoration_tokens": null,
@@ -215613,16 +213813,16 @@
           "orientation_token": "90",
           "vertices": [
             [
-              26.800187,
-              8.761599
+              27.416408,
+              8.718552
             ],
             [
-              27.285258,
-              6.821314
+              27.888544,
+              6.775079
             ],
             [
-              26.800187,
-              6.700047
+              27.416408,
+              6.660381
             ]
           ]
         }

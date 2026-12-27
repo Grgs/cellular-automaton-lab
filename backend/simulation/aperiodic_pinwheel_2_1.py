@@ -1,15 +1,23 @@
-"""Exact-arithmetic generator for the Bielefeld pinwheel-2-1 substitution.
+"""Generator for the Pinwheel 2-1 substitution of the Tilings Encyclopedia.
 
-Uses the shared ``ExactSimilaritySubstitution`` scaffold from
-``aperiodic_exact_similarity.py``. The substitution mixes one small child
-(scale 1/sqrt(17)) at the right-angle corner with four large children
-(scale 2/sqrt(17)) filling the rest of each 1:4:sqrt(17) parent. The
-two prototile sizes are emitted as distinct cell kinds so renderer,
-palette, and CA rules can target them separately.
+One right triangle in two sizes. In each step both grow by ``sqrt(2 + sqrt(5))``,
+about 2.058. The small one is then exactly as large as the large one was, and
+stays whole. The large one splits into four large ones and one small one, which
+lies at its right angle.
 
-Structurally distinct from the Conway-Radin pinwheel implemented in
-``aperiodic_pinwheel.py`` (1:2:sqrt(5) prototile, single kind, 5
-equal-size children at scale 1/sqrt(5)).
+That fixes the triangle. The height onto its longest side cuts off the small
+piece. A line from the foot of the height to the middle of the long leg cuts the
+rest into two triangles with two equal sides, and each of those is two large
+pieces, one the mirror image of the other. So a large piece is ``long / (2 * longest)`` of the whole, which has to be
+``1 / growth``, and the small one ``short / longest``, which has to be
+``1 / growth**2``. The long leg is therefore ``2 * growth`` times the short one,
+about 4.116 times. With 4 the small tile would not grow to the size of the large
+one, and there would be ever more sizes.
+
+This is one of the tilings of L. Sadun, "Some Generalizations of the Pinwheel
+Tiling" (1998), arXiv:math/9712263: the largest triangles split, in a triangle
+where only two sizes come up. The original pinwheel in ``aperiodic_pinwheel.py``
+is the one with a single size.
 
 Source: https://tilings.math.uni-bielefeld.de/substitution/pinwheel-2-1/
 """
@@ -17,126 +25,62 @@ Source: https://tilings.math.uni-bielefeld.de/substitution/pinwheel-2-1/
 from __future__ import annotations
 
 import math
-from fractions import Fraction
 
 from backend.simulation.aperiodic_exact_similarity import (
-    ExactPoint,
     ExactSimilaritySubstitution,
-    ExactTriangle,
+    Point,
+    SimilaritySplits,
+    Triangle,
 )
 from backend.simulation.aperiodic_family_manifest import (
     PINWHEEL_2_1_LARGE_KIND,
     PINWHEEL_2_1_SMALL_KIND,
     PINWHEEL_2_1_TILE_FAMILY,
 )
-from backend.simulation.aperiodic_support import (
-    AperiodicPatch,
-    ExactPatchRecord,
+from backend.simulation.aperiodic_support import AperiodicPatch
+
+GROWTH = math.sqrt(2 + math.sqrt(5))
+LONG_LEG = 2 * GROWTH
+
+# The corners of the triangle, whose short leg is 1 long. Every triangle here lists its
+# sharp corner first, then the right angle, then the third, as ``map_local`` needs.
+_SHARP: Point = (0.0, 0.0)
+_RIGHT: Point = (LONG_LEG, 0.0)
+_THIRD: Point = (LONG_LEG, 1.0)
+_TRIANGLE: Triangle = (_SHARP, _RIGHT, _THIRD)
+
+# Where the height from the right angle meets the longest side, and the middles of the
+# long leg and of the two sides that the height makes. LONG_LEG**2 + 1 is GROWTH**4.
+_FOOT: Point = (LONG_LEG**3 / GROWTH**4, LONG_LEG**2 / GROWTH**4)
+_LEG_MIDDLE: Point = (LONG_LEG / 2, 0.0)
+_SIDE_MIDDLE: Point = (_FOOT[0] / 2, _FOOT[1] / 2)
+_HEIGHT_MIDDLE: Point = ((_FOOT[0] + LONG_LEG) / 2, _FOOT[1] / 2)
+
+_PIECES: tuple[tuple[str, Triangle], ...] = (
+    (PINWHEEL_2_1_SMALL_KIND, (_RIGHT, _FOOT, _THIRD)),
+    (PINWHEEL_2_1_LARGE_KIND, (_SHARP, _SIDE_MIDDLE, _LEG_MIDDLE)),
+    (PINWHEEL_2_1_LARGE_KIND, (_LEG_MIDDLE, _HEIGHT_MIDDLE, _RIGHT)),
+    (PINWHEEL_2_1_LARGE_KIND, (_LEG_MIDDLE, _HEIGHT_MIDDLE, _FOOT)),
+    (PINWHEEL_2_1_LARGE_KIND, (_FOOT, _SIDE_MIDDLE, _LEG_MIDDLE)),
 )
-
-# Tokens re-exported for callers that already imported them from this module.
-TILE_FAMILY = PINWHEEL_2_1_TILE_FAMILY
-KIND_SMALL = PINWHEEL_2_1_SMALL_KIND
-KIND_LARGE = PINWHEEL_2_1_LARGE_KIND
-
-
-_ZERO = Fraction(0, 1)
-_ONE = Fraction(1, 1)
-_TWO = Fraction(2, 1)
-_FOUR = Fraction(4, 1)
-
-
-# Canonical (small-angle, right-angle, large-angle) vertex ordering for the
-# 1:4:sqrt(17) prototile. The long leg runs from vertex[0] to vertex[1]
-# (length 4), the short leg from vertex[1] to vertex[2] (length 1). The
-# shared ``ExactSimilaritySubstitution.map_local`` derives the long-leg
-# divisor from ``base_triangle[1][0] - base_triangle[0][0]``.
-_BASE_TRIANGLE: ExactTriangle = (
-    (_ZERO, _ZERO),
-    (_FOUR, _ZERO),
-    (_FOUR, _ONE),
-)
-
-# Children expressed in local coordinates of the base triangle above.
-# Construction (translating the GLSL shader at
-# https://tilings.math.uni-bielefeld.de/substitution/pinwheel-2-1/ into
-# local coords with c=(4,0), a=(0,0), b=(4,1)):
-#
-#   e = midpoint of c-a                  = (2, 0)
-#   d = foot of altitude from c to ab    = (64/17, 16/17)
-#   f = midpoint of d-a                  = (32/17, 8/17)
-#   g = midpoint of d-c                  = (66/17, 8/17)
-#
-# Then the five children, each reordered into canonical (small-angle,
-# right-angle, large-angle) vertex order so the recursion stays a
-# similarity:
-#
-#   1. (c, d, b)  -- small child at parent's right-angle corner, scale 1/sqrt(17)
-#   2. (a, f, e)  -- large child at parent's small-angle corner,  scale 2/sqrt(17)
-#   3. (e, g, c)  -- large child along the long leg,              scale 2/sqrt(17)
-#   4. (e, g, d)  -- large child interior,                        scale 2/sqrt(17)
-#   5. (d, f, e)  -- large child along the hypotenuse,            scale 2/sqrt(17)
-_E: ExactPoint = (_TWO, _ZERO)
-_D: ExactPoint = (Fraction(64, 17), Fraction(16, 17))
-_F: ExactPoint = (Fraction(32, 17), Fraction(8, 17))
-_G: ExactPoint = (Fraction(66, 17), Fraction(8, 17))
-_C: ExactPoint = (_FOUR, _ZERO)
-_A: ExactPoint = (_ZERO, _ZERO)
-_B: ExactPoint = (_FOUR, _ONE)
-
-_SMALL_CHILD: ExactTriangle = (_C, _D, _B)
-_LARGE_CHILDREN: tuple[ExactTriangle, ...] = (
-    (_A, _F, _E),
-    (_E, _G, _C),
-    (_E, _G, _D),
-    (_D, _F, _E),
-)
-_ALL_CHILDREN: tuple[tuple[str, ExactTriangle], ...] = (
-    (KIND_SMALL, _SMALL_CHILD),
-    *((KIND_LARGE, child) for child in _LARGE_CHILDREN),
-)
-
-# Paired-rectangle seed: the lower-right and upper-left halves of a 4x1
-# rectangle, both in canonical (small, right, large) order. See
-# ``aperiodic_pinwheel.py`` for the matching convention.
-_ROOT_TRIANGLES: tuple[ExactTriangle, ...] = (
-    _BASE_TRIANGLE,
-    (
-        (_FOUR, _ONE),
-        (_ZERO, _ONE),
-        (_ZERO, _ZERO),
-    ),
-)
-
-INFLATION_FACTOR = math.sqrt(17) / 2
-USES_EXACT_REFERENCE_PATH = True
-
 
 _SUBSTITUTION = ExactSimilaritySubstitution(
-    base_triangle=_BASE_TRIANGLE,
-    children=_ALL_CHILDREN,
-    roots=_ROOT_TRIANGLES,
+    base_triangle=_TRIANGLE,
+    children=_PIECES,
+    # Two large tiles that make a rectangle.
+    roots=(_TRIANGLE, (_THIRD, (0.0, 1.0), _SHARP)),
     id_prefix="pinwheel-2-1",
-    tile_family=TILE_FAMILY,
-    root_kind=KIND_LARGE,
-    inflation_factor=INFLATION_FACTOR,
+    tile_family=PINWHEEL_2_1_TILE_FAMILY,
+    root_kind=PINWHEEL_2_1_LARGE_KIND,
+    inflation_factor=GROWTH,
+    grows={PINWHEEL_2_1_SMALL_KIND: PINWHEEL_2_1_LARGE_KIND},
 )
 
-
-def _subdivide(parent: ExactTriangle) -> tuple[tuple[str, ExactTriangle], ...]:
-    """Per-parent subdivision (re-exported for legacy test imports)."""
-    return _SUBSTITUTION.subdivide(parent)
-
-
-def collect_pinwheel_2_1_exact_records(patch_depth: int) -> tuple[ExactPatchRecord, ...]:
-    return _SUBSTITUTION.collect_exact_records(patch_depth)
+# Children 3 and 4 of a larger tile make the same rectangle as the two roots, and the
+# other three lie around it.
+SPLITS = SimilaritySplits(_SUBSTITUTION, child=4)
 
 
 def build_pinwheel_2_1_patch(patch_depth: int) -> AperiodicPatch:
-    """Build an AperiodicPatch for the pinwheel-2-1 substitution.
-
-    Uses ``segment_overlap`` neighbor mode (configured on the shared
-    ``_SUBSTITUTION``) because, like the Conway-Radin pinwheel, the
-    subdivision is not edge-to-edge.
-    """
+    """Build the patch: a rectangle of two large tiles, split ``patch_depth`` times."""
     return _SUBSTITUTION.build_patch(patch_depth)

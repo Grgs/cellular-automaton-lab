@@ -455,15 +455,12 @@ APERIODIC_FAMILY_MANIFEST: dict[str, AperiodicFamilyManifestEntry] = {
         picker_order=345,
         default_rule="life-b2-s23",
         builder_kind="substitution_recipe",
-        # Two-prototile pinwheel variant from the Bielefeld Tilings
-        # Encyclopedia (``pinwheel-2-1``): 1:4:sqrt(17) right triangle
-        # subdividing into one small child (scale 1/sqrt(17)) at the
-        # right-angle corner plus four large children (scale 2/sqrt(17))
-        # filling the rest. Construction is exact in Fractions
-        # (foot-of-altitude + midpoints all yield rational coordinates).
-        implementation_status="exact_affine",
+        # Pinwheel with two sizes of one right triangle, from the Tilings
+        # Encyclopedia: the large one splits into four large ones and a small
+        # one, which grows into a large one without splitting.
+        implementation_status="true_substitution",
         public_cell_kinds=(PINWHEEL_2_1_SMALL_KIND, PINWHEEL_2_1_LARGE_KIND),
-        depth_semantics_label="exact affine substitution depth",
+        depth_semantics_label="substitution depth",
         # pinwheel-2-1's substitution inherently produces T-junctions and
         # point-only cell contacts; the cell-adjacency graph is connected
         # at every depth but Shapely's polygon-union surface check sees

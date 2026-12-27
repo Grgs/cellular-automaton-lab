@@ -1612,7 +1612,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
 
         # One press takes the edge away, another repeats what the board shows, and the
         # other boards make room.
-        open_lab(["square", "pinwheel-2-1"])
+        open_lab(["square", "hyperbolic-7-3"])
         shared = sorted(self._board_cells(0))
         endless.click()
         expect(view).to_have_count(1)
@@ -1629,7 +1629,7 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         expect(view).to_have_count(0)
         self._expect(".is-strip").to_be_visible()
 
-        # Pinwheel 2-1 never repeats, and its tiles are known only on the board.
+        # The tiles of a hyperbolic tiling are known only on the board.
         self._select_compare_board(1)
         expect(endless).to_be_disabled()
 
