@@ -103,7 +103,8 @@ export class FilmstripPlayer {
 
     /** Move by `delta` generations, pausing playback for manual control. */
     step(delta = 1): void {
-        this.seek(this.indexValue + delta);
+        const isPastEnd = delta > 0 && this.options.isStuck?.(this.indexValue);
+        this.seek(isPastEnd ? this.indexValue : this.indexValue + delta);
     }
 
     seek(index: number): void {
@@ -143,14 +144,14 @@ export class FilmstripPlayer {
 
     /**
      * Look ahead for the generation where the run ends: the last one before a
-     * pattern leaves, the first of `SETTLED_TICKS` settled ones, or the last
-     * generation. Each step checks one generation, so a caller can spread the
+     * pattern leaves, the first of `SETTLED_TICKS` settled ones, or the last one the
+     * boards can be run to. Each step checks one generation, so a caller can spread the
      * work over several frames.
      */
     *findEnd(): Generator<void, number, void> {
         let streakStart = this.indexValue;
         for (let index = this.indexValue; index < LAST_GENERATION; index += 1) {
-            if (this.endsAt(index)) {
+            if (this.options.isStuck?.(index) || this.endsAt(index)) {
                 return index;
             }
             if (!(this.options.isSettled?.(index) ?? false)) {

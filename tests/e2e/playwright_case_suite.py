@@ -1811,6 +1811,44 @@ class SharedUiFlowMixin(SharedUiFlowHelpers):
         case.assertLessEqual(abs(dark_pixels() / near - 1), 0.2)
         self._expect_clean_console()
 
+    def test_lab_setup_changes_keep_a_drawing_that_left_its_board(self) -> None:
+        case = self._case()
+        run = {
+            "seed": "0",
+            "rule": "conway",
+            "traversal": "bfs",
+            "grid_size": 22,
+            "geometries": ["square"],
+        }
+        encoded = base64.urlsafe_b64encode(json.dumps(run).encode()).decode().rstrip("=")
+        self._open_wall(f"#/compare&run=v1.{encoded}")
+        status = self._expect(".compare-status")
+        status.to_contain_text("Filmstrip ready", timeout=60_000)
+        self._select_compare_board(0)
+        view = case.page.locator(".is-hero .compare-endless")
+        count = self._expect(".is-hero .compare-filmstrip-count")
+        for x, y in ((11, 10), (12, 11), (10, 12), (11, 12), (12, 12)):
+            case.page.locator(f'.is-hero [data-cell-id="c:{x}:{y}"]').click()
+        case.page.keyboard.press("n")
+        for _ in range(60):
+            case.page.keyboard.press("ArrowRight")
+        count.to_have_text("5 live, out of view")
+
+        # Other neighbors need other boards, but the view still goes to the glider.
+        neighbors = case.page.locator("select").filter(
+            has=case.page.locator('option[value="corners"]')
+        )
+        neighbors.select_option("corners", force=True)
+        self._expect(".compare-filmstrip-counter").to_have_text("gen 0", timeout=60_000)
+        expect(view).to_have_count(1)
+        count.to_have_text("5 live")
+
+        # Whirlpool turns about the middle of the board, so nothing can stay out there.
+        case.page.get_by_label("Comparison rule").select_option("whirlpool")
+        status.to_contain_text("5 live cells past its edge are gone", timeout=60_000)
+        expect(view).to_have_count(0)
+        self._expect_clean_console()
+
     def test_lab_goes_on_past_the_edge_of_a_tiling_that_never_repeats(self) -> None:
         case = self._case()
         run = {

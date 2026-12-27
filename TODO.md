@@ -15,6 +15,7 @@ follow-up work that affects future preview releases or the published site.
 ### Future release follow-up
 
 - Check the landing page and the wall on an Android phone, and in Firefox and desktop Safari. An iPhone has been tried.
+- Let a pinch zoom the enlarged board on a phone. Now it zooms the whole page, which pushes the tools off the screen. Boards allow the browser's own pinch (`touch-action: pinch-zoom` in [compare-panel.css](frontend/compare/compare-panel.css)), so the board would have to handle two fingers itself.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
 
@@ -38,9 +39,16 @@ only have one if the two also lie like that in the tiling itself.
 [test_split_loops.py](tests/unit/test_split_loops.py) checks that. Older tilings have
 their own `describe_splits` for the same data.
 
-- Pinwheel 2-1. It shares a generator with Pinwheel, whose
+- Pinwheel 2-1: discuss whether there is a way. It shares a generator with Pinwheel, whose
   [SimilaritySplits](backend/simulation/aperiodic_exact_similarity.py) turns pieces as they
-  are placed. But it also has ever smaller tiles, which soon are too small to tell apart.
+  are placed, so turning is not the problem. Size is: a tile splits into four pieces and
+  one half their size, so each further step doubles the range of sizes. The plane then has
+  no smallest tile, and tiles soon are too small to see or draw on. Ideas to weigh:
+  - Split only the tiles above a certain size, which keeps all sizes within a fixed range.
+    That is a different tiling from today's board, where every tile is split equally often,
+    so the board and saved drawings would change. Check it against a published source first.
+  - Go on for a few steps only, and stop at an edge farther out.
+  - Leave it without Endless, and have the button say why instead of "Not for this tiling yet".
 
 ## Later
 

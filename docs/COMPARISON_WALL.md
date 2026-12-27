@@ -75,11 +75,11 @@ In this view **Kaleidoscope** also changes what is there. Turning it on repeats 
 
 A drawing without an edge can have at most 10,000 live cells. When the next generation would have more, the run stops there and the caption says so.
 
-The other boards are hidden and do not run until you close the view, by pressing **Endless** again or leaving the board; then they catch up to the same generation. The board then shows only its own part of the drawing, which still runs without a rim, also when you draw on it. **Clear**, **Random**, or a ready-made pattern makes it an ordinary board again. The view also closes when you undo the change that took the edge away. A refresh, a new rule, board links, and pattern files keep the cells that lie off the board. **Apply to all** passes on only the cells on the board.
+The other boards are hidden and do not run until you close the view, by pressing **Endless** again or leaving the board; then they catch up to the same generation. The board then shows only its own part of the drawing, which still runs without a rim, also when you draw on it. **Clear**, **Random**, or a ready-made pattern makes it an ordinary board again. The view also closes when you undo the change that took the edge away. A refresh, a new rule, other **Neighbors**, board links, and pattern files keep the cells that lie off the board. Only Whirlpool drops them, since it runs around the middle of the board, and the status line then says how many. **Apply to all** passes on only the cells on the board.
 
 A drawing is an edit to that board's history. Scrubbing back past the generation you drew on shows the earlier cells, and scrubbing forward shows the drawing again. While any board is on its own, the wall runs on instead of starting over, up to generation 2000.
 
-Ctrl/Cmd+Z undoes the latest drawing first, then changes to the wall, including **Apply to all**, and then the drawing that came before them. Ctrl/Cmd+Shift+Z does them all again in order. Drawings stay when you add, replace, or remove other boards, change layout, change the rule, or enlarge another board. Changing the seed or another setting starts a new run without them. They are not saved in run links; share the board itself for that.
+Ctrl/Cmd+Z undoes the latest drawing first, then changes to the wall, including **Apply to all**, and then the drawing that came before them. Ctrl/Cmd+Shift+Z does them all again in order. Drawings stay when you add, replace, or remove other boards, change layout, change the rule or **Neighbors**, or enlarge another board. Changing the seed or another setting starts a new run without them. They are not saved in run links; share the board itself for that.
 
 ## Open a pattern
 
