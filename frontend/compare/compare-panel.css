@@ -1382,10 +1382,11 @@
 /* Cells are drawn on directly, so the pointer and the hovered cell say so. */
 .compare-filmstrip-slot .compare-thumb {
     cursor: crosshair;
-    touch-action: pinch-zoom;
+    touch-action: none;
     user-select: none;
 }
-/* On the wall a finger moving up or down scrolls or turns the page, and one
+/* An enlarged board takes every touch: one finger uses the tool, two zoom and move.
+   On the wall a finger moving up or down scrolls or turns the page, and one
    moving sideways draws. The boards beside an enlarged one only scroll. */
 .compare-filmstrip:not(.compare-filmstrip--speaker) .compare-thumb {
     touch-action: pan-y pinch-zoom;

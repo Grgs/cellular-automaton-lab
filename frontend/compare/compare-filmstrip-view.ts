@@ -26,6 +26,7 @@ import type { RepeatingPlane, WallPlane } from "../standalone/wall-plane.js";
 import type { BoardEdit, BoardRun, SparseCells } from "./board-timeline.js";
 import { createBoardCamera } from "./board-camera.js";
 import { limitlessUpTo } from "./board-limits.js";
+import { createBoardPinch } from "./board-pinch.js";
 import { createBoardCanvas, type BoardCanvas } from "./board-canvas.js";
 import { createEndlessCanvas, type EndlessCanvas } from "./board-endless-canvas.js";
 import type { LoneCell } from "./board-endless-painters.js";
@@ -403,6 +404,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     let movePointer: { id: number; x: number; y: number } | null = null;
     /** The enlarged board's view. */
     const camera = createBoardCamera();
+    const pinch = createBoardPinch();
     let endless: EndlessView | null = null;
     /** Whether the enlarged board has more to show in some direction. */
     let canMove = true;
@@ -1313,6 +1315,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
     /** Start the next enlarged board from its own window, with nothing inspected. */
     function resetHeroView(): void {
         movePointer = null;
+        pinch.reset();
         camera.reset();
         readout.show(null, null);
     }
@@ -1337,6 +1340,13 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
         slot.addEventListener("pointerdown", (event) => {
             const { geometry } = entry.tiling;
             const isHero = focusedGeometry === geometry;
+            if (isHero && pinch.press(event)) {
+                // What the first finger began was not meant as drawing.
+                finishStroke(false);
+                movePointer = null;
+                slot.setPointerCapture?.(event.pointerId);
+                return;
+            }
             const { kind } = painting.tool;
             const isMoving = event.button === 1 || (event.button === 0 && kind === "move");
             if (isHero && isMoving && !strokePointer) {
@@ -1379,6 +1389,20 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             renderBoard(entry, player.index);
         });
         slot.addEventListener("pointermove", (event) => {
+            const pinched = pinch.move(event);
+            if (pinched && entry.frame) {
+                const { from, to, factor } = pinched;
+                const { frame } = entry;
+                const box = slot.getBoundingClientRect();
+                const perPixel = frame.width / Math.max(1, box.width);
+                // The same point of the board stays between the fingers.
+                camera.move((from.x - to.x) * perPixel, (from.y - to.y) * perPixel);
+                zoomHero(factor, {
+                    x: frame.x + (from.x - box.left) * perPixel,
+                    y: frame.y + (from.y - box.top) * perPixel,
+                });
+                return;
+            }
             if (movePointer?.id === event.pointerId && entry.frame) {
                 const perPixel = entry.frame.width / Math.max(1, slot.clientWidth);
                 camera.move(
@@ -1415,6 +1439,7 @@ export function createFilmstripView(options: FilmstripViewOptions): FilmstripVie
             renderBoard(entry, player.index);
         });
         const finish = (event: PointerEvent, commit: boolean): void => {
+            pinch.release(event);
             if (movePointer?.id === event.pointerId) {
                 movePointer = null;
             }

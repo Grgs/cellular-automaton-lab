@@ -1202,6 +1202,42 @@ describe("createFilmstripView", () => {
         expect(onPaintingChange).not.toHaveBeenCalled();
     });
 
+    it("drops what the first finger drew when a second one lands on the enlarged board", async () => {
+        const onPaintingChange = vi.fn();
+        const { view, clock } = mountView({ onPaintingChange });
+        await view.load(twoBoardFilmstrip());
+        view.focus("square");
+        transportButton("Play / pause").click();
+        const slot = boardFor(view, "square").querySelector(".compare-filmstrip-slot")!;
+        slot.setPointerCapture = () => {};
+        const touch = (type: string, id: number, cell: string): void => {
+            const target = slot.querySelector(`[data-cell-id="${cell}"]`)!;
+            document.elementFromPoint = () => target;
+            target.dispatchEvent(
+                new PointerEvent(type, {
+                    bubbles: true,
+                    pointerId: id,
+                    pointerType: "touch",
+                    isPrimary: id === 1,
+                }),
+            );
+        };
+
+        touch("pointerdown", 1, "d");
+        expect(liveCells(view, "square")).toEqual(["a", "d"]);
+        touch("pointerdown", 2, "b");
+        expect(liveCells(view, "square")).toEqual(["a"]);
+        // The finger that stays down does not draw either, and the clock is free again.
+        touch("pointermove", 1, "c");
+        touch("pointerup", 2, "b");
+        touch("pointermove", 1, "b");
+        touch("pointerup", 1, "b");
+        expect(liveCells(view, "square")).toEqual(["a"]);
+        expect(onPaintingChange).not.toHaveBeenCalled();
+        clock.tick();
+        expect(view.currentFrameIndex()).toBe(1);
+    });
+
     it("sets a disk apart and says that its tiling goes on", async () => {
         const previewTopology = vi.fn(async () => ({ ...squarePreview(), disk: true as const }));
         const { view } = mountView({ previewTopology });
