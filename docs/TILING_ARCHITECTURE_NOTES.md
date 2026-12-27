@@ -35,8 +35,9 @@ This is the short version of how tilings fit into the app.
 
 ## Exact-Record Special Cases
 
-- `pinwheel` and `pinwheel-2-1` use exact-affine records for construction and
-  verification.
+- `pinwheel` uses exact-affine records for construction and verification.
+  `pinwheel-2-1` shares its code, but its sides are not fractions of each other,
+  so it uses floats and finds neighbors within a tolerance.
 - The goal is to avoid trusting rounded float edge coincidence for families
   with dense orientation diversity.
 - `socolar-hexagonal` uses exact `Z[zeta12]` module coordinates and

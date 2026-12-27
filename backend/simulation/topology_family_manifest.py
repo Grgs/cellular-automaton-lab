@@ -406,9 +406,7 @@ TOPOLOGY_FAMILY_MANIFEST: dict[str, TopologyFamilyManifestEntry] = {
     ),
     PINWHEEL_2_1_GEOMETRY: _translated_aperiodic_family(
         PINWHEEL_2_1_GEOMETRY,
-        # Pinwheel 2-1 produces 5^d cells per root (vs Conway-Radin's
-        # 2 * 5^d). Depth 4 = 625 cells; same effective ceiling as the
-        # original pinwheel.
+        # 2, 10, 42, 178 and 754 cells.
         SizingPolicyDefinition(PATCH_DEPTH_CONTROL, 3, 0, 4),
     ),
     HEPTAGONAL_7_FOLD_GEOMETRY: _translated_aperiodic_family(

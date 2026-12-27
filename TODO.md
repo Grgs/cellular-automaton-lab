@@ -18,37 +18,6 @@ follow-up work that affects future preview releases or the published site.
 - Add an automated post-deploy GitHub Pages smoke check if the preview release cadence becomes regular; the manual smoke routine and pre/post release publication guard now live in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#public-release-process).
 - Revisit whether the verification-strength JSON report should become a CI artifact once there is a concrete consumer for it.
 
-## Endless For Never-Repeating Tilings
-
-**Endless** works on tilings that repeat, and on all flat ones that never do, except
-one. Kaleidoscope stays unavailable on all that never repeat.
-
-Each tiling needs three things anywhere on the plane: the tiles in a view, the neighbors
-of a tile, and a name for each tile that never changes, for links and refreshes. The
-board of today has to stay a part of the plane, so that saved drawings still fit. Check
-each against a larger patch from Python. The endless view asks a `TileSource`
-([wall-plane.ts](frontend/standalone/wall-plane.ts)) in place of the repeated block.
-
-Where large tiles split into smaller ones, describe the rule as a `SplitRule`
-([aperiodic_split_loop.py](backend/simulation/aperiodic_split_loop.py)) and find its `loop`:
-the steps that lead from the board's large tile to a piece of the same kind. Try the
-pieces one after another, then pieces of pieces. A loop is right when the tiles above
-the board hold all of it and reach past it on every side. A board of two large tiles can
-only have one if the two also lie like that in the tiling itself.
-[test_split_loops.py](tests/unit/test_split_loops.py) checks that. Older tilings have
-their own `describe_splits` for the same data.
-
-- Pinwheel 2-1: discuss whether there is a way. It shares a generator with Pinwheel, whose
-  [SimilaritySplits](backend/simulation/aperiodic_exact_similarity.py) turns pieces as they
-  are placed, so turning is not the problem. Size is: a tile splits into four pieces and
-  one half their size, so each further step doubles the range of sizes. The plane then has
-  no smallest tile, and tiles soon are too small to see or draw on. Ideas to weigh:
-  - Split only the tiles above a certain size, which keeps all sizes within a fixed range.
-    That is a different tiling from today's board, where every tile is split equally often,
-    so the board and saved drawings would change. Check it against a published source first.
-  - Go on for a few steps only, and stop at an edge farther out.
-  - Leave it without Endless, and have the button say why instead of "Not for this tiling yet".
-
 ## Later
 
 - Fill the remaining tiling gaps, in this order:

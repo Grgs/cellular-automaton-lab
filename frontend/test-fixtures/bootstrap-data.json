@@ -4520,7 +4520,7 @@
       "tiling_family": "pinwheel-2-1",
       "label": "Pinwheel 2-1",
       "experimental": false,
-      "implementation_status": "exact_affine",
+      "implementation_status": "true_substitution",
       "promotion_blocker": null,
       "public_cell_kinds": [
         "pinwheel-2-1-small-triangle",

@@ -225,6 +225,7 @@ class SplitLoopParityTests(WallEngineTestCase):
                 "l-tetromino": "l-tetromino:m1:p1000000000:p1000000000",
                 "p-pentomino": "p-pentomino:m3:p1001000000:p1000000000",
                 "pinwheel": "pinwheel:left:p999533119:p999985103",
+                "pinwheel-2-1": "pinwheel-2-1:left:p1000035551:p1000807816",
                 "shield": "shield:3:1:p999749811:p999749811",
                 "spectre": "spectre:8:p999607510:p1002786311",
                 "sphinx": "sphinx:5:p999500000:p1001991392",

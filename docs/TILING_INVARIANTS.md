@@ -64,6 +64,9 @@ It is intentionally shorter than `backend/simulation/literature_reference_specs.
   - a rooted local-reference anchor now checks the exact-path neighborhood around a canonical depth-3 tile
   - direct canonical patch fixtures now check the exact serialized patch on that exact-affine path at both depth `1` and depth `3`
   - the representative sample must remain hole-free under the canonical surface checks
+- `pinwheel-2-1`
+  - every tile is one right triangle in one of two sizes, at every depth
+  - a small tile grows into a whole large one, and a large one splits into four large and one small
 - `shield`
   - the authoritative verifier sample now comes from Gahler's marked recursive substitution rule translated from the published PostScript source
   - runtime depth is exact substitution depth on a single right-shield seed

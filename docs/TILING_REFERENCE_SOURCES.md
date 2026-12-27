@@ -416,6 +416,11 @@ The order is intentional:
   - [Pinwheel](https://tilings.math.uni-bielefeld.de/substitution/pinwheel/)
 - `pinwheel-2-1`
   - [Pinwheel 2:1](https://tilings.math.uni-bielefeld.de/substitution/pinwheel-2-1/)
+  - [Some Generalizations of the Pinwheel Tiling](https://arxiv.org/abs/math/9712263)
+  - The rule picture shows that the small triangle only grows, and the page gives the growth,
+    `sqrt(2 + sqrt(5))`. Together they fix the triangle. All 2,462 tiles that lie wholly in
+    the published patch picture are in the generated tiling, place for place and size for
+    size, 474 of them small.
 
 ## Hyperbolic Families
 
