@@ -28,9 +28,13 @@ type Box = readonly [number, number, number, number];
 
 type PlacedTile = TilingSplits["start"][number];
 
+/** The cosine and the sine of how a tile is turned; undefined when it is not. */
+type Turn = readonly [number, number] | undefined;
+
 /** Where a piece lies in a larger tile, and how many tiles come before its own. */
 interface Piece extends PointPayload {
     readonly tile: number;
+    readonly turn: Turn;
     /** The same place as the tiling's data gives it, which is exact where that counts steps. */
     readonly place: readonly number[];
     readonly before: number;
@@ -40,13 +44,30 @@ interface Piece extends PointPayload {
 interface Whole {
     readonly pieces: readonly Piece[];
     readonly count: number;
-    /** What its tiles reach over, seen from its own corner. */
+    /** What its tiles reach over, seen from its own corner, and however it is turned. */
     readonly box: Box;
 }
 
 function boxAround(boxes: readonly Box[]): Box {
     const side = (at: 0 | 1 | 2 | 3): number[] => boxes.map((box) => box[at]);
     return [Math.min(...side(0)), Math.min(...side(1)), Math.max(...side(2)), Math.max(...side(3))];
+}
+
+function squareAround(reach: number): Box {
+    return [-reach, -reach, reach, reach];
+}
+
+function turned({ x, y }: PointPayload, turn: Turn): PointPayload {
+    return turn ? { x: x * turn[0] - y * turn[1], y: x * turn[1] + y * turn[0] } : { x, y };
+}
+
+/** One turn and then another. */
+function turnedOn(turn: Turn, by: Turn): Turn {
+    if (!turn || !by) {
+        return turn ?? by;
+    }
+    const { x, y } = turned({ x: turn[0], y: turn[1] }, by);
+    return [x, y];
 }
 
 function encode(value: number): string {
@@ -151,18 +172,15 @@ export function createSplitTiles({
         return { x, y };
     }
 
-    function grow([tile, ...place]: PlacedTile): PlacedTile {
-        if (typeof growth === "number") {
-            return [tile, ...place.map((value) => value * growth)];
-        }
-        const grown = growth.map((steps, at) => steps.map((step) => step * place[at]!));
-        return [tile, ...grown.reduce(add)];
-    }
+    const isTurning = splits.start.some((placed) => placed.length > 1 + directions.length);
 
-    /** Where a tile around the middle has to be, for its pieces to be there again. */
-    function growStart(placed: PlacedTile): PlacedTile {
-        const [tile, ...place] = grow(placed);
-        return [tile, ...(shift ? add(place, shift) : place)];
+    function grow([tile, ...rest]: PlacedTile, move?: readonly number[]): PlacedTile {
+        const place = rest.slice(0, directions.length);
+        const grown =
+            typeof growth === "number"
+                ? place.map((value) => value * growth)
+                : growth.map((steps, at) => steps.map((step) => step * place[at]!)).reduce(add);
+        return [tile, ...(move ? add(grown, move) : grown), ...rest.slice(directions.length)];
     }
 
     const shapes = tiles.map(({ shape }) => {
@@ -177,12 +195,18 @@ export function createSplitTiles({
     function join(pieces: readonly PlacedTile[], wholes: readonly Whole[]): Whole {
         let count = 0;
         const found: Piece[] = [];
-        for (const [tile, ...place] of pieces) {
+        for (const [tile, ...rest] of pieces) {
             const own = wholes[tile]!.count;
             if (own > 0) {
-                found.push({ tile, place, ...pointAt(place), before: count });
+                const place = isTurning ? rest.slice(0, 2) : rest;
+                const turn: Turn = isTurning ? [rest[2]!, rest[3]!] : undefined;
+                found.push({ tile, turn, place, ...pointAt(place), before: count });
                 count += own;
             }
+        }
+        if (isTurning) {
+            const reach = found.map(({ tile, x, y }) => Math.hypot(x, y) + wholes[tile]!.box[2]);
+            return { pieces: found, count, box: squareAround(Math.max(...reach)) };
         }
         const box = boxAround(
             found.map(({ tile, x, y }) => {
@@ -195,11 +219,13 @@ export function createSplitTiles({
 
     /** Every tile after no splits, one, two and so on, as far as numbers can count them. */
     const levels: Whole[][] = [
-        shapes.map((shape) => ({
-            pieces: [],
-            count: shape ? 1 : 0,
-            box: boxAround((shape?.outline ?? []).map(({ x, y }) => [x, y, x, y])),
-        })),
+        shapes.map((shape) => {
+            const corners = shape?.outline ?? [];
+            const box = isTurning
+                ? squareAround(Math.max(...corners.map(({ x, y }) => Math.hypot(x, y))))
+                : boxAround(corners.map(({ x, y }) => [x, y, x, y]));
+            return { pieces: [], count: shape ? 1 : 0, box };
+        }),
     ];
     let start = splits.start;
     let splitting = tiles.map(({ pieces }) => pieces);
@@ -207,23 +233,27 @@ export function createSplitTiles({
     for (;;) {
         const smaller = levels.at(-1)!;
         const larger = splitting.map((pieces) => join(pieces, smaller));
-        start = start.map(growStart);
+        // The tiles around the middle have to move, for their pieces to be there again.
+        start = start.map((placed) => grow(placed, shift));
         const next = join(start, larger);
         if (next.count > Number.MAX_SAFE_INTEGER) {
             break;
         }
         levels.push(larger);
-        splitting = splitting.map((pieces) => pieces.map(grow));
+        splitting = splitting.map((pieces) => pieces.map((piece) => grow(piece)));
         everything = next;
     }
 
-    /** The tile with a number, and where its own corner is. */
-    function find(key: number): { shape: Shape; place: readonly number[] } & PointPayload {
+    /** The tile with a number, where its own corner is, and how it is turned. */
+    function find(
+        key: number,
+    ): { shape: Shape; place: readonly number[]; turn: Turn } & PointPayload {
         if (!(key >= 0 && key < everything.count)) {
             throw new RangeError(`No tile has the number ${key}.`);
         }
         let rest = key;
         let place: readonly number[] = directions.map(() => 0);
+        let turn: Turn;
         let tile = -1;
         let whole = everything;
         for (let level = levels.length - 1; level >= 0; level -= 1) {
@@ -234,22 +264,42 @@ export function createSplitTiles({
             }
             const piece = pieces[at]!;
             rest -= piece.before;
-            place = add(place, piece.place);
+            if (isTurning) {
+                const { x, y } = turned(piece, turn);
+                place = add(place, [x, y]);
+                turn = turnedOn(turn, piece.turn);
+            } else {
+                place = add(place, piece.place);
+            }
             tile = piece.tile;
             whole = levels[level]![tile]!;
         }
-        return { shape: shapes[tile]!, place, ...pointAt(place) };
+        return { shape: shapes[tile]!, place, turn, ...pointAt(place) };
+    }
+
+    /** Where a point of a tile is that has its own corner there. */
+    function pointOf(own: PointPayload, x: number, y: number, turn: Turn): PointPayload {
+        const point = turned(own, turn);
+        return { x: x + point.x, y: y + point.y };
     }
 
     /** Visit every tile whose own upright rectangle meets this one. */
     function eachIn(
         [left, top, right, bottom]: Box,
-        visit: (key: number, tile: number, x: number, y: number) => void,
+        visit: (key: number, tile: number, x: number, y: number, turn: Turn) => void,
     ): void {
-        function split({ pieces }: Whole, level: number, x: number, y: number, key: number): void {
+        function split(
+            { pieces }: Whole,
+            level: number,
+            x: number,
+            y: number,
+            turn: Turn,
+            key: number,
+        ): void {
             for (const piece of pieces) {
                 const whole = levels[level]![piece.tile]!;
-                const [ownX, ownY, first] = [x + piece.x, y + piece.y, key + piece.before];
+                const { x: ownX, y: ownY } = pointOf(piece, x, y, turn);
+                const first = key + piece.before;
                 if (
                     ownX + whole.box[0] > right ||
                     ownY + whole.box[1] > bottom ||
@@ -259,31 +309,30 @@ export function createSplitTiles({
                     continue;
                 }
                 if (level === 0) {
-                    visit(first, piece.tile, ownX, ownY);
+                    visit(first, piece.tile, ownX, ownY, turnedOn(turn, piece.turn));
                 } else {
-                    split(whole, level - 1, ownX, ownY, first);
+                    split(whole, level - 1, ownX, ownY, turnedOn(turn, piece.turn), first);
                 }
             }
         }
-        split(everything, levels.length - 1, 0, 0, 0);
+        split(everything, levels.length - 1, 0, 0, undefined, 0);
     }
 
     function centerOf(key: number): PointPayload {
-        const { shape, x, y } = find(key);
-        return { x: x + shape.center.x, y: y + shape.center.y };
+        const { shape, x, y, turn } = find(key);
+        return pointOf(shape.center, x, y, turn);
     }
 
     function outlineOf(key: number): PointPayload[] {
-        const { shape, x, y } = find(key);
-        return shape.outline.map((corner) => ({ x: x + corner.x, y: y + corner.y }));
+        const { shape, x, y, turn } = find(key);
+        return shape.outline.map((corner) => pointOf(corner, x, y, turn));
     }
 
     function keysIn({ x, y, width, height }: Parameters<TileSource["keysIn"]>[0]): number[] {
         const found: number[] = [];
-        eachIn([x, y, x + width, y + height], (key, tile, ownX, ownY) => {
-            const { center } = shapes[tile]!;
-            const [centerX, centerY] = [ownX + center.x, ownY + center.y];
-            if (centerX >= x && centerX < x + width && centerY >= y && centerY < y + height) {
+        eachIn([x, y, x + width, y + height], (key, tile, ownX, ownY, turn) => {
+            const center = pointOf(shapes[tile]!.center, ownX, ownY, turn);
+            if (center.x >= x && center.x < x + width && center.y >= y && center.y < y + height) {
                 found.push(key);
             }
         });
@@ -295,8 +344,9 @@ export function createSplitTiles({
         let found = -1;
         eachIn(
             [x - SAME_PLACE, y - SAME_PLACE, x + SAME_PLACE, y + SAME_PLACE],
-            (key, tile, ownX, ownY) => {
-                const inside = depthInside(shapes[tile]!.outline, { x: x - ownX, y: y - ownY });
+            (key, tile, ownX, ownY, turn) => {
+                const point = turned({ x: x - ownX, y: y - ownY }, turn && [turn[0], -turn[1]]);
+                const inside = depthInside(shapes[tile]!.outline, point);
                 if (inside > best) {
                     best = inside;
                     found = key;
@@ -313,11 +363,8 @@ export function createSplitTiles({
         const [left, top, right, bottom] = boxAround(corners.map(({ x, y }) => [x, y, x, y]));
         eachIn(
             [left - SAME_PLACE, top - SAME_PLACE, right + SAME_PLACE, bottom + SAME_PLACE],
-            (other, tile, x, y) => {
-                const outline = shapes[tile]!.outline.map((own) => ({
-                    x: x + own.x,
-                    y: y + own.y,
-                }));
+            (other, tile, x, y, turn) => {
+                const outline = shapes[tile]!.outline.map((own) => pointOf(own, x, y, turn));
                 if (other !== key && shareSide(corners, outline)) {
                     found.push(other);
                 }
