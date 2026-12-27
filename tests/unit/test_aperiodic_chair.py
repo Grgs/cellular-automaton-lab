@@ -29,16 +29,18 @@ class ChairRecordTests(unittest.TestCase):
             with self.subTest(depth=depth):
                 self.assertEqual(len(collect_chair_records(depth)), 2 * 4**depth)
 
-    def test_default_depth_zero_is_wide_rectangular_seed(self) -> None:
+    def test_default_depth_zero_is_two_chairs_back_to_back(self) -> None:
         records = collect_chair_records(0)
         self.assertEqual(len(records), len(_DEFAULT_ROOT_SEEDS))
-        self.assertEqual({record["orientation_token"] for record in records}, {"0", "2"})
+        self.assertEqual({record["orientation_token"] for record in records}, {"2", "3"})
         covered_once: set[tuple[int, int]] = set()
         for record in records:
             cells = covered_unit_cells([(x, y) for x, y in record["vertices"]])
             self.assertTrue(covered_once.isdisjoint(cells))
             covered_once.update(cells)
-        self.assertEqual(covered_once, {(x, y) for x in range(3) for y in range(2)})
+        self.assertEqual(
+            covered_once, {(x, y) for x in range(1, 5) for y in range(2)} - {(1, 0), (4, 0)}
+        )
 
     def test_unit_chair_orientations_have_three_unit_cells(self) -> None:
         for orientation, vertices in _UNIT_CHAIR_POLYGONS.items():
@@ -48,12 +50,12 @@ class ChairRecordTests(unittest.TestCase):
 
 
 class ChairPatchTests(unittest.TestCase):
-    def test_patch_uses_wide_rectangular_extent(self) -> None:
+    def test_patch_is_twice_as_wide_as_high(self) -> None:
         for depth in range(4):
             with self.subTest(depth=depth):
                 patch = build_chair_patch(depth)
                 self.assertEqual(len(patch.cells), 2 * 4**depth)
-                self.assertEqual(patch.width, 3)
+                self.assertEqual(patch.width, 4)
                 self.assertEqual(patch.height, 2)
 
 

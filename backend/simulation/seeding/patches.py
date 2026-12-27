@@ -54,6 +54,7 @@ COMPARISON_PATCH_DEPTHS: Final[dict[str, int]] = {
 # The average of these patches' cells falls in a thin neck or a notch, where a
 # seed would run off the tiling within a few generations. They use this cell of
 # the comparison patch instead, picked for having the most tiling around it.
+# Sphinx no longer has such a neck, but there its cell keeps earlier runs in place.
 SEED_CENTER_CELLS: Final[dict[str, str]] = {
     "hat-monotile": "hat:526",
     "spectre": ("spectre:orientation-120:n500000:n866025:p56971143:p866025:n500000:n62461524"),

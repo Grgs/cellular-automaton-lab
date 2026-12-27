@@ -250,8 +250,8 @@ The order is intentional:
 - `chair`
   - [Chair](https://tilings.math.uni-bielefeld.de/substitution/chair/)
   - The app representative patch starts from two substituted chair supertiles
-    arranged as a 3x2 rectangle so the default view is wider while preserving
-    the same inflation-by-2 chair substitution.
+    back to back, 4 by 2 units, so the default view is wider while preserving
+    the same inflation-by-2 chair substitution. They also occur in larger chairs.
 - `ammann-a2`
   - [Ammann Chair](https://tilings.math.uni-bielefeld.de/substitution/ammann-chair/)
   - The rule picture shows every side as a power of the square root of the golden
@@ -312,8 +312,9 @@ The order is intentional:
     the prototile, gap-free / overlap-free cover). Being chiral, the substitution
     closes over the full eight-element dihedral group D4 rather than a
     four-element subgroup. The representative app patch uses two substituted
-    supertiles arranged as a 5x2 rectangle so the default view is wider without
-    changing the underlying substitution rule.
+    supertiles arranged as a 4x3 rectangle less a 2x1 corner, which also occur in
+    larger supertiles, so the default view is wider without changing the
+    underlying substitution rule.
 - `robinson-triangles`
   - [Robinson triangle](https://tilings.math.uni-bielefeld.de/substitution/robinson-triangle/)
   - These are halves of the Penrose P3 rhombs, not of kites and darts, whose halves have the

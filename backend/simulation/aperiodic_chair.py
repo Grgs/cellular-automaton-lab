@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from backend.simulation.aperiodic_family_manifest import CHAIR_KIND
+from backend.simulation.aperiodic_split_loop import Placed, Shape, SplitRule
 from backend.simulation.aperiodic_support import (
     AperiodicPatch,
     PatchRecord,
@@ -81,9 +82,40 @@ _CHAIR_SUBSTITUTION_RULES: dict[int, tuple[tuple[int, float, float], ...]] = {
     ),
 }
 
+# Two chairs back to back, as they also lie in larger chairs, so that the tiling goes on
+# past them.
 _DEFAULT_ROOT_SEEDS: tuple[tuple[str, int, float, float], ...] = (
-    ("root0", 0, 0.0, 0.0),
+    ("root0", 3, 3.0, 0.0),
     ("root1", 2, 1.0, 0.0),
+)
+
+
+def _placed(orientation: int, x: float, y: float) -> Placed:
+    """Return a chair as the first one, turned about its outer corner."""
+    corner_x, corner_y = ((0, 0), (2, 0), (2, 2), (0, 2))[orientation]
+    return Placed("chair", orientation, (x + corner_x, y + corner_y))
+
+
+def _seed(depth: int) -> tuple[Placed, int]:
+    _, orientation, x, y = _DEFAULT_ROOT_SEEDS[1]
+    placed = _placed(orientation, x, y)
+    return placed._replace(place=tuple(step * 2**depth for step in placed.place)), depth
+
+
+# The third piece of a chair lies a quarter turn from it.
+SPLITS = SplitRule(
+    turns=4,
+    growth=((2, 0),),
+    pieces={"chair": tuple(_placed(*child) for child in _CHAIR_SUBSTITUTION_RULES[0])},
+    shapes={
+        "chair": (
+            Shape("chair", CHAIR_KIND, tuple((at.x, at.y) for at in _UNIT_CHAIR_POLYGONS[0])),
+        )
+    },
+    loop=(2,),
+    seed=_seed,
+    # Boards of every depth are the same size, so their tiles are ever smaller.
+    frame=lambda depth: (0.5**depth, False),
 )
 
 

@@ -20,7 +20,7 @@ follow-up work that affects future preview releases or the published site.
 
 ## Endless For Never-Repeating Tilings
 
-**Endless** works on tilings that repeat, and on most that never do. Five of those are
+**Endless** works on tilings that repeat, and on most that never do. Two of those are
 left. Kaleidoscope stays unavailable on all that never repeat.
 
 Each tiling needs three things anywhere on the plane: the tiles in a view, the neighbors
@@ -33,14 +33,11 @@ Where large tiles split into smaller ones, describe the rule as a `SplitRule`
 ([aperiodic_split_loop.py](backend/simulation/aperiodic_split_loop.py)) and find its `loop`:
 the steps that lead from the board's large tile to a piece of the same kind. Try the
 pieces one after another, then pieces of pieces. A loop is right when the tiles above
-the board hold all of it and reach past it on every side.
+the board hold all of it and reach past it on every side. A board of two large tiles can
+only have one if the two also lie like that in the tiling itself.
 [test_split_loops.py](tests/unit/test_split_loops.py) checks that. Older tilings have
 their own `describe_splits` for the same data.
 
-- Chair, P-Pentomino, and Sphinx. Their boards are two large tiles that never lie like
-  this in the tiling itself, not among 4,096 tiles, and the two have no loop in common
-  up to six steps. Each alone has one. So one of the two has to be replaced by a tile that
-  does occur beside the other, and drawings on that half will no longer fit.
 - Pinwheel and Pinwheel 2-1, which share a generator. Their tiles lie in ever more
   directions, so [wall-splits.ts](frontend/standalone/wall-splits.ts) has to turn pieces
   as it places them. Pinwheel 2-1 also has ever smaller tiles.
