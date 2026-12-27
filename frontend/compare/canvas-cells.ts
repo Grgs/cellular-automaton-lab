@@ -13,14 +13,23 @@ export const LIVE_LINE = "rgba(248, 241, 229, 0.4)";
 
 export type ColorResolver = (color: string) => string;
 
+/**
+ * Add a cell to a path of many. It ends with a line back to its first corner, since
+ * Chrome measures the whole path for each `closePath`: seconds, with thousands of cells.
+ */
 export function addCell(path: Path2D, vertices: readonly PointPayload[]): void {
     vertices.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
-    path.closePath();
+    const [first] = vertices;
+    if (first) {
+        path.lineTo(first.x, first.y);
+    }
 }
 
 export function cellPath(vertices: readonly PointPayload[]): Path2D {
     const path = new Path2D();
     addCell(path, vertices);
+    // Joins the ends, which shows where the line is wide.
+    path.closePath();
     return path;
 }
 

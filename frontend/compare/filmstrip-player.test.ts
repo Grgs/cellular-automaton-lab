@@ -67,6 +67,23 @@ describe("FilmstripPlayer", () => {
         expect(next.value).toBe(13);
     });
 
+    it("goes no further than the boards can be run", () => {
+        const player = new FilmstripPlayer({ isStuck: (index) => index >= 5 });
+        const scan = player.findEnd();
+        let next = scan.next();
+        while (!next.done) {
+            next = scan.next();
+        }
+        expect(next.value).toBe(5);
+
+        player.seek(4);
+        player.step();
+        player.step();
+        expect(player.index).toBe(5);
+        player.step(-1);
+        expect(player.index).toBe(4);
+    });
+
     it("runs on after a pattern leaves while another board has long to go", () => {
         const player = new FilmstripPlayer({
             hasLeft: (index) => index >= 14,

@@ -1907,14 +1907,7 @@ export function createComparePanelContent(
             speedMultiplier: session.speed,
             drawings: new Map(Object.entries(session.drawings)),
         }).then(() => {
-            const { focusedBoard, playback } = workspaceStore.getState();
-            if (session.endless !== null && focusedBoard === session.endless && filmstripView) {
-                filmstripView.openEndless();
-                filmstripView.revealCells(
-                    focusedBoard,
-                    filmstripView.cellsAt(focusedBoard, playback.frameIndex),
-                );
-            }
+            reopenEndless(session.endless);
         });
         return true;
     }
@@ -2052,6 +2045,30 @@ export function createComparePanelContent(
         );
     }
 
+    /** Take this board's edge away again after a load, if it is still the enlarged one. */
+    function reopenEndless(geometry: string | null): void {
+        const { focusedBoard, playback } = workspaceStore.getState();
+        if (geometry !== null && geometry === focusedBoard && filmstripView) {
+            filmstripView.openEndless();
+            filmstripView.revealCells(
+                geometry,
+                filmstripView.cellsAt(geometry, playback.frameIndex),
+            );
+        }
+    }
+
+    /** Says so when a rule that needs the board's middle has dropped cells off the board. */
+    function lostCellsNote(drawings: ReadonlyMap<string, readonly BoardEdit[]>): string {
+        const lost = [...drawings].reduce((total, [geometry, [edit]]) => {
+            const kept = Object.keys(filmstripView?.cellsAt(geometry, 0) ?? {}).length;
+            return total + Object.keys(edit?.cells ?? {}).length - kept;
+        }, 0);
+        const cells = lost === 1 ? "1 live cell" : `${lost} live cells`;
+        return lost > 0
+            ? ` This rule only runs on the board, so ${cells} past its edge ${lost === 1 ? "is" : "are"} gone.`
+            : "";
+    }
+
     async function performFilmstrip(
         scheduled: ScheduledFilmstripRun,
         signal: AbortSignal,
@@ -2115,6 +2132,13 @@ export function createComparePanelContent(
             const drawings = isSameRun(results.filmstripKey, requestKey, { ignoreRule: true })
                 ? drawingsForRule(runConfig, paintings, clock.frameIndex)
                 : new Map<string, readonly BoardEdit[]>();
+            const isOnlyRuleNew =
+                isSameRun(results.filmstripKey, requestKey, { ignoreRule: true }) &&
+                !isSameRun(results.filmstripKey, requestKey);
+            const endless =
+                isOnlyRuleNew && filmstripView?.isEndless()
+                    ? workspaceStore.getState().focusedBoard
+                    : null;
             const resume: FilmstripLoadOptions = isSameRun(results.filmstripKey, requestKey)
                 ? { initialFrame: clock.frameIndex, autoplay: clock.playing }
                 : {};
@@ -2149,17 +2173,22 @@ export function createComparePanelContent(
             // Honour a deep-linked focus (e.g. #/compare&focus=square) now that boards exist.
             applyFocusFromHash();
             filmstripView?.setSelectedBoard(selectedBoardGeometry());
+            if (!filmstripView?.isEndless()) {
+                // New neighbors come with new boards.
+                reopenEndless(endless);
+            }
             clearFailedWallUpdate();
             if (playWallWhenReady) {
                 playWallWhenReady = false;
                 wallPlayer?.play();
             }
-            statusLine.textContent =
+            const readyStatus =
                 runOptions.readyMessage ??
                 (runOptions.historyIntent?.operation === "apply"
                     ? appliedPatternStatus(runConfig.seed, filmstrip)
                     : null) ??
                 filmstripReadyStatus(workspaceStore.getState().playback.playing);
+            statusLine.textContent = `${readyStatus}${lostCellsNote(drawings)}`;
             if (runOptions.historyIntent && runOptions.historyIntent.epoch === history.epoch()) {
                 const after = captureWallSnapshot();
                 if (after) {
